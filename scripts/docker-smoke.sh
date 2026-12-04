@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Container smoke check (F02): build the image, run it with the droplet's settings and
-# memory limit (read from deploy/compose.deploy.yaml, so a dropped key fails here), and prove it
-# serves /api/health (pnpm smoke <url> --api-only), runs as non-root, reports healthy and stops on
-# SIGTERM in under 5 s. Removes the container on exit.
+# memory limit (read from deploy/compose.deploy.yaml, so a dropped key fails here) against a
+# throwaway Postgres 17 + pgvector (F04: it migrates at start-up), and prove it serves /api/health
+# and /api/health/db (pnpm smoke <url> --api-only), runs as non-root, reports healthy and stops on
+# SIGTERM in under 5 s. Removes both containers and their network on exit.
 #
 #   pnpm smoke:docker [image-tag]      # or scripts/docker-smoke.sh [image-tag]
 #
@@ -12,20 +13,29 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 TAG="${1:-questpal:smoke}"
 NAME="questpal-smoke-$$"
+DB="questpal-smoke-db-$$"
+NET="questpal-smoke-$$"
 PORT="${SMOKE_PORT:-3998}"
 BASE="http://127.0.0.1:$PORT"
 COMPOSE=deploy/compose.deploy.yaml
-# Environment the image needs to boot without real keys (fake mode). None yet: env.ts requires only
-# PORT, which has a default. Features that add required vars add fakes here; production gets real
-# values from /opt/questpal/.env instead.
-EXTRA_ENV=()
+# Environment the image needs to boot without real keys (fake mode). Features that add required
+# vars add fakes here; production gets real values from the droplet instead. The production image
+# has no PGlite (DECISIONS 24), so the database is a real Postgres container on a private network.
+DB_URL="postgres://postgres:smoke-only@$DB:5432/postgres"
+EXTRA_ENV=(
+  "DATABASE_URL=$DB_URL"
+  "DATABASE_URL_UNPOOLED=$DB_URL"
+  "BETTER_AUTH_SECRET=smoke-only-better-auth-secret-not-real"
+  "COOKIE_SECRET=smoke-only-cookie-secret-not-a-real-one"
+  "WEB_ORIGIN=http://localhost:3000"
+)
 
 fail() {
   echo "FAIL: $*" >&2
   docker logs "$NAME" >&2 || true
   exit 1
 }
-trap 'docker rm -f "$NAME" >/dev/null 2>&1 || true' EXIT
+trap 'docker rm -f "$NAME" "$DB" >/dev/null 2>&1 || true; docker network rm "$NET" >/dev/null 2>&1 || true' EXIT
 
 MEM_LIMIT=$(sed -n "s/^ *mem_limit: *['\"]\{0,1\}\([^'\"]*\)['\"]\{0,1\} *$/\1/p" "$COMPOSE")
 HOST_PORT=$(sed -n "s/^ *- *['\"]\{0,1\}127\.0\.0\.1:\([0-9]*\):3001['\"]\{0,1\} *$/\1/p" "$COMPOSE")
@@ -48,8 +58,19 @@ for kv in "${COMPOSE_ENV[@]}" "${EXTRA_ENV[@]}"; do ENV_ARGS+=(-e "$kv"); done
 echo "== build $TAG"
 docker build -q -f apps/api/Dockerfile -t "$TAG" . >/dev/null
 
+echo "== postgres 17 + pgvector on network $NET"
+docker network create "$NET" >/dev/null
+docker run -d --name "$DB" --network "$NET" -e POSTGRES_PASSWORD=smoke-only pgvector/pgvector:pg17 >/dev/null
+# The image's init runs a socket-only server first; TCP answers only once the real one is up.
+for _ in $(seq 1 120); do
+  docker exec "$DB" pg_isready -q -h 127.0.0.1 -U postgres && break
+  sleep 0.5
+done
+docker exec "$DB" pg_isready -q -h 127.0.0.1 -U postgres || fail "postgres never became ready"
+echo "ok   postgres is ready"
+
 echo "== run on :$PORT (--memory $MEM_LIMIT, ${#ENV_ARGS[@]} env args)"
-docker run -d --name "$NAME" -p "127.0.0.1:$PORT:3001" --memory "$MEM_LIMIT" \
+docker run -d --name "$NAME" --network "$NET" -p "127.0.0.1:$PORT:3001" --memory "$MEM_LIMIT" \
   "${ENV_ARGS[@]}" "$TAG" >/dev/null
 
 for _ in $(seq 1 60); do

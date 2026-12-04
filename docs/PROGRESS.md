@@ -22,8 +22,42 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 - [ ] F03: in GitHub, open Settings → Environments · a `production` environment exists and holds (or the repo holds) `SSH_HOST`, `SSH_USER`, `SSH_KEY`, `SSH_KNOWN_HOSTS`, `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`
 - [ ] F03: after the autopilot's first deploy, open Actions → Deploy QuestPal · `checks`, `droplet` (including `build and smoke-test the image` and `healthy after N attempt(s)`) and `vercel` (including `smoke`) are green; `curl -sI https://questpal.kimnejudne.dev` shows the `Content-Security-Policy`, `X-Content-Type-Options: nosniff` and `Referrer-Policy` headers, and https://questpal.kimnejudne.dev/api/health answers `{"ok":true}`
 - [ ] F03: rollback drill once two deploys exist: Actions → Deploy QuestPal → Run workflow with `tag` = the previous short sha · the `droplet` job logs `IMAGE_TAG: <new> -> <old>` and `healthy`; then run it again with the newest sha to go forward
+- [ ] F04 (before the next deploy, or it stops at `ABORT: missing env:`): in `/opt/questpal/.env` set `DATABASE_URL` (Neon → Connect, "Connection pooling" on: the `-pooler` host), `DATABASE_URL_UNPOOLED` (pooling off: the direct host), `BETTER_AUTH_SECRET` and `COOKIE_SECRET` (each from its own `openssl rand -base64 32`) and `WEB_ORIGIN=https://questpal.kimnejudne.dev` · `grep -c '^\(DATABASE_URL\|DATABASE_URL_UNPOOLED\|BETTER_AUTH_SECRET\|COOKIE_SECRET\|WEB_ORIGIN\)=' /opt/questpal/.env` prints 5
+- [ ] F04: on a machine with Docker, run `pnpm smoke:docker` · `ok   postgres is ready`, `ok   /api/health/db answers {ok: true, db: true}` and `PASS` (it now also pulls `pgvector/pgvector:pg17`)
+- [ ] F04: after the first deploy with F04, run `curl -s https://questpal.kimnejudne.dev/api/health/db`, then in Neon's SQL editor `select * from flags order by key; select extname from pg_extension;` · `{"ok":true,"db":true}`; three flags, all `f`; `vector` listed. If the container restarts in a loop, `docker logs questpal-app-1` shows one `Start-up failed: …` line with no URL or password in it
 
 <!-- entries below, newest first -->
+
+## F04 — Database layer, migrations and env check (2026-12-05)
+**What changed:**
+- `apps/api/src/config/env.ts`: one Zod schema for every spec §13 name. It throws `Invalid environment: <NAME> <problem>` (`is required`, or the check's own message, never the value). The five required names lost `# optional` in `.env.example`, so the deploy's env gate now enforces them
+- `apps/api/src/db/`: `schema.ts` (`flags`), `database.ts` (`openDatabase`: migrations over `DATABASE_URL_UNPOOLED` on one connection under `pg_advisory_lock`, then the pooled postgres.js client with `prepare: false`), `pglite.ts` (PGlite + `vector`, dynamic import), `test-db.ts` (`testDatabase()`: a fresh migrated in-memory database per test file), `db.module.ts` (global `DB` token; closes the pool on `app.close()`). `apps/api/drizzle/0000_init.sql` is drizzle-kit's output plus `create extension vector` and the three flags seeded `false`
+- `main.ts`: env, then migrations, then `listen`. A start-up failure prints one `Start-up failed:` line (driver cause included, URLs and passwords blanked by `startup-message.ts`) and exits 1. `GET /api/health/db` does `select 1`: `{ok: true, db: true}` or 503 `{ok: false, db: false}`
+- `pnpm smoke` checks `/api/health/db`; `scripts/docker-smoke.sh` runs the image against a `pgvector/pgvector:pg17` container with fake secrets; the Dockerfile ships `drizzle/`; `pnpm dev` and `pnpm start` read fakes from `apps/api/dev.env`
+**Decisions:** DECISIONS 24–26 (PGlite only in dev and tests, real Postgres in the container smoke; env parsing rules and `dev.env`; `/api/health/db` stays public)
+**New dependencies:**
+- `drizzle-orm`: the spec §13 ORM
+- `postgres`: the spec §13 production driver
+- `zod`: the spec §13 validation
+- `drizzle-kit` (dev): generates migrations (`pnpm --filter @questpal/api db:generate`)
+- `@electric-sql/pglite` and `@electric-sql/pglite-pgvector` (dev): the spec §13 test and dev Postgres. From 0.6, `vector` is a separate package
+- `@electric-sql/pglite-socket` (dev): lets `migrate.test.ts` run the production postgres.js path against PGlite. It pulls PGlite's other extension packages in as peers, dev only
+**Notes for next session:**
+- PGlite is heavy: about 760 MB RSS at start and about 500 MB after. Each test file that calls `testDatabase()` pays this in its vitest worker. If parallel test files start to exhaust memory, share one instance per worker or use PGlite's `clone()`
+- Schema changes:
+  - edit `src/db/schema.ts`, then run `pnpm --filter @questpal/api db:generate`
+  - keep migrations additive
+  - hand-written SQL, such as seeds or extensions, goes into the generated file after a `--> statement-breakpoint`
+- Repositories inject `@Inject(DB) db: Db`. `createApp(database)` now takes an already-migrated `Database`
+- `pglite://` serves both URLs from one in-process database. It is not available in the production image
+- `docker stop` exit status is 143: Nest's `enableShutdownHooks` re-raises the signal after `app.close()`. It still stops in milliseconds
+- Not verified:
+  - Docker (denied here): the production output from `pnpm deploy --prod` was run instead against PGlite over the wire. It migrated, passed `pnpm smoke --api-only` at about 120 MB RSS, stopped on SIGTERM, and printed `Start-up failed: … ECONNREFUSED …` with no URL for a dead database
+  - Real Neon: covered by the Kim checks
+**How to try it:**
+- `pnpm test`
+- `pnpm build && pnpm start`, then `pnpm smoke http://localhost:3000`. It reports `/api/health`, `/api/health/db` and the landing page as ok
+- With Docker: `pnpm smoke:docker`
 
 ## F03 — Deploy workflow to questpal.kimnejudne.dev (2026-12-05)
 **What changed:**

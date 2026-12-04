@@ -43,7 +43,7 @@ To deploy by hand: Actions → Deploy QuestPal → Run workflow with an empty `t
 
 The API reads `/opt/questpal/.env` (owned by `deploy`, mode 600) through compose's `env_file`; `compose.yaml` adds `TRUST_PROXY` and `NODE_OPTIONS`. `.env.example` lists every name; the ones without `# optional` must be set before a deploy will swap.
 
-- Required (spec §13, enforced as the features that read them land): `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `BETTER_AUTH_SECRET`, `COOKIE_SECRET`, `WEB_ORIGIN`
+- Required (spec §13, enforced since F04): `DATABASE_URL` (Neon pooled), `DATABASE_URL_UNPOOLED` (Neon direct; start-up migrations run over it under an advisory lock), `BETTER_AUTH_SECRET` and `COOKIE_SECRET` (32+ characters each), `WEB_ORIGIN`. A bad or missing one stops the container with one `Start-up failed: Invalid environment: <NAME> …` line in `docker logs`
 - Optional (the feature reports "not configured"): `PORT`, `ANTHROPIC_API_KEY_DEMO`, `ANTHROPIC_API_KEY_FAMILY`, `ANTHROPIC_API_KEY_RESERVE`, `VOYAGE_API_KEY`, `TURNSTILE_SECRET_KEY`, `NTFY_TOPIC`, `EVAL_INGEST_TOKEN`
 - Set by the workflow: `IMAGE_TAG`
 - Web (public, committed in `apps/web/next.config.ts`): `NEXT_PUBLIC_API_ORIGIN`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`

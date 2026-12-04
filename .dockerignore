@@ -17,3 +17,5 @@ CLAUDE.md
 .github
 .vercel
 .playtest
+# Local fake env (apps/api/dev.env) never enters the image.
+**/dev.env

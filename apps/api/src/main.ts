@@ -1,8 +1,21 @@
-import { loadEnv } from './config/env.js';
+import { loadEnv, type Env } from './config/env.js';
 import { createApp } from './create-app.js';
+import { openDatabase, type Database } from './db/database.js';
+import { startupMessage } from './startup-message.js';
 
-const env = loadEnv(process.env);
-const app = await createApp();
+let env: Env;
+let db: Database;
+try {
+  env = loadEnv(process.env);
+  // Pending migrations run here, under the advisory lock, before the app listens (spec §13 CI/CD).
+  db = await openDatabase(env);
+} catch (err) {
+  console.error(
+    `Start-up failed: ${startupMessage(err, [process.env.DATABASE_URL, process.env.DATABASE_URL_UNPOOLED])}`,
+  );
+  process.exit(1);
+}
+const app = await createApp(db);
 await app.listen(env.PORT, '0.0.0.0');
 
 // In the container Node is PID 1, which has no default SIGTERM action: without this, `docker stop`

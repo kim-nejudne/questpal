@@ -14,16 +14,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F03 Deploy workflow to questpal.kimnejudne.dev
 
-- [ ] F04 Database layer, migrations and env check
-  - Spec: 13. Tech stack (intro); 6. Data model
-  - Depends: F03
-  - Done when:
-    - `apps/api/src/config/env.ts` parses the env once with Zod and throws `Invalid environment: <NAME> <problem>` (never the value); required `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `BETTER_AUTH_SECRET`, `COOKIE_SECRET`, `WEB_ORIGIN`; every other name optional; `.env.example` updated
-    - Drizzle with postgres.js in production and PGlite (with `vector`) in tests and dev (`DATABASE_URL=pglite://memory` or a file path); a test helper gives each test file a fresh migrated database
-    - The first migration creates `flags` (seeded `demo_enabled`, `family_enabled`, `generation_enabled` = false) and enables `vector`; the API runs pending migrations at start-up over `DATABASE_URL_UNPOOLED` under a Postgres advisory lock, before it listens
-    - `GET /api/health/db` runs `select 1` and returns `{ok: true, db: true}` or 503; `/api/health` still never touches the database
-    - `pnpm smoke` also checks `/api/health/db`
-  - Tests: `env.test.ts` — malformed and missing values throw the exact message without the value; `migrate.test.ts` — migrations apply twice without error and seed the flags off; `health.test.ts` — db health 200 with PGlite, 503 when the pool fails
+- [x] F04 Database layer, migrations and env check
 
 ## M2 — Campaign data and rules engine
 

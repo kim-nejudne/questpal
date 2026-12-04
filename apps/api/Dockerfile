@@ -37,6 +37,8 @@ ENV NODE_ENV=production \
 COPY --from=build /out/package.json ./
 COPY --from=build /out/node_modules ./node_modules
 COPY --from=build /out/dist ./dist
+# Drizzle migrations, run at start-up before the app listens (src/db/database.ts).
+COPY --from=build /out/drizzle ./drizzle
 
 # The official image ships an unprivileged `node` user (uid 1000). Files stay root-owned, read-only to it.
 USER node

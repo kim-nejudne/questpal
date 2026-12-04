@@ -1,5 +1,5 @@
 // HTTP smoke check against any deployment: `pnpm smoke <base-url> [--api-only]`.
-// Checks /api/health and, unless --api-only (the API container alone, scripts/docker-smoke.sh),
+// Checks /api/health, /api/health/db (one `select 1`) and, unless --api-only (the API container alone, scripts/docker-smoke.sh),
 // the landing page. Exits non-zero on the first failure.
 const [base, flag] = process.argv.slice(2);
 if (!base || !/^https?:\/\//.test(base) || (flag && flag !== '--api-only')) {
@@ -22,6 +22,13 @@ try {
   await check('/api/health answers {ok: true}', '/api/health', (res, body) => {
     try {
       return res.ok && JSON.parse(body).ok === true;
+    } catch {
+      return false;
+    }
+  });
+  await check('/api/health/db answers {ok: true, db: true}', '/api/health/db', (res, body) => {
+    try {
+      return res.ok && JSON.parse(body).db === true;
     } catch {
       return false;
     }

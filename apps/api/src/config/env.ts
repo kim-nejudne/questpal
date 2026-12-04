@@ -1,12 +1,51 @@
-// The only place the API reads process.env (spec §13 Secrets). Errors name the variable, never its value.
-export interface Env {
-  PORT: number;
-}
+import { z } from 'zod';
+
+// The only place the API reads process.env (spec §13 Secrets). Parsed once at start-up; an error
+// names the variable and the problem, never its value.
+
+const databaseUrl = z
+  .string()
+  .regex(
+    /^(postgres|postgresql):\/\/\S+$|^pglite:\/\/\S+$/,
+    'must be a postgres:// URL, pglite://memory or pglite://<dir>',
+  );
+const secret = z.string().min(32, 'must be at least 32 characters');
+const optional = z.string().optional();
+const port = 'must be an integer from 1 to 65535';
+
+const schema = z.object({
+  PORT: z.coerce.number(port).int(port).min(1, port).max(65535, port).default(3001),
+  DATABASE_URL: databaseUrl,
+  DATABASE_URL_UNPOOLED: databaseUrl,
+  BETTER_AUTH_SECRET: secret,
+  COOKIE_SECRET: secret,
+  WEB_ORIGIN: z
+    .string()
+    .refine(
+      (v) => URL.canParse(v) && new URL(v).origin === v,
+      'must be an origin like https://host',
+    ),
+  ANTHROPIC_API_KEY_DEMO: optional,
+  ANTHROPIC_API_KEY_FAMILY: optional,
+  ANTHROPIC_API_KEY_RESERVE: optional,
+  VOYAGE_API_KEY: optional,
+  TURNSTILE_SECRET_KEY: optional,
+  NTFY_TOPIC: optional,
+  EVAL_INGEST_TOKEN: optional,
+});
+
+export type Env = z.infer<typeof schema>;
 
 export function loadEnv(source: Record<string, string | undefined>): Env {
-  const port = Number(source.PORT ?? '3001');
-  if (!Number.isInteger(port) || port < 1 || port > 65535) {
-    throw new Error('Invalid environment: PORT must be an integer from 1 to 65535');
-  }
-  return { PORT: port };
+  // An empty value (`NAME=` in an env file) counts as unset.
+  const present = Object.fromEntries(
+    Object.entries(source).filter(([, v]) => v !== undefined && v !== ''),
+  );
+  const result = schema.safeParse(present);
+  if (result.success) return result.data;
+  const issue = result.error.issues[0]!;
+  const name = String(issue.path[0]);
+  // Every check above carries its own message, so Zod's defaults (which can quote input) never show.
+  const problem = present[name] === undefined ? 'is required' : issue.message;
+  throw new Error(`Invalid environment: ${name} ${problem}`);
 }
