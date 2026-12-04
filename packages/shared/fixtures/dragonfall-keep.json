@@ -1,0 +1,939 @@
+{
+  "meta": {
+    "id": "dragonfall-keep",
+    "version": 1,
+    "title": "Dragonfall Keep",
+    "themeId": "fantasy",
+    "ageRange": { "min": 7, "max": 11 },
+    "length": "full",
+    "tone": "adventurous",
+    "partyBaseline": 2,
+    "source": "library",
+    "approval": null,
+    "rulesVariant": "core-v1",
+    "summary": {
+      "public": "A kind red dragon has gone mad. She takes things and scares the towns. Find out why, and set things right."
+    }
+  },
+  "archetypes": [
+    {
+      "archetype": "protector",
+      "themedName": "Knight",
+      "public": { "description": "A brave knight in shining armor who keeps friends safe." },
+      "stats": { "strong": 3, "quick": 1, "clever": 0 },
+      "hp": 12,
+      "defense": 13,
+      "moves": [
+        {
+          "id": "mighty-swing",
+          "name": "Mighty Swing",
+          "usage": "per-rest",
+          "effect": { "type": "extraDamageDice", "dice": 1 },
+          "public": { "description": "When you hit, roll two dice for harm, not one." }
+        },
+        {
+          "id": "shield-up",
+          "name": "Shield Up!",
+          "usage": "per-fight",
+          "effect": { "type": "autoMiss" },
+          "public": { "description": "One hit that would get you is a miss." }
+        }
+      ],
+      "startingGear": ["sword", "shield", "armor", "rope", "potion"],
+      "startingGold": 5
+    },
+    {
+      "archetype": "sharpshooter",
+      "themedName": "Ranger",
+      "public": { "description": "A sharp-eyed archer from the woods, with a pet." },
+      "stats": { "strong": 0, "quick": 3, "clever": 1 },
+      "hp": 10,
+      "defense": 13,
+      "moves": [
+        {
+          "id": "sharp-shot",
+          "name": "Sharp Shot",
+          "usage": "any",
+          "effect": { "type": "rangedAttack", "stat": "quick" },
+          "public": { "description": "Shoot your bow from far off. Use Quick." }
+        },
+        {
+          "id": "animal-friend",
+          "name": "Animal Friend",
+          "usage": "per-rest",
+          "effect": { "type": "petAssist", "options": ["advantage", "d6damage"] },
+          "public": { "description": "Your pet jumps in. It helps you, or it bites." }
+        }
+      ],
+      "startingGear": ["bow", "dagger", "map", "potion"],
+      "startingGold": 5
+    },
+    {
+      "archetype": "trickster",
+      "themedName": "Rogue",
+      "public": { "description": "A sneaky trickster who is great with locks." },
+      "stats": { "strong": 0, "quick": 2, "clever": 2 },
+      "hp": 9,
+      "defense": 12,
+      "moves": [
+        {
+          "id": "sneaky",
+          "name": "Sneaky",
+          "usage": "any",
+          "effect": { "type": "advantageOn", "on": "sneak" },
+          "public": {
+            "description": "Roll two dice and keep the best to hide, sneak or pick locks."
+          }
+        },
+        {
+          "id": "surprise-strike",
+          "name": "Surprise Strike",
+          "usage": "per-rest",
+          "effect": { "type": "extraDamageDice", "dice": 1, "when": "unseen" },
+          "public": { "description": "If the foe does not see you, add one more die." }
+        }
+      ],
+      "startingGear": ["dagger", "dagger", "lockpicks", "grappling-hook", "potion"],
+      "startingGold": 10
+    },
+    {
+      "archetype": "brain",
+      "themedName": "Wizard",
+      "public": { "description": "A smart spell caster with a glowing staff and a big book." },
+      "stats": { "strong": 0, "quick": 1, "clever": 3 },
+      "hp": 8,
+      "defense": 11,
+      "moves": [
+        {
+          "id": "magic-spark",
+          "name": "Magic Spark",
+          "usage": "any",
+          "effect": { "type": "rangedAttack", "stat": "clever", "dice": "d6" },
+          "public": { "description": "Shoot a spark from far off. Use Clever." }
+        },
+        {
+          "id": "fireball",
+          "name": "Fireball",
+          "usage": "per-rest",
+          "effect": { "type": "aoeDamage", "targets": 3, "dice": "d6" },
+          "public": { "description": "Hit up to three foes at once." }
+        },
+        {
+          "id": "little-magic",
+          "name": "Little Magic",
+          "usage": "any",
+          "effect": {
+            "type": "flavor",
+            "text": "Small tricks: make light, fix a broken thing, make sparkles"
+          },
+          "public": { "description": "Small tricks. Make light, fix a thing, or make sparkles." }
+        }
+      ],
+      "startingGear": ["staff", "spellbook", "glowing-crystal", "potion"],
+      "startingGold": 5
+    }
+  ],
+  "world": {
+    "name": "Brightvale",
+    "public": {
+      "description": "A sunny land of farms, woods and castles. A red dragon named Ember has kept it safe for a long time. Now she is mad, and no one knows why."
+    },
+    "dmOnly": {
+      "bigSecret": "Ember is not bad. The sneaky wizard Malgrim put a magic Shadow Collar on her neck that makes her angry and obey him. He wants to use her to make the whole kingdom bow to him. The heroes can free Ember instead of fighting her."
+    }
+  },
+  "locations": [
+    {
+      "id": "oakhollow",
+      "name": "Oakhollow",
+      "chapterId": "ch1",
+      "connections": ["whisperwood", "castle-brightvale"],
+      "public": {
+        "description": "Your home town. It has a shop for bread, an inn called the Sleepy Pony, and a big bell in the square."
+      },
+      "dmOnly": {
+        "notes": "Pip's family bakery is here. Mayor Bumble asks for help after Ember steals the bell."
+      }
+    },
+    {
+      "id": "whisperwood",
+      "name": "Whisperwood",
+      "chapterId": "ch2",
+      "connections": ["crystal-caves"],
+      "public": {
+        "description": "A deep wood where the trees whisper, owls talk, and paths move."
+      },
+      "dmOnly": {
+        "notes": "Professor Hoot and Grandma Fern's tree house. Mushrooms glow when you whisper and show the true path."
+      }
+    },
+    {
+      "id": "crystal-caves",
+      "name": "Crystal Caves",
+      "chapterId": "ch3",
+      "connections": ["mudbelly-bridge"],
+      "public": {
+        "description": "Caves full of bright, glowing gems, bats, and a grumpy troll."
+      },
+      "dmOnly": {
+        "notes": "The rainbow crystal door leads to Grumbold, who guards the Sunstone."
+      }
+    },
+    {
+      "id": "mudbelly-bridge",
+      "name": "Mudbelly Bridge",
+      "chapterId": "ch4",
+      "connections": ["dragonfall-keep"],
+      "public": {
+        "description": "A shaky stone bridge over a fast river. A goblin king asks for a silly toll."
+      },
+      "dmOnly": {
+        "notes": "Beyond it, a windy mountain path with a rockslide and a rope bridge climbs to the keep."
+      }
+    },
+    {
+      "id": "dragonfall-keep",
+      "name": "Dragonfall Keep",
+      "chapterId": "ch5",
+      "connections": [],
+      "public": {
+        "description": "An old castle in ruins, high on a peak. Ember once lived here. Now a wizard does."
+      },
+      "dmOnly": {
+        "notes": "Skeleton guards at the gate, enchanted armor and silly traps in the great hall, Malgrim and Ember on the tower top."
+      }
+    },
+    {
+      "id": "castle-brightvale",
+      "name": "Castle Brightvale",
+      "chapterId": "ch1",
+      "connections": [],
+      "public": { "description": "The home of the queen." },
+      "dmOnly": {
+        "notes": "Seen at the very start and the very end, where Queen Rosalind knights the heroes."
+      }
+    }
+  ],
+  "chapters": [
+    {
+      "id": "ch1",
+      "number": 1,
+      "title": "Trouble in Oakhollow",
+      "public": { "goalHint": "Find out why Ember is mad." },
+      "lootBudget": { "gold": 10, "itemIds": ["lucky-coin", "potion"] },
+      "dmOnly": {
+        "goal": "Find out why Ember is attacking.",
+        "opening": "Ember swoops over Oakhollow at sunrise and snatches the village bell. Mayor Bumble begs the heroes for help.",
+        "scenes": [
+          {
+            "id": "ch1-bakery",
+            "kind": "fight",
+            "description": "Three goblins, Snik, Snak and Snorb, are stealing pies from Pip's family bakery.",
+            "solutions": ["Fight them", "Scare them off", "Trick them"],
+            "encounterId": "e-pie-goblins"
+          },
+          {
+            "id": "ch1-coins",
+            "kind": "reveal",
+            "description": "The goblins carry purple coins stamped with a staring eye. If questioned, they squeak that \"the Purple Wizard\" pays them to cause trouble. One has a Lucky Coin in its pocket.",
+            "solutions": ["Search the goblins", "Question them"],
+            "clueId": "purple-coins"
+          }
+        ],
+        "chapterEnd": "Pip says an old druid in Whisperwood knows everything about dragons. Level up."
+      }
+    },
+    {
+      "id": "ch2",
+      "number": 2,
+      "title": "The Whispering Woods",
+      "public": { "goalHint": "Find the old lady of the woods." },
+      "lootBudget": { "gold": 5, "itemIds": ["snack-bag", "owl-feather", "potion"] },
+      "dmOnly": {
+        "goal": "Find Grandma Fern the druid.",
+        "opening": "The heroes step into Whisperwood. The trees whisper and the paths shift.",
+        "scenes": [
+          {
+            "id": "ch2-hoot",
+            "kind": "social",
+            "description": "Professor Hoot, a talking owl, gives directions only to heroes who answer a riddle: \"I have a face and two hands, but no arms or legs. What am I?\" (A clock.) He gives the Owl Feather to a good guesser.",
+            "solutions": ["Answer the riddle", "Ask him a riddle back"]
+          },
+          {
+            "id": "ch2-paths",
+            "kind": "puzzle",
+            "description": "The paths keep moving. The trick is to follow the mushrooms that glow when you whisper.",
+            "solutions": ["Whisper and follow the glowing mushrooms"],
+            "clueId": "glowing-mushrooms"
+          },
+          {
+            "id": "ch2-wolves",
+            "kind": "fight",
+            "description": "Two Bramble Wolves made of thorns, created by Malgrim's magic. They crumble into leaves when defeated.",
+            "solutions": ["Fight them", "Burn a path with light or fire", "Run for the tree house"],
+            "encounterId": "e-bramble-wolves"
+          },
+          {
+            "id": "ch2-fern",
+            "kind": "reveal",
+            "description": "Grandma Fern offers soup and explains the Shadow Collar. Only the Sunstone, hidden deep in the Crystal Caves, can break it. She gives the Bag of Endless Snacks.",
+            "solutions": ["Listen", "Ask about Ember"]
+          }
+        ],
+        "chapterEnd": "The heroes set off for the Crystal Caves to find the Sunstone. Level up."
+      }
+    },
+    {
+      "id": "ch3",
+      "number": 3,
+      "title": "The Crystal Caves",
+      "public": { "goalHint": "Find the Sunstone in the caves." },
+      "lootBudget": { "gold": 15, "itemIds": ["glowstone-sword", "bouncing-boots", "potion"] },
+      "dmOnly": {
+        "goal": "Get the Sunstone.",
+        "opening": "Glittering caves under the hills, full of glowing crystals. Something flutters in the dark.",
+        "scenes": [
+          {
+            "id": "ch3-bats",
+            "kind": "fight",
+            "description": "A swarm of giant bats. Light or loud noise scares them away.",
+            "solutions": ["Make bright light", "Make a loud noise", "Fight them"],
+            "encounterId": "e-bat-swarm"
+          },
+          {
+            "id": "ch3-door",
+            "kind": "puzzle",
+            "description": "A door of colored crystals. Touching them in rainbow order (red, orange, yellow, green, blue, purple) opens it. The Glowstone Sword lies just past it.",
+            "solutions": ["Touch the crystals in rainbow order"],
+            "clueId": "rainbow-door"
+          },
+          {
+            "id": "ch3-grumbold",
+            "kind": "social",
+            "description": "Grumbold the cave troll guards the Sunstone. He is grumpy, not evil. He trades it for cheese, a good joke or a game of riddles. Fighting him is possible but hard. The Boots of Bouncing sit in his pile.",
+            "solutions": ["Give him cheese", "Tell a good joke", "Play riddles", "Fight him"],
+            "encounterId": "e-grumbold"
+          },
+          {
+            "id": "ch3-sunstone",
+            "kind": "reveal",
+            "description": "The Sunstone glows warm and points like a compass toward Dragonfall Mountain.",
+            "solutions": ["Follow where it points"],
+            "clueId": "sunstone-compass"
+          }
+        ],
+        "chapterEnd": "With the Sunstone in hand, the heroes head for the river. Level up."
+      }
+    },
+    {
+      "id": "ch4",
+      "number": 4,
+      "title": "Mudbelly Bridge",
+      "public": { "goalHint": "Cross the river and climb the peak." },
+      "lootBudget": { "gold": 10, "itemIds": ["goblin-crown", "potion"] },
+      "dmOnly": {
+        "goal": "Cross the river and climb the mountain.",
+        "opening": "A rickety stone bridge over a rushing river. Goblins with a sign: TOLL!",
+        "scenes": [
+          {
+            "id": "ch4-toll",
+            "kind": "social",
+            "description": "King Mudbelly and his goblins block the bridge. The toll is \"something shiny, something smelly and a song.\"",
+            "solutions": ["Pay the toll", "Sneak past", "Outsmart him", "Fight"],
+            "encounterId": "e-mudbelly-toll"
+          },
+          {
+            "id": "ch4-twist",
+            "kind": "reveal",
+            "description": "If the heroes are kind to Mudbelly, he admits Malgrim tricked the goblins too. He lends them a goblin guide or joins the final battle, and gives his tiny Goblin Crown.",
+            "solutions": ["Be kind to him", "Ask him to help"]
+          },
+          {
+            "id": "ch4-climb",
+            "kind": "travel",
+            "description": "A windy mountain path with a rockslide (Quick roll, target 10) and a rope bridge.",
+            "solutions": ["Dodge the rocks", "Cross the rope bridge carefully"],
+            "check": { "stat": "quick", "difficulty": "normal" }
+          }
+        ],
+        "chapterEnd": "The heroes reach the gate of Dragonfall Keep. Level up to 5 for the final battle."
+      }
+    },
+    {
+      "id": "ch5",
+      "number": 5,
+      "title": "Dragonfall Keep",
+      "public": { "goalHint": "Stop the wizard and help Ember." },
+      "lootBudget": { "gold": 20, "itemIds": ["shadow-cloak", "ember-scale"] },
+      "dmOnly": {
+        "goal": "Stop Malgrim and free Ember.",
+        "opening": "The ruined castle looms. Bones rattle behind the gate.",
+        "scenes": [
+          {
+            "id": "ch5-gate",
+            "kind": "fight",
+            "description": "Two skeleton guards clatter apart when hit and keep trying to put themselves back together. Grabbing a skull stops it.",
+            "solutions": ["Fight and grab the skulls", "Sneak past"],
+            "encounterId": "e-skeleton-gate"
+          },
+          {
+            "id": "ch5-armor",
+            "kind": "fight",
+            "description": "A suit of enchanted armor clanks to life in the great hall. It is empty inside and slow.",
+            "solutions": ["Fight it", "Dodge around it", "Trip it up"],
+            "encounterId": "e-enchanted-armor"
+          },
+          {
+            "id": "ch5-traps",
+            "kind": "puzzle",
+            "description": "A room full of silly traps, like a swinging axe made of cheese. Keep it silly. The Cloak of Shadows hangs on a hook here.",
+            "solutions": ["Spot the traps", "Dodge them", "Eat the cheese axe"]
+          },
+          {
+            "id": "ch5-tower",
+            "kind": "fight",
+            "description": "On the tower top Malgrim stands beside Ember, who wears the glowing purple collar. Malgrim casts spells and makes illusion copies of himself. Ember breathes fire (Quick roll, target 12, or take 3 damage). One hero must get close to Ember (Quick or Clever rolls) and touch the Sunstone to the collar while the other keeps Malgrim busy. The collar shatters!",
+            "solutions": [
+              "Touch the Sunstone to the collar",
+              "Keep Malgrim busy",
+              "Pop his illusion copies"
+            ],
+            "encounterId": "e-tower-top"
+          }
+        ],
+        "chapterEnd": "Freed Ember turns on Malgrim and the adventure ends."
+      }
+    }
+  ],
+  "npcs": [
+    {
+      "id": "mayor-bumble",
+      "name": "Mayor Bumble",
+      "friendly": true,
+      "public": { "short": "The plump, sad head of the town." },
+      "dmOnly": {
+        "role": "Asks the heroes for help in Chapter 1",
+        "personality": "Plump and worried",
+        "voice": "Wrings his hat, says \"Oh dear, oh dear!\"",
+        "secrets": "None"
+      }
+    },
+    {
+      "id": "pip",
+      "name": "Pip",
+      "friendly": true,
+      "public": { "short": "A kid from the bread shop." },
+      "dmOnly": {
+        "role": "8-year-old baker's kid; points the heroes to Whisperwood",
+        "personality": "Brave and chatty",
+        "voice": "Fast and excited",
+        "secrets": "Wants to be a hero too"
+      }
+    },
+    {
+      "id": "professor-hoot",
+      "name": "Professor Hoot",
+      "friendly": true,
+      "public": { "short": "A wise old owl who can talk." },
+      "dmOnly": {
+        "role": "Gives directions in Whisperwood for a riddle answered; gives the Owl Feather",
+        "personality": "Very old and loves riddles",
+        "voice": "Speaks in long words",
+        "secrets": "Knows the way to Grandma Fern"
+      }
+    },
+    {
+      "id": "grandma-fern",
+      "name": "Grandma Fern",
+      "friendly": true,
+      "public": { "short": "A kind old lady who lives in a tree house." },
+      "dmOnly": {
+        "role": "Druid; explains the Shadow Collar and the Sunstone; gives the Bag of Endless Snacks",
+        "personality": "Kind and wise",
+        "voice": "Warm, always offers soup",
+        "secrets": "Knows only the Sunstone can break the Shadow Collar"
+      }
+    },
+    {
+      "id": "grumbold",
+      "name": "Grumbold",
+      "friendly": true,
+      "public": { "short": "A big cave troll. He is grumpy." },
+      "dmOnly": {
+        "role": "Guards the Sunstone in the Crystal Caves",
+        "personality": "Grumpy, lonely, loves cheese and bad jokes",
+        "voice": "Deep and grumbly",
+        "secrets": "Is lonely and would trade the Sunstone for cheese, a joke or riddles"
+      }
+    },
+    {
+      "id": "king-mudbelly",
+      "name": "King Mudbelly",
+      "friendly": true,
+      "public": { "short": "The goblin king of the bridge." },
+      "dmOnly": {
+        "role": "Blocks Mudbelly Bridge with a silly toll",
+        "personality": "Silly and greedy",
+        "voice": "Loud and boastful",
+        "secrets": "Secretly wants friends; Malgrim tricked the goblins too"
+      }
+    },
+    {
+      "id": "queen-rosalind",
+      "name": "Queen Rosalind",
+      "friendly": true,
+      "public": { "short": "The queen of the land." },
+      "dmOnly": {
+        "role": "Ruler of Brightvale; knights the heroes at the end",
+        "personality": "Fair and brave",
+        "voice": "Calm and proud",
+        "secrets": "None"
+      }
+    },
+    {
+      "id": "ember",
+      "name": "Ember",
+      "friendly": true,
+      "public": { "short": "A big red dragon who keeps the land safe." },
+      "dmOnly": {
+        "role": "Brightvale's protector",
+        "personality": "Angry while collared; gentle and grateful when freed",
+        "voice": "Roars while collared; soft and rumbly when free",
+        "secrets": "Malgrim's Shadow Collar controls her"
+      }
+    }
+  ],
+  "monsters": [
+    {
+      "id": "goblin",
+      "name": "Goblin",
+      "hp": 4,
+      "defense": 10,
+      "hit": 2,
+      "damage": 2,
+      "special": {
+        "text": "Runs away when it's the last one left",
+        "mechanic": { "type": "fleeWhenLast" }
+      },
+      "behavior": {},
+      "public": { "description": "A small green goblin with big ears." }
+    },
+    {
+      "id": "giant-bat",
+      "name": "Giant bat",
+      "hp": 3,
+      "defense": 12,
+      "hit": 3,
+      "damage": 1,
+      "special": {
+        "text": "Flees from bright light or loud noise",
+        "mechanic": { "type": "fleeFrom", "trigger": "light" }
+      },
+      "behavior": {},
+      "public": { "description": "A big bat that flaps and squeaks." }
+    },
+    {
+      "id": "bramble-wolf",
+      "name": "Bramble Wolf",
+      "hp": 6,
+      "defense": 11,
+      "hit": 3,
+      "damage": 2,
+      "special": { "text": "Crumbles into leaves when defeated" },
+      "behavior": {},
+      "public": { "description": "A wolf made of thorns and twigs." }
+    },
+    {
+      "id": "skeleton-guard",
+      "name": "Skeleton guard",
+      "hp": 6,
+      "defense": 12,
+      "hit": 3,
+      "damage": 3,
+      "special": {
+        "text": "Falls apart; rebuilds in 2 turns unless its skull is grabbed",
+        "mechanic": { "type": "rebuild", "turns": 2, "preventedBy": "grabbing its skull" }
+      },
+      "behavior": {},
+      "public": { "description": "A guard made of bones that clack." }
+    },
+    {
+      "id": "enchanted-armor",
+      "name": "Enchanted armor",
+      "hp": 10,
+      "defense": 14,
+      "hit": 3,
+      "damage": 3,
+      "special": {
+        "text": "Empty inside; slow, so heroes get advantage to dodge it",
+        "mechanic": { "type": "advantageToDodge" }
+      },
+      "behavior": {},
+      "public": { "description": "A suit of armor that walks. It is slow." }
+    },
+    {
+      "id": "king-mudbelly",
+      "name": "King Mudbelly",
+      "hp": 12,
+      "defense": 12,
+      "hit": 3,
+      "damage": 3,
+      "special": { "text": "Surrenders at 4 HP and offers to help" },
+      "behavior": { "surrendersAtHp": 4 },
+      "public": { "description": "The goblin king, with a tiny crown." }
+    },
+    {
+      "id": "grumbold",
+      "name": "Grumbold the troll",
+      "hp": 20,
+      "defense": 11,
+      "hit": 4,
+      "damage": 4,
+      "special": {
+        "text": "Stops fighting if offered cheese",
+        "mechanic": { "type": "pacifiedBy", "item": "cheese" }
+      },
+      "behavior": {},
+      "public": { "description": "A huge, grumpy troll with a big club." }
+    },
+    {
+      "id": "malgrim",
+      "name": "Malgrim",
+      "hp": 20,
+      "defense": 13,
+      "hit": 4,
+      "damage": 3,
+      "special": {
+        "text": "Once per round, makes an illusion copy of himself (1 HP; any hit pops it)",
+        "mechanic": { "type": "illusionCopy", "perRound": 1, "copyHp": 1 }
+      },
+      "behavior": {},
+      "public": { "description": "A sly wizard in a purple robe." }
+    },
+    {
+      "id": "ember",
+      "name": "Ember (collared)",
+      "hp": 1,
+      "defense": 1,
+      "hit": 0,
+      "damage": 3,
+      "special": {
+        "text": "Can't be hurt. Fire breath: Quick roll target 12 or take 3. The collar is the real target",
+        "mechanic": { "type": "hazardSave", "stat": "quick", "target": 12, "damage": 3 }
+      },
+      "behavior": { "invulnerable": true },
+      "public": { "description": "A huge red dragon with a glowing purple collar." }
+    }
+  ],
+  "encounters": [
+    {
+      "id": "e-pie-goblins",
+      "chapterId": "ch1",
+      "monsters": [{ "monsterId": "goblin", "count": 3 }],
+      "difficulty": "normal",
+      "alternativeSolutions": ["Scare them off", "Trick them"]
+    },
+    {
+      "id": "e-bramble-wolves",
+      "chapterId": "ch2",
+      "monsters": [{ "monsterId": "bramble-wolf", "count": 2 }],
+      "difficulty": "normal",
+      "alternativeSolutions": []
+    },
+    {
+      "id": "e-bat-swarm",
+      "chapterId": "ch3",
+      "monsters": [{ "monsterId": "giant-bat", "count": 4 }],
+      "difficulty": "normal",
+      "alternativeSolutions": ["Bright light", "Loud noise"]
+    },
+    {
+      "id": "e-grumbold",
+      "chapterId": "ch3",
+      "monsters": [{ "monsterId": "grumbold", "count": 1 }],
+      "difficulty": "boss",
+      "alternativeSolutions": ["Offer cheese", "Tell a good joke", "Win a game of riddles"]
+    },
+    {
+      "id": "e-mudbelly-toll",
+      "chapterId": "ch4",
+      "monsters": [
+        { "monsterId": "king-mudbelly", "count": 1 },
+        { "monsterId": "goblin", "count": 2 }
+      ],
+      "difficulty": "boss",
+      "alternativeSolutions": [
+        "Pay the toll: something shiny, something smelly and a song",
+        "Sneak past",
+        "Outsmart him"
+      ]
+    },
+    {
+      "id": "e-skeleton-gate",
+      "chapterId": "ch5",
+      "monsters": [{ "monsterId": "skeleton-guard", "count": 2 }],
+      "difficulty": "normal",
+      "alternativeSolutions": ["Sneak past"]
+    },
+    {
+      "id": "e-enchanted-armor",
+      "chapterId": "ch5",
+      "monsters": [{ "monsterId": "enchanted-armor", "count": 1 }],
+      "difficulty": "normal",
+      "alternativeSolutions": ["Dodge around it"]
+    },
+    {
+      "id": "e-tower-top",
+      "chapterId": "ch5",
+      "monsters": [
+        { "monsterId": "malgrim", "count": 1 },
+        { "monsterId": "ember", "count": 1 }
+      ],
+      "difficulty": "boss",
+      "alternativeSolutions": [
+        "Touch the Sunstone to Ember's collar while the other hero keeps Malgrim busy"
+      ]
+    }
+  ],
+  "items": [
+    {
+      "id": "potion",
+      "name": "Healing potion",
+      "kind": "potion",
+      "price": 5,
+      "effect": { "type": "heal", "amount": 6 },
+      "public": { "description": "Drink it to heal 6 HP." },
+      "dmOnly": { "whereFound": "Shop; starting gear; loot" }
+    },
+    {
+      "id": "rope",
+      "name": "Rope",
+      "kind": "gear",
+      "price": 1,
+      "effect": { "type": "flavor", "text": "Handy for climbing and tying" },
+      "public": { "description": "A long rope. Good for climbs." },
+      "dmOnly": { "whereFound": "Shop; Knight's starting gear" }
+    },
+    {
+      "id": "torch",
+      "name": "Torch",
+      "kind": "gear",
+      "price": 1,
+      "effect": { "type": "flavor", "text": "Makes light" },
+      "public": { "description": "A torch to light up dark spots." },
+      "dmOnly": { "whereFound": "Shop" }
+    },
+    {
+      "id": "snacks",
+      "name": "Snacks",
+      "kind": "gear",
+      "price": 1,
+      "effect": { "type": "flavor", "text": "Tasty food for the road" },
+      "public": { "description": "Snacks for the road. Yum!" },
+      "dmOnly": { "whereFound": "Shop" }
+    },
+    {
+      "id": "shiny-weapon",
+      "name": "Shiny new weapon",
+      "kind": "weapon",
+      "price": 15,
+      "effect": { "type": "damageBonus", "amount": 1 },
+      "public": { "description": "A shiny new blade. It hits for 1 more." },
+      "dmOnly": { "whereFound": "Shop" }
+    },
+    {
+      "id": "sword",
+      "name": "Sword",
+      "kind": "weapon",
+      "effect": { "type": "flavor", "text": "Attack with Strong" },
+      "public": { "description": "A sword. Swing it with Strong." },
+      "dmOnly": { "whereFound": "Knight's starting gear" }
+    },
+    {
+      "id": "shield",
+      "name": "Shield",
+      "kind": "gear",
+      "effect": { "type": "flavor", "text": "Used for Shield Up!" },
+      "public": { "description": "A strong shield." },
+      "dmOnly": { "whereFound": "Knight's starting gear" }
+    },
+    {
+      "id": "armor",
+      "name": "Armor",
+      "kind": "gear",
+      "effect": { "type": "flavor", "text": "Part of the Knight's Defense" },
+      "public": { "description": "Bright, shiny armor." },
+      "dmOnly": { "whereFound": "Knight's starting gear" }
+    },
+    {
+      "id": "bow",
+      "name": "Bow and arrows",
+      "kind": "weapon",
+      "effect": { "type": "flavor", "text": "Attack from far away with Quick" },
+      "public": { "description": "A bow to shoot from far off." },
+      "dmOnly": { "whereFound": "Ranger's starting gear" }
+    },
+    {
+      "id": "dagger",
+      "name": "Dagger",
+      "kind": "weapon",
+      "effect": { "type": "flavor", "text": "A small blade" },
+      "public": { "description": "A small blade." },
+      "dmOnly": { "whereFound": "Ranger's and Rogue's starting gear" }
+    },
+    {
+      "id": "map",
+      "name": "Map",
+      "kind": "gear",
+      "effect": { "type": "flavor", "text": "Shows the roads of Brightvale" },
+      "public": { "description": "A map of the land." },
+      "dmOnly": { "whereFound": "Ranger's starting gear" }
+    },
+    {
+      "id": "lockpicks",
+      "name": "Lockpicks",
+      "kind": "gear",
+      "effect": { "type": "flavor", "text": "Pick locks" },
+      "public": { "description": "Thin tools to pick locks." },
+      "dmOnly": { "whereFound": "Rogue's starting gear" }
+    },
+    {
+      "id": "grappling-hook",
+      "name": "Grappling hook",
+      "kind": "gear",
+      "effect": { "type": "flavor", "text": "Climb walls" },
+      "public": { "description": "A hook on a rope, to climb walls." },
+      "dmOnly": { "whereFound": "Rogue's starting gear" }
+    },
+    {
+      "id": "staff",
+      "name": "Staff",
+      "kind": "weapon",
+      "effect": { "type": "flavor", "text": "A glowing wizard's staff" },
+      "public": { "description": "A tall staff that glows." },
+      "dmOnly": { "whereFound": "Wizard's starting gear" }
+    },
+    {
+      "id": "spellbook",
+      "name": "Spellbook",
+      "kind": "gear",
+      "effect": { "type": "flavor", "text": "Full of spells" },
+      "public": { "description": "A big book of spells." },
+      "dmOnly": { "whereFound": "Wizard's starting gear" }
+    },
+    {
+      "id": "glowing-crystal",
+      "name": "Glowing crystal",
+      "kind": "gear",
+      "effect": { "type": "flavor", "text": "Gives a soft light" },
+      "public": { "description": "A gem that glows." },
+      "dmOnly": { "whereFound": "Wizard's starting gear" }
+    },
+    {
+      "id": "lucky-coin",
+      "name": "Lucky Coin",
+      "kind": "magic",
+      "effect": { "type": "reroll", "per": "session" },
+      "public": { "description": "Roll one roll again, once each game." },
+      "dmOnly": { "whereFound": "Goblin pockets (Ch. 1)" }
+    },
+    {
+      "id": "snack-bag",
+      "name": "Bag of Endless Snacks",
+      "kind": "magic",
+      "effect": {
+        "type": "flavor",
+        "text": "Always has a snack; great for befriending animals and trolls"
+      },
+      "public": { "description": "It is never out of snacks. Good for making friends." },
+      "dmOnly": { "whereFound": "Grandma Fern (Ch. 2)" }
+    },
+    {
+      "id": "owl-feather",
+      "name": "Owl Feather",
+      "kind": "magic",
+      "effect": { "type": "flavor", "text": "Float gently down from any height" },
+      "public": { "description": "Float down soft from way up high." },
+      "dmOnly": { "whereFound": "Professor Hoot (Ch. 2)" }
+    },
+    {
+      "id": "glowstone-sword",
+      "name": "Glowstone Sword",
+      "kind": "magic",
+      "effect": { "type": "damageBonus", "amount": 1 },
+      "public": { "description": "It hits for 1 more and glows like a lamp." },
+      "dmOnly": { "whereFound": "Crystal Caves (Ch. 3)" }
+    },
+    {
+      "id": "bouncing-boots",
+      "name": "Boots of Bouncing",
+      "kind": "magic",
+      "effect": { "type": "flavor", "text": "Jump super high once per rest" },
+      "public": { "description": "Jump way up high, once per rest." },
+      "dmOnly": { "whereFound": "Grumbold's pile (Ch. 3)" }
+    },
+    {
+      "id": "goblin-crown",
+      "name": "Goblin Crown",
+      "kind": "magic",
+      "effect": { "type": "flavor", "text": "Goblins obey you once" },
+      "public": { "description": "A tiny crown. Goblins do what you say, once." },
+      "dmOnly": { "whereFound": "King Mudbelly (Ch. 4)" }
+    },
+    {
+      "id": "shadow-cloak",
+      "name": "Cloak of Shadows",
+      "kind": "magic",
+      "effect": { "type": "advantageOn", "on": "sneak" },
+      "public": { "description": "Roll two dice and keep the best when you sneak." },
+      "dmOnly": { "whereFound": "Dragonfall Keep (Ch. 5)" }
+    },
+    {
+      "id": "ember-scale",
+      "name": "Ember's Scale",
+      "kind": "magic",
+      "effect": { "type": "flavor", "text": "Fire can't hurt you" },
+      "public": { "description": "A warm red scale. Fire can't hurt you." },
+      "dmOnly": { "whereFound": "Ember's gift (ending)" }
+    }
+  ],
+  "shop": { "itemIds": ["potion", "rope", "torch", "snacks", "shiny-weapon"] },
+  "clues": [
+    {
+      "id": "purple-coins",
+      "chapterId": "ch1",
+      "public": { "text": "Purple coins with a staring eye on them." },
+      "dmOnly": { "meaning": "\"The Purple Wizard\" (Malgrim) pays the goblins to cause trouble." }
+    },
+    {
+      "id": "glowing-mushrooms",
+      "chapterId": "ch2",
+      "public": { "text": "Some of the mushrooms glow when you whisper." },
+      "dmOnly": { "meaning": "Following them leads through the moving paths to Grandma Fern." }
+    },
+    {
+      "id": "rainbow-door",
+      "chapterId": "ch3",
+      "public": { "text": "A door of gems in all the colors." },
+      "dmOnly": {
+        "meaning": "Touch the crystals in rainbow order: red, orange, yellow, green, blue, purple."
+      }
+    },
+    {
+      "id": "sunstone-compass",
+      "chapterId": "ch3",
+      "public": { "text": "The Sunstone glows warm and points one way." },
+      "dmOnly": { "meaning": "It points toward Dragonfall Mountain, where Ember is held." }
+    }
+  ],
+  "ending": {
+    "dmOnly": {
+      "ending": "The collar shatters. Freed Ember turns on Malgrim; his spell bounces back and turns him into a small purple toad. Ember flies the heroes home on her back and returns the Oakhollow bell. Queen Rosalind knights them as Dragon Friends of Brightvale. Ember gives them one of her scales as a gift.",
+      "sequelHooks": [
+        "Malgrim-the-toad escapes",
+        "Ember's egg is stolen",
+        "King Mudbelly needs help against a river monster"
+      ]
+    }
+  }
+}

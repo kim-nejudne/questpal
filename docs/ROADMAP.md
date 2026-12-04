@@ -24,13 +24,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F07 Campaign validation beyond the schema
 
-- [ ] F08 Dragonfall Keep campaign fixture
-  - Spec: 5. Campaign format (5.3 Dragonfall Keep mapped onto the schema)
-  - Depends: F07
-  - Done when:
-    - `packages/shared/fixtures/dragonfall-keep.json` transcribes `docs/Dragonfall Keep - DM Binder.md` and `docs/Dragonfall Keep - Hero Handbook.md` into the schema: 5 chapters, 6 locations, 8 NPCs, 9 monsters, encounters, items, shop, clues, ending, exactly as the §5.3 table maps them; numbers not in the Binder are recorded in `docs/DECISIONS.md`
-    - It parses and passes `validate-campaign` with zero issues; it is a fixture only (not in any library yet)
-  - Tests: `dragonfall.test.ts` — parses, validates, has the 5 chapter titles and the 9 monsters with their mechanics from §5.3
+- [x] F08 Dragonfall Keep campaign fixture
 
 - [ ] F09 Rules engine: state, checks and health
   - Spec: 7. AI engineering (7.6 Rules engine); 5. Campaign format (5.1 Principles)

@@ -26,8 +26,24 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 - [ ] F04: on a machine with Docker, run `pnpm smoke:docker` · `ok   postgres is ready`, `ok   /api/health/db answers {ok: true, db: true}` and `PASS` (it now also pulls `pgvector/pgvector:pg17`)
 - [ ] F04: after the first deploy with F04, run `curl -s https://questpal.kimnejudne.dev/api/health/db`, then in Neon's SQL editor `select * from flags order by key; select extname from pg_extension;` · `{"ok":true,"db":true}`; three flags, all `f`; `vector` listed. If the container restarts in a loop, `docker logs questpal-app-1` shows one `Start-up failed: …` line with no URL or password in it
 - [ ] F06: read `packages/shared/src/themes.ts` (`THEMES`) · the invented archetype names, framing, safety rules and monster lines for the eight themes beyond fantasy and pirates suit kids 6–12; the skin mapping in DECISIONS 29 looks right
+- [ ] F08: read `packages/shared/fixtures/dragonfall-keep.json` next to the DM Binder and Hero Handbook, chapter by chapter · every monster, item, NPC, clue and scene matches the Binder; the rewritten `public` text (short kid wording) reads well and spoils nothing; the invented numbers in DECISIONS 31 (loot budgets, 4 bats, 2 goblins with Mudbelly) feel right. This is the review F56 gates on
 
 <!-- entries below, newest first -->
+
+## F08 — Dragonfall Keep campaign fixture (2026-12-05)
+**What changed:**
+- `packages/shared/fixtures/dragonfall-keep.json`: the Binder and Handbook as a `Campaign`, mapped as §5.3 says: 4 heroes (Knight/Ranger/Rogue/Wizard with Handbook gear and gold), Brightvale with the Shadow Collar secret, 6 locations, 5 chapters (scenes, chapter ends, loot budgets), 8 NPCs, 9 monsters, 8 encounters, 24 items (5 in the shop, 8 magic), 4 clues and the ending with 3 sequel hooks. `approval` is `null`; it is in no library (F56 is gated)
+- `packages/shared/src/dragonfall.test.ts`: parses, `validateCampaign` gives `[]`, the §5.3 meta, the 5 chapter titles, location and NPC names, the 9 monsters' Binder numbers, mechanics and behavior, the boss encounters, the heroes' moves and gold, the shop prices and effects, the magic items, clues and sequel hooks
+**Decisions:** DECISIONS 31: Ember's placeholder numbers, the Bramble Wolf's and the bats' mechanics, encounter counts, loot budgets, the item list and the public-text rewrite
+**New dependencies:** none
+**Notes for next session:**
+- Margins: all `public` text grades FK ≈0.0 (cap 2.5); the file is about 6.3K estimated tokens (cap 10K)
+- Ember is both an NPC (`ember`) and a monster (`ember`, invulnerable); Grumbold and King Mudbelly too. IDs only need to be unique within a collection
+- The giant bat's `fleeFrom` holds only `light`; when the engine handles `fleeFrom`, either widen `trigger` to a list (update this fixture in the same commit) or treat noise as a DM-tool path
+- The fixture is JSON on purpose, so the library loader (F56) and the evals read it as data. Load it with `Campaign.parse` then `validateCampaign`, as the test does
+- The balance simulation (§7.7 L5, D22/L9) should calibrate its thresholds on this file unchanged
+**How to try it:** `pnpm exec vitest run packages/shared/src/dragonfall.test.ts`
+
 
 ## F07 — Campaign validation beyond the schema (2026-12-05)
 **What changed:**
