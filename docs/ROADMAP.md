@@ -18,14 +18,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 ## M2 — Campaign data and rules engine
 
-- [ ] F05 Campaign schema, archetypes and age targets
-  - Spec: 5. Campaign format (5.1 Principles, 5.2 Schema); 2. Users (2.2 Designed-for audience)
-  - Depends: F01
-  - Done when:
-    - `packages/shared/src/campaign.ts` holds the Zod `Campaign`, `TypedEffect` and `TypedMechanic` schemas exactly as §5.2, with exported TypeScript types
-    - `packages/shared/src/archetypes.ts` holds the fixed archetype table (stats, HP, defense, move mechanics); `age-groups.ts` the three age groups' reply length, word cap, FK grade, scariness and difficulty targets
-    - `z.toJSONSchema(Campaign)` produces a schema with no `any`
-  - Tests: `campaign.test.ts` — a minimal valid one-shot parses; each `TypedEffect` and `TypedMechanic` variant parses; wrong enums and missing `public`/`dmOnly` splits are rejected
+- [x] F05 Campaign schema, archetypes and age targets
 
 - [ ] F06 Themes data
   - Spec: 10. Safety and privacy (10.1 Content policy); 5. Campaign format (5.1 Principles)

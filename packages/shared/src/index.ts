@@ -1,2 +1,4 @@
 // Zod schemas, shared types, and models/prices used by the web app, the API and evals (spec §13).
-export {};
+export * from './campaign.js';
+export * from './archetypes.js';
+export * from './age-groups.js';

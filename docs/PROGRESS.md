@@ -28,6 +28,25 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 
 <!-- entries below, newest first -->
 
+## F05 — Campaign schema, archetypes and age targets (2026-12-05)
+**What changed:**
+- `packages/shared/src/campaign.ts`: the spec §5.2 Zod schemas `Campaign`, `TypedEffect` and `TypedMechanic`, plus `Stat` and `ArchetypeId`, each with its inferred type. Every object is strict, so a missing or misspelt `public`/`dmOnly` key fails. `archetypes` must hold each of the four archetypes once. `z.toJSONSchema(Campaign)` has no node that accepts any value, and every object has `additionalProperties: false`
+- `packages/shared/src/archetypes.ts`: `ARCHETYPES`, the §5.1 table of stats, HP, defense and moves (usage plus `TypedEffect`)
+- `packages/shared/src/age-groups.ts`: `AGE_GROUPS` for `6-8`, `9-10` and `11-12`. Each holds the reply sentence range, word cap, FK grade, sentence word cap, scariness level 1–3 with its text, check targets (normal/hard), fight rounds and a monster note
+- `index.ts` re-exports all three. Tests: `campaign.test.ts` (one-shot parse, every effect and mechanic variant, 12 wrong enums, 16 missing splits, archetype count and uniqueness, age range, the §5.1 numbers, and a JSON-schema walk) and `age-groups.test.ts` (the §2.2 numbers, ages 6–12 covered once)
+**Decisions:** DECISIONS 27–28 (open §5.2 field types; the Trickster's sneak/locks as one `on: 'sneak'` move; scariness as ordered levels)
+**New dependencies:**
+- `zod` in `packages/shared`: the spec §13 validation. The API already uses the same `^4.6.7`
+**Notes for next session:**
+- validate-campaign (F07) must still check what Zod does not:
+  - each archetype's stats, HP, defense and move effect types and usages against `ARCHETYPES`. Zod checks only that each archetype appears once
+  - every ID reference: `chapterId`, `connections`, `encounterId`, `clueId`, `startingGear`, `itemIds` and `monsterId` are bare strings
+- Effect magnitudes are open-ended. `heal.amount`, `extraDamageDice.dice`, `damageBonus.amount` and `aoeDamage.targets` only need to be ≥1. Bound them in validate-campaign, or in the engine, before a generated campaign is played
+- A runtime path that loads a campaign must run validate-campaign as well as `Campaign.parse`
+- The projection whitelist (a later feature) must follow every `public`/`dmOnly` split in `campaign.ts`
+- The API does not import `@questpal/shared` yet. The Dockerfile already copies its `package.json`
+**How to try it:** `pnpm exec vitest run packages/shared`
+
 ## F04 — Database layer, migrations and env check (2026-12-05)
 **What changed:**
 - `apps/api/src/config/env.ts`: one Zod schema for every spec §13 name. It throws `Invalid environment: <NAME> <problem>` (`is required`, or the check's own message, never the value). The five required names lost `# optional` in `.env.example`, so the deploy's env gate now enforces them
