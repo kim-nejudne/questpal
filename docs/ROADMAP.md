@@ -34,12 +34,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F12 Rules engine: travel, discovery and level-up
 
-- [ ] F13 Player projection
-  - Spec: 5. Campaign format (5.1 Principles); 10. Safety and privacy (10.3 What kids can see)
-  - Depends: F08, F12
-  - Done when:
-    - `packages/shared/src/projection.ts` projects a campaign and a game state to what a player may see: `public` fields only, discovered locations, clues and NPCs only, no monster HP numbers (condition words instead), no `dmOnly` anywhere; events carry `visibility` and are filtered by role (`public`, `hero:<id>`, `dm`)
-  - Tests: `projection.test.ts` — every `dmOnly` string of Dragonfall Keep is absent from the projected JSON at every chapter (whitelist test); hero-only events reach only that hero
+- [x] F13 Player projection
 
 ## M3 — LLM service and spend
 

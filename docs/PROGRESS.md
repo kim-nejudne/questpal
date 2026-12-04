@@ -30,6 +30,30 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 
 <!-- entries below, newest first -->
 
+## F13 — Player projection (2026-12-05)
+**What changed:**
+- `packages/shared/src/projection.ts`, a whitelist that names every field it passes on:
+  - `projectGame(state)` gives the player view of the campaign and the game: `public` text only; the current and discovered locations (connections only to found places); found clues and NPCs; chapters reached so far; items that are owned, found, in the shop or starting gear; and only the monsters in the current fight
+  - monsters show `condition` words, never HP. An illusion copy looks like its maker, and a `fallen` rebuild monster shows as `defeated`
+  - `eventVisibility(event)` gives `public | hero:<id> | dm` (for `events.visibility`). `canSee(visibility, viewer)` decides who receives it. `projectEvent(event, viewer)` returns the event with whitelisted fields only, or null
+  - `EVENT_RULES` lists every engine event type. Unknown types are DM-only. DM free text, monster HP and Defense, and the DM's levers (`encounter_adjusted`, and `blockedBy: 'adjusted'` → `null`) are dropped
+- `monsterCondition` and `Condition` moved from `packages/rules/src/combat.ts` to shared. `combat.ts` re-exports them, so the rules API is unchanged
+- Tests: `packages/rules/src/projection.test.ts` (10):
+  - plays Dragonfall Keep through all 5 chapters with everything revealed, every encounter fought, the `miss` lever pulled, and DM free text on every command that takes it
+  - no `dmOnly` string, monster rules text, alternative solution or DM text appears in the projected state at any step, or in the events any viewer gets
+  - hero-only events reach only that hero and the DM
+  - compile-time checks that `EVENT_RULES` matches `GameEvent` both ways and that `GameState` fits `ProjectableState`
+  - mutation-checked by hand: projecting `dmOnly.notes`, or keeping `damaged.source`, fails the leak test
+**Decisions:** DECISIONS 36 covers what players see, field by field: hero-only events, the `fallen` → `defeated` mapping, game prices being shown, inferable Defense being accepted, and moves shown by `public.description`
+**New dependencies:** none
+**Notes for next session:**
+- The API (tables, SSE, the demo endpoint) must send every player response through `projectGame`/`projectEvent`, store `eventVisibility()` in `events.visibility`, and take the viewer from the seat token or parent session. Never take the viewer from the request body or URL, and never default a stream to `dm`
+- A new engine event type is DM-only until it gets an `EVENT_RULES` entry; the compile-time check in the test fails until it does
+- `PlayerGame.checks` shows `target` and `difficulty` (not `reason`); `canReroll` lists heroes whose failed check a token can reroll; `heroes[].levelUps` drives the level-up prompt
+- `healed.source` is the engine's label (`potion:<id>`, `move:<id>`, `npc:<id>`, `short_rest`/`long_rest`), so it is public. `token_awarded.reason` is an enum
+- Review fixes: the kid-safety reviewer's must-fix (`blockedBy: 'adjusted'` leaked the DM's `miss` lever) is fixed and tested. Should-fixes done: `combat_started.monsters` is rebuilt explicitly, moves use `public.description` instead of the raw `effect`, the hero key set is pinned, a state test covers `fallen` → `defeated`, and event keys are scanned for `hp`/`defense`/`copyOf`
+**How to try it:** `pnpm exec vitest run packages/rules/src/projection.test.ts`
+
 ## F12 — Rules engine: travel, discovery and level-up (2026-12-05)
 **What changed:**
 - `packages/rules/src/progress.ts`: five commands behind `apply()`:

@@ -1,6 +1,6 @@
 // Combat: fights, turns, attacks and every monster mechanic (spec §7.5, §7.6; Handbook "Fights").
 // apply() hands the combat commands here; decisions are in DECISIONS 33.
-import type { Stat } from '@questpal/shared';
+import { monsterCondition, type Condition, type Stat } from '@questpal/shared';
 import type { GameEvent, RejectionCode } from './apply.js';
 import type { Rng } from './rng.js';
 import type {
@@ -11,6 +11,9 @@ import type {
   MonsterStatus,
   MoveState,
 } from './state.js';
+
+// The condition words live in shared, where the player projection uses them.
+export { monsterCondition, type Condition };
 
 export type CombatOutcome = 'won' | 'fled' | 'surrendered' | 'befriended';
 
@@ -66,20 +69,6 @@ export type CombatEvent =
     }
   | { type: 'encounter_adjusted'; lever: 'flee' | 'miss' | 'reinforce'; monsterId: string }
   | { type: 'combat_ended'; encounterId: string; outcome: CombatOutcome };
-
-export type Condition = 'Fine' | 'Scratched' | 'Wobbly' | 'Ready to run';
-
-/** A monster's health in words, so players never see its HP number (Binder: "The goblin looks wobbly!"). */
-export function monsterCondition(hp: number, hpMax: number): Condition {
-  const share = hp / hpMax;
-  return share > 0.75
-    ? 'Fine'
-    : share > 0.5
-      ? 'Scratched'
-      : share > 0.25
-        ? 'Wobbly'
-        : 'Ready to run';
-}
 
 /** Hurts a hero: clamped at 0, knock-out, and all heroes down wakes everyone at 1 HP. */
 export function hurtHero(

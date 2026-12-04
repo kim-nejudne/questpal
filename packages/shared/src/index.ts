@@ -5,3 +5,4 @@ export * from './age-groups.js';
 export * from './themes.js';
 export * from './readability.js';
 export * from './validate-campaign.js';
+export * from './projection.js';
