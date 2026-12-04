@@ -25,8 +25,30 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 - [ ] F04 (before the next deploy, or it stops at `ABORT: missing env:`): in `/opt/questpal/.env` set `DATABASE_URL` (Neon → Connect, "Connection pooling" on: the `-pooler` host), `DATABASE_URL_UNPOOLED` (pooling off: the direct host), `BETTER_AUTH_SECRET` and `COOKIE_SECRET` (each from its own `openssl rand -base64 32`) and `WEB_ORIGIN=https://questpal.kimnejudne.dev` · `grep -c '^\(DATABASE_URL\|DATABASE_URL_UNPOOLED\|BETTER_AUTH_SECRET\|COOKIE_SECRET\|WEB_ORIGIN\)=' /opt/questpal/.env` prints 5
 - [ ] F04: on a machine with Docker, run `pnpm smoke:docker` · `ok   postgres is ready`, `ok   /api/health/db answers {ok: true, db: true}` and `PASS` (it now also pulls `pgvector/pgvector:pg17`)
 - [ ] F04: after the first deploy with F04, run `curl -s https://questpal.kimnejudne.dev/api/health/db`, then in Neon's SQL editor `select * from flags order by key; select extname from pg_extension;` · `{"ok":true,"db":true}`; three flags, all `f`; `vector` listed. If the container restarts in a loop, `docker logs questpal-app-1` shows one `Start-up failed: …` line with no URL or password in it
+- [ ] F06: read `packages/shared/src/themes.ts` (`THEMES`) · the invented archetype names, framing, safety rules and monster lines for the eight themes beyond fantasy and pirates suit kids 6–12; the skin mapping in DECISIONS 29 looks right
 
 <!-- entries below, newest first -->
+
+## F06 — Themes data (2026-12-05)
+**What changed:**
+- `packages/shared/src/themes.ts`:
+  - `ThemeId`, a Zod enum of the 10 launch themes plus `other` ("Other…")
+  - `SKIN_IDS` (`fantasy`, `pirates`, `scifi`) and `SkinId`
+  - `THEMES`. Each theme has its name, its §10.1 framing and its `safetyRules` ("no X" lines). It also has themed names for all four archetypes, a `monsterStyle` line, its nearest `skin` and a few match `keywords`
+- `skinFor(themeId, customText?)` returns a launch theme's skin. For `other`, it counts keyword hits per skin in the custom text, with `fantasy` for ties or no match
+- Tests (`themes.test.ts`):
+  - the theme count, and every field of each theme filled in: four distinct names, at least one safety rule, and a valid skin
+  - the §5.1 fantasy and pirates names, and each §10.1 rule
+  - the skin of each launch theme
+  - custom-text matching, the whole-word cases ("start", "season", "supermarket") and the fallback
+**Decisions:** DECISIONS 29: invented archetype names for 8 themes, the skin mapping until M14, keyword matching for custom themes, and the hard rules kept out of each theme
+**New dependencies:** none
+**Notes for next session:**
+- The §10.1 hard rules apply to every theme and are not stored per theme. The prompt feature that builds the campaign block must add them next to `THEMES[id].safetyRules`
+- The archetype names for scifi, post-apocalyptic, cyberpunk, dinosaurs, superheroes, underwater, space station and haunted house are invented. A campaign's own `themedName` still wins
+- `skinFor('other', text)` is a stopgap keyword tally. Once the custom-theme classifier exists, it should name a base `ThemeId`, and this lookup should use that theme's skin
+- `/demo`'s skin switch (`data-skin`) can use `skinFor`. Only the `fantasy` and `pirates` skins have tokens so far. `scifi` needs its token set before a sci-fi screen renders
+**How to try it:** `pnpm exec vitest run packages/shared`
 
 ## F05 — Campaign schema, archetypes and age targets (2026-12-05)
 **What changed:**

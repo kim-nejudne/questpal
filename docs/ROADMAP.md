@@ -20,13 +20,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F05 Campaign schema, archetypes and age targets
 
-- [ ] F06 Themes data
-  - Spec: 10. Safety and privacy (10.1 Content policy); 5. Campaign format (5.1 Principles)
-  - Depends: F05
-  - Done when:
-    - `packages/shared/src/themes.ts` defines the 10 launch themes plus "Other…": id, display name, kid-safe framing and safety rules (§10.1 table), archetype themed names for all four archetypes, a monster style guide line, and the skin id (`fantasy`, `pirates`, `scifi`; the other themes map to the nearest of these until M14)
-    - A theme lookup returns the closest base skin for a custom theme
-  - Tests: `themes.test.ts` — every theme has all four archetype names and at least one safety rule; skin ids resolve
+- [x] F06 Themes data
 
 - [ ] F07 Campaign validation beyond the schema
   - Spec: 5. Campaign format (5.2 Schema); 7. AI engineering (7.7 Generation pipeline)

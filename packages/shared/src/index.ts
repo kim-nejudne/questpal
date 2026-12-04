@@ -2,3 +2,4 @@
 export * from './campaign.js';
 export * from './archetypes.js';
 export * from './age-groups.js';
+export * from './themes.js';
