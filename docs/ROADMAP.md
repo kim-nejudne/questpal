@@ -32,13 +32,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F11 Rules engine: moves, items, gold and tokens
 
-- [ ] F12 Rules engine: travel, discovery and level-up
-  - Spec: 7. AI engineering (7.5 Tool definitions, 7.6 Rules engine); 4. Screens (4.6 Play)
-  - Depends: F11
-  - Done when:
-    - `move_party` (connected location only), `reveal` (exists, marks discovered), `complete_chapter` (current chapter → level-up flow), `choose_level_up` (+2 max HP automatically, then +1 stat or +1 move use), `remember` (validated text ≤200, emitted as an event)
-    - A full scripted walk through Dragonfall Keep chapter 1 with seeded RNG reaches chapter 2 with the expected state
-  - Tests: `progress.test.ts` — the scripted chapter 1 run as a snapshot; disconnected moves and unknown reveals rejected
+- [x] F12 Rules engine: travel, discovery and level-up
 
 - [ ] F13 Player projection
   - Spec: 5. Campaign format (5.1 Principles); 10. Safety and privacy (10.3 What kids can see)

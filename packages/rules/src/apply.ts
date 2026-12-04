@@ -1,6 +1,6 @@
 // apply(state, command, rng): the one door every state change goes through (spec §7.6).
 // Checks and health here; combat in combat.ts, moves and device actions in moves.ts, items, gold and
-// tokens in economy.ts; travel joins the same switch in F12.
+// tokens in economy.ts; travel, chapters and level-up in progress.ts.
 import { AGE_GROUPS, type Stat } from '@questpal/shared';
 import {
   applyCombat,
@@ -18,6 +18,7 @@ import {
   type MoveCommand,
   type MoveEvent,
 } from './moves.js';
+import { applyProgress, type ProgressCommand, type ProgressEvent } from './progress.js';
 import type { Rng } from './rng.js';
 import type { GameState, HeroState } from './state.js';
 
@@ -44,7 +45,8 @@ export type Command =
   | { type: 'rest'; kind: 'short' | 'long' }
   | CombatCommand
   | MoveCommand
-  | EconomyCommand;
+  | EconomyCommand
+  | ProgressCommand;
 
 // SPEC-QUESTION: `reason` and `source` are DM free text; the projection (F13) must drop or output-check them (DECISIONS 32).
 export type GameEvent =
@@ -81,7 +83,8 @@ export type GameEvent =
   | { type: 'rested'; kind: 'short' | 'long'; movesReset: boolean }
   | CombatEvent
   | MoveEvent
-  | EconomyEvent;
+  | EconomyEvent
+  | ProgressEvent;
 
 // Stable codes the evals and the 🔧 panel match, each with a sentence safe to show a kid.
 export const REJECTIONS = {
@@ -134,6 +137,17 @@ export const REJECTIONS = {
   not_in_shop: "The shop doesn't sell that.",
   no_shop_here: 'There is no shop here.',
   token_too_soon: 'That hero just got a Hero Token. Wait a little!',
+  no_travel_in_combat: "You can't leave in the middle of a fight!",
+  unknown_location: 'That place is not in this story.',
+  not_connected: "You can't get there from here.",
+  nothing_to_reveal: "We can't find that in this story.",
+  adventure_over: 'The adventure is already over!',
+  not_this_chapter: 'That is not the chapter we are in.',
+  no_level_up: 'That hero has no level-up to choose.',
+  bad_choice: "That choice doesn't work here.",
+  not_a_rest_move: 'Only a once-per-rest move can get an extra use.',
+  bad_note: 'That note is too long or empty.',
+  unknown_entity: "We can't find who or what that note is about.",
 } as const;
 export type RejectionCode = keyof typeof REJECTIONS;
 
@@ -304,6 +318,15 @@ export function apply(state: GameState, command: Command, rng: Rng): ApplyResult
     case 'award_token':
     case 'begin_round': {
       const code = applyEconomy(s, command, events);
+      return code ? reject(code) : done();
+    }
+
+    case 'move_party':
+    case 'reveal':
+    case 'complete_chapter':
+    case 'choose_level_up':
+    case 'remember': {
+      const code = applyProgress(s, command, events);
       return code ? reject(code) : done();
     }
   }

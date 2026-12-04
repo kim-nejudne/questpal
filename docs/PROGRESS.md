@@ -30,6 +30,29 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 
 <!-- entries below, newest first -->
 
+## F12 — Rules engine: travel, discovery and level-up (2026-12-05)
+**What changed:**
+- `packages/rules/src/progress.ts`: five commands behind `apply()`:
+  - `move_party {locationId}`: connected locations only, counted both ways; refused in a fight; arrival marks the place discovered
+  - `reveal {kind, id}`: the ID must exist among the campaign's locations, clues, NPCs or items; marks it discovered (a repeat is a no-op)
+  - `complete_chapter {chapterId}`: the current chapter only, outside fights. Every hero gets level +1, +2 max HP (and +2 HP unless knocked out) and one owed choice. The next chapter becomes current with its own loot budget. Completing the last chapter sets `finished`
+  - `choose_level_up {heroId, choice}` (device action): `{kind:'stat', stat}` +1, or `{kind:'move', moveId}` +1 `max` on a `per-rest` move
+  - `remember {kind, text, entityIds}`: the kind matches `memory_facts.kind`; text is trimmed to 1–200 characters; entity IDs are hero or campaign IDs. Emits `remembered` and changes no state
+- `state.ts`: `level` and `levelUps` on each hero; `discovered` (by kind, starting with the start location) and `finished` on the game
+- 11 new rejection codes; `index.ts` exports the progress types, `MEMORY_KINDS` and `MEMORY_TEXT_MAX`
+- Tests: `progress.test.ts` (19) covers:
+  - each command's success and rejections: disconnected moves, unknown reveals, the wrong chapter, the end of the adventure, prototype keys such as `toString` as a stat or kind, and notes of 200 and 201 characters
+  - a scripted, seeded chapter 1: the opening, the pie goblins fight to the end, the purple coins, loot, a token, a note, a rest, the chapter end, level-up choices, and on to Whisperwood. It reaches chapter 2 with explicit assertions plus a snapshot (`__snapshots__/progress.test.ts.snap`), and replays identically
+**Decisions:** DECISIONS 35 covers two-way connections, idempotent reveal, the level-up counter, knocked-out heroes at chapter end, dropping leftover loot, levelling on the last chapter, per-rest moves only for the extra use, and the memory note checks
+**New dependencies:** none
+**Notes for next session:**
+- F13 projection: `remembered.text` is DM free text (drop it or output-check it). Players' maps show only `discovered`. `levelUps` drives the level-up prompt on each device
+- API: write `remembered` events to `memory_facts` (with `sessionNo`). `choose_level_up` is a device action, not a DM tool. The `remember` tool schema should reuse `MEMORY_KINDS` and `MEMORY_TEXT_MAX`
+- The hero ID `pip` (Sir Pip in the test fixture) collides with the campaign NPC `pip`. `remember.entityIds` accepts either, so the API should namespace hero IDs (UUIDs) to keep them apart
+- Balance simulation: stats and extra move uses have no cap (DECISIONS 35); check at level 5
+- Review fixes: both reviewers caught that `stat in h.stats` accepted inherited keys (`toString` → NaN). It now uses `Object.hasOwn`, with tests; an unknown `choice.kind` and an unknown `reveal` kind are rejected instead of falling through
+**How to try it:** `pnpm exec vitest run packages/rules`
+
 ## F11 — Rules engine: moves, items, gold and tokens (2026-12-05)
 **What changed:**
 - `packages/rules/src/moves.ts`: `use_move {heroId, moveId, targetIds}` runs every `TypedEffect`:

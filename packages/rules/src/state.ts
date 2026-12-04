@@ -27,7 +27,11 @@ export type HeroState = {
   gold: number;
   tokens: number; // Hero Tokens to spend on advantage or a reroll
   tokenRound: number | null; // the story round of the last award (≤1 per 3 rounds)
+  level: number; // starts at 1; +1 at each chapter end (Binder "Leveling up")
+  levelUps: number; // level-up choices still owed (+1 stat or +1 per-rest move use)
 };
+
+export type Discoverable = 'location' | 'clue' | 'npc' | 'item';
 
 export type PendingCheck = {
   checkId: string;
@@ -73,7 +77,7 @@ export type GameState = {
   campaign: Campaign;
   ageGroup: AgeGroupId; // the youngest player's group sets the check targets (spec §2.2)
   chapterId: string;
-  locationId: string; // where the party is; move_party (F12) changes it
+  locationId: string; // where the party is; move_party changes it
   loot: { gold: number; itemIds: string[] }; // what is left of this chapter's loot budget
   round: number; // story rounds (one per DM turn), counted by begin_round; token awards use it
   heroes: HeroState[];
@@ -82,6 +86,8 @@ export type GameState = {
   // shortcut: outside fights, used check rolls are kept until the next fight prunes them; prune on resolve if the state grows.
   rolls: Record<string, Roll>; // by roll ID; pruned at each round start and at end_combat
   combat: CombatState | null;
+  discovered: Record<Discoverable, string[]>; // IDs the party has found; the map's fog of war
+  finished: boolean; // the last chapter is complete
   seq: number; // source of roll and check IDs, so IDs are deterministic
 };
 
@@ -127,12 +133,16 @@ export function newGame(
         gold: a.startingGold,
         tokens: 0,
         tokenRound: null,
+        level: 1,
+        levelUps: 0,
       };
     }),
     pendingChecks: {},
     lastFailed: {},
     rolls: {},
     combat: null,
+    discovered: { location: [startLocationId(campaign)], clue: [], npc: [], item: [] },
+    finished: false,
     seq: 0,
   };
 }
