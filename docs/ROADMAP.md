@@ -38,14 +38,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 ## M3 — LLM service and spend
 
-- [ ] F14 Prices, spend ledger and caps
-  - Spec: 9. Public demo (9.3 Spending protection); 12. Cost model (12.1 Prices used, 12.3 What the budget covers and the caps); 7. AI engineering (7.1 Models and routing)
-  - Depends: F04
-  - Done when:
-    - `packages/shared/src/models.ts` holds model IDs and prices (§12.1) and a `costOf(usage, model)` covering input, 5-minute cache write, cache read and output
-    - Tables `spend_ledger`, `daily_rollups`, `llm_calls` (all §7.11 columns); `SpendService.reserve(category, worstCaseUsd, scope)` and `settle(reservationId, usage)` enforce, per category, the lifetime, monthly, daily and per-session caps from §9.3 and §12.3 (demo $45 / $7.50 / $1.50 / $0.30; family $25 with the Opus limit at $20; testing $19; reserve with the $3 generation sub-cap), atomically under concurrency (`SELECT … FOR UPDATE` on a per-category row)
-    - Stale reservations (older than 5 minutes) are settled at their reserved amount on start-up and every 5 minutes, and logged
-  - Tests: `spend.test.ts` — 50 parallel reservations never exceed a cap (PGlite); settle releases the difference; the sweeper settles stale rows; `models.test.ts` — the §12.2 per-call examples reproduce
+- [x] F14 Prices, spend ledger and caps
 
 - [ ] F15 Prompt files with versions and hashes
   - Spec: 7. AI engineering (7.2 System prompt approach, 7.14 Prompt versioning)

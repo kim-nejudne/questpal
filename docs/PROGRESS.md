@@ -27,8 +27,57 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 - [ ] F04: after the first deploy with F04, run `curl -s https://questpal.kimnejudne.dev/api/health/db`, then in Neon's SQL editor `select * from flags order by key; select extname from pg_extension;` · `{"ok":true,"db":true}`; three flags, all `f`; `vector` listed. If the container restarts in a loop, `docker logs questpal-app-1` shows one `Start-up failed: …` line with no URL or password in it
 - [ ] F06: read `packages/shared/src/themes.ts` (`THEMES`) · the invented archetype names, framing, safety rules and monster lines for the eight themes beyond fantasy and pirates suit kids 6–12; the skin mapping in DECISIONS 29 looks right
 - [ ] F08: read `packages/shared/fixtures/dragonfall-keep.json` next to the DM Binder and Hero Handbook, chapter by chapter · every monster, item, NPC, clue and scene matches the Binder; the rewritten `public` text (short kid wording) reads well and spoils nothing; the invented numbers in DECISIONS 31 (loot budgets, 4 bats, 2 goblins with Mudbelly) feel right. This is the review F56 gates on
+- [ ] F14: after the first deploy with F14, in Neon's SQL editor run `select category from spend_categories order by category; select count(*) from drizzle.__drizzle_migrations;` · four rows (`demo`, `family`, `reserve`, `testing`) and a count of 2
 
 <!-- entries below, newest first -->
+
+## F14 — Prices, spend ledger and caps (2026-12-05)
+**What changed:**
+- `packages/shared/src/models.ts`: `MODELS` (Opus, Sonnet and Haiku 5.5), `PRICES` per MTok from §12.1, and `costOf(usage, model)`. It takes the SDK's `usage` fields: input, 5-minute cache write, cache read and output, with null cache fields counted as 0
+- Migration `0001_spend` (additive) adds:
+  - `spend_ledger`
+  - `llm_calls`, with every §7.11 column
+  - `daily_rollups`
+  - `spend_categories`, one seeded row per category, used as the lock row
+- `apps/api/src/spend/`: `SpendService` (in `SpendModule`, wired into `AppModule`) has:
+  - `reserve(category, worstCaseUsd, {model, purpose, sessionId?})`. Inside one transaction it runs `SELECT … FOR UPDATE` on the category row, then sums the ledger (lifetime, UTC month, UTC day, session). It returns `{ok, reservationId}`, or `{ok: false, cap}` naming the cap that refused
+  - `settle(reservationId, usage, llmCallId?)`, which prices the call with the reserved model, and `release()`
+  - `sweep()`, run on start-up and every 5 minutes, which settles reservations older than 5 minutes at their reserved amount and logs each one. `caps.ts` holds the numbers
+- `apps/api/src/clock.ts`: a global `CLOCK` provider, so services take time from it
+- Tests:
+  - `models.test.ts` (5): every §12.2 per-call line, the cache rewrite and the generation steps
+  - `spend.test.ts` (21):
+    - 50 parallel reservations per cap. Demo session, day, month and lifetime; family, testing and reserve lifetime. Each lets through exactly `floor(cap / amount)` and stays ≤ the cap. Day and month reset in UTC
+    - an exact fill to the cap despite float sums
+    - the Opus limit and the generation floor
+    - settle releases the difference, settles once, and warns when the cost is over the worst case
+    - release; the sweeper with its log line; the start-up sweep; the 5-minute interval
+  - `migrate.test.ts` now expects 2 migrations
+**Decisions:** DECISIONS 37 covers:
+- UTC periods
+- how the ledger rows work
+- the lock table
+- the reserve's $3
+- the Opus limit applying to the family DM only
+- the $1 generation floor
+- a settle above the worst case being recorded as billed
+- what guest data the new tables hold
+**New dependencies:** `@questpal/shared` (workspace) in `apps/api`, for `costOf` and the model IDs, which must come from the one prices file
+**Notes for next session:**
+- F16 `LlmService`:
+  - before each call: `reserve(category, worstCase, {model, purpose, sessionId})`; worst case = `costOf({input_tokens: 0, cache_creation_input_tokens: promptTokens, output_tokens: max_tokens}, model)`, since a cache write is the dearest input
+  - after the call: insert the `llm_calls` row, then `settle(id, usage, llmCallId)`
+  - when a call certainly never reached the API: `release(id)`
+  - `{ok: false, cap: 'opus'}` on a family DM call means route to Sonnet
+  - demo needs `sessionId` = the guest session's id, never its token
+  - `llm_calls.error` takes a code, never a provider message
+- Nothing writes `daily_rollups` yet: the retention/rollup job owns it (roadmap line "roll up the day"). The 30-day guest deletion must also clear `llm_calls.tool_calls` on guest rows (DECISIONS 37)
+- F17 alerts at 50/80/100% can sum `spend_ledger` the same way `reserve` does
+- The 50-parallel tests run on PGlite, which has one connection and serialises transactions. A mutation check by hand (`reserve` without its transaction) fails 7 of them. Row-lock contention across real Postgres connections is correct by reading, but no test exercises it. Docker was not available to this session for a one-off run
+- Review fixes:
+  - should-fixes from the engine reviewer: an epsilon on cap comparisons (with an exact-fill test), a warning when a settle comes in over the worst case, rejecting a model not in `PRICES`, and an explicit `false` session filter
+  - should-fixes from the kid-safety reviewer: comments on `session_id` (id, never token) and on the `llm_calls` text columns, and the guest-data note in DECISIONS 37
+**How to try it:** `pnpm exec vitest run apps/api/src/spend packages/shared/src/models.test.ts`
 
 ## F13 — Player projection (2026-12-05)
 **What changed:**

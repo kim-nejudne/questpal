@@ -6,3 +6,4 @@ export * from './themes.js';
 export * from './readability.js';
 export * from './validate-campaign.js';
 export * from './projection.js';
+export * from './models.js';
