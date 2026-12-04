@@ -1,0 +1,19 @@
+# Build context for apps/api/Dockerfile (repo root). Only the API and the workspace packages go in.
+apps/web
+evals
+docs
+scripts
+deploy
+**/node_modules
+**/dist
+**/*.tsbuildinfo
+.claude
+CLAUDE.md
+**/.env*
+**/*.pem
+**/*.key
+**/.npmrc
+.git
+.github
+.vercel
+.playtest

@@ -10,14 +10,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F01 Project skeleton, tooling and CI
 
-- [ ] F02 API Docker image and smoke test
-  - Spec: 13. Tech stack (intro)
-  - Depends: F01
-  - Done when:
-    - `apps/api/Dockerfile` (from `docs/deploy-kit/Dockerfile.node`, adapted to the pnpm workspace with `pnpm deploy --filter api --prod`): multi-stage, non-root, `HEALTHCHECK` on `/api/health`, Node `--max-old-space-size` below `mem_limit`, stops on SIGTERM in under 5 s; `.dockerignore` excludes `apps/web`, `node_modules`, `.claude`, `docs`
-    - `scripts/docker-smoke.sh` (from the kit) builds the image, runs it with the settings in `deploy/compose.deploy.yaml` (port and `mem_limit`), and checks `/api/health`; wired as `pnpm smoke:docker`
-    - `scripts/smoke.ts <base-url>` checks `/api/health` and the landing page against any URL; wired as `pnpm smoke`
-  - Tests: none beyond the smoke scripts
+- [x] F02 API Docker image and smoke test
 
 - [ ] F03 Deploy workflow to questpal.kimnejudne.dev
   - Spec: 13. Tech stack (intro)
@@ -689,6 +682,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 ## Backlog
 
+- Pin `node:26-slim` in `apps/api/Dockerfile` by digest (with a Renovate or manual bump routine) so image builds are reproducible
 - Nest's default 404 body echoes the request path ("Cannot GET /api/…"); replace it with a fixed message in the global exception filter before join codes or tokens appear in URLs
 - Read-only MCP server (campaign library, game state, recaps)
 - AI-generated images (needs a non-Claude provider and budget)

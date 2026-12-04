@@ -17,8 +17,28 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 
 - [ ] bootstrap: rotate the Neon role password (Neon console, Roles, reset), then update `DATABASE_URL` and `DATABASE_URL_UNPOOLED` in `/opt/questpal/.env` and `~/.config/questpal/env`, run `ssh root@165.245.189.5 /usr/local/sbin/questpal-backup` · exit 0, a new file in `/opt/questpal/backups`
 - [ ] bootstrap: restore drill once the app has data: `zcat /opt/questpal/backups/questpal-<date>.sql.gz | psql <a scratch Neon branch URL>` · tables and row counts match production
+- [ ] F02: on a machine with Docker, run `pnpm smoke:docker` from the repo root · ends with `PASS`, after `ok   /api/health answers {ok: true}`, `ok   runs as uid 1000`, `ok   HEALTHCHECK is starting` (or `healthy`) and `ok   stops on SIGTERM in 0s` (anything under 5 s). The deploy workflow's `build and smoke-test the image` step runs the same script on its first run
 
 <!-- entries below, newest first -->
+
+## F02 — API Docker image and smoke test (2026-12-05)
+**What changed:**
+- `apps/api/Dockerfile`, adapted from the kit. A build stage installs and builds `@questpal/api...` from the repo root, then runs `pnpm deploy --prod /out`. The runtime stage is `node:26-slim` as `node` (uid 1000), with `NODE_OPTIONS=--max-old-space-size=192` (under `mem_limit` 320m) and a `HEALTHCHECK` on `/api/health`. `.dockerignore` keeps out `apps/web`, `evals`, `docs`, `scripts`, `deploy`, every `node_modules` and `dist`, `.claude`, `CLAUDE.md`, any `.env*`, `.pem`, `.key` or `.npmrc`, and `.git`
+- `src/main.ts` closes the app on SIGTERM or SIGINT and exits, with a 4 s cap. Node is PID 1 in the container, so it has no default SIGTERM action
+- `scripts/docker-smoke.sh` comes from the kit. It builds the image with `-f apps/api/Dockerfile` and runs it with compose's port, `mem_limit` and literal env. It then checks `pnpm smoke <url> --api-only`, that the process is not root, that a `HEALTHCHECK` exists and is not unhealthy, and that a stop takes under 5 s. Wired as `pnpm smoke:docker`
+- `scripts/smoke.ts <base-url> [--api-only]` checks that `/api/health` answers `{ok: true}` and that the landing page is HTML titled QuestPal. Wired as `pnpm smoke`. It prints only the status and content type on failure
+**Decisions:** DECISIONS 16–19 (Dockerfile location and pnpm without corepack, SIGTERM in code, 320m stays unmeasured until F81, `--api-only` for the container)
+**New dependencies:** none
+**Notes for next session:**
+- Docker commands are denied in unattended sessions, so the image has never been built.
+- Instead, the build stage's commands ran outside Docker in `.playtest/docker-sim/`: filtered install, build and `pnpm deploy --prod`. The output served `/api/health`, the `HEALTHCHECK` one-liner exited 0, and SIGTERM stopped it in 5 ms.
+- `pnpm smoke` passed against `pnpm start` (both checks) and against the deployed API with `--api-only`. It failed as expected on `/` without the flag, and exited 2 on a URL without a scheme.
+- The first real build happens in a Kim check or in F03's deploy workflow (step `build and smoke-test the image`).
+- A new workspace package that the API imports must get its `package.json` COPY line in the Dockerfile's install layer.
+- A new required env var must get a fake in `EXTRA_ENV` in `scripts/docker-smoke.sh`.
+**How to try it:**
+- `pnpm build && pnpm start`, then `pnpm smoke http://localhost:3000`.
+- With Docker installed: `pnpm smoke:docker`.
 
 ## F01 — Project skeleton, tooling and CI (2026-12-05)
 **What changed:**
