@@ -39,6 +39,30 @@ export type PendingCheck = {
 
 export type Roll = { heroId: string; dice: number[]; d20: number; used: boolean };
 
+export type MonsterStatus = 'active' | 'fallen' | 'defeated' | 'fled' | 'surrendered' | 'pacified';
+
+export type MonsterState = {
+  id: string; // instance ID in this fight, e.g. `goblin-2`
+  monsterId: string; // the campaign monster
+  hp: number;
+  hpMax: number;
+  status: MonsterStatus; // only `active` monsters act or can be hit; `fallen` may rebuild
+  copyOf: string | null; // an illusion copy names its maker; copies never act
+  rebuildIn: number | null; // rounds until a fallen `rebuild` monster stands up again
+  missNext: boolean; // adjust_encounter `miss`: its next attack misses
+};
+
+export type CombatState = {
+  encounterId: string;
+  round: number;
+  order: string[]; // fixed: heroes in party order, then monsters (spec §4.6); copies are not in it
+  turn: number; // index into `order` of the actor whose turn it is
+  monsters: MonsterState[];
+  attackRollId: string | null; // the active hero's one attack roll this turn
+  reinforced: boolean; // adjust_encounter `reinforce` is allowed once per fight
+  shieldUp: string[]; // hero IDs with Shield Up! armed (`autoMiss`); F11's arm_shield_up sets it
+};
+
 export type GameState = {
   // Read-only reference; apply() never copies or changes it (DECISIONS 32).
   campaign: Campaign;
@@ -46,9 +70,9 @@ export type GameState = {
   chapterId: string;
   heroes: HeroState[];
   pendingChecks: Record<string, PendingCheck>; // by hero ID; a new request replaces the old one
-  // shortcut: rolls are kept for the whole game; prune per round once combat (F10) has rounds.
-  rolls: Record<string, Roll>; // by roll ID
-  combat: { encounterId: string } | null; // F10 fills in the rest
+  // shortcut: outside fights, used check rolls are kept until the next fight prunes them; prune on resolve if the state grows.
+  rolls: Record<string, Roll>; // by roll ID; pruned at each round start and at end_combat
+  combat: CombatState | null;
   seq: number; // source of roll and check IDs, so IDs are deterministic
 };
 

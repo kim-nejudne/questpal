@@ -28,14 +28,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F09 Rules engine: state, checks and health
 
-- [ ] F10 Rules engine: combat and monsters
-  - Spec: 7. AI engineering (7.5 Tool definitions, 7.6 Rules engine); 5. Campaign format (5.1 Principles)
-  - Depends: F09
-  - Done when:
-    - `start_combat` (encounter in the current chapter, count × party size ÷ 2 rounded up, minimum 1; fixed order heroes then monsters), `resolve_attack` (rollId owned by this hero and round, target in combat, d6 + bonuses), `monster_attack` (its turn, d20 + hit vs defense, `autoMiss` armed), `adjust_encounter` (flee/miss/reinforce ≤1 per fight), `end_combat` (won/fled/surrendered/befriended)
-    - Monster behaviour and every `TypedMechanic`: `fleesAtHp`, `surrendersAtHp`, `invulnerable`, `hazardSave`, `rebuild`, `illusionCopy`, `fleeWhenLast`, `fleeFrom`, `advantageToDodge`, `pacifiedBy`
-    - Monster condition in words (Fine / Scratched / Wobbly / Ready to run) derived from HP share
-  - Tests: `combat.test.ts` — scaling for 1–4 heroes, turn order, each mechanic with a seeded scenario from Dragonfall Keep, out-of-turn attacks rejected
+- [x] F10 Rules engine: combat and monsters
 
 - [ ] F11 Rules engine: moves, items, gold and tokens
   - Spec: 7. AI engineering (7.5 Tool definitions, 7.6 Rules engine)

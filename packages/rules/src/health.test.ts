@@ -361,8 +361,10 @@ describe('rest', () => {
   });
 
   it('rejects resting in a fight', () => {
-    const s = { ...twoHeroes(), combat: { encounterId: 'goblin-ambush' } };
-    expect(apply(s, { type: 'rest', kind: 'short' }, noDice)).toMatchObject({
+    const s = ok(
+      apply(twoHeroes(), { type: 'start_combat', encounterId: 'e-pie-goblins' }, noDice),
+    );
+    expect(apply(s.state, { type: 'rest', kind: 'short' }, noDice)).toMatchObject({
       rejected: 'in_combat',
     });
   });

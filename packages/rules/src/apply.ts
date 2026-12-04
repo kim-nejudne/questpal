@@ -1,6 +1,13 @@
 // apply(state, command, rng): the one door every state change goes through (spec §7.6).
-// Checks and health here; combat, moves, items and travel join the same switch in F10–F12.
+// Checks and health here, combat in combat.ts; moves, items and travel join the same switch in F11–F12.
 import { AGE_GROUPS, type Stat } from '@questpal/shared';
+import {
+  applyCombat,
+  hurtHero,
+  moveOnIfGone,
+  type CombatCommand,
+  type CombatEvent,
+} from './combat.js';
 import type { Rng } from './rng.js';
 import type { GameState, HeroState } from './state.js';
 
@@ -24,7 +31,8 @@ export type Command =
   | { type: 'apply_damage'; targetId: string; amount: number; source: string }
   | { type: 'heal'; heroId: string; source: HealSource }
   | { type: 'help_up'; heroId: string }
-  | { type: 'rest'; kind: 'short' | 'long' };
+  | { type: 'rest'; kind: 'short' | 'long' }
+  | CombatCommand;
 
 // SPEC-QUESTION: `reason` and `source` are DM free text; the projection (F13) must drop or output-check them (DECISIONS 32).
 export type GameEvent =
@@ -58,7 +66,8 @@ export type GameEvent =
   | { type: 'item_used'; heroId: string; itemId: string }
   | { type: 'move_used'; heroId: string; moveId: string; usesLeft: number | null }
   | { type: 'helped_up'; heroId: string; hp: number }
-  | { type: 'rested'; kind: 'short' | 'long'; movesReset: boolean };
+  | { type: 'rested'; kind: 'short' | 'long'; movesReset: boolean }
+  | CombatEvent;
 
 // Stable codes the evals and the 🔧 panel match, each with a sentence safe to show a kid.
 export const REJECTIONS = {
@@ -83,6 +92,19 @@ export const REJECTIONS = {
   npc_not_friendly: 'Only a friend can heal a hero.',
   heal_too_big: 'That is too much healing at once.',
   in_combat: "You can't rest in the middle of a fight!",
+  not_in_combat: 'There is no fight going on right now.',
+  already_in_combat: 'A fight is already going on!',
+  unknown_encounter: "We can't find that fight.",
+  encounter_not_here: 'That fight belongs to another part of the story.',
+  not_your_turn: 'Wait for your turn!',
+  unknown_monster: "We can't find that monster.",
+  monster_not_fighting: 'That monster is not in the fight anymore.',
+  cant_be_hurt: "Attacks can't hurt that one. Try something else!",
+  already_reinforced: 'Only one extra monster can join each fight.',
+  no_reinforce_in_boss: 'No extra monsters can join a boss fight.',
+  monster_needed: 'Say which monster.',
+  no_such_mechanic: "That trick doesn't work on this monster.",
+  monsters_still_fighting: 'Some monsters are still in the fight!',
 } as const;
 export type RejectionCode = keyof typeof REJECTIONS;
 
@@ -147,15 +169,23 @@ export function apply(state: GameState, command: Command, rng: Rng): ApplyResult
       if (!h) return reject('unknown_hero');
       if (h.hp === 0) return reject('hero_knocked_out');
       const check = s.pendingChecks[h.id];
-      if (!check) return reject('no_check_pending'); // F10 adds rolls for attacks
-      // One roll per check, so nobody can roll again and keep the best one.
-      if (check.rollId) return reject('roll_already_made');
+      const c = s.combat;
+      if (check) {
+        // One roll per check, so nobody can roll again and keep the best one.
+        if (check.rollId) return reject('roll_already_made');
+      } else {
+        // No check waiting: an attack roll, one per hero on their own turn (DECISIONS 33).
+        if (!c) return reject('no_check_pending');
+        if (c.order[c.turn] !== h.id) return reject('not_your_turn');
+        if (c.attackRollId) return reject('roll_already_made');
+      }
       // Advantage: roll two d20s and keep the higher one.
-      const dice = check.advantage ? [rng(20), rng(20)] : [rng(20)];
+      const dice = check?.advantage ? [rng(20), rng(20)] : [rng(20)];
       const rollId = nextId('r');
       const d20 = Math.max(...dice);
       s.rolls[rollId] = { heroId: h.id, dice, d20, used: false };
-      check.rollId = rollId;
+      if (check) check.rollId = rollId;
+      else c!.attackRollId = rollId;
       events.push({ type: 'rolled', rollId, heroId: h.id, dice, d20 });
       return done();
     }
@@ -191,31 +221,12 @@ export function apply(state: GameState, command: Command, rng: Rng): ApplyResult
 
     case 'apply_damage': {
       const h = hero(command.targetId);
-      if (!h) return reject('unknown_hero'); // monsters take damage through resolve_attack (F10)
+      if (!h) return reject('unknown_hero'); // monsters take damage through resolve_attack
       if (h.hp === 0) return reject('hero_knocked_out');
       if (!Number.isInteger(command.amount) || command.amount < 1) return reject('bad_amount');
       if (command.amount > hazardMax(s)) return reject('damage_over_hazard_max');
-      h.hp = Math.max(0, h.hp - command.amount);
-      events.push({
-        type: 'damaged',
-        heroId: h.id,
-        amount: command.amount,
-        hp: h.hp,
-        source: command.source,
-      });
-      if (h.hp === 0) {
-        delete s.pendingChecks[h.id];
-        events.push({ type: 'knocked_out', heroId: h.id });
-        if (s.heroes.every((x) => x.hp === 0)) {
-          // Heroes never die: everyone wakes with 1 HP, rescued or captured (Binder; DECISIONS 32).
-          for (const x of s.heroes) x.hp = 1;
-          events.push({
-            type: 'party_down',
-            outcome: 'rescued_or_captured',
-            heroIds: s.heroes.map((x) => x.id),
-          });
-        }
-      }
+      hurtHero(s, h, command.amount, command.source, events);
+      moveOnIfGone(s, events); // a hero knocked out on their own turn loses it
       return done();
     }
 
@@ -293,6 +304,17 @@ export function apply(state: GameState, command: Command, rng: Rng): ApplyResult
       }
       events.push({ type: 'rested', kind: command.kind, movesReset: command.kind === 'long' });
       return done();
+    }
+
+    case 'start_combat':
+    case 'resolve_attack':
+    case 'monster_attack':
+    case 'adjust_encounter':
+    case 'trigger_mechanic':
+    case 'next_turn':
+    case 'end_combat': {
+      const code = applyCombat(s, command, rng, events);
+      return code ? reject(code) : done();
     }
   }
 }

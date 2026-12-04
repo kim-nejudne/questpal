@@ -30,6 +30,34 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 
 <!-- entries below, newest first -->
 
+## F10 — Rules engine: combat and monsters (2026-12-05)
+**What changed:**
+- `packages/rules/src/combat.ts`: the combat commands behind `apply()`:
+  - `start_combat`: an encounter in the current chapter, scaled count × party ÷ 2 rounded up (min 1), with instance IDs `goblin-1…`. The fixed order is heroes, then monsters
+  - `resolve_attack`: the active hero's own attack roll for this turn. Hit is d20 + stat ≥ Defense; damage is d6 + the best weapon `damageBonus`
+  - `monster_attack`: on its own turn, d20 + Hit ≥ Defense, with Shield Up! (`combat.shieldUp`) honoured
+  - `adjust_encounter`: `flee`/`miss` without limit; `reinforce` once per fight and never in a boss fight
+  - `trigger_mechanic`, `next_turn` and `end_combat` (`won` needs every monster out; per-fight uses reset)
+- Every mechanic: `fleesAtHp`, `surrendersAtHp`, `invulnerable` (rejected, roll unspent), `hazardSave` (an engine-rolled save on the monster's turn), `rebuild` (fallen for `turns` rounds; `trigger_mechanic` grabs the skull), `illusionCopy` (a 1-HP copy each round start; it never acts and vanishes with its maker), `fleeWhenLast`, `fleeFrom` (the whole kind flees), `advantageToDodge` (the monster keeps the lower of two d20s), `pacifiedBy`
+- `monsterCondition(hp, hpMax)`: Fine / Scratched / Wobbly / Ready to run, carried on `monster_hurt`
+- `state.ts`: `CombatState` and `MonsterState`. `apply.ts`: `roll` makes the attack roll in a fight; `apply_damage` uses the shared `hurtHero`; 13 new rejection codes. `index.ts` exports only `monsterCondition` and the combat types, so state changes stay inside `apply()`
+- Rolls not held by a pending check are pruned at each round start and at `end_combat`
+- Tests: `combat.test.ts` (37) covers:
+  - scaling for 1–4 heroes (goblins and a boss), order and round wrap
+  - out-of-turn roll, attack and monster attack, plus stale and check rolls rejected
+  - each mechanic on Dragonfall Keep's numbers, each lever, the stuck-turn cases and the end outcomes
+  - the condition words, and a seeded whole fight that is identical on replay
+- `health.test.ts`: "rejects resting in a fight" now starts a real fight. It used to build F09's placeholder `combat` object, which no longer type-checks
+**Decisions:** DECISIONS 33: turns and `next_turn`, the attack-roll binding, hit and damage, literal boss scaling, each mechanic's reading, `trigger_mechanic`, the levers, Shield Up!, `end_combat won`, the condition thresholds. Spec proposal for the `trigger_mechanic` DM tool: `scripts/spec-edit.sh .claude/spec-edits/f10-trigger-mechanic.md "docs: spec: trigger_mechanic DM tool"`
+**New dependencies:** none
+**Notes for next session:**
+- F11: `arm_shield_up` pushes the hero onto `combat.shieldUp` and spends `shield-up`'s per-fight use. Mighty Swing, Surprise Strike, Fireball and Animal Friend damage come through `use_move` on monsters. Use `hurtMonster`'s path, which `combat.ts` keeps private, so export it only within the package. `drink_potion` "own turn" can check `combat.order[combat.turn]`. Attack-roll advantage (tokens, petAssist) needs a flag on the turn, like `pendingChecks[].advantage`
+- F13 projection: drop `monster_hurt.hp`, `monster_rebuilt.hp`, `attack_resolved.defense`, `MonsterState.hp/hpMax` and `copyOf`, so a copy looks like Malgrim. Show `condition` only
+- The DM tools feature: `trigger_mechanic` is a DM tool (pending the spec proposal); `next_turn` is the API's, sent after a combat turn that wasn't an attack
+- Scaling doubles a boss for 3–4 heroes, as the spec literally says (SPEC-QUESTION in `start_combat`); the balance simulation should check boss win rates for 4 heroes
+- Outside fights, used check rolls still pile up in `rolls` until the next fight prunes them (`shortcut:` in `state.ts`)
+**How to try it:** `pnpm exec vitest run packages/rules`
+
 ## F09 — Rules engine: state, checks and health (2026-12-05)
 **What changed:**
 - `packages/rules/src/state.ts`: `GameState` holds the campaign by reference, the age group, chapter, heroes (stats, HP, defense, moves with `used`/`max`, items, gold), pending checks, rolls, `combat` (a placeholder for F10) and an ID counter. `newGame(campaign, {ageGroup, heroes})` builds 1–4 heroes from the campaign's archetypes at the first chapter
