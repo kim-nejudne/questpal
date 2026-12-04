@@ -4,6 +4,7 @@ import { costOf, MODELS } from '@questpal/shared';
 import { eq } from 'drizzle-orm';
 import { readdirSync, readFileSync } from 'node:fs';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AlertService } from '../alerts/alert.service.js';
 import type { Database } from '../db/database.js';
 import { llmCalls, spendLedger } from '../db/schema.js';
 import { testDatabase } from '../db/test-db.js';
@@ -63,11 +64,14 @@ vi.mock('@anthropic-ai/sdk', async (importOriginal) => {
 let database: Database;
 let clock: Date;
 let spend: SpendService;
-const service = (config: LlmConfig) => new LlmService(config, spend, database.db, () => clock);
+let alerts: AlertService;
+const service = (config: LlmConfig) =>
+  new LlmService(config, spend, database.db, () => clock, alerts);
 
 beforeAll(async () => {
   database = await testDatabase();
-  spend = new SpendService(database.db, () => clock);
+  alerts = new AlertService({}, database.db, () => clock);
+  spend = new SpendService(database.db, () => clock, alerts);
 });
 afterAll(() => database.close());
 beforeEach(async () => {

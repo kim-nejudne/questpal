@@ -15,6 +15,13 @@
       "when": 1796424692288,
       "tag": "0001_spend",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796426110541,
+      "tag": "0002_alerts",
+      "breakpoints": true
     }
   ]
 }

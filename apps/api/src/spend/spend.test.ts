@@ -2,6 +2,7 @@ import { Logger } from '@nestjs/common';
 import { costOf, MODELS } from '@questpal/shared';
 import { eq, ne, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AlertService } from '../alerts/alert.service.js';
 import type { Database } from '../db/database.js';
 import { spendLedger, type SpendCategory } from '../db/schema.js';
 import { testDatabase } from '../db/test-db.js';
@@ -14,7 +15,11 @@ let spend: SpendService;
 
 beforeAll(async () => {
   database = await testDatabase();
-  spend = new SpendService(database.db, () => clock);
+  spend = new SpendService(
+    database.db,
+    () => clock,
+    new AlertService({}, database.db, () => clock),
+  );
 });
 afterAll(() => database.close());
 beforeEach(async () => {
@@ -246,7 +251,11 @@ describe('the stale-reservation sweeper', () => {
     vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => {});
     const r = await spend.reserve('family', 0.5, sonnetDm());
     clock = new Date(clock.getTime() + 10 * 60_000);
-    const service = new SpendService(database.db, () => clock);
+    const service = new SpendService(
+      database.db,
+      () => clock,
+      new AlertService({}, database.db, () => clock),
+    );
     await service.onApplicationBootstrap();
     service.onModuleDestroy();
     expect((await statusOf(r.ok ? r.reservationId : ''))?.status).toBe('settled');
@@ -256,7 +265,11 @@ describe('the stale-reservation sweeper', () => {
 
   it('sweeps again every 5 minutes', async () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
-    const service = new SpendService(database.db, () => clock);
+    const service = new SpendService(
+      database.db,
+      () => clock,
+      new AlertService({}, database.db, () => clock),
+    );
     const sweep = vi.spyOn(service, 'sweep').mockResolvedValue(0);
     try {
       await service.onApplicationBootstrap();

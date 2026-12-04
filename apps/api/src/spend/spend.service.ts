@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { costOf, MODELS, PRICES, type ModelId, type Usage } from '@questpal/shared';
 import { and, eq, lt, ne, sql, type SQL } from 'drizzle-orm';
+import { AlertService, SPEND_THRESHOLDS, type SpendPeriod } from '../alerts/alert.service.js';
 import { CLOCK, type Clock } from '../clock.js';
 import type { Db } from '../db/database.js';
 import { DB } from '../db/db.module.js';
@@ -41,6 +42,7 @@ export class SpendService implements OnApplicationBootstrap, OnModuleDestroy {
   constructor(
     @Inject(DB) private readonly db: Db,
     @Inject(CLOCK) private readonly now: Clock,
+    @Inject(AlertService) private readonly alerts: AlertService,
   ) {}
 
   async reserve(
@@ -53,7 +55,7 @@ export class SpendService implements OnApplicationBootstrap, OnModuleDestroy {
     if (category === 'demo' && !scope.sessionId) throw new Error('demo spend needs a sessionId');
     if (!Object.hasOwn(PRICES, scope.model)) throw new Error('unknown model');
 
-    return this.db.transaction(async (tx) => {
+    const result = await this.db.transaction(async (tx) => {
       // Reservations in one category queue on this row lock, so each sees every one before it.
       await tx
         .select()
@@ -62,20 +64,9 @@ export class SpendService implements OnApplicationBootstrap, OnModuleDestroy {
         .for('update');
 
       const now = this.now();
-      const day = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-      const month = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
-      const [spent] = await tx
-        .select({
-          lifetime: total(),
-          monthly: total(sql`${spendLedger.createdAt} >= ${month.toISOString()}`),
-          daily: total(sql`${spendLedger.createdAt} >= ${day.toISOString()}`),
-          session: total(scope.sessionId ? eq(spendLedger.sessionId, scope.sessionId) : sql`false`),
-        })
-        .from(spendLedger)
-        .where(and(eq(spendLedger.category, category), ne(spendLedger.status, 'released')));
-
-      const cap = this.refusal(category, worstCaseUsd, scope, spent!);
-      if (cap) return { ok: false as const, cap };
+      const spent = await this.spent(tx, category, now, scope.sessionId);
+      const cap = this.refusal(category, worstCaseUsd, scope, spent);
+      if (cap) return { ok: false as const, cap, spent, now };
 
       const [row] = await tx
         .insert(spendLedger)
@@ -91,6 +82,76 @@ export class SpendService implements OnApplicationBootstrap, OnModuleDestroy {
         .returning({ reservationId: spendLedger.reservationId });
       return { ok: true as const, reservationId: row!.reservationId };
     });
+    if (result.ok) return result;
+    // A refusal at a category cap means that cap is reached: its 100% alert (once).
+    if (result.cap === 'lifetime' || result.cap === 'monthly' || result.cap === 'daily')
+      await this.alertQuietly(() =>
+        this.alertThreshold(category, result.cap as SpendPeriod, result.spent, result.now, true),
+      );
+    return { ok: false, cap: result.cap };
+  }
+
+  /** Spend in a category so far (reserved and settled), by cap period, as the caps count it. */
+  private async spent(
+    q: Pick<Db, 'select'>,
+    category: SpendCategory,
+    now: Date,
+    sessionId?: string,
+  ): Promise<Record<'lifetime' | 'monthly' | 'daily' | 'session', number>> {
+    const day = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+    const month = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+    const [spent] = await q
+      .select({
+        lifetime: total(),
+        monthly: total(sql`${spendLedger.createdAt} >= ${month.toISOString()}`),
+        daily: total(sql`${spendLedger.createdAt} >= ${day.toISOString()}`),
+        session: total(sessionId ? eq(spendLedger.sessionId, sessionId) : sql`false`),
+      })
+      .from(spendLedger)
+      .where(and(eq(spendLedger.category, category), ne(spendLedger.status, 'released')));
+    return spent!;
+  }
+
+  /** Alerts each 50/80/100% threshold of the category's caps that spend has reached (spec §7.11). */
+  async checkThresholds(category: SpendCategory): Promise<void> {
+    const now = this.now();
+    const spent = await this.spent(this.db, category, now);
+    for (const period of ['lifetime', 'monthly', 'daily'] as const)
+      await this.alertThreshold(category, period, spent, now, false);
+  }
+
+  private async alertThreshold(
+    category: SpendCategory,
+    period: SpendPeriod,
+    spent: Record<SpendPeriod, number>,
+    // The `now` the totals were summed at, so the period key matches them across UTC midnight.
+    now: Date,
+    capReached: boolean,
+  ): Promise<void> {
+    const capUsd = CAPS[category][period];
+    if (capUsd === undefined) return;
+    const iso = now.toISOString();
+    const periodKey =
+      period === 'daily' ? iso.slice(0, 10) : period === 'monthly' ? iso.slice(0, 7) : 'all';
+    for (const percent of SPEND_THRESHOLDS)
+      if (capReached || spent[period] >= (capUsd * percent) / 100 - 1e-9)
+        await this.alerts.spendThreshold({
+          category,
+          period,
+          periodKey,
+          percent,
+          spentUsd: spent[period],
+          capUsd,
+          capReached,
+        });
+  }
+
+  private async alertQuietly(run: () => Promise<void>): Promise<void> {
+    try {
+      await run();
+    } catch (err) {
+      this.logger.error(`Spend alert failed: ${err instanceof Error ? err.name : 'unknown'}`);
+    }
   }
 
   private refusal(
@@ -152,6 +213,7 @@ export class SpendService implements OnApplicationBootstrap, OnModuleDestroy {
       this.logger.warn(
         `Reservation ${reservationId} (${row.category}) cost $${cost}, over its worst case $${row.reserved}`,
       );
+    await this.alertQuietly(() => this.checkThresholds(row.category));
     return cost;
   }
 

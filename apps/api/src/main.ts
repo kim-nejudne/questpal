@@ -24,6 +24,7 @@ const app = await createApp(db, {
       reserve: env.ANTHROPIC_API_KEY_RESERVE,
     },
   },
+  alerts: { ntfyTopic: env.NTFY_TOPIC },
 });
 await app.listen(env.PORT, '0.0.0.0');
 

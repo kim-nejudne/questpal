@@ -3,6 +3,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { costOf, MODELS, PRICES, type ModelId, type Usage } from '@questpal/shared';
 import { eq } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
+import { AlertService } from '../alerts/alert.service.js';
 import { CLOCK, type Clock } from '../clock.js';
 import type { Db } from '../db/database.js';
 import { DB } from '../db/db.module.js';
@@ -168,6 +169,7 @@ export class LlmService {
     @Inject(SpendService) private readonly spend: SpendService,
     @Inject(DB) private readonly db: Db,
     @Inject(CLOCK) now: Clock,
+    @Inject(AlertService) private readonly alerts: AlertService,
   ) {
     if (config.mode === 'fake') this.fake = new FakeLlm(loadScenarios(), now);
     else
@@ -245,6 +247,7 @@ export class LlmService {
             .values({ ...row, totalMs: Math.round(performance.now() - started), error }),
         );
         this.logger.warn(`LLM call ${id} (${req.category}/${req.purpose}) failed: ${error}`);
+        this.alerts.llmError(req.category, error);
         return { ok: false, reason: 'error', id, error };
       }
     }

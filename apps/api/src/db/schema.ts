@@ -15,7 +15,9 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 
-// Kill switches (spec §6): demo_enabled, family_enabled, generation_enabled. Seeded off by the first migration.
+// Kill switches (spec §6, §9.5). Seeded off by the first migration; FlagsService reads them.
+export const FLAG_KEYS = ['demo_enabled', 'family_enabled', 'generation_enabled'] as const;
+export type FlagKey = (typeof FLAG_KEYS)[number];
 export const flags = pgTable('flags', {
   key: text('key').primaryKey(),
   value: boolean('value').notNull().default(false),
@@ -120,3 +122,10 @@ export const dailyRollups = pgTable(
   },
   (t) => [primaryKey({ columns: [t.day, t.category] })],
 );
+
+// Alerts that fire once (spend thresholds, spec §7.11): the insert that wins sends it, so a restart or
+// a second instance never repeats one. Keys hold categories, periods and percentages only.
+export const alertsSent = pgTable('alerts_sent', {
+  key: text('key').primaryKey(),
+  sentAt: at('sent_at').notNull(),
+});

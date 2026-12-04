@@ -44,13 +44,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F16 LlmService with fake and live modes
 
-- [ ] F17 Kill switches and alerts
-  - Spec: 9. Public demo (9.5 Kill switch and fallback); 7. AI engineering (7.11 Observability)
-  - Depends: F16
-  - Done when:
-    - `FlagsService` reads `demo_enabled`, `family_enabled`, `generation_enabled` (cached ≤5 s) and every demo, family and generation request checks its flag first
-    - `AlertService` posts to ntfy when `NTFY_TOPIC` is set (fake records in memory otherwise): spend at 50/80/100% of each category (once per threshold), kill-switch changes, error spikes; alert text holds ids, categories and amounts only
-  - Tests: `flags.test.ts`, `alerts.test.ts` — thresholds fire once; alert bodies contain no player text (asserted against a fixture with a kid's name)
+- [x] F17 Kill switches and alerts
 
 ## M4 — DM turn loop
 

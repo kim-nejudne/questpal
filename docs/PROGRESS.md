@@ -30,8 +30,45 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 - [ ] F14: after the first deploy with F14, in Neon's SQL editor run `select category from spend_categories order by category; select count(*) from drizzle.__drizzle_migrations;` · four rows (`demo`, `family`, `reserve`, `testing`) and a count of 2
 - [ ] F16 (before or right after the next deploy): in `/opt/questpal/.env` set `LLM_MODE=live`, and `ANTHROPIC_API_KEY_DEMO` / `_FAMILY` / `_RESERVE` as each key exists, then restart · `docker logs <api container> 2>&1 | grep 'LLM mode'` shows `LLM mode live; live categories: demo, family, reserve` (only the keys you set). A line saying `LLM mode fake` means production is serving scripted replies
 - [ ] F16: after the first real demo turn (once F19+ exist), run `select purpose, model, input_tokens, cache_write_tokens, cache_read_tokens, output_tokens, cost_usd, ttft_ms, stop_reason, error from llm_calls order by created_at desc limit 5;` in Neon, and `select status, amount_usd from spend_ledger order by created_at desc limit 5;` · `cache_read_tokens` > 0 from the second turn on, `settled` ledger rows whose amounts equal `cost_usd`, no `error`, and no row `amount_usd` far above its cost (a warning `over its worst case` in the logs means the estimate needs a bigger margin)
+- [ ] F17: create a private ntfy topic (a long random name), subscribe to it in the ntfy phone app, set `NTFY_TOPIC=<topic>` in `/opt/questpal/.env` and restart the API · `docker logs <api container> 2>&1 | grep Alerts` shows `Alerts go to ntfy`; once F37 exists, switching the demo on in `/admin` buzzes your phone with `QuestPal kill switch: demo_enabled on`. Then, in Neon, `select count(*) from drizzle.__drizzle_migrations;` is 3 and `alerts_sent` exists
 
 <!-- entries below, newest first -->
+
+## F17 — Kill switches and alerts (2026-12-05)
+**What changed:**
+- `apps/api/src/flags/`: `FlagsService` (global `FlagsModule`)
+  - `isEnabled(key)` reads all three flags in one query and caches them for 5 s (`FLAG_CACHE_MS`) on the injected clock; a missing row is off; concurrent reads after expiry share one query
+  - `set(key, value)` (for F37's `/admin`) clears the cache at once, ignores a load already in flight, and alerts only on a real change
+  - `@RequireFlags([...])` on a controller or route plus the global `FlagGuard` (`APP_GUARD`): a paused route answers 503 `{paused: true}` before pipes or the handler run; undecorated routes pass
+- `apps/api/src/alerts/`: `AlertService` (global `AlertsModule.forRoot({ntfyTopic})`), with typed methods only, so no free text can reach an alert:
+  - `spendThreshold` (once per category, period and threshold, claimed by a row in the new `alerts_sent` table; a failed ntfy send frees the claim so the next check retries)
+  - `killSwitch(flag, enabled)`
+  - `llmError(category, code)`: 5 errors within 10 minutes alert once, then not for an hour
+  - with `NTFY_TOPIC`: `POST https://ntfy.sh/<topic>` with a `Title` header, fire and forget, 10 s timeout, failures logged by error name; without it alerts go to `AlertService.sent` (capped at 1000). The start-up line says which
+- `SpendService` checks 50/80/100% of each category cap (demo lifetime, monthly and daily; family, testing and reserve lifetime; not per session) after every settle; a refusal at a lifetime, monthly or daily cap sends that cap's alerts with `cap reached: calls refused`. `LlmService` reports each failed call's error code to `llmError`
+- Migration `0002_alerts` (additive): `alerts_sent(key, sent_at)`. `main.ts` passes `NTFY_TOPIC` (already in `env.ts` and `.env.example` as optional)
+- Tests:
+  - `flags.test.ts` (8): all off on a fresh database; a change made elsewhere is seen at 5 s and not before; `set()` applies at once and alerts only on change; an in-flight read never caches the old value; a missing row is off; the guard answers 503 `{paused: true}` without running the handler, leaves undecorated routes alone, and needs both flags when a route names two
+  - `alerts.test.ts` (12): each threshold fires once; a new UTC day restarts the daily ones; a settle crossing 50% alerts; a cap refusal alerts 100% once with `cap reached`; per-session refusals don't alert; no repeat after a restart; error spike once then a 1-hour cooldown; spread-out errors never spike; ntfy POST (stubbed `fetch`); a failing ntfy never throws; a failed spend send is retried by the next check; alert text against a fixture with a kid's name (`Mia Okonkwo` in the system block and player action, through a real fake-mode call, 5 failing calls and a flag change) contains no name, action or tag
+  - `spend.test.ts`, `llm.service.test.ts` pass an `AlertService`; `migrate.test.ts` expects 3 migrations
+**Decisions:** DECISIONS 40 covers:
+- the flag cache and `set()`
+- the guard and decorator as "every request checks its flag first"
+- which caps alert, and why per session doesn't
+- 100% on a refusal
+- the `alerts_sent` claim and its retry
+- the error-spike numbers
+- the ntfy delivery and the in-memory fake
+**New dependencies:** none
+**Notes for next session:**
+- Every demo, family and generation controller must carry `@RequireFlags(['demo_enabled'])`, `['family_enabled']` or `['family_enabled', 'generation_enabled']` (F22 expects 503 `{paused: true}`). `LlmService` does not check flags, so a worker or job that calls it without a controller (F20's turn loop, generation jobs) must call `FlagsService.isEnabled` first
+- F37 `/admin` toggles with `FlagsService.set` (it alerts); F38's 10-minute outage fallback and its alert are not built here: it can flip `demo_enabled` with `set()` (which alerts) or add its own `AlertService` method
+- Kid-safety alerts (a real-world worry, §10) need their own typed `AlertService` method that takes ids and a verdict, never text
+- Review fixes:
+  - kid-safety reviewer: the in-flight flag load no longer re-caches old values (with a test); `sent` is capped; the claim-before-send trade-off is documented
+  - engine reviewer: a failed send frees its claim (with a test); the refusal body says `cap reached`; one `now` per check so the period key matches the totals at UTC midnight
+  - left as is: a missing `NTFY_TOPIC` in production is not fatal (optional by spec §13); the start-up log line and the Kim check cover it
+**How to try it:** `pnpm exec vitest run apps/api/src/flags apps/api/src/alerts`
 
 ## F16 — LlmService with fake and live modes (2026-12-05)
 **What changed:**
