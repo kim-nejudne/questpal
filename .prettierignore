@@ -1,0 +1,13 @@
+docs/
+deploy/
+.claude/
+CLAUDE.md
+pnpm-lock.yaml
+**/dist/
+**/.next/
+coverage/
+.playtest/
+test-results/
+playwright-report/
+next-env.d.ts
+apps/web/src/styles/tokens.css

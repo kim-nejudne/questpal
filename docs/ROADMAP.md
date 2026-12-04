@@ -8,18 +8,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 ## M1 — Foundations live
 
-- [ ] F01 Project skeleton, tooling and CI
-  - Spec: 13. Tech stack (intro); 4. Screens (4.8 Look); 11. Eval plan (11.3 CI)
-  - Depends: none
-  - Done when:
-    - pnpm workspace with `apps/web` (Next.js App Router, TypeScript, Tailwind v4), `apps/api` (NestJS), `packages/shared`, `packages/rules`, `packages/prompts` and `evals/`, each with a `package.json`; Node 26 pinned (`.nvmrc`, `engines`)
-    - `pnpm dev` starts the API on `:3001` and the web app on `:3000`, with Next.js rewriting `/api/*` to the API in development; `pnpm lint`, `pnpm typecheck`, `pnpm test` (Vitest across the workspace), `pnpm format:check` exist and pass; `pnpm build` then `pnpm start` serves both
-    - `GET /api/health` returns 200 `{ok: true}` without touching a database; an unknown `/api/` path is a JSON 404
-    - `.github/workflows/ci.yml` (rendered by the bootstrap; keep its job name `checks` and step names) runs format check, lint, typecheck and tests on push and pull request, with `pnpm/action-setup` before `actions/setup-node` and `cache: pnpm`, plus a Playwright smoke step after the tests
-    - `docs/design/mocks-src/tokens.css` is the web app's token layer (copied to `apps/web/src/styles/tokens.css`, exposed through `@theme inline`); Atkinson Hyperlegible Next, Fraunces and JetBrains Mono load through `next/font/google`; `<html data-skin="fantasy">`; a placeholder landing ("QuestPal is being built") uses only tokens
-    - `pnpm playtest <scenario>` runs a Playwright scenario with one isolated browser context per role; `scripts/playtest/smoke.ts` opens the placeholder at 390×844 and asserts no console errors
-    - `scripts/autopilot.sh`, `scripts/spec-edit.sh`, `docs/` and `deploy/` from the bootstrap are committed, unchanged
-  - Tests: `apps/api/src/health.test.ts` — health is 200 `{ok: true}`, unknown `/api/x` is 404
+- [x] F01 Project skeleton, tooling and CI
 
 - [ ] F02 API Docker image and smoke test
   - Spec: 13. Tech stack (intro)
@@ -700,6 +689,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 ## Backlog
 
+- Nest's default 404 body echoes the request path ("Cannot GET /api/…"); replace it with a fixed message in the global exception filter before join codes or tokens appear in URLs
 - Read-only MCP server (campaign library, game state, recaps)
 - AI-generated images (needs a non-Claude provider and budget)
 - 1-hour cache TTL, if the hit-rate data justifies it

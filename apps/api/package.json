@@ -1,0 +1,24 @@
+{
+  "name": "@questpal/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --conditions=development --watch --import @swc-node/register/esm-register src/main.ts",
+    "build": "swc src -d dist --strip-leading-paths --ignore '**/*.test.ts'",
+    "start": "NODE_ENV=production node dist/main.js",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@nestjs/common": "12.6.3",
+    "@nestjs/core": "12.6.3",
+    "@nestjs/platform-express": "12.6.3",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2"
+  },
+  "devDependencies": {
+    "@swc-node/register": "^1.12.1",
+    "@swc/cli": "^0.8.2",
+    "@swc/core": "^1.16.22"
+  }
+}

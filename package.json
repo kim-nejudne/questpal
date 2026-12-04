@@ -1,0 +1,36 @@
+{
+  "name": "questpal",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.11.2",
+  "engines": {
+    "node": "26.x"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter ./apps/api --filter ./apps/web run dev",
+    "build": "pnpm -r run build",
+    "start": "pnpm --parallel --filter ./apps/api --filter ./apps/web run start",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json && pnpm -r run typecheck",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "playtest": "tsx scripts/playtest/run.ts"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@swc/core": "^1.16.22",
+    "@types/node": "^26.6.11",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "16.5.0",
+    "eslint-config-prettier": "^10.1.9",
+    "globals": "^17.15.0",
+    "playwright": "1.65.2",
+    "prettier": "^3.10.2",
+    "tsx": "^4.23.15",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "unplugin-swc": "^2.0.0",
+    "vitest": "^5.1.2"
+  }
+}

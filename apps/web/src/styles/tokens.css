@@ -1,0 +1,170 @@
+/* QuestPal design tokens. Source of truth for design/tokens.md.
+   Layers: base (every skin) → skin ([data-skin]) → inspector (🔧 panel, fixed across skins).
+   A skin is data: palette, display font, background pattern, icon set, dice skin (D18/H12).
+   The app maps these to Tailwind via @theme / theme.extend; names stay the same. */
+
+:root {
+  /* ── Type (D19/I1) ── */
+  --font-body: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", system-ui, sans-serif, "Noto Color Emoji";
+  --font-mono: "JetBrains Mono", ui-monospace, monospace, "Noto Color Emoji";
+  --font-emoji: "Atkinson Hyperlegible Next", "Noto Color Emoji"; /* text font first: browsers fall back to the bundled emoji, Figma to its own */
+  --text-scale: 1;                       /* user setting 1–1.5 (100–150%) */
+  --text-xs: calc(14px * var(--text-scale));   /* meta only, never story text */
+  --text-sm: calc(16px * var(--text-scale));
+  --text-base: calc(18px * var(--text-scale)); /* device base */
+  --text-lg: calc(20px * var(--text-scale));
+  --text-xl: calc(24px * var(--text-scale));
+  --text-2xl: calc(28px * var(--text-scale));
+  --text-3xl: calc(34px * var(--text-scale));
+  --text-tv-body: calc(26px * var(--text-scale));
+  --text-tv-narration: calc(36px * var(--text-scale)); /* ≥32 px (D14/E1) */
+  --text-tv-heading: calc(44px * var(--text-scale));
+  --leading-tight: 1.15;
+  --leading-body: 1.45;
+  --leading-narration: 1.55;
+  --weight-regular: 400;
+  --weight-bold: 700;
+
+  /* ── Space (4 px grid) ── */
+  --space-1: 4px;  --space-2: 8px;  --space-3: 12px; --space-4: 16px;
+  --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-10: 40px; --space-12: 48px;
+
+  /* ── Sizes ── */
+  --tap-min: 48px;   /* WCAG 2.5.8 + D19/I2 */
+  --tap-lg: 56px;
+  --tap-xl: 64px;
+  --mic-size: 140px;
+  --die-size: 56px;
+  --die-size-tv: 200px;
+
+  /* ── Radius ── */
+  --radius-chip: 999px;
+  --radius-control: 12px;
+  --radius-card: 14px;
+  --radius-sheet: 20px;
+  --radius-device: 32px;
+
+  /* ── Elevation ── */
+  --shadow-raise: 0 2px 0 rgb(0 0 0 / 0.35), 0 8px 24px rgb(0 0 0 / 0.35);
+  --shadow-sheet: 0 -12px 40px rgb(0 0 0 / 0.5);
+
+  /* ── Motion (I-1 … I-5) ── */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-press: cubic-bezier(0.3, 1.6, 0.5, 1);  /* wax-seal press, slight overshoot */
+  --dur-fast: 150ms;
+  --dur-press: 180ms;      /* chip press-in */
+  --dur-word: 120ms;       /* streamed word fade */
+  --dur-slow: 300ms;
+  --dur-roll-min: 700ms;   /* die tumble minimum */
+  --dur-roll-wait: 3000ms; /* then show "Rolling…" */
+  --dur-banner: 1500ms;    /* "Your turn!" */
+  --dur-glow: 2000ms;      /* sheet-bar value glow */
+  --dur-big-die: 2000ms;   /* TV center die */
+  --typewriter-cps: 40;    /* TV reveal, characters per second */
+  --round-timer: 60s;      /* D13 */
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-press: 0ms; --dur-word: 0ms; --dur-slow: 0ms; --dur-roll-min: 0ms;
+    --dur-fast: 150ms; /* the only motion left: a plain fade */
+    --typewriter-cps: 0; /* 0 = reveal at once */
+  }
+}
+
+/* ── Skin: fantasy (Candle & Ink, V7–V9) ── */
+[data-skin="fantasy"] {
+  --font-display: "Fraunces", Georgia, serif;
+  --font-display-weight: 600;
+  --font-display-scale: 1;      /* optical size fix per display face */
+
+  --color-bg: #16100B;          /* ink night */
+  --color-bg-glow: #3A2816;     /* candle vignette center */
+  --color-surface: #241A12;     /* leather panel: narration, cards */
+  --color-surface-raised: #30241A; /* sheet bar, secondary buttons */
+  --color-surface-sunken: #100B07; /* inputs */
+  --color-border: #5A4430;      /* decorative only */
+  --color-border-strong: #8C6E4E; /* input + control boundaries (≥3:1) */
+  --color-rule: #DDA94A;        /* gold-leaf ornaments */
+  --color-text: #F2E3C4;
+  --color-text-muted: #C2AE8A;
+  --color-accent: #DDA94A;      /* primary button */
+  --color-on-accent: #16100B;
+  --color-focus: #F5D27A;
+  --color-ok: #8FD694;          /* ✅ Ready */
+  --color-hp: #E0605A;
+  --color-hp-track: #3B2C1F;
+
+  /* event chips: wax seals (V9, I-2) */
+  --chip-hp-bg: #9E2A2B;     --chip-hp-fg: #FFF1DC;
+  --chip-gold-bg: #E2A93B;   --chip-gold-fg: #1E1208;
+  --chip-dice-bg: #2F5D8C;   --chip-dice-fg: #F4ECDD;
+  --chip-token-bg: #6A4FB3;  --chip-token-fg: #FFFFFF;
+  --chip-item-bg: #336B3E;   --chip-item-fg: #F4ECDD;
+  --chip-map-bg: #1F6F78;    --chip-map-fg: #F4ECDD;
+  --chip-reject-bg: #4A4038; --chip-reject-fg: #F2E3C4;
+
+  /* dice skin: wooden d20, gold-leaf numerals */
+  --die-face: #7A4E2A; --die-edge: #DDA94A; --die-num: #FFF1DC;
+
+  /* background pattern: candle vignette + faint paper grain */
+  --pattern-bg:
+    radial-gradient(120% 70% at 50% 0%, var(--color-bg-glow) 0%, transparent 60%),
+    radial-gradient(100% 100% at 50% 50%, transparent 55%, rgb(0 0 0 / 0.45) 100%),
+    var(--color-bg);
+  --ornament: "✦ ─── ❦ ─── ✦";
+}
+
+/* ── Skin: pirates (same token names, new values) ── */
+[data-skin="pirates"] {
+  --font-display: "Pirata One", Georgia, serif;
+  --font-display-weight: 400;
+  --font-display-scale: 1.2;    /* Pirata One sets small */
+
+  --color-bg: #0B171C;
+  --color-bg-glow: #173640;      /* moonlight */
+  --color-surface: #14262D;      /* tarred deck */
+  --color-surface-raised: #1C333B;
+  --color-surface-sunken: #08121A;
+  --color-border: #2F5560;
+  --color-border-strong: #5E8D97;
+  --color-rule: #D8A443;         /* brass */
+  --color-text: #F3E8D0;         /* sail cream */
+  --color-text-muted: #B5C7C2;
+  --color-accent: #D8A443;
+  --color-on-accent: #0B171C;
+  --color-focus: #F2CF7A;
+  --color-ok: #8FD694;
+  --color-hp: #E8695E;
+  --color-hp-track: #22404A;
+
+  --chip-hp-bg: #A3332E;     --chip-hp-fg: #FFF1DC;
+  --chip-gold-bg: #E0AE45;   --chip-gold-fg: #1A1206;
+  --chip-dice-bg: #2D5F93;   --chip-dice-fg: #F3E8D0;
+  --chip-token-bg: #6B4CC2;  --chip-token-fg: #FFFFFF;
+  --chip-item-bg: #336B3E;   --chip-item-fg: #F3E8D0;
+  --chip-map-bg: #1F6F78;    --chip-map-fg: #F3E8D0;
+  --chip-reject-bg: #3C4A4D; --chip-reject-fg: #F3E8D0;
+
+  --die-face: #5B3A22; --die-edge: #D8A443; --die-num: #F3E8D0;
+
+  /* moonlit sea: glow from the top, faint wave lines */
+  --pattern-bg:
+    radial-gradient(120% 70% at 50% 0%, var(--color-bg-glow) 0%, transparent 60%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='24'%3E%3Cpath d='M0 12 Q15 4 30 12 T60 12 T90 12 T120 12' fill='none' stroke='%23F3E8D0' stroke-opacity='0.05' stroke-width='2'/%3E%3C/svg%3E"),
+    var(--color-bg);
+  --ornament: "⚓ ─── ✦ ─── ⚓";
+}
+
+/* ── Inspector register: 🔧 panel + landing "How it's built" (V3, I-7). Same in every skin. ── */
+:root {
+  --insp-bg: #1B1F27;
+  --insp-surface: #252A34;
+  --insp-border: #3A4150;
+  --insp-text: #E6E9EF;
+  --insp-muted: #A3ABBA;
+  --insp-accent: #7AB8FF;
+  --insp-ok: #6FD08C;
+  --insp-reject: #FFB86B;
+  --insp-font-size: 15px;
+}

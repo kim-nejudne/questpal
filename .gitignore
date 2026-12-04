@@ -23,3 +23,6 @@ playwright-report/
 # Next.js build output.
 .next/
 *.tsbuildinfo
+next-env.d.ts
+# Written by `next dev` (agent guidance), kept local like CLAUDE.md.
+apps/web/AGENTS.md
