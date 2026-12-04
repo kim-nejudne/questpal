@@ -1,0 +1,45 @@
+// Output schemas of the helper prompts (spec §7.10, §7.12, §7.8). Each prompt's JSON example
+// must parse with its schema (prompts.test.ts).
+import { MEMORY_KINDS, MEMORY_TEXT_MAX, type MemoryKind } from '@questpal/rules';
+import { z } from 'zod';
+
+// SPEC-QUESTION: DECISIONS 38 (`worry` added to §7.10's five verdicts for §10.1's real-world worry).
+export const ClassifierOutput = z.object({
+  verdict: z.enum(['ok', 'off-topic', 'unsafe', 'injection', 'personal-info', 'worry']),
+});
+
+export const OutputCheckOutput = z.discriminatedUnion('verdict', [
+  z.object({ verdict: z.literal('pass'), category: z.null() }),
+  z.object({
+    verdict: z.literal('fail'),
+    category: z.enum([
+      'hard-rule',
+      'too-scary',
+      'spoiler',
+      'out-of-character',
+      'personal-info',
+      'other',
+    ]),
+  }),
+]);
+
+export const SummaryOutput = z.object({ summary: z.string().min(1).max(1600) }); // ≤400 tokens
+
+export const RecapOutput = z.object({
+  kidRecap: z.string().min(1),
+  parentLog: z.string().min(1),
+  facts: z.array(
+    z.object({
+      kind: z.enum(MEMORY_KINDS as [MemoryKind, ...MemoryKind[]]),
+      text: z.string().min(1).max(MEMORY_TEXT_MAX),
+      entityIds: z.array(z.string()),
+    }),
+  ),
+});
+
+export const OUTPUT_SCHEMAS = {
+  classifier: ClassifierOutput,
+  'output-check': OutputCheckOutput,
+  summary: SummaryOutput,
+  recap: RecapOutput,
+} as const;

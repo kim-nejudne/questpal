@@ -13,5 +13,13 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json"
+  },
+  "files": [
+    "dist",
+    "*.md"
+  ],
+  "dependencies": {
+    "@questpal/rules": "workspace:*",
+    "zod": "^4.6.7"
   }
 }

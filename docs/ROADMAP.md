@@ -40,13 +40,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F14 Prices, spend ledger and caps
 
-- [ ] F15 Prompt files with versions and hashes
-  - Spec: 7. AI engineering (7.2 System prompt approach, 7.14 Prompt versioning)
-  - Depends: F01
-  - Done when:
-    - `packages/prompts/` holds Markdown prompt files with front matter (`name`, `version`); a loader returns text plus a content hash; `dm-core.md` v1 written from the Binder's "how to talk", dice, tone, fights and rewards rules, the hard rules, the tool, spoiler, input and emoji rules (§7.2), ~1.5K tokens
-    - Prompts for the classifier, output check, rolling summary and recap exist as v1 stubs with their output schemas
-  - Tests: `prompts.test.ts` — hash changes when text changes and not when only whitespace at the end changes; every prompt has name and version; `dm-core` stays under 2K tokens by estimate
+- [x] F15 Prompt files with versions and hashes
 
 - [ ] F16 LlmService with fake and live modes
   - Spec: 13. Tech stack (13.1 Fakes and paid runs); 7. AI engineering (7.1 Models and routing, 7.3 Context per turn, 7.9 Caching, 7.11 Observability)

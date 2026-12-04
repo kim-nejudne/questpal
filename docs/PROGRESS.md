@@ -31,6 +31,42 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 
 <!-- entries below, newest first -->
 
+## F15 — Prompt files with versions and hashes (2026-12-05)
+**What changed:**
+- `packages/prompts/*.md`: five v1 prompts with `name`/`version` front matter:
+  - `dm-core` (about 1.3K tokens by estimate). It covers the Binder's how to talk, dice, tone and safety, fights and rewards rules, the §10.1 hard rules, tool rules (state only through tools, never a number the engine didn't produce, rejections are final, end with `end_turn`), the `dmOnly` spoiler rule, the `<player_action>` input rule with in-character refusals, and no emoji
+  - stubs for `classifier`, `output-check`, `summary` and `recap`, each ending in one JSON example of its output
+- `packages/prompts/src/index.ts`:
+  - `parsePrompt` returns `{name, version, text, hash}`, where `hash` is the sha256 of name, version and the trimmed, LF-normalised body
+  - `loadPrompt(name)`, cached, reads `../<name>.md`
+  - `PROMPT_NAMES` and `estimateTokens`
+- `src/schemas.ts` holds the Zod output schemas: `ClassifierOutput`, `OutputCheckOutput`, `SummaryOutput`, `RecapOutput` and `OUTPUT_SCHEMAS`
+- `package.json`: `files: [dist, *.md]`, so the prompts ship with the build. `pnpm pack` lists both, and `dist/index.js` loads all five
+- Tests: `prompts.test.ts` (15):
+  - the hash changes with the text or the version, and not with trailing whitespace or CRLF
+  - bad front matter is rejected
+  - every prompt has its name and a version
+  - dm-core stays under 2K tokens by estimate
+  - each helper's JSON example parses with its schema
+**Decisions:** DECISIONS 38 covers:
+- where the files live
+- what is hashed
+- the token estimate
+- dm-core being written for any campaign and age
+- adding the `worry` verdict, with a spec-edit proposal
+- the output-check categories
+- the summary and recap schemas
+**New dependencies:** both are already in the workspace:
+- `zod`, for the output schemas
+- `@questpal/rules`, so recap facts reuse `MEMORY_KINDS` and `MEMORY_TEXT_MAX`
+**Notes for next session:**
+- F16/F19: log `loadPrompt(name).hash` as `llm_calls.prompt_hash` and `turns.promptHash`. dm-core is the cached block that follows the tools
+- `apps/api` does not depend on `@questpal/prompts` yet. Add it when the first call site needs it; the API image then gets the `.md` files through `files`
+- Any text change must bump `version` (`.claude/rules/prompts-evals.md`)
+- Every helper prompt wraps its input in tags (`<player_action>`, `<dm_reply>`): callers must put model or player text inside them
+- Review fixes (engine reviewer): the hash now covers the version and normalises CRLF; a front-matter line without `:` throws; dm-core no longer asks for `request_check` on easy things
+**How to try it:** `pnpm exec vitest run packages/prompts`
+
 ## F14 — Prices, spend ledger and caps (2026-12-05)
 **What changed:**
 - `packages/shared/src/models.ts`: `MODELS` (Opus, Sonnet and Haiku 5.5), `PRICES` per MTok from §12.1, and `costOf(usage, model)`. It takes the SDK's `usage` fields: input, 5-minute cache write, cache read and output, with null cache fields counted as 0
