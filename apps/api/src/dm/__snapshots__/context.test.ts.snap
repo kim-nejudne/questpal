@@ -1,0 +1,47 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`buildTurnContext > emits the blocks in cache order with breakpoints 1–4 (opening scene) 1`] = `
+{
+  "messages": [
+    "user: <state>{"ageGroup":"6-8","chapterId":"ch1","locati",
+  ],
+  "system": [
+    "You are the Dungeon Master for QuestPal, a kid-fri [bp]",
+    "# Campaign [bp]",
+    "# Session [bp]",
+    "# Memory [bp]",
+  ],
+  "tools": "request_check resolve_attack monster_attack use_move apply_damage start_combat end_combat adjust_encounter trigger_mechanic heal rest help_up give_item remove_item change_gold buy_item award_token move_party reveal complete_chapter remember end_turn",
+}
+`;
+
+exports[`buildTurnContext > keeps the last 8 raw rounds with breakpoint 4 on the newest, then the uncached turn 1`] = `
+{
+  "messages": [
+    "user: <player_action hero="hero-1">action 3</player_acti",
+    "assistant: narration 3",
+    "user: <player_action hero="hero-1">action 4</player_acti",
+    "assistant: narration 4",
+    "user: <player_action hero="hero-1">action 5</player_acti",
+    "assistant: narration 5",
+    "user: <player_action hero="hero-1">action 6</player_acti",
+    "assistant: narration 6",
+    "user: <player_action hero="hero-1">action 7</player_acti",
+    "assistant: narration 7",
+    "user: <player_action hero="hero-1">action 8</player_acti",
+    "assistant: narration 8",
+    "user: <player_action hero="hero-1">action 9</player_acti",
+    "assistant: narration 9",
+    "user: <player_action hero="hero-1">action 10</player_act",
+    "assistant: narration 10 [bp]",
+    "user: <state>{"ageGroup":"6-8","chapterId":"ch1","locati",
+  ],
+  "system": [
+    "You are the Dungeon Master for QuestPal, a kid-fri [bp]",
+    "# Campaign [bp]",
+    "# Session [bp]",
+    "# Memory",
+  ],
+  "tools": "request_check resolve_attack monster_attack use_move apply_damage start_combat end_combat adjust_encounter trigger_mechanic heal rest help_up give_item remove_item change_gold buy_item award_token move_party reveal complete_chapter remember end_turn",
+}
+`;

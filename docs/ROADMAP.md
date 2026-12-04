@@ -50,14 +50,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F18 Play data model
 
-- [ ] F19 Context builder and DM tools
-  - Spec: 7. AI engineering (7.3 Context per turn, 7.5 Tool definitions, 7.12 Context management)
-  - Depends: F16, F18
-  - Done when:
-    - Tool definitions from Zod (`z.toJSONSchema()`) for every §7.5 tool, including `end_turn` with `choices: { text ≤40, icon: ChoiceIcon }[] ≤3`
-    - The context builder emits blocks in cache order (tools, DM core, campaign block with theme safety rules, session block with age targets and one example exchange, memory block placeholder, rolling summary plus last 8 rounds, uncached state snapshot plus `<player_action>`s with rolls) with breakpoints 1–4
-    - Player text is wrapped in `<player_action>` with any closing-tag look-alikes escaped
-  - Tests: `context.test.ts` — block order and breakpoint positions as a snapshot; injection text cannot close the delimiter; the campaign block of two sessions of one campaign is byte-identical
+- [x] F19 Context builder and DM tools
 
 - [ ] F20 Turn loop
   - Spec: 7. AI engineering (7.4 Turn loop, 7.5 Tool definitions)

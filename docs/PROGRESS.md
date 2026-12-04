@@ -31,8 +31,59 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 - [ ] F16 (before or right after the next deploy): in `/opt/questpal/.env` set `LLM_MODE=live`, and `ANTHROPIC_API_KEY_DEMO` / `_FAMILY` / `_RESERVE` as each key exists, then restart · `docker logs <api container> 2>&1 | grep 'LLM mode'` shows `LLM mode live; live categories: demo, family, reserve` (only the keys you set). A line saying `LLM mode fake` means production is serving scripted replies
 - [ ] F16: after the first real demo turn (once F19+ exist), run `select purpose, model, input_tokens, cache_write_tokens, cache_read_tokens, output_tokens, cost_usd, ttft_ms, stop_reason, error from llm_calls order by created_at desc limit 5;` in Neon, and `select status, amount_usd from spend_ledger order by created_at desc limit 5;` · `cache_read_tokens` > 0 from the second turn on, `settled` ledger rows whose amounts equal `cost_usd`, no `error`, and no row `amount_usd` far above its cost (a warning `over its worst case` in the logs means the estimate needs a bigger margin)
 - [ ] F17: create a private ntfy topic (a long random name), subscribe to it in the ntfy phone app, set `NTFY_TOPIC=<topic>` in `/opt/questpal/.env` and restart the API · `docker logs <api container> 2>&1 | grep Alerts` shows `Alerts go to ntfy`; once F37 exists, switching the demo on in `/admin` buzzes your phone with `QuestPal kill switch: demo_enabled on`. Then, in Neon, `select count(*) from drizzle.__drizzle_migrations;` is 3 and `alerts_sent` exists
+- [ ] F19: read `EXAMPLES` and `sessionBlock` in `apps/api/src/dm/context.ts`, and the new last sentence of "Player input" in `packages/prompts/dm-core.md` (v2) · the three example DM replies sound like the voice you want for ages 6–8, 9–10 and 11–12, and the demo/family mode notes match how strikes and parent flags should work
 
 <!-- entries below, newest first -->
+
+## F19 — Context builder and DM tools (2026-12-05)
+**What changed:**
+- `apps/api/src/dm/tools.ts`: one strict Zod schema per §7.5 tool (`DM_TOOL_INPUTS`), and `DM_TOOLS` (built with `z.toJSONSchema()`, `$schema` stripped) in §7.5's order, so the tools prefix never changes
+  - `end_turn`: `choices` holds at most 3 entries of `{text ≤40, icon: ChoiceIcon}`; `next {mode, heroIds}`; `check?` has `request_check`'s shape
+  - extra tool `trigger_mechanic` (DECISIONS 33) and `request_check.advantage?` (DECISIONS 32)
+  - `parseToolCall(name, input)` is the turn loop's Zod step. It returns `{command}` (an engine `Command`, with `rest`'s `type` mapped to `kind`), `{endTurn}`, or `unknown_tool` / `invalid_input` with a message for `is_error`. A compile-time check proves that every state tool's input, tagged with its name, is a `Command`. Numbers the engine checks (gold delta, damage) have no Zod bound, so the engine rejects them with its own code
+- `apps/api/src/dm/context.ts`: `buildTurnContext({state, mode, strictness, memory?, summary?, rounds, actions, deviceEvents?, spotlight?, wrapUp?})` returns `{tools, system, messages, cacheThrough, promptHash}` for `LlmService`:
+  - system blocks: dm-core [bp 1], campaign [bp 2], session [bp 3], then memory plus the rolling summary
+  - messages: the last 8 rounds as user/assistant text pairs, with bp 4 on the newest assistant message (on the memory block when no round has been played yet)
+  - one uncached user message holds `<state>` (the engine state without the campaign), `<device_actions>`, the `<player_action>`s, the spotlight hint and the wrap-up hint
+  - `campaignBlock` is the theme's safety rules plus the campaign JSON, the same bytes for every session of a version
+  - `sessionBlock` holds the §2.2 targets, one example exchange per age group, strictness, the roster and the demo/family note
+  - `escapeTags` covers player text, names, memory, the summary, the snapshot, device events, the campaign JSON and replayed narration: NFKC, then angle-bracket look-alikes become `<`/`>`, then `<`, `>` and `&` become entities. The hero attribute also escapes `"`
+- `packages/prompts/dm-core.md` v2: one sentence telling the DM to read `&lt;`, `&gt;` and `&amp;` as plain characters and to write plain characters (so the prompt hash changes)
+- Tests: `context.test.ts` (23):
+  - the block order and breakpoints as a snapshot of what `buildParams` sends, for the opening scene and for 10 rounds (8 kept)
+  - a campaign block byte-identical across two sessions of different ages, modes and parties
+  - session block contents
+  - each example exchange meets its own age group's sentence, word, grade and words-per-sentence targets
+  - 9 injection strings (ASCII, upper case, spaced, full-width, small-form, ‹›, 〈〉, pre-escaped, a fake `<state>`) cannot close the delimiter
+  - escaped names and past rounds
+  - no break-out from the hero attribute or the campaign block
+  - the tool list and order; `end_turn`'s limits
+  - `parseToolCall` mapping and refusals (`next_turn` and `toString` are `unknown_tool`)
+  - the fake `dm`/`dm-check` scenarios' tool calls all parse
+**Decisions:** DECISIONS 42 covers:
+- the tool field names and their mapping to engine commands
+- the `heal` source union
+- `trigger_mechanic`
+- no Zod bounds on engine-checked numbers
+- the shape of `end_turn.check`
+- the memory block as a 4th system block, and where bp 4 sits
+- past rounds as text pairs, with no replayed tool calls
+- rolls carried in `<device_actions>`
+- the campaign block bytes
+- extra gentle borrowing the next-younger scariness
+- the escaping rules
+**New dependencies:** `@questpal/prompts` moved from devDependencies to dependencies of `apps/api`, because `buildTurnContext` loads dm-core at runtime. The image already copies the package, and its `files` ship `*.md`; checked: `dist/dm/context.js` imports and the production entry loads dm-core
+**Notes for next session:**
+- F20 `TurnService`:
+  - call `buildTurnContext`, then spread it into the `LlmRequest` (`promptHash` included)
+  - in the tool loop, append the assistant `content` and the `tool_result`s after the last message; `cacheThrough` stays on the last past round
+  - run each tool call through `parseToolCall`, then `PlayRepository.apply`. A parse failure or an engine rejection becomes an `is_error` tool result
+  - `end_turn` is validated by `parseToolCall` and never applied. Its `check` should become a `request_check`
+  - on the last call, `tool_choice` cannot be forced on Opus/Sonnet 5.5 (F16 note): send only `end_turn` in `tools`. That changes the tools prefix, so the last call misses the cache
+- `PastRound.narration` must be the checked text that players saw, never a retracted reply. Rounds store no rolls: the summary (F21) and the snapshot carry the outcomes
+- `reason`/`source` (FreeText) are DM notes. The projection must keep them off player screens, as in DECISIONS 32
+- Review fixes, all applied: escape the campaign JSON, the `"` in the attribute and the replayed narration (kid-safety and engine reviewers); add the dm-core entity sentence; note rolls in DECISIONS (spec-checker). Left as is: past rounds do not replay device events (DECISIONS 42)
+**How to try it:** `pnpm exec vitest run apps/api/src/dm`, and look at `apps/api/src/dm/__snapshots__/context.test.ts.snap` for the request layout
 
 ## F18 — Play data model (2026-12-05)
 **What changed:**
