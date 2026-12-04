@@ -1,0 +1,2 @@
+# Nightly pg_dump of the QuestPal Neon DB, 7 copies (bootstrap-autopilot; spec §13 Backups).
+30 3 * * * root /usr/local/sbin/questpal-backup
