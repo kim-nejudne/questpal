@@ -1,5 +1,6 @@
 // apply(state, command, rng): the one door every state change goes through (spec §7.6).
-// Checks and health here, combat in combat.ts; moves, items and travel join the same switch in F11–F12.
+// Checks and health here; combat in combat.ts, moves and device actions in moves.ts, items, gold and
+// tokens in economy.ts; travel joins the same switch in F12.
 import { AGE_GROUPS, type Stat } from '@questpal/shared';
 import {
   applyCombat,
@@ -8,6 +9,15 @@ import {
   type CombatCommand,
   type CombatEvent,
 } from './combat.js';
+import { applyEconomy, type EconomyCommand, type EconomyEvent } from './economy.js';
+import {
+  applyMove,
+  checkResult,
+  gainHp,
+  healHero,
+  type MoveCommand,
+  type MoveEvent,
+} from './moves.js';
 import type { Rng } from './rng.js';
 import type { GameState, HeroState } from './state.js';
 
@@ -32,7 +42,9 @@ export type Command =
   | { type: 'heal'; heroId: string; source: HealSource }
   | { type: 'help_up'; heroId: string }
   | { type: 'rest'; kind: 'short' | 'long' }
-  | CombatCommand;
+  | CombatCommand
+  | MoveCommand
+  | EconomyCommand;
 
 // SPEC-QUESTION: `reason` and `source` are DM free text; the projection (F13) must drop or output-check them (DECISIONS 32).
 export type GameEvent =
@@ -67,7 +79,9 @@ export type GameEvent =
   | { type: 'move_used'; heroId: string; moveId: string; usesLeft: number | null }
   | { type: 'helped_up'; heroId: string; hp: number }
   | { type: 'rested'; kind: 'short' | 'long'; movesReset: boolean }
-  | CombatEvent;
+  | CombatEvent
+  | MoveEvent
+  | EconomyEvent;
 
 // Stable codes the evals and the 🔧 panel match, each with a sentence safe to show a kid.
 export const REJECTIONS = {
@@ -105,6 +119,21 @@ export const REJECTIONS = {
   monster_needed: 'Say which monster.',
   no_such_mechanic: "That trick doesn't work on this monster.",
   monsters_still_fighting: 'Some monsters are still in the fight!',
+  bad_target: "That move can't be used on that.",
+  move_already_ready: 'That move is already ready!',
+  move_doesnt_fit: "That move doesn't help with this.",
+  roll_first: 'Roll the die first!',
+  already_advantage: 'You already have advantage!',
+  nothing_to_reroll: 'There is no roll to try again.',
+  no_tokens: 'That hero has no Hero Tokens.',
+  no_potion: 'That hero has no potion.',
+  unknown_item: 'That item is not in this story.',
+  not_in_loot: 'That treasure is not in this part of the story.',
+  over_chapter_gold_budget: 'No magic gold. The rules say no!',
+  not_enough_gold: 'Not enough gold.',
+  not_in_shop: "The shop doesn't sell that.",
+  no_shop_here: 'There is no shop here.',
+  token_too_soon: 'That hero just got a Hero Token. Wait a little!',
 } as const;
 export type RejectionCode = keyof typeof REJECTIONS;
 
@@ -133,6 +162,7 @@ export function apply(state: GameState, command: Command, rng: Rng): ApplyResult
       }
       if (heroes.length === 0) return reject('unknown_hero');
       for (const h of heroes) {
+        delete s.lastFailed[h.id]; // a new check ends the chance to reroll the last one
         if (command.difficulty === 'easy') {
           // Easy: it just happens. No roll (Handbook).
           delete s.pendingChecks[h.id];
@@ -180,7 +210,7 @@ export function apply(state: GameState, command: Command, rng: Rng): ApplyResult
         if (c.attackRollId) return reject('roll_already_made');
       }
       // Advantage: roll two d20s and keep the higher one.
-      const dice = check?.advantage ? [rng(20), rng(20)] : [rng(20)];
+      const dice = (check ? check.advantage : c!.attackAdvantage) ? [rng(20), rng(20)] : [rng(20)];
       const rollId = nextId('r');
       const d20 = Math.max(...dice);
       s.rolls[rollId] = { heroId: h.id, dice, d20, used: false };
@@ -203,19 +233,10 @@ export function apply(state: GameState, command: Command, rng: Rng): ApplyResult
       if (check.rollId !== command.rollId) return reject('not_this_check');
       roll.used = true;
       delete s.pendingChecks[h.id];
-      const total = roll.d20 + h.stats[check.stat];
-      events.push({
-        type: 'check_resolved',
-        checkId: check.checkId,
-        heroId: h.id,
-        stat: check.stat,
-        rollId: command.rollId,
-        d20: roll.d20,
-        total,
-        target: check.target,
-        success: total >= check.target, // meet or beat
-        natural: roll.d20 === 20 ? 'amazing' : roll.d20 === 1 ? 'silly' : null,
-      });
+      const result = checkResult(h, check, roll.d20);
+      // A failed check can be rerolled with a Hero Token until the next round (DECISIONS 34).
+      if (result.type === 'check_resolved' && !result.success) s.lastFailed[h.id] = check;
+      events.push(result);
       return done();
     }
 
@@ -231,57 +252,8 @@ export function apply(state: GameState, command: Command, rng: Rng): ApplyResult
     }
 
     case 'heal': {
-      const h = hero(command.heroId);
-      if (!h) return reject('unknown_hero');
-      if (h.hp >= h.hpMax) return reject('already_full_hp');
-      const src = command.source;
-      let amount: number;
-      let label: string;
-      if (src.kind === 'potion') {
-        const owner = hero(src.fromHeroId ?? h.id);
-        if (!owner) return reject('unknown_hero');
-        const at = owner.items.indexOf(src.itemId);
-        if (at === -1) return reject('item_not_owned');
-        const item = campaign.items.find((i) => i.id === src.itemId);
-        if (!item || item.kind !== 'potion' || item.effect.type !== 'heal')
-          return reject('not_a_healing_potion');
-        amount = healAmount(item.effect.amount, h, rng);
-        owner.items.splice(at, 1);
-        events.push({ type: 'item_used', heroId: owner.id, itemId: src.itemId });
-        label = `potion:${src.itemId}`;
-      } else if (src.kind === 'move') {
-        const owner = hero(src.heroId);
-        if (!owner) return reject('unknown_hero');
-        if (owner.hp === 0) return reject('hero_knocked_out');
-        const move = owner.moves.find((m) => m.id === src.moveId);
-        const spec = campaign.archetypes
-          .find((a) => a.archetype === owner.archetype)
-          ?.moves.find((m) => m.id === src.moveId);
-        if (!move || !spec) return reject('unknown_move');
-        if (spec.effect.type !== 'heal') return reject('not_a_healing_move');
-        if (move.usage !== 'any' && move.used >= move.max) return reject('no_uses_left');
-        amount = healAmount(spec.effect.amount, h, rng);
-        if (move.usage !== 'any') move.used++;
-        events.push({
-          type: 'move_used',
-          heroId: owner.id,
-          moveId: move.id,
-          usesLeft: move.usage === 'any' ? null : move.max - move.used,
-        });
-        label = `move:${src.moveId}`;
-      } else {
-        const npc = campaign.npcs.find((n) => n.id === src.npcId);
-        if (!npc) return reject('unknown_npc');
-        if (!npc.friendly) return reject('npc_not_friendly');
-        // An NPC heals at most what a potion does: a d6 (DECISIONS 32).
-        if (src.amount !== 'd6' && (!Number.isInteger(src.amount) || src.amount < 1))
-          return reject('bad_amount');
-        if (src.amount !== 'd6' && src.amount > 6) return reject('heal_too_big');
-        amount = healAmount(src.amount, h, rng);
-        label = `npc:${src.npcId}`;
-      }
-      heal(h, amount, label, events);
-      return done();
+      const code = healHero(s, command.heroId, command.source, rng, events);
+      return code ? reject(code) : done();
     }
 
     case 'help_up': {
@@ -298,7 +270,7 @@ export function apply(state: GameState, command: Command, rng: Rng): ApplyResult
       for (const h of s.heroes) {
         // Snack break: heal one d6. Sleep at an inn: heal all and get once-per-rest moves back.
         if (h.hp < h.hpMax)
-          heal(h, command.kind === 'long' ? h.hpMax : rng(6), `${command.kind}_rest`, events);
+          gainHp(h, command.kind === 'long' ? h.hpMax : rng(6), `${command.kind}_rest`, events);
         if (command.kind === 'long')
           for (const m of h.moves) if (m.usage === 'per-rest') m.used = 0;
       }
@@ -316,6 +288,24 @@ export function apply(state: GameState, command: Command, rng: Rng): ApplyResult
       const code = applyCombat(s, command, rng, events);
       return code ? reject(code) : done();
     }
+
+    case 'use_move':
+    case 'arm_shield_up':
+    case 'spend_token':
+    case 'drink_potion': {
+      const code = applyMove(s, command, rng, events);
+      return code ? reject(code) : done();
+    }
+
+    case 'give_item':
+    case 'remove_item':
+    case 'change_gold':
+    case 'buy_item':
+    case 'award_token':
+    case 'begin_round': {
+      const code = applyEconomy(s, command, events);
+      return code ? reject(code) : done();
+    }
   }
 }
 
@@ -324,15 +314,4 @@ export function apply(state: GameState, command: Command, rng: Rng): ApplyResult
 export function hazardMax(state: GameState): number {
   const chapter = state.campaign.chapters.find((c) => c.id === state.chapterId);
   return 2 + (chapter?.number ?? 1);
-}
-
-function healAmount(amount: number | 'd6' | 'full', h: HeroState, rng: Rng): number {
-  return amount === 'full' ? h.hpMax : amount === 'd6' ? rng(6) : amount;
-}
-
-// Healing never goes past max HP; the event reports what was actually healed.
-function heal(h: HeroState, amount: number, source: string, events: GameEvent[]) {
-  const healed = Math.min(amount, h.hpMax - h.hp);
-  h.hp += healed;
-  events.push({ type: 'healed', heroId: h.id, amount: healed, hp: h.hp, source });
 }

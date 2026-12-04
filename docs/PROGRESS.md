@@ -30,6 +30,54 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 
 <!-- entries below, newest first -->
 
+## F11 — Rules engine: moves, items, gold and tokens (2026-12-05)
+**What changed:**
+- `packages/rules/src/moves.ts`: `use_move {heroId, moveId, targetIds}` runs every `TypedEffect`:
+  - `extraDamageDice`/`damageBonus` arm `combat.boost` for this turn's attack, spent only on a hit
+  - `autoMiss` arms Shield Up!; `advantageOn` adds advantage to a pending check (the stat must match)
+  - `petAssist`: advantage, or a d6 bite on one monster; `aoeDamage`: 1–3 monsters, a d6 each
+  - `rangedAttack`: this turn's attack roll with the move's stat; `heal`: one hero; `reroll`; `flavor`
+  - device actions: `arm_shield_up`, `spend_token` (advantage or reroll), `drink_potion` (own turn in a fight, ends it)
+- `packages/rules/src/economy.ts`: `give_item`/`remove_item`, `change_gold`, `buy_item`, `award_token`, and `begin_round`
+  - `give_item` and positive `change_gold` draw on the chapter's loot budget (`GameState.loot`)
+  - 1000 gold → `over_chapter_gold_budget`, "No magic gold. The rules say no!"
+  - `buy_item` works only at the starting location (Oakhollow); `award_token` gives one per hero per 3 story rounds
+- `combat.ts`: the attack path became the exported `attack()`, shared by `resolve_attack` and ranged moves. `hurtMonster`, `spendMove` and `endTurn` are exported within the package
+- Healing moved from `apply.ts` to `moves.ts` (`healHero`) unchanged
+- `state.ts`: new fields:
+  - `locationId`, `loot`, `round` and `lastFailed` on the game
+  - `tokens` and `tokenRound` on each hero
+  - `attackAdvantage` and `boost` on the fight
+  - `startLocationId()`
+- 15 new rejection codes
+- Tests: `moves.test.ts` (29) covers:
+  - each effect on Dragonfall Keep heroes; effects no class has are tested by swapping Little Magic's effect in a cloned campaign
+  - `any`/`per-rest`/`per-fight` use counts
+  - Shield Up!, tokens (advantage, reroll of a failed check and of an attack roll, and the reroll ending at the next round)
+  - potions: own turn only, and drinking one ends the turn
+- Tests: `economy.test.ts` (10) covers loot budgets running out, the 1000-gold rejection, story costs, the shop and the token rate limit
+**Decisions:** DECISIONS 34 covers:
+- turn rules for moves
+- the boost spent only on a hit
+- each effect's targets
+- story rounds and `begin_round`
+- the token reroll of a failed check, until the next round
+- the shared loot budget, and negative gold as a story cost
+- the shop at the starting location
+
+Spec proposal: `scripts/spec-edit.sh .claude/spec-edits/f11-shop-location.md "docs: spec: shop at the starting location"`
+**New dependencies:** none
+**Notes for next session:**
+- F12: `move_party` must update `locationId`. `complete_chapter` must refill `loot` from the new chapter's `lootBudget` (`{gold, itemIds: [...]}`). Level-up raising `MoveState.max` already works with the use checks
+- API (TurnService): send `begin_round` before each DM turn. It is not a DM tool, so keep it, `next_turn` and `resolve_check` out of the tool schemas. Send `next_turn` after a hero's turn that didn't end itself (attacks, damage moves and `drink_potion` end it)
+- DM tool schemas: cap `change_gold.reason` like the other free text. `award_token.reason` is an enum
+- F13 projection: `loot` (remaining budget) and `lastFailed` targets are DM-only; `change_gold.reason` is DM text (drop it or output-check it)
+- Backlog: item effects beyond potions (Lucky Coin, Cloak of Shadows) need an item-use tool
+- Review follow-ups:
+  - the engine reviewer's should-fix on reroll precedence is fixed: a pending check's roll wins over the attack roll
+  - `award_token` accepts a knocked-out hero on purpose (DECISIONS 34)
+**How to try it:** `pnpm exec vitest run packages/rules`
+
 ## F10 — Rules engine: combat and monsters (2026-12-05)
 **What changed:**
 - `packages/rules/src/combat.ts`: the combat commands behind `apply()`:

@@ -25,6 +25,8 @@ export type HeroState = {
   moves: MoveState[];
   items: string[]; // item IDs, one entry per copy
   gold: number;
+  tokens: number; // Hero Tokens to spend on advantage or a reroll
+  tokenRound: number | null; // the story round of the last award (≤1 per 3 rounds)
 };
 
 export type PendingCheck = {
@@ -60,7 +62,10 @@ export type CombatState = {
   monsters: MonsterState[];
   attackRollId: string | null; // the active hero's one attack roll this turn
   reinforced: boolean; // adjust_encounter `reinforce` is allowed once per fight
-  shieldUp: string[]; // hero IDs with Shield Up! armed (`autoMiss`); F11's arm_shield_up sets it
+  shieldUp: string[]; // hero IDs with Shield Up! armed (`autoMiss`)
+  attackAdvantage: boolean; // the active hero's attack roll keeps the higher of two d20s
+  // A damage move armed for this turn's attack; its use is spent only if the attack hits.
+  boost: { moveId: string; dice: number; bonus: number } | null;
 };
 
 export type GameState = {
@@ -68,13 +73,23 @@ export type GameState = {
   campaign: Campaign;
   ageGroup: AgeGroupId; // the youngest player's group sets the check targets (spec §2.2)
   chapterId: string;
+  locationId: string; // where the party is; move_party (F12) changes it
+  loot: { gold: number; itemIds: string[] }; // what is left of this chapter's loot budget
+  round: number; // story rounds (one per DM turn), counted by begin_round; token awards use it
   heroes: HeroState[];
   pendingChecks: Record<string, PendingCheck>; // by hero ID; a new request replaces the old one
+  lastFailed: Record<string, PendingCheck>; // by hero ID: a failed check a token can reroll until the next round
   // shortcut: outside fights, used check rolls are kept until the next fight prunes them; prune on resolve if the state grows.
   rolls: Record<string, Roll>; // by roll ID; pruned at each round start and at end_combat
   combat: CombatState | null;
   seq: number; // source of roll and check IDs, so IDs are deterministic
 };
+
+/** The adventure starts at the first chapter's first location. */
+export function startLocationId(campaign: Campaign): string {
+  const first = [...campaign.chapters].sort((a, b) => a.number - b.number)[0];
+  return (campaign.locations.find((l) => l.chapterId === first?.id) ?? campaign.locations[0]!).id;
+}
 
 export type NewHero = { id: string; name: string; archetype: ArchetypeId };
 
@@ -93,6 +108,9 @@ export function newGame(
     campaign,
     ageGroup: setup.ageGroup,
     chapterId: first.id,
+    locationId: startLocationId(campaign),
+    loot: { gold: first.lootBudget.gold, itemIds: [...first.lootBudget.itemIds] },
+    round: 0,
     heroes: setup.heroes.map((h) => {
       const a = campaign.archetypes.find((x) => x.archetype === h.archetype);
       if (!a) throw new Error(`campaign has no ${h.archetype}`);
@@ -107,9 +125,12 @@ export function newGame(
         moves: a.moves.map((m) => ({ id: m.id, usage: m.usage, used: 0, max: 1 })),
         items: [...a.startingGear],
         gold: a.startingGold,
+        tokens: 0,
+        tokenRound: null,
       };
     }),
     pendingChecks: {},
+    lastFailed: {},
     rolls: {},
     combat: null,
     seq: 0,

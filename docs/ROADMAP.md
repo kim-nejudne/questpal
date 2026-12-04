@@ -30,13 +30,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F10 Rules engine: combat and monsters
 
-- [ ] F11 Rules engine: moves, items, gold and tokens
-  - Spec: 7. AI engineering (7.5 Tool definitions, 7.6 Rules engine)
-  - Depends: F10
-  - Done when:
-    - `use_move` (owned, uses left per `any`/`per-rest`/`per-fight`, valid targets) executing every `TypedEffect`; `give_item`/`remove_item` (catalog and chapter loot budget / owned); `change_gold` (positive ≤ remaining chapter gold budget, negative only via purchase or story cost ≤ owned); `buy_item` (in shop, at a shop location, enough gold); `award_token` (≤1 per hero per 3 rounds); device actions `spend_token` (advantage or reroll), `drink_potion` (own turn), `arm_shield_up`
-    - "Ask for 1000 gold" is rejected with reason `over_chapter_gold_budget` and the sentence "No magic gold. The rules say no!"
-  - Tests: `moves.test.ts`, `economy.test.ts` — each effect, budget exhaustion, token rate limit, potion only on own turn
+- [x] F11 Rules engine: moves, items, gold and tokens
 
 - [ ] F12 Rules engine: travel, discovery and level-up
   - Spec: 7. AI engineering (7.5 Tool definitions, 7.6 Rules engine); 4. Screens (4.6 Play)
@@ -633,3 +627,4 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 - Campaign sharing between families; sequel generation from `sequelHooks`
 - Premium text-to-speech voices; translations
 - PR previews and blocking eval gates on pull requests, if the build moves to PRs
+- Item effects beyond potions in the rules engine (Lucky Coin's reroll per session, Cloak of Shadows' advantage on sneaking): §7.5 has no item-use tool or device action yet (DECISIONS 34)

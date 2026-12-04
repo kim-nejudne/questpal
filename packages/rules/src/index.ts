@@ -10,3 +10,10 @@ export {
   type CombatOutcome,
   type Condition,
 } from './combat.js';
+export type { MoveCommand, MoveEvent } from './moves.js';
+export {
+  TOKEN_EVERY,
+  type EconomyCommand,
+  type EconomyEvent,
+  type TokenReason,
+} from './economy.js';

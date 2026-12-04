@@ -3,7 +3,14 @@
 import type { Stat } from '@questpal/shared';
 import type { GameEvent, RejectionCode } from './apply.js';
 import type { Rng } from './rng.js';
-import type { CombatState, GameState, HeroState, MonsterState, MonsterStatus } from './state.js';
+import type {
+  CombatState,
+  GameState,
+  HeroState,
+  MonsterState,
+  MonsterStatus,
+  MoveState,
+} from './state.js';
 
 export type CombatOutcome = 'won' | 'fled' | 'surrendered' | 'befriended';
 
@@ -122,6 +129,8 @@ export function applyCombat(
       attackRollId: null,
       reinforced: false,
       shieldUp: [],
+      attackAdvantage: false,
+      boost: null,
     };
     // Scaling: count × party size ÷ 2, rounded up, minimum 1 (spec §7.6, E11).
     // SPEC-QUESTION: applied to bosses too, so 3–4 heroes meet two Grumbolds (DECISIONS 33).
@@ -148,40 +157,7 @@ export function applyCombat(
     case 'resolve_attack': {
       const h = hero(cmd.heroId);
       if (!h) return 'unknown_hero';
-      if (h.hp === 0) return 'hero_knocked_out';
-      if (c.order[c.turn] !== h.id) return 'not_your_turn';
-      const roll = s.rolls[cmd.rollId];
-      if (!roll) return 'unknown_roll';
-      if (roll.heroId !== h.id) return 'not_your_roll';
-      if (roll.used) return 'roll_already_used';
-      if (c.attackRollId !== cmd.rollId) return 'not_this_check'; // a check's roll, or another turn's
-      const target = monster(cmd.targetId);
-      if (!target) return 'unknown_monster';
-      if (target.status !== 'active') return 'monster_not_fighting';
-      if (spec(target).behavior.invulnerable) return 'cant_be_hurt'; // the roll stays unused
-      roll.used = true;
-      // An illusion copy shares its maker's monsterId, so it has the same Defense.
-      const defense = spec(target).defense;
-      const total = roll.d20 + h.stats[cmd.stat];
-      const hit = total >= defense; // meet or beat, like checks (DECISIONS 33)
-      // Damage: one d6 plus the hero's best weapon bonus; an illusion pops on any hit.
-      const damage = !hit ? 0 : target.copyOf ? 1 : rng(6) + weaponBonus(s, h);
-      events.push({
-        type: 'attack_resolved',
-        heroId: h.id,
-        targetId: target.id,
-        stat: cmd.stat,
-        rollId: cmd.rollId,
-        d20: roll.d20,
-        total,
-        defense,
-        hit,
-        damage,
-        natural: roll.d20 === 20 ? 'amazing' : roll.d20 === 1 ? 'silly' : null,
-      });
-      if (hit) hurtMonster(s, c, target, damage, events);
-      advance(s, c, events);
-      return null;
+      return attack(s, h, cmd.targetId, cmd.stat, cmd.rollId, rng, events);
     }
 
     case 'monster_attack': {
@@ -315,6 +291,88 @@ export function applyCombat(
   }
 }
 
+/**
+ * The active hero's attack with this turn's roll: d20 + stat ≥ Defense hits for one d6 plus the
+ * best weapon bonus and any armed damage move. It ends the hero's turn. Shared by resolve_attack and
+ * ranged moves (Sharp Shot, Magic Spark).
+ */
+export function attack(
+  s: GameState,
+  h: HeroState,
+  targetId: string,
+  stat: Stat,
+  rollId: string,
+  rng: Rng,
+  events: GameEvent[],
+): RejectionCode | null {
+  const c = s.combat;
+  if (!c) return 'not_in_combat';
+  if (h.hp === 0) return 'hero_knocked_out';
+  if (c.order[c.turn] !== h.id) return 'not_your_turn';
+  const roll = s.rolls[rollId];
+  if (!roll) return 'unknown_roll';
+  if (roll.heroId !== h.id) return 'not_your_roll';
+  if (roll.used) return 'roll_already_used';
+  if (c.attackRollId !== rollId) return 'not_this_check'; // a check's roll, or another turn's
+  const target = c.monsters.find((m) => m.id === targetId);
+  if (!target) return 'unknown_monster';
+  if (target.status !== 'active') return 'monster_not_fighting';
+  const ms = s.campaign.monsters.find((x) => x.id === target.monsterId)!;
+  if (ms.behavior.invulnerable) return 'cant_be_hurt'; // the roll stays unused
+  roll.used = true;
+  // An illusion copy shares its maker's monsterId, so it has the same Defense.
+  const defense = ms.defense;
+  const total = roll.d20 + h.stats[stat];
+  const hit = total >= defense; // meet or beat, like checks (DECISIONS 33)
+  const boost = c.boost;
+  // Damage: one d6 (plus a boost's extra dice) and bonuses; an illusion pops on any hit.
+  let damage = 0;
+  if (hit && target.copyOf) damage = 1;
+  else if (hit) {
+    damage = weaponBonus(s, h) + (boost?.bonus ?? 0);
+    for (let i = 0; i <= (boost?.dice ?? 0); i++) damage += rng(6);
+  }
+  events.push({
+    type: 'attack_resolved',
+    heroId: h.id,
+    targetId: target.id,
+    stat,
+    rollId,
+    d20: roll.d20,
+    total,
+    defense,
+    hit,
+    damage,
+    natural: roll.d20 === 20 ? 'amazing' : roll.d20 === 1 ? 'silly' : null,
+  });
+  // "When you hit": a miss keeps the armed move's use (DECISIONS 34).
+  if (hit && boost)
+    spendMove(
+      h,
+      h.moves.find((m) => m.id === boost.moveId)!,
+      events,
+    );
+  if (hit) hurtMonster(s, c, target, damage, events);
+  advance(s, c, events);
+  return null;
+}
+
+/** Spends one use of a limited move and reports what is left. */
+export function spendMove(h: HeroState, move: MoveState, events: GameEvent[]) {
+  if (move.usage !== 'any') move.used++;
+  events.push({
+    type: 'move_used',
+    heroId: h.id,
+    moveId: move.id,
+    usesLeft: move.usage === 'any' ? null : move.max - move.used,
+  });
+}
+
+/** Ends the active actor's turn, if a fight is on. */
+export function endTurn(s: GameState, events: GameEvent[]) {
+  if (s.combat) advance(s, s.combat, events);
+}
+
 function addMonster(s: GameState, c: CombatState, monsterId: string, copyOf: string | null) {
   const ms = s.campaign.monsters.find((x) => x.id === monsterId);
   if (!ms) throw new Error(`campaign has no monster ${monsterId}`); // validateCampaign rules this out
@@ -334,7 +392,7 @@ function addMonster(s: GameState, c: CombatState, monsterId: string, copyOf: str
   return m;
 }
 
-function hurtMonster(
+export function hurtMonster(
   s: GameState,
   c: CombatState,
   m: MonsterState,
@@ -394,6 +452,8 @@ export function moveOnIfGone(s: GameState, events: GameEvent[]) {
 // Moves to the next hero who is awake or monster still fighting; past the end, a new round starts.
 function advance(s: GameState, c: CombatState, events: GameEvent[]) {
   c.attackRollId = null;
+  c.attackAdvantage = false;
+  c.boost = null;
   for (let step = 0; step <= 2 * c.order.length; step++) {
     c.turn++;
     if (c.turn >= c.order.length || c.round === 0) {
