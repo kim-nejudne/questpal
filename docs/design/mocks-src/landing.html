@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<!-- / landing (phone). Storybook hero in the fantasy skin, "How it's built" in the inspector register (V3). -->
+<html lang="en" data-skin="fantasy">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QuestPal</title>
+<script>/* Figma code-to-canvas capture, only when opened with #figmacapture=… */ if (location.hash.includes("figmacapture")) { const s = document.createElement("script"); s.src = "https://mcp.figma.com/mcp/html-to-design/capture.js"; s.async = true; document.head.appendChild(s); }</script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="mock.css">
+<style>
+  html { background: var(--color-bg); }
+  body { width: 390px; background-repeat: no-repeat; }
+  .page { padding: var(--space-4) var(--space-4) var(--space-8); display: flex; flex-direction: column; gap: var(--space-6); }
+  nav .logo { font-size: var(--text-xl); }
+  nav a { color: var(--color-text-muted); font-size: var(--text-sm); text-decoration: underline; text-underline-offset: 4px; min-height: var(--tap-min); display: flex; align-items: center; }
+  .hero { text-align: center; padding: var(--space-6) var(--space-2) var(--space-2); display: flex; flex-direction: column; gap: var(--space-4); }
+  .hero h1 { font-size: calc(40px * var(--font-display-scale)); }
+  .hero p { margin: 0; font-size: var(--text-lg); }
+  .hero .meta { font-size: var(--text-sm); color: var(--color-text-muted); }
+  .clip { position: relative; padding: var(--space-4) var(--space-4) 40px; overflow: hidden; }
+  .clip p { margin: 0 0 var(--space-2); font-size: var(--text-sm); line-height: var(--leading-body); }
+  .clip .chip { font-size: 13px; } .clip .chip .seal { width: 22px; height: 22px; font-size: 12px; }
+  .play { position: absolute; inset: 0; display: grid; place-items: center; background: linear-gradient(to top, rgb(0 0 0 / 0.55), transparent 70%); }
+  .play span { width: 64px; height: 64px; border-radius: 50%; background: var(--color-accent); color: var(--color-on-accent); display: grid; place-items: center; font-size: 26px; box-shadow: var(--shadow-raise); }
+  .clip figcaption { position: absolute; left: 16px; bottom: 12px; font-size: var(--text-xs); color: var(--color-text); font-weight: 700; }
+  .built { border-radius: var(--radius-sheet); padding: var(--space-5) var(--space-4); display: flex; flex-direction: column; gap: var(--space-3); }
+  .built h2 { font-family: var(--font-body); font-size: var(--text-lg); margin: 0; color: var(--insp-text); }
+  .built .card h3 { font-family: var(--font-body); font-size: var(--text-base); margin: 0 0 4px; }
+  .built .card p { font-family: var(--font-body); font-size: var(--text-sm); margin: 0 0 8px; color: var(--insp-muted); line-height: var(--leading-body); }
+  .built .card a { color: var(--insp-accent); font-size: 14px; }
+  .invite { padding: var(--space-4); font-size: var(--text-base); }
+  footer { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-1) var(--space-4); font-size: var(--text-sm); }
+  footer a { color: var(--color-text-muted); min-height: var(--tap-min); display: flex; align-items: center; }
+</style>
+</head>
+<body>
+<div class="page">
+  <nav class="row"><span class="display logo grow">QuestPal</span><a href="#">Family login</a></nav>
+  <section class="hero">
+    <div class="ornament" aria-hidden="true"></div>
+    <h1 class="display">Claude is the Dungeon Master.</h1>
+    <p>Kid-friendly tabletop adventures. The family gathers around the TV, and every kid plays on a phone.</p>
+    <button class="btn btn-primary btn-xl" style="font-size:var(--text-xl);gap:12px"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" style="fill:currentColor"><path d="M4 2.5v13l11-6.5z"/></svg>Play the demo</button>
+    <div class="meta">~8 min · no sign-up · made for your phone</div>
+  </section>
+  <figure class="panel clip" style="margin:0">
+    <p>The castle gate creaks open. Warm smoke curls over the wall. Ember the dragon must be close!</p>
+    <div class="chips"><span class="chip chip-dice"><span class="seal">🎲</span>17 · Success!</span><span class="chip chip-gold"><span class="seal">🪙</span>Gold +5</span></div>
+    <p>A goblin guard snorts awake. “Who goes there?”</p>
+    <div class="row" style="gap:8px"><span class="btn btn-sm" style="pointer-events:none">🤫 Sneak past</span><span class="btn btn-sm" style="pointer-events:none">💬 Say hello</span></div>
+    <div class="play"><span><svg width="26" height="26" viewBox="0 0 18 18" aria-hidden="true" style="fill:currentColor"><path d="M4 2.5v13l11-6.5z"/></svg></span></div>
+    <figcaption>12 s of real play · loops, muted</figcaption>
+  </figure>
+  <section class="built insp" aria-labelledby="built">
+    <span class="label">How it’s built</span>
+    <h2 id="built">The LLM tells the story. Code keeps score.</h2>
+    <div class="card"><h3>🧮 Rules in code, not in the prompt</h3><p>Claude changes HP, gold and items only through typed tools that a rules engine checks. Ask for 1000 gold and watch it get rejected.</p><a href="#">open the 🔧 panel in the demo →</a></div>
+    <div class="card"><h3>🧪 Evals on every prompt change</h3><p>Reading level, safety, spoilers and rules accuracy are scored in CI before a prompt ships.</p><a href="#">/lab results →</a></div>
+    <div class="card"><h3>💸 Hard cost caps</h3><p>Per-visitor limits, a daily budget and a kill switch keep each play to a few cents.</p><a href="#">code on GitHub →</a></div>
+  </section>
+  <div class="panel invite">👪 Family accounts are invite-only. The demo is open to everyone.</div>
+  <footer><a href="#">GitHub</a><a href="#">/lab</a><a href="#">Campaign Workshop</a><a href="#">Privacy</a></footer>
+</div>
+<script>document.body.setAttribute("data-h", Math.ceil(document.documentElement.scrollHeight));</script>
+</body>
+</html>

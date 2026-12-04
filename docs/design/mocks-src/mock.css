@@ -1,0 +1,89 @@
+/* Mock-only component styles. Every color, size and duration comes from tokens.css. */
+@import url("https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700&family=Fraunces:opsz,wght@9..144,600&family=JetBrains+Mono:wght@400;700&family=Noto+Color+Emoji&family=Pirata+One&display=block");
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  font-family: var(--font-body); font-size: var(--text-base); line-height: var(--leading-body);
+  color: var(--color-text); background: var(--pattern-bg); -webkit-font-smoothing: antialiased;
+}
+.display { font-family: var(--font-display); font-weight: var(--font-display-weight); line-height: var(--leading-tight); margin: 0; }
+.muted { color: var(--color-text-muted); }
+.row { display: flex; align-items: center; gap: var(--space-2); }
+.col { display: flex; flex-direction: column; gap: var(--space-3); }
+.grow { flex: 1; min-width: 0; }
+.ellipsis { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.emoji { font-family: var(--font-emoji); font-style: normal; }
+
+/* Surfaces */
+.panel { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-card); }
+.ornament { color: var(--color-rule); text-align: center; font-size: var(--text-sm); letter-spacing: 2px; }
+.ornament::before { content: var(--ornament); }
+
+/* Buttons */
+.btn {
+  display: flex; align-items: center; gap: var(--space-2); min-height: var(--tap-min);
+  padding: var(--space-2) var(--space-4); border-radius: var(--radius-control);
+  border: 2px solid var(--color-border-strong); background: var(--color-surface-raised);
+  color: var(--color-text); font: inherit; font-size: var(--text-base); text-align: left;
+}
+.btn-primary {
+  justify-content: center; min-height: var(--tap-lg); border-color: transparent; font-weight: var(--weight-bold);
+  background: var(--color-accent); color: var(--color-on-accent); box-shadow: 0 3px 0 rgb(0 0 0 / 0.45);
+}
+.btn-xl { min-height: var(--tap-xl); font-size: var(--text-lg); }
+.btn-icon { width: var(--tap-min); height: var(--tap-min); padding: 0; justify-content: center; font-size: var(--text-lg); flex: none; }
+.btn-sm { min-height: var(--tap-min); font-size: var(--text-sm); padding: var(--space-2) var(--space-3); }
+.btn[disabled] { opacity: 0.5; }
+.btn-try { border: 2px dashed var(--insp-accent); background: var(--insp-bg); color: var(--insp-text); font-family: var(--font-mono); font-size: var(--text-sm); }
+.focus-ring { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+
+/* Event chips: wax seals (I-2) */
+.chips { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: var(--space-2) 0; }
+.chip {
+  display: inline-flex; align-items: center; gap: 6px; border-radius: var(--radius-chip);
+  padding: 3px 12px 3px 4px; font-size: var(--text-sm); font-weight: var(--weight-bold); line-height: 1.3;
+  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.14), 0 2px 0 rgb(0 0 0 / 0.4);
+}
+.chip .seal { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: rgb(0 0 0 / 0.22); font-family: var(--font-emoji); font-size: 15px; }
+.chip-hp { background: var(--chip-hp-bg); color: var(--chip-hp-fg); }
+.chip-gold { background: var(--chip-gold-bg); color: var(--chip-gold-fg); }
+.chip-gold .seal { background: rgb(255 255 255 / 0.35); }
+.chip-dice { background: var(--chip-dice-bg); color: var(--chip-dice-fg); }
+.chip-token { background: var(--chip-token-bg); color: var(--chip-token-fg); }
+.chip-item { background: var(--chip-item-bg); color: var(--chip-item-fg); }
+.chip-map { background: var(--chip-map-bg); color: var(--chip-map-fg); }
+.chip-reject { background: var(--chip-reject-bg); color: var(--chip-reject-fg); }
+
+/* Dice skin */
+.die { width: var(--die-size); height: var(--die-size); flex: none; }
+.die .face { fill: var(--die-face); stroke: var(--die-edge); stroke-width: 2.5; stroke-linejoin: round; }
+.die .facet { fill: none; stroke: var(--die-edge); stroke-width: 1.4; opacity: 0.6; }
+.die text { fill: var(--die-num); font-family: var(--font-body); font-weight: 700; font-size: 17px; text-anchor: middle; }
+
+/* HP bar */
+.hp { display: block; height: 8px; border-radius: 4px; background: var(--color-hp-track); overflow: hidden; }
+.hp > i { display: block; height: 100%; background: var(--color-hp); border-radius: 4px; }
+
+/* Story text */
+.story p { margin: 0 0 var(--space-3); line-height: var(--leading-narration); }
+.story .old { color: var(--color-text-muted); }
+.caret { display: inline-block; width: 3px; height: 1.1em; background: var(--color-rule); vertical-align: -3px; margin-left: 2px; border-radius: 2px; }
+.fade-1 { opacity: 0.75; } .fade-2 { opacity: 0.45; } .fade-3 { opacity: 0.2; }
+.said { align-self: flex-end; max-width: 80%; background: var(--color-surface-raised); border: 1px solid var(--color-border); border-radius: var(--radius-card) var(--radius-card) 4px var(--radius-card); padding: var(--space-2) var(--space-3); font-size: var(--text-sm); margin: 0 0 var(--space-3) auto; width: fit-content; }
+.spoken { text-decoration: underline; text-decoration-color: var(--color-rule); text-decoration-thickness: 3px; text-underline-offset: 8px; }
+
+/* Read-aloud waves (I-6) */
+.waves { display: inline-flex; gap: 2px; align-items: center; height: 14px; margin-left: 2px; }
+.waves i { width: 3px; border-radius: 2px; background: var(--color-rule); }
+.waves i:nth-child(1) { height: 6px; } .waves i:nth-child(2) { height: 12px; } .waves i:nth-child(3) { height: 8px; }
+
+/* Portrait (archetype icon from the skin icon set) */
+.portrait { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--color-surface-sunken); box-shadow: inset 0 0 0 2px var(--color-rule); font-family: var(--font-emoji); font-size: 22px; }
+
+/* Inspector register (🔧 panel, landing "How it's built") */
+.insp { background: var(--insp-bg); color: var(--insp-text); font-family: var(--font-mono); font-size: var(--insp-font-size); }
+.insp .card { background: var(--insp-surface); border: 1px solid var(--insp-border); border-radius: 10px; padding: var(--space-3); }
+.insp .label { color: var(--insp-muted); font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; }
+.insp .ok { color: var(--insp-ok); } .insp .rej { color: var(--insp-reject); } .insp .acc { color: var(--insp-accent); }
+.insp .muted { color: var(--insp-muted); }

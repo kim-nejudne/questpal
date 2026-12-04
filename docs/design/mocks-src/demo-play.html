@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<!-- /demo/play solo layout. ?skin=fantasy|pirates  ?state=default|streaming|roll|panel -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>/demo/play</title>
+<script>/* Figma code-to-canvas capture, only when opened with #figmacapture=… */ if (location.hash.includes("figmacapture")) { const s = document.createElement("script"); s.src = "https://mcp.figma.com/mcp/html-to-design/capture.js"; s.async = true; document.head.appendChild(s); }</script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="mock.css">
+<style>
+  body { width: 390px; height: 844px; overflow: hidden; position: relative; }
+  .screen { height: 100%; display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); }
+  header h1 { font-size: calc(var(--text-xl) * var(--font-display-scale)); }
+  header { gap: 6px; }
+  .level { flex-direction: column; gap: 0; line-height: 1; font-size: var(--text-lg); }
+  .level small { font-family: var(--font-body); font-size: 12px; font-weight: 700; margin-top: 2px; }
+  .story { flex: 1; min-height: 0; overflow: hidden; padding: var(--space-4); display: flex; flex-direction: column; justify-content: flex-end;
+           -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 56px); mask-image: linear-gradient(to bottom, transparent 0, #000 56px); }
+  .story .ornament { margin: var(--space-1) 0 var(--space-3); }
+  .hear { align-self: flex-start; }
+  .sheet { background: var(--color-surface-raised); border: 1px solid var(--color-border); border-radius: var(--radius-control); padding: var(--space-2) var(--space-3); min-height: var(--tap-lg); box-shadow: var(--shadow-raise); }
+  .stat { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.15; }
+  .stat b { font-size: var(--text-sm); white-space: nowrap; }
+  .stat small { font-size: var(--text-xs); color: var(--color-text-muted); }
+  .stat .hp { width: 86px; margin-top: 4px; }
+  .glow { color: var(--chip-gold-fg); background: var(--chip-gold-bg); border-radius: 6px; padding: 0 4px; }
+  .rollcard { padding: var(--space-4); border: 2px solid var(--color-rule); }
+  .rollcard h2 { font-size: var(--text-lg); margin: 0 0 var(--space-1); }
+  .input { display: flex; gap: var(--space-2); }
+  .field { flex: 1; display: flex; align-items: center; justify-content: space-between; min-height: 52px; padding: 0 var(--space-3);
+           background: var(--color-surface-sunken); border: 2px solid var(--color-border-strong); border-radius: var(--radius-control); color: var(--color-text-muted); }
+  .field small { font-size: var(--text-xs); }
+  .send { width: 52px; height: 52px; }
+  /* 🔧 bottom sheet */
+  .scrim { position: absolute; inset: 0; background: rgb(0 0 0 / 0.55); }
+  .uth { position: absolute; left: 0; right: 0; bottom: 0; height: 76%; border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; box-shadow: var(--shadow-sheet);
+         padding: var(--space-2) var(--space-4) var(--space-4); display: flex; flex-direction: column; gap: var(--space-3); overflow: hidden; border-top: 1px solid var(--insp-border); }
+  .uth .handle { width: 48px; height: 5px; border-radius: 3px; background: var(--insp-border); margin: 0 auto; }
+  .uth h2 { font-family: var(--font-body); font-size: var(--text-lg); margin: 0; }
+  .uth .x { background: var(--insp-surface); border-color: var(--insp-border); color: var(--insp-text); }
+  .totals { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2) var(--space-3); }
+  .totals b { display: block; font-weight: 700; }
+  .kv { display: grid; grid-template-columns: 62px 1fr; gap: 6px var(--space-2); font-size: 14px; line-height: 1.4; }
+  .bar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--insp-border); margin: 4px 0 2px; }
+  .bar i { background: var(--insp-accent); } .bar i + i { background: var(--insp-ok); }
+  .turnrow { display: flex; justify-content: space-between; font-size: 14px; }
+  .args { color: var(--insp-muted); }
+</style>
+</head>
+<body>
+<script>
+const q = new URLSearchParams(location.search);
+const skin = q.get('skin') || 'fantasy', state = q.get('state') || 'default';
+document.body.dataset.skin = skin;
+const C = {
+  fantasy: { title: 'Dragonfall Keep', hero: 'Wren', icon: '🏹',
+    old: 'You reach the edge of the Whispering Wood. Bramble polishes his shield and grins.',
+    said: 'Wren: I peek through the castle gate.',
+    p1: 'The castle gate creaks open. Warm smoke curls over the wall. Ember the dragon must be close!',
+    place: 'New place: Goblin Gate',
+    p2: 'A goblin guard snorts awake. “Who goes there?” he squeaks, and drops his keys.',
+    s: ['🤫 Sneak past the guard', '💬 Ask him about Ember'], roll: 'Sneak past the sleepy guard' },
+  pirates: { title: 'Saltwind Cove', hero: 'Wren', icon: '🔭',
+    old: 'Your rowboat bumps against the dock. Bramble ties a very messy knot.',
+    said: 'Wren: I peek into the old boathouse.',
+    p1: 'The boathouse door creaks open. Moonlight spills over a pile of crabby crates. Somebody has been here!',
+    place: 'New place: Boathouse',
+    p2: 'A sleepy parrot flaps down from the rafters. “Who goes there?” it squawks, and drops a tiny key.',
+    s: ['🦜 Offer the parrot a cracker', '🗝️ Grab the tiny key'], roll: 'Tiptoe past the parrot' } }[skin];
+const die = (n) => `<svg class="die" viewBox="0 0 64 64" aria-hidden="true"><polygon class="face" points="32,2 60,17 60,47 32,62 4,47 4,17"/><polygon class="facet" points="32,15 50,44 14,44"/><path class="facet" d="M32 2V15M60 17L50 44M4 17L14 44M60 47L50 44M4 47L14 44M32 62L50 44M32 62L14 44M4 17L32 15M60 17L32 15"/><text x="32" y="40">${n}</text></svg>`;
+const chip = (k, e, t) => `<span class="chip chip-${k}"><span class="seal">${e}</span>${t}</span>`;
+const streaming = state === 'streaming';
+const p2 = streaming
+  ? C.p2.split(' ').map((w, i, a) => { const back = a.length - i; return back > 3 ? w : `<span class="fade-${4 - back}">${w}</span>`; }).join(' ') + '<span class="caret"></span>'
+  : C.p2;
+const story = `
+  <p class="old">${C.old}</p>
+  <p class="said">${C.said}</p>
+  <div class="ornament" aria-hidden="true"></div>
+  <p>${C.p1}</p>
+  <div class="chips">${chip('dice', '🎲', '14 + 3 Quick = 17 · Success!')}${chip('gold', '🪙', 'Gold +5')}${chip('map', '🗺️', C.place)}</div>
+  <p>${p2}</p>
+  ${streaming ? '' : '<button class="btn btn-sm hear">🔁 Hear again</button>'}`;
+const sheet = `
+  <div class="sheet row" style="justify-content:space-between" aria-label="Your hero. Tap for the full sheet.">
+    <span class="row" style="gap:8px"><span class="portrait" style="width:36px;height:36px;font-size:18px">${C.icon}</span><b>${C.hero}</b></span>
+    <span class="stat"><b>❤️ 9/12</b><span class="hp"><i style="width:75%"></i></span></span>
+    <span class="stat"><b><span class="${state === 'default' ? 'glow' : ''}">🪙 5</span></b><small>Gold</small></span>
+    <span class="stat"><b>⭐ 1</b><small>Tokens</small></span>
+    <span class="muted" aria-hidden="true">▾</span>
+  </div>`;
+let controls = '';
+if (state === 'roll') controls = `
+  <div class="panel rollcard" role="group" aria-label="Roll request">
+    <h2>🎲 The DM asks for a roll!</h2>
+    <p class="muted" style="margin:0 0 12px;font-size:var(--text-sm)">${C.roll}</p>
+    <div class="row" style="gap:12px">${die('?')}<button class="btn btn-primary grow" style="min-height:var(--tap-xl)">🎲 Roll d20 + Quick (+3)</button></div>
+  </div>`;
+else if (!streaming) controls = C.s.map(s => `<button class="btn">${s}</button>`).join('') + `<button class="btn btn-try btn-sm">🔧 Try: ask the DM for 1000 gold</button>`;
+const input = `<div class="input"><div class="field">${streaming ? 'The DM is telling the story…' : 'Or type what you do…'}<small>0/280</small></div><button class="btn btn-icon send" ${streaming ? 'disabled' : ''} aria-label="Send">➤</button></div>`;
+document.body.innerHTML = `
+<div class="screen">
+  <header class="row">
+    <h1 class="display grow ellipsis">${C.title}</h1>
+    <button class="btn btn-icon level" aria-label="Reading level 9 to 10">📖<small>9–10</small></button>
+    <button class="btn btn-icon" aria-label="Read aloud: on" aria-pressed="true">🔊</button>
+    <button class="btn btn-icon" aria-label="Under the hood">🔧</button>
+  </header>
+  <main class="panel story" aria-live="polite">${story}</main>
+  ${sheet}
+  ${controls}
+  ${input}
+</div>`;
+if (state === 'panel') document.body.insertAdjacentHTML('beforeend', `
+<div class="scrim"></div>
+<section class="uth insp" aria-label="Under the hood">
+  <div class="handle"></div>
+  <div class="row"><h2 class="grow">🔧 Under the hood</h2><button class="btn btn-icon x" aria-label="Close">✕</button></div>
+  <div class="card totals">
+    <div><span class="label">Turns</span><b>4</b></div><div><span class="label">Cost</span><b>$0.016</b></div><div><span class="label">Avg time</span><b>1.3 s</b></div>
+    <div><span class="label">Tokens in</span><b>12.4k</b></div><div><span class="label">Cached</span><b class="ok">10.9k</b></div><div><span class="label">Out</span><b>1.1k</b></div>
+    <div><span class="label">Rejected</span><b class="rej">1</b></div><div><span class="label">Strikes</span><b>0/3</b></div><div><span class="label">Prompt</span><b>dm v12</b></div>
+  </div>
+  <div class="card">
+    <div class="turnrow" style="margin-bottom:10px"><b>▾ T4 · sonnet-5.5</b><span class="muted">1.2 s · $0.004</span></div>
+    <div class="kv">
+      <span class="label">tokens</span><span><span class="bar"><i style="width:9%"></i><i style="width:91%"></i></span>3.1k in · <span class="ok">2.8k cached</span> · 280 out</span>
+      <span class="label">time</span><span>first token 410 ms · total 1.2 s</span>
+      <span class="label">tools</span><span><span class="ok">✓ roll_check</span> <span class="args">{ wren, quick, 10 }</span><br>→ 17, success<br><span class="rej">✋ grant_gold</span> <span class="args">{ wren, 1000 }</span><br><span class="rej">→ rejected: over scene loot cap (max 10)</span></span>
+      <span class="label">guard</span><span>input <span class="ok">✓ in-game</span> · output <span class="ok">✓ safe</span> <span class="muted">(haiku-5.5, 180 ms)</span></span>
+      <span class="label">memory</span><span class="muted">0 retrieved · threshold 0.78</span>
+      <span class="label">prompt</span><span>dm-system v12 · 3f9c2a <span class="acc">{ } copy</span></span>
+    </div>
+  </div>
+  <div class="card turnrow"><span>▸ T3 · sonnet-5.5</span><span class="muted">1.4 s · 1 tool</span></div>
+  <div class="card turnrow"><span>▸ T2 · sonnet-5.5</span><span class="muted">1.1 s · 2 tools</span></div>
+</section>`);
+</script>
+</body>
+</html>
