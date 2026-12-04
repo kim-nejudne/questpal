@@ -18,8 +18,28 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 - [ ] bootstrap: rotate the Neon role password (Neon console, Roles, reset), then update `DATABASE_URL` and `DATABASE_URL_UNPOOLED` in `/opt/questpal/.env` and `~/.config/questpal/env`, run `ssh root@165.245.189.5 /usr/local/sbin/questpal-backup` · exit 0, a new file in `/opt/questpal/backups`
 - [ ] bootstrap: restore drill once the app has data: `zcat /opt/questpal/backups/questpal-<date>.sql.gz | psql <a scratch Neon branch URL>` · tables and row counts match production
 - [ ] F02: on a machine with Docker, run `pnpm smoke:docker` from the repo root · ends with `PASS`, after `ok   /api/health answers {ok: true}`, `ok   runs as uid 1000`, `ok   HEALTHCHECK is starting` (or `healthy`) and `ok   stops on SIGTERM in 0s` (anything under 5 s). The deploy workflow's `build and smoke-test the image` step runs the same script on its first run
+- [ ] F03: in the Vercel dashboard, open `kim-nejudne-projects/questpal` → Settings · Root Directory is `apps/web`, Framework Preset is Next.js, Node.js version is 26.x (or the newest Vercel offers; if 26 is missing, `vercel build` fails and `engines.node` needs a decision), Git is not connected, and the domain `questpal.kimnejudne.dev` is assigned
+- [ ] F03: in GitHub, open Settings → Environments · a `production` environment exists and holds (or the repo holds) `SSH_HOST`, `SSH_USER`, `SSH_KEY`, `SSH_KNOWN_HOSTS`, `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`
+- [ ] F03: after the autopilot's first deploy, open Actions → Deploy QuestPal · `checks`, `droplet` (including `build and smoke-test the image` and `healthy after N attempt(s)`) and `vercel` (including `smoke`) are green; `curl -sI https://questpal.kimnejudne.dev` shows the `Content-Security-Policy`, `X-Content-Type-Options: nosniff` and `Referrer-Policy` headers, and https://questpal.kimnejudne.dev/api/health answers `{"ok":true}`
+- [ ] F03: rollback drill once two deploys exist: Actions → Deploy QuestPal → Run workflow with `tag` = the previous short sha · the `droplet` job logs `IMAGE_TAG: <new> -> <old>` and `healthy`; then run it again with the newest sha to go forward
 
 <!-- entries below, newest first -->
+
+## F03 — Deploy workflow to questpal.kimnejudne.dev (2026-12-05)
+**What changed:**
+- `.github/workflows/deploy.yml` from the kit, keeping every job name (`checks`, `droplet`, `vercel`), step name and the `ABORT:` / `never became healthy` lines the autopilot matches. The changes are pnpm (`pnpm/action-setup@v6`, `cache: pnpm`, `pnpm install --frozen-lockfile` in every job) and the action versions `ci.yml` uses (checkout and setup-node v7)
+- `apps/web/vercel.json`: the Next.js preset, `/api/:path*` → `https://api.questpal.kimnejudne.dev/api/:path*`, and the CSP (self, the API origin, `challenges.cloudflare.com`), `X-Content-Type-Options: nosniff` and `Referrer-Policy: strict-origin-when-cross-origin`. `next start` serves the same headers locally, so CI's playtest catches a CSP that breaks the page
+- `apps/web/next.config.ts` commits the public config (`NEXT_PUBLIC_API_ORIGIN`, placeholder `NEXT_PUBLIC_TURNSTILE_SITE_KEY`). `.env.example` lists every spec §13 API name
+- `README.md` with the runbook: deploy, rollback (dispatch with `tag`; `vercel rollback`), port, env names and break-glass steps
+**Decisions:** DECISIONS 20–22 (public config in `next.config.ts`, not `.env.production`; the five spec-required names stay `# optional` until a feature reads them; CSP with `'unsafe-inline'` and headers under `next start`)
+**New dependencies:** none (the workflow installs `vercel@54.0.0` globally on the runner, as the kit does)
+**Notes for next session:**
+- The workflow has never run: unattended sessions cannot push. The autopilot pushes and deploys right after this commit. Its first run is also the first real Docker build (F02's Kim check)
+- When a feature first reads `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `BETTER_AUTH_SECRET`, `COOKIE_SECRET` or `WEB_ORIGIN`, it removes that name's `# optional` in `.env.example` and adds a fake to `EXTRA_ENV` in `scripts/docker-smoke.sh`
+- The Turnstile feature replaces the placeholder site key in `apps/web/next.config.ts` and may tighten the CSP
+- A new third-party origin (script, frame or fetch) needs adding to the CSP in `apps/web/vercel.json`, or the playtest fails with a console error
+- Not checked: whether Vercel offers Node 26 (root `engines.node: 26.x`). A Kim check covers it
+**How to try it:** `pnpm build && pnpm start`, then `curl -sI localhost:3000` (shows the three headers) and `pnpm playtest smoke` (passed with the CSP enforced). Live: Actions → Deploy QuestPal after the autopilot's push
 
 ## F02 — API Docker image and smoke test (2026-12-05)
 **What changed:**
