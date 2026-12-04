@@ -1,0 +1,35 @@
+{
+  "description": "Two DM calls: a state tool call (request_check), then narration and end_turn.",
+  "calls": [
+    {
+      "toolCalls": [
+        {
+          "name": "request_check",
+          "input": {
+            "heroIds": ["hero-1"],
+            "stat": "quick",
+            "difficulty": "normal",
+            "reason": "Jump the stream"
+          }
+        }
+      ],
+      "outputTokens": 60
+    },
+    {
+      "text": [
+        "The stream is wider than it looked. ",
+        "Roll to see if you can leap across before the stones get slippery!"
+      ],
+      "toolCalls": [
+        {
+          "name": "end_turn",
+          "input": {
+            "choices": [{ "text": "Roll the dice", "icon": "other" }],
+            "next": { "mode": "spotlight", "heroIds": ["hero-1"] }
+          }
+        }
+      ],
+      "outputTokens": 90
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "description": "A rolling summary of the oldest rounds.",
+  "calls": [
+    {
+      "text": [
+        "{\"summary\":\"The heroes crossed the stream, found a lantern by the gate and agreed to explore the tunnel together.\"}"
+      ],
+      "outputTokens": 35
+    }
+  ]
+}

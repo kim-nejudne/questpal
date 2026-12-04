@@ -42,14 +42,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F15 Prompt files with versions and hashes
 
-- [ ] F16 LlmService with fake and live modes
-  - Spec: 13. Tech stack (13.1 Fakes and paid runs); 7. AI engineering (7.1 Models and routing, 7.3 Context per turn, 7.9 Caching, 7.11 Observability)
-  - Depends: F14, F15
-  - Done when:
-    - `apps/api/src/llm/llm.service.ts` is the only caller of `@anthropic-ai/sdk`: one client per category key (`ANTHROPIC_API_KEY_DEMO`/`_FAMILY`/`_RESERVE`, all optional: a missing key makes that category "not configured"), `cache_control` on up to 4 breakpoints, streaming, 2 retries with backoff, `max_tokens` 600
-    - Every call reserves worst case, settles from `usage`, and writes an `llm_calls` row (category, purpose, model, prompt hash, tokens, cost, TTFT, total, stop reason, tool calls, rejections, verdicts, retrieved fact IDs, error)
-    - `LLM_MODE=fake` replays scripted scenarios (`apps/api/src/llm/fake/scenarios/*.json`: tool calls, narration chunks, usage with realistic token counts) chosen by a scenario key, so caps and traces behave as in production; dev, tests and Playwright default to fake
-  - Tests: `llm.service.test.ts` — fake mode writes a trace row and settles spend; a capped category refuses before calling; a missing key reports not configured; a live-mode test mocks the SDK at the module boundary and checks `cache_control` placement
+- [x] F16 LlmService with fake and live modes
 
 - [ ] F17 Kill switches and alerts
   - Spec: 9. Public demo (9.5 Kill switch and fallback); 7. AI engineering (7.11 Observability)

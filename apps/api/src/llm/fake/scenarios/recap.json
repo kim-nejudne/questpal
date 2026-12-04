@@ -1,0 +1,11 @@
+{
+  "description": "A session recap with one memory fact.",
+  "calls": [
+    {
+      "text": [
+        "{\"kidRecap\":\"You opened the old gate and found a glowing lantern waiting for you.\",\"parentLog\":\"The party explored the gate and the tunnel entrance. No fights.\",\"facts\":[{\"kind\":\"item_note\",\"text\":\"The heroes found a lantern by the old gate.\",\"entityIds\":[]}]}"
+      ],
+      "outputTokens": 90
+    }
+  ]
+}

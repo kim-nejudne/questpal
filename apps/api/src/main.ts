@@ -15,7 +15,16 @@ try {
   );
   process.exit(1);
 }
-const app = await createApp(db);
+const app = await createApp(db, {
+  llm: {
+    mode: env.LLM_MODE,
+    keys: {
+      demo: env.ANTHROPIC_API_KEY_DEMO,
+      family: env.ANTHROPIC_API_KEY_FAMILY,
+      reserve: env.ANTHROPIC_API_KEY_RESERVE,
+    },
+  },
+});
 await app.listen(env.PORT, '0.0.0.0');
 
 // In the container Node is PID 1, which has no default SIGTERM action: without this, `docker stop`

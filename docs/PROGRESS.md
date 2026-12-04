@@ -28,8 +28,69 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 - [ ] F06: read `packages/shared/src/themes.ts` (`THEMES`) · the invented archetype names, framing, safety rules and monster lines for the eight themes beyond fantasy and pirates suit kids 6–12; the skin mapping in DECISIONS 29 looks right
 - [ ] F08: read `packages/shared/fixtures/dragonfall-keep.json` next to the DM Binder and Hero Handbook, chapter by chapter · every monster, item, NPC, clue and scene matches the Binder; the rewritten `public` text (short kid wording) reads well and spoils nothing; the invented numbers in DECISIONS 31 (loot budgets, 4 bats, 2 goblins with Mudbelly) feel right. This is the review F56 gates on
 - [ ] F14: after the first deploy with F14, in Neon's SQL editor run `select category from spend_categories order by category; select count(*) from drizzle.__drizzle_migrations;` · four rows (`demo`, `family`, `reserve`, `testing`) and a count of 2
+- [ ] F16 (before or right after the next deploy): in `/opt/questpal/.env` set `LLM_MODE=live`, and `ANTHROPIC_API_KEY_DEMO` / `_FAMILY` / `_RESERVE` as each key exists, then restart · `docker logs <api container> 2>&1 | grep 'LLM mode'` shows `LLM mode live; live categories: demo, family, reserve` (only the keys you set). A line saying `LLM mode fake` means production is serving scripted replies
+- [ ] F16: after the first real demo turn (once F19+ exist), run `select purpose, model, input_tokens, cache_write_tokens, cache_read_tokens, output_tokens, cost_usd, ttft_ms, stop_reason, error from llm_calls order by created_at desc limit 5;` in Neon, and `select status, amount_usd from spend_ledger order by created_at desc limit 5;` · `cache_read_tokens` > 0 from the second turn on, `settled` ledger rows whose amounts equal `cost_usd`, no `error`, and no row `amount_usd` far above its cost (a warning `over its worst case` in the logs means the estimate needs a bigger margin)
 
 <!-- entries below, newest first -->
+
+## F16 — LlmService with fake and live modes (2026-12-05)
+**What changed:**
+- `apps/api/src/llm/llm.service.ts` is the only file that imports `@anthropic-ai/sdk` as a value (a test scans `src`). `LlmService.call(req)` runs these steps:
+  - checks the category is configured
+  - reserves the worst case (`worstCaseUsd`); a family DM call refused with `opus` is re-reserved on Sonnet
+  - streams the call (`messages.stream`, `onText` per chunk, `max_tokens` 600, low effort, thinking off where the model allows)
+  - writes the `llm_calls` row (category, purpose, model, prompt hash, tokens, cost, TTFT, total, stop reason, tool calls, retrieved fact IDs, error code), then settles from `usage`
+  - returns `{ok, id, model, content, text, toolCalls, stopReason, usage, costUsd}`, or `not_configured`, `capped` (with the cap) or `error` (a code)
+- Cache breakpoints: `system` blocks marked `cache`, plus the message at `cacheThrough`, at most 4 (§7.3)
+- Retries: 2, with 500 ms then 1 s backoff, on 429/5xx only. The SDK's own retries are off (`maxRetries: 0`), because they also retry after attempts that may have been billed
+- `annotate(id, {toolCalls, rejections, guardrailVerdicts})` adds the engine results and verdicts after the call. The types allow codes and ids only
+- `LlmModule.forRoot(config)` (global). `AppModule.register(db, llm)` and `createApp(db, {llm})` default to fake with no keys. `main.ts` passes `LLM_MODE` and the three category keys
+- `LLM_MODE` (`fake|live`, optional, default `fake`) is in `env.ts` and `.env.example`. The service logs `LLM mode <mode>; live categories: …` at start-up
+- `apps/api/src/llm/fake/`: `FakeLlm` replays `scenarios/<key>.json`, where the key is `scenario ?? purpose`. The six scenarios are `dm`, `dm-check` (two calls), `classifier`, `output-check`, `summary` and `recap`
+  - the call index is the number of assistant replies since the last real user message
+  - input tokens come from the request's size, with a simulated 5-minute prefix cache on the injected clock (first call writes, later calls read); output tokens are scripted
+  - the cache is only touched after the reservation succeeds
+- The build adds `swc --copy-files`, so `dist/llm/fake/scenarios/*.json` ships (checked: the built server starts in fake mode and `/api/health` answers)
+- Tests: `llm.service.test.ts` (18) and `env.test.ts` (+1):
+  - fake mode writes the trace row and settles the ledger at `costOf(usage)`
+  - cache read within 5 minutes, written again after
+  - multi-call stepping; `annotate`
+  - a capped category refuses with no stream, row or new spend
+  - Opus→Sonnet routing
+  - a missing key is not configured and builds no client
+  - live mode (SDK mocked with `vi.mock` at the module boundary) checks `cache_control` on 3 system blocks plus the cached message, 4 in total, with `max_tokens` 600
+  - more than 4 breakpoints throws before reserving
+  - 429/5xx retried twice on one reservation; a connection error is not retried and stays reserved; an HTTP error releases and stores only `api_529`
+  - the worst case covers a tiny multi-byte request with tools
+  - every scenario parses, and the helper replies match `OUTPUT_SCHEMAS`
+  - the SDK import boundary
+**Decisions:** DECISIONS 39 covers:
+- the thinking and effort settings per model (thinking tokens count against `max_tokens` 600)
+- `LLM_MODE` defaulting to fake
+- no `testing` key in the API
+- the worst-case formula
+- release only on an HTTP error status
+- retries done in our code
+- bookkeeping failures
+- Opus→Sonnet routing
+- how the fake steps and counts tokens
+**New dependencies:**
+- `@anthropic-ai/sdk` ^1.17.0, the official client the spec names, used only by `llm.service.ts`
+- `@questpal/prompts` (workspace, dev only), so the scenario test can check the helper replies against `OUTPUT_SCHEMAS`
+**Notes for next session:**
+- F19 turn loop:
+  - pass `promptHash: loadPrompt('dm-core').hash`
+  - put dm-core as the first `system` block with `cache: true` (tools come before it, so breakpoint 1 covers them), then the campaign block and the session block with `cache: true`; `cacheThrough` = the last message before this round's state and actions
+  - feed `result.content` back as the assistant message in a tool loop (it keeps Opus thinking blocks)
+  - Opus and Sonnet 5.5 return 400 on forced `tool_choice` (`any`/`tool`). §7.4's "the last call forces `end_turn`" must use `auto` plus an instruction, or drop the tools that aren't `end_turn` on that call
+- `onText` streams unchecked model text: the demo may stream and then retract, but family play must buffer until the output check passes
+- Fake scenarios use `hero-1` and generic text. Add Dragonfall-specific scenarios (real hero, location and item ids) when the turn loop needs them, and pick them with `scenario`
+- `testing` is never configured in the live API. The eval runner (`evals.yml`) builds its own `LlmService` config with `ANTHROPIC_API_KEY_TESTING`
+- Review fixes:
+  - engine reviewer: bytes plus a fixed overhead in the worst case, our own retries on unbilled statuses only, the fake cache touched only after reserving, bookkeeping failures caught, and the row written before settling
+  - kid-safety reviewer: `annotate` typed to codes and ids, SDK logging off, the start-up mode log line, and a comment on `onText`
+  - left as is: a missing `LLM_MODE` in production is not fatal (it would block the autopilot's deploy), so it is covered by the log line and the Kim check
+**How to try it:** `pnpm exec vitest run apps/api/src/llm apps/api/src/config`
 
 ## F15 — Prompt files with versions and hashes (2026-12-05)
 **What changed:**

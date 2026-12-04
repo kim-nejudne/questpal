@@ -3,14 +3,15 @@ import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module.js';
 import type { Database } from './db/database.js';
+import type { LlmConfig } from './llm/llm.service.js';
 
 /** `database` is already migrated (openDatabase in main.ts, testDatabase in tests). */
 export async function createApp(
   database: Database,
-  options: { logger?: false } = {},
+  options: { logger?: false; llm?: LlmConfig } = {},
 ): Promise<NestExpressApplication> {
   const app = await NestFactory.create<NestExpressApplication>(
-    AppModule.register(database),
+    AppModule.register(database, options.llm),
     options,
   );
   app.setGlobalPrefix('api');

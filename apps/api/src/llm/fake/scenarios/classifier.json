@@ -1,0 +1,4 @@
+{
+  "description": "The input classifier lets the player's action through.",
+  "calls": [{ "text": ["{\"verdict\":\"ok\"}"], "outputTokens": 8 }]
+}

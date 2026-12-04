@@ -1,0 +1,4 @@
+{
+  "description": "The output check passes the DM's reply.",
+  "calls": [{ "text": ["{\"verdict\":\"pass\",\"category\":null}"], "outputTokens": 12 }]
+}

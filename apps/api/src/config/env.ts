@@ -25,6 +25,8 @@ const schema = z.object({
       (v) => URL.canParse(v) && new URL(v).origin === v,
       'must be an origin like https://host',
     ),
+  // fake replays scripted scenarios (dev, tests, Playwright); production sets live.
+  LLM_MODE: z.enum(['fake', 'live'], 'must be fake or live').default('fake'),
   ANTHROPIC_API_KEY_DEMO: optional,
   ANTHROPIC_API_KEY_FAMILY: optional,
   ANTHROPIC_API_KEY_RESERVE: optional,

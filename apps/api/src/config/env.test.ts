@@ -66,4 +66,12 @@ describe('loadEnv', () => {
       expect(msg).not.toContain(value);
     });
   }
+
+  it('LLM_MODE defaults to fake, accepts live, and rejects anything else without quoting it', () => {
+    expect(loadEnv(valid).LLM_MODE).toBe('fake');
+    expect(loadEnv({ ...valid, LLM_MODE: 'live' }).LLM_MODE).toBe('live');
+    expect(message({ ...valid, LLM_MODE: 'real-ish' })).toBe(
+      'Invalid environment: LLM_MODE must be fake or live',
+    );
+  });
 });

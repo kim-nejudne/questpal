@@ -1,0 +1,27 @@
+{
+  "description": "One DM call: a short scene, then end_turn with three choices.",
+  "calls": [
+    {
+      "text": [
+        "The old gate creaks open. ",
+        "Cool air drifts out of the tunnel, and somewhere far below, water drips. ",
+        "A little lantern glows on a hook by the door, as if someone left it there for you. ",
+        "What do you do?"
+      ],
+      "toolCalls": [
+        {
+          "name": "end_turn",
+          "input": {
+            "choices": [
+              { "text": "Take the lantern", "icon": "item" },
+              { "text": "Sneak into the tunnel", "icon": "sneak" },
+              { "text": "Call out hello", "icon": "talk" }
+            ],
+            "next": { "mode": "party", "heroIds": [] }
+          }
+        }
+      ],
+      "outputTokens": 140
+    }
+  ]
+}
