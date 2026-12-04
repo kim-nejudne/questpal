@@ -1,0 +1,363 @@
+{
+  "meta": {
+    "id": "test-oneshot",
+    "version": 1,
+    "title": "Test Trail",
+    "themeId": "fantasy",
+    "ageRange": {
+      "min": 7,
+      "max": 11
+    },
+    "length": "one-shot",
+    "tone": "silly",
+    "partyBaseline": 2,
+    "source": "library",
+    "approval": null,
+    "rulesVariant": "core-v1",
+    "summary": {
+      "public": "Walk from the village to the cave and find the lost cheese."
+    }
+  },
+  "archetypes": [
+    {
+      "archetype": "protector",
+      "themedName": "Knight",
+      "public": {
+        "description": "Knight hero"
+      },
+      "stats": {
+        "strong": 3,
+        "quick": 1,
+        "clever": 0
+      },
+      "hp": 12,
+      "defense": 13,
+      "moves": [
+        {
+          "id": "protector-move-0",
+          "name": "Move 0",
+          "usage": "per-rest",
+          "effect": {
+            "type": "extraDamageDice",
+            "dice": 1
+          },
+          "public": {
+            "description": "A move"
+          }
+        },
+        {
+          "id": "protector-move-1",
+          "name": "Move 1",
+          "usage": "per-fight",
+          "effect": {
+            "type": "autoMiss"
+          },
+          "public": {
+            "description": "A move"
+          }
+        }
+      ],
+      "startingGear": ["potion"],
+      "startingGold": 5
+    },
+    {
+      "archetype": "sharpshooter",
+      "themedName": "Ranger",
+      "public": {
+        "description": "Ranger hero"
+      },
+      "stats": {
+        "strong": 0,
+        "quick": 3,
+        "clever": 1
+      },
+      "hp": 10,
+      "defense": 13,
+      "moves": [
+        {
+          "id": "sharpshooter-move-0",
+          "name": "Move 0",
+          "usage": "any",
+          "effect": {
+            "type": "rangedAttack",
+            "stat": "quick"
+          },
+          "public": {
+            "description": "A move"
+          }
+        },
+        {
+          "id": "sharpshooter-move-1",
+          "name": "Move 1",
+          "usage": "per-rest",
+          "effect": {
+            "type": "petAssist",
+            "options": ["advantage", "d6damage"]
+          },
+          "public": {
+            "description": "A move"
+          }
+        }
+      ],
+      "startingGear": ["potion"],
+      "startingGold": 5
+    },
+    {
+      "archetype": "trickster",
+      "themedName": "Rogue",
+      "public": {
+        "description": "Rogue hero"
+      },
+      "stats": {
+        "strong": 0,
+        "quick": 2,
+        "clever": 2
+      },
+      "hp": 9,
+      "defense": 12,
+      "moves": [
+        {
+          "id": "trickster-move-0",
+          "name": "Move 0",
+          "usage": "any",
+          "effect": {
+            "type": "advantageOn",
+            "on": "sneak"
+          },
+          "public": {
+            "description": "A move"
+          }
+        },
+        {
+          "id": "trickster-move-1",
+          "name": "Move 1",
+          "usage": "per-rest",
+          "effect": {
+            "type": "extraDamageDice",
+            "dice": 1,
+            "when": "unseen"
+          },
+          "public": {
+            "description": "A move"
+          }
+        }
+      ],
+      "startingGear": ["potion"],
+      "startingGold": 5
+    },
+    {
+      "archetype": "brain",
+      "themedName": "Wizard",
+      "public": {
+        "description": "Wizard hero"
+      },
+      "stats": {
+        "strong": 0,
+        "quick": 1,
+        "clever": 3
+      },
+      "hp": 8,
+      "defense": 11,
+      "moves": [
+        {
+          "id": "brain-move-0",
+          "name": "Move 0",
+          "usage": "any",
+          "effect": {
+            "type": "rangedAttack",
+            "stat": "clever",
+            "dice": "d6"
+          },
+          "public": {
+            "description": "A move"
+          }
+        },
+        {
+          "id": "brain-move-1",
+          "name": "Move 1",
+          "usage": "per-rest",
+          "effect": {
+            "type": "aoeDamage",
+            "targets": 3,
+            "dice": "d6"
+          },
+          "public": {
+            "description": "A move"
+          }
+        },
+        {
+          "id": "brain-move-2",
+          "name": "Move 2",
+          "usage": "any",
+          "effect": {
+            "type": "flavor",
+            "text": "Small harmless magic tricks"
+          },
+          "public": {
+            "description": "A move"
+          }
+        }
+      ],
+      "startingGear": ["potion"],
+      "startingGold": 5
+    }
+  ],
+  "world": {
+    "name": "Test Vale",
+    "public": {
+      "description": "A small green valley for tests."
+    },
+    "dmOnly": {
+      "bigSecret": "The cheese is in the cave."
+    }
+  },
+  "locations": [
+    {
+      "id": "village",
+      "name": "Village",
+      "chapterId": "ch1",
+      "connections": ["cave"],
+      "public": {
+        "description": "Little houses and a well."
+      },
+      "dmOnly": {
+        "notes": "The baker points to the cave."
+      }
+    },
+    {
+      "id": "cave",
+      "name": "Cave",
+      "chapterId": "ch1",
+      "connections": ["village"],
+      "public": {
+        "description": "A dark, damp cave."
+      },
+      "dmOnly": {
+        "notes": "Two goblins guard the cheese."
+      }
+    }
+  ],
+  "chapters": [
+    {
+      "id": "ch1",
+      "number": 1,
+      "title": "To the Cave",
+      "public": {
+        "goalHint": "Find the cheese in the cave."
+      },
+      "lootBudget": {
+        "gold": 10,
+        "itemIds": ["potion"]
+      },
+      "dmOnly": {
+        "goal": "Reach the cave and get the cheese.",
+        "opening": "The baker asks for help.",
+        "scenes": [
+          {
+            "id": "s1",
+            "kind": "fight",
+            "description": "Two goblins guard the cheese.",
+            "solutions": ["Fight", "Share some bread"],
+            "encounterId": "e1",
+            "check": {
+              "stat": "quick",
+              "difficulty": "normal"
+            }
+          }
+        ],
+        "chapterEnd": "The cheese is back in the village."
+      }
+    }
+  ],
+  "npcs": [
+    {
+      "id": "baker",
+      "name": "Baker Bun",
+      "friendly": true,
+      "public": {
+        "short": "A floury baker."
+      },
+      "dmOnly": {
+        "role": "Asks for help",
+        "personality": "Kind",
+        "voice": "Warm",
+        "secrets": "None."
+      }
+    }
+  ],
+  "monsters": [
+    {
+      "id": "goblin",
+      "name": "Goblin",
+      "hp": 4,
+      "defense": 10,
+      "hit": 2,
+      "damage": 2,
+      "special": {
+        "text": "Runs when alone.",
+        "mechanic": {
+          "type": "fleeWhenLast"
+        }
+      },
+      "behavior": {
+        "fleesAtHp": 1
+      },
+      "public": {
+        "description": "A small green grump."
+      }
+    }
+  ],
+  "encounters": [
+    {
+      "id": "e1",
+      "chapterId": "ch1",
+      "monsters": [
+        {
+          "monsterId": "goblin",
+          "count": 2
+        }
+      ],
+      "difficulty": "normal",
+      "alternativeSolutions": ["Share some bread"]
+    }
+  ],
+  "items": [
+    {
+      "id": "potion",
+      "name": "Healing potion",
+      "kind": "potion",
+      "price": 5,
+      "effect": {
+        "type": "heal",
+        "amount": "d6"
+      },
+      "public": {
+        "description": "Tastes like berries."
+      },
+      "dmOnly": {
+        "whereFound": "Shop"
+      }
+    }
+  ],
+  "shop": {
+    "itemIds": ["potion"]
+  },
+  "clues": [
+    {
+      "id": "c1",
+      "chapterId": "ch1",
+      "public": {
+        "text": "Crumbs lead to the cave."
+      },
+      "dmOnly": {
+        "meaning": "The goblins went this way."
+      }
+    }
+  ],
+  "ending": {
+    "dmOnly": {
+      "ending": "Everyone shares the cheese.",
+      "sequelHooks": ["Where did the crackers go?"]
+    }
+  }
+}

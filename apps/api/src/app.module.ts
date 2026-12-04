@@ -7,6 +7,7 @@ import { DbModule } from './db/db.module.js';
 import { FlagsModule } from './flags/flags.module.js';
 import { HealthController } from './health.controller.js';
 import { LlmModule } from './llm/llm.module.js';
+import { PlayModule } from './play/play.module.js';
 import type { LlmConfig } from './llm/llm.service.js';
 import { SpendModule } from './spend/spend.module.js';
 
@@ -27,6 +28,7 @@ export class AppModule {
         FlagsModule,
         SpendModule,
         LlmModule.forRoot(llm),
+        PlayModule,
       ],
     };
   }

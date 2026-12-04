@@ -48,14 +48,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 ## M4 — DM turn loop
 
-- [ ] F18 Play data model
-  - Spec: 6. Data model
-  - Depends: F04, F13
-  - Done when:
-    - Tables `campaigns`, `campaign_versions`, `guest_sessions`, `playthroughs`, `heroes`, `hero_items`, `game_state`, `events`, `turns` as §6, plus repositories that load a playthrough's state and append events with increasing `eventSeq` in one transaction
-    - Game state is rebuilt from events and equals the `game_state` snapshot
-    - A small scripted test one-shot (`packages/shared/fixtures/test-oneshot.json`, plain and spoiler-free, not for visitors) seeds as a library campaign in dev and tests
-  - Tests: `play-repo.test.ts` — append and rebuild agree; concurrent appends keep sequence order; cascade delete of a playthrough removes heroes, events and turns
+- [x] F18 Play data model
 
 - [ ] F19 Context builder and DM tools
   - Spec: 7. AI engineering (7.3 Context per turn, 7.5 Tool definitions, 7.12 Context management)

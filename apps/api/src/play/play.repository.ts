@@ -1,0 +1,272 @@
+// Playthroughs and their event log (spec §6). Every state change goes through the rules engine here:
+// one transaction locks the snapshot, applies the command, appends the events, rewrites the snapshot
+// and the hero rows. The log replays to the same state (rebuild), so the snapshot is only a cache.
+import { randomUUID } from 'node:crypto';
+import { Inject, Injectable } from '@nestjs/common';
+import {
+  apply,
+  fixedRng,
+  newGame,
+  type ApplyResult,
+  type Command,
+  type GameState,
+  type HeroState,
+  type NewHero,
+  type Rng,
+} from '@questpal/rules';
+import { Campaign, eventVisibility, type AgeGroupId, type ArchetypeId } from '@questpal/shared';
+import { and, asc, eq, inArray } from 'drizzle-orm';
+import type { Db } from '../db/database.js';
+import { DB } from '../db/db.module.js';
+import {
+  campaigns,
+  campaignVersions,
+  events,
+  gameState,
+  heroes,
+  heroItems,
+  playthroughs,
+} from '../db/schema.js';
+
+type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
+
+export type NewPlayHero = {
+  name: string;
+  archetype: ArchetypeId;
+  isCompanion?: boolean;
+  kidProfileId?: string;
+  look?: string;
+  petName?: string;
+};
+
+export type StartPlaythrough = {
+  campaignVersionId: string;
+  ageGroup: AgeGroupId;
+  heroes: NewPlayHero[]; // in party order
+  familyId?: string;
+  guestSessionId?: string;
+};
+
+/** The two DM-only event types rebuild() replays; everything else in the log is the engine's output. */
+type StartedPayload = { ageGroup: AgeGroupId; heroes: NewHero[] };
+type CommandPayload = { command: Command; dice: number[] };
+
+export type Applied = ApplyResult & { eventSeq?: number };
+
+// The campaign lives in campaign_versions, so the snapshot leaves it out (JSON drops `undefined`).
+const snapshot = (s: GameState) => ({ ...s, campaign: undefined });
+
+const heroColumns = (h: HeroState) => ({
+  name: h.name,
+  archetype: h.archetype,
+  level: h.level,
+  stats: h.stats,
+  hpMax: h.hpMax,
+  hpNow: h.hp,
+  defense: h.defense,
+  gold: h.gold,
+  tokens: h.tokens,
+  moveUses: h.moves,
+  knockedOut: h.hp === 0,
+});
+
+@Injectable()
+export class PlayRepository {
+  constructor(@Inject(DB) private readonly db: Db) {}
+
+  /**
+   * Starts a playthrough of a campaign version (and freezes it, H7). Returns the playthrough id.
+   * Hero names, looks and pet names must already have passed the controller's Zod limits and the
+   * input classifier's code layer (§6). Callers resolve playthrough ids from the session or seat.
+   */
+  create(input: StartPlaythrough): Promise<string> {
+    return this.db.transaction(async (tx) => {
+      // Only an approved campaign from the library or the playthrough's own family can be played.
+      const [owner] = await tx
+        .select({ familyId: campaigns.familyId, status: campaigns.status })
+        .from(campaignVersions)
+        .innerJoin(campaigns, eq(campaigns.id, campaignVersions.campaignId))
+        .where(eq(campaignVersions.id, input.campaignVersionId));
+      if (
+        !owner ||
+        owner.status !== 'approved' ||
+        (owner.familyId !== null && owner.familyId !== input.familyId)
+      )
+        throw new Error('campaign not available');
+      const [version] = await tx
+        .update(campaignVersions)
+        .set({ frozen: true })
+        .where(eq(campaignVersions.id, input.campaignVersionId))
+        .returning({ json: campaignVersions.json });
+      if (!version) throw new Error('unknown campaign version');
+      const setup: StartedPayload = {
+        ageGroup: input.ageGroup,
+        heroes: input.heroes.map((h) => ({
+          id: randomUUID(),
+          name: h.name,
+          archetype: h.archetype,
+        })),
+      };
+      const state = newGame(Campaign.parse(version.json), setup);
+
+      const [row] = await tx
+        .insert(playthroughs)
+        .values({
+          campaignVersionId: input.campaignVersionId,
+          familyId: input.familyId ?? null,
+          guestSessionId: input.guestSessionId ?? null,
+          chapterId: state.chapterId,
+          locationId: state.locationId,
+        })
+        .returning({ id: playthroughs.id });
+      const playthroughId = row!.id;
+      await tx.insert(heroes).values(
+        state.heroes.map((h, i) => ({
+          ...heroColumns(h),
+          id: h.id,
+          playthroughId,
+          kidProfileId: input.heroes[i]!.kidProfileId ?? null,
+          isCompanion: input.heroes[i]!.isCompanion ?? false,
+          look: input.heroes[i]!.look ?? null,
+          petName: input.heroes[i]!.petName ?? null,
+        })),
+      );
+      await writeItems(tx, state.heroes);
+      await tx
+        .insert(events)
+        .values({ playthroughId, seq: 1, type: 'game_started', payload: setup, visibility: 'dm' });
+      await tx.insert(gameState).values({ playthroughId, state: snapshot(state), eventSeq: 1 });
+      return playthroughId;
+    });
+  }
+
+  /** The playthrough's current state and the seq of the last event it includes. */
+  async load(playthroughId: string): Promise<{ state: GameState; eventSeq: number }> {
+    return loadIn(this.db, playthroughId, false);
+  }
+
+  /**
+   * Applies one command through the rules engine. A rejection writes nothing. Otherwise, in one
+   * transaction: a DM-only `command` event (with the dice rolled, for rebuild), then the engine's
+   * events at the next seqs, the new snapshot, the hero rows and the playthrough's place.
+   */
+  apply(
+    playthroughId: string,
+    command: Command,
+    rng: Rng,
+    opts: { tableId?: string } = {},
+  ): Promise<Applied> {
+    return this.db.transaction(async (tx) => {
+      // The row lock queues concurrent appends to one playthrough, so seqs follow commit order.
+      const { state, eventSeq } = await loadIn(tx, playthroughId, true);
+      const dice: number[] = [];
+      const result = apply(state, command, (sides) => {
+        const value = rng(sides);
+        dice.push(value);
+        return value;
+      });
+      if ('rejected' in result) return result;
+
+      const payload: CommandPayload = { command, dice };
+      const rows = [
+        { type: 'command', payload, visibility: 'dm' as const },
+        ...result.events.map((e) => ({ type: e.type, payload: e, visibility: eventVisibility(e) })),
+      ];
+      const last = eventSeq + rows.length;
+      await tx.insert(events).values(
+        rows.map((r, i) => ({
+          ...r,
+          playthroughId,
+          tableId: opts.tableId ?? null,
+          seq: eventSeq + 1 + i,
+        })),
+      );
+      await tx
+        .update(gameState)
+        .set({ state: snapshot(result.state), eventSeq: last })
+        .where(eq(gameState.playthroughId, playthroughId));
+      for (const h of result.state.heroes)
+        await tx.update(heroes).set(heroColumns(h)).where(eq(heroes.id, h.id));
+      await writeItems(tx, result.state.heroes);
+      await tx
+        .update(playthroughs)
+        .set({
+          chapterId: result.state.chapterId,
+          locationId: result.state.locationId,
+          status: result.state.finished ? 'finished' : 'active',
+        })
+        .where(eq(playthroughs.id, playthroughId));
+      return { ...result, eventSeq: last };
+    });
+  }
+
+  /** Replays the log from `game_started` with the recorded dice: the state the snapshot must equal. */
+  async rebuild(playthroughId: string): Promise<GameState> {
+    return this.db.transaction(async (tx) => {
+      const campaign = await campaignOf(tx, playthroughId);
+      const log = await tx
+        .select({ type: events.type, payload: events.payload })
+        .from(events)
+        .where(
+          and(
+            eq(events.playthroughId, playthroughId),
+            inArray(events.type, ['game_started', 'command']),
+          ),
+        )
+        .orderBy(asc(events.seq));
+      const [start, ...commands] = log;
+      if (start?.type !== 'game_started') throw new Error('event log has no game_started');
+      let state = newGame(campaign, start.payload as StartedPayload);
+      for (const row of commands) {
+        const { command, dice } = row.payload as CommandPayload;
+        const result = apply(state, command, fixedRng(...dice));
+        if ('rejected' in result) throw new Error(`replay rejected: ${result.rejected}`);
+        state = result.state;
+      }
+      return state;
+    });
+  }
+}
+
+async function campaignOf(q: Db | Tx, playthroughId: string): Promise<Campaign> {
+  const [row] = await q
+    .select({ json: campaignVersions.json })
+    .from(playthroughs)
+    .innerJoin(campaignVersions, eq(campaignVersions.id, playthroughs.campaignVersionId))
+    .where(eq(playthroughs.id, playthroughId));
+  if (!row) throw new Error('unknown playthrough');
+  // shortcut: parses the frozen campaign on every load; cache by version id if turns get slow.
+  return Campaign.parse(row.json);
+}
+
+async function loadIn(
+  q: Db | Tx,
+  playthroughId: string,
+  lock: boolean,
+): Promise<{ state: GameState; eventSeq: number }> {
+  const query = q.select().from(gameState).where(eq(gameState.playthroughId, playthroughId));
+  const [row] = await (lock ? query.for('update') : query);
+  if (!row) throw new Error('unknown playthrough');
+  const campaign = await campaignOf(q, playthroughId);
+  // Trusted: only apply() writes it, from the engine's own state. rebuild() is the cross-check.
+  return {
+    state: { ...(row.state as Omit<GameState, 'campaign'>), campaign },
+    eventSeq: row.eventSeq,
+  };
+}
+
+/** hero_items mirrors each hero's item list, one row per item id with its count. */
+async function writeItems(tx: Tx, list: HeroState[]): Promise<void> {
+  await tx.delete(heroItems).where(
+    inArray(
+      heroItems.heroId,
+      list.map((h) => h.id),
+    ),
+  );
+  const rows = list.flatMap((h) => {
+    const counts = new Map<string, number>();
+    for (const id of h.items) counts.set(id, (counts.get(id) ?? 0) + 1);
+    return [...counts].map(([itemId, qty]) => ({ heroId: h.id, itemId, qty }));
+  });
+  if (rows.length) await tx.insert(heroItems).values(rows);
+}

@@ -19,6 +19,7 @@
     "@nestjs/common": "12.6.3",
     "@nestjs/core": "12.6.3",
     "@nestjs/platform-express": "12.6.3",
+    "@questpal/rules": "workspace:*",
     "@questpal/shared": "workspace:*",
     "drizzle-orm": "^0.45.4",
     "postgres": "^4.2.0",

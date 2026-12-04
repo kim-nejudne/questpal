@@ -1,4 +1,5 @@
-import type { ModelId } from '@questpal/shared';
+import type { AgeGroupId, ArchetypeId, ModelId, Stat, Visibility } from '@questpal/shared';
+import type { MoveState } from '@questpal/rules';
 import {
   bigint,
   bigserial,
@@ -11,6 +12,7 @@ import {
   pgTable,
   primaryKey,
   text,
+  unique,
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core';
@@ -129,3 +131,166 @@ export const alertsSent = pgTable('alerts_sent', {
   key: text('key').primaryKey(),
   sentAt: at('sent_at').notNull(),
 });
+
+// ---- Play (spec §6, F18). Deleting a campaign or playthrough cascades through everything below it.
+// `families`, `kid_profiles` and `tables` arrive with later features, so their ids are plain columns
+// here; those features add the foreign keys (DECISIONS 41).
+const fk = { onDelete: 'cascade' } as const;
+
+export const CAMPAIGN_STATUSES = ['draft', 'approved', 'archived'] as const;
+export const campaigns = pgTable('campaigns', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  familyId: uuid('family_id'), // null = library
+  // Library campaigns' `meta.id` (e.g. `test-oneshot`): how seeds and the demo name them.
+  slug: text('slug').unique(),
+  title: text('title').notNull(),
+  themeId: text('theme_id').notNull(),
+  status: text('status', { enum: CAMPAIGN_STATUSES }).notNull().default('draft'),
+  createdAt: at('created_at').notNull().defaultNow(),
+});
+
+export const campaignVersions = pgTable(
+  'campaign_versions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    campaignId: uuid('campaign_id')
+      .notNull()
+      .references(() => campaigns.id, fk),
+    version: integer('version').notNull(),
+    json: jsonb('json').notNull(), // a Campaign (packages/shared), parsed on load
+    tokenCount: integer('token_count').notNull().default(0),
+    inputHash: text('input_hash'),
+    frozen: boolean('frozen').notNull().default(false), // set when a playthrough starts (H7)
+    approvedBy: text('approved_by'),
+    approvedAt: at('approved_at'),
+    createdAt: at('created_at').notNull().defaultNow(),
+  },
+  (t) => [unique('campaign_versions_campaign_version_key').on(t.campaignId, t.version)],
+);
+
+// Deleted after 30 days (C3); its playthrough goes with it.
+export const guestSessions = pgTable(
+  'guest_sessions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    oneShotId: text('one_shot_id').notNull(),
+    ageGroup: text('age_group').$type<AgeGroupId>().notNull(),
+    ipHash: text('ip_hash'),
+    deviceClass: text('device_class'),
+    turnsUsed: integer('turns_used').notNull().default(0),
+    costUsd: usd('cost_usd').notNull().default(0),
+    strikes: integer('strikes').notNull().default(0),
+    status: text('status', { enum: ['active', 'ended'] })
+      .notNull()
+      .default('active'),
+    createdAt: at('created_at').notNull().defaultNow(),
+  },
+  (t) => [index('guest_sessions_created_idx').on(t.createdAt)],
+);
+
+export const playthroughs = pgTable('playthroughs', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  campaignVersionId: uuid('campaign_version_id')
+    .notNull()
+    .references(() => campaignVersions.id, fk),
+  familyId: uuid('family_id'),
+  guestSessionId: uuid('guest_session_id').references(() => guestSessions.id, fk),
+  status: text('status', { enum: ['active', 'finished'] })
+    .notNull()
+    .default('active'),
+  chapterId: text('chapter_id').notNull(),
+  locationId: text('location_id').notNull(),
+  createdAt: at('created_at').notNull().defaultNow(),
+});
+
+// A read model of the engine's heroes, rewritten after every applied command.
+export const heroes = pgTable(
+  'heroes',
+  {
+    id: uuid('id').primaryKey().defaultRandom(), // also the hero's id in the game state
+    playthroughId: uuid('playthrough_id')
+      .notNull()
+      .references(() => playthroughs.id, fk),
+    kidProfileId: uuid('kid_profile_id'),
+    isCompanion: boolean('is_companion').notNull().default(false),
+    archetype: text('archetype').$type<ArchetypeId>().notNull(),
+    name: text('name').notNull(),
+    look: text('look'),
+    petName: text('pet_name'),
+    level: integer('level').notNull(),
+    stats: jsonb('stats').$type<Record<Stat, number>>().notNull(),
+    hpMax: integer('hp_max').notNull(),
+    hpNow: integer('hp_now').notNull(),
+    defense: integer('defense').notNull(),
+    gold: integer('gold').notNull(),
+    tokens: integer('tokens').notNull(),
+    moveUses: jsonb('move_uses').$type<MoveState[]>().notNull(),
+    knockedOut: boolean('knocked_out').notNull(),
+  },
+  (t) => [index('heroes_playthrough_idx').on(t.playthroughId)],
+);
+
+export const heroItems = pgTable(
+  'hero_items',
+  {
+    heroId: uuid('hero_id')
+      .notNull()
+      .references(() => heroes.id, fk),
+    itemId: text('item_id').notNull(), // from the campaign catalog only
+    qty: integer('qty').notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.heroId, t.itemId] })],
+);
+
+// The engine state without its campaign (that lives in campaign_versions), as of event `event_seq`.
+export const gameState = pgTable('game_state', {
+  playthroughId: uuid('playthrough_id')
+    .primaryKey()
+    .references(() => playthroughs.id, fk),
+  state: jsonb('state').notNull(),
+  eventSeq: integer('event_seq').notNull(),
+});
+
+// The event log. `seq` counts 1, 2, 3… per playthrough with no gaps (the unique key enforces it);
+// `id` is global for SSE's Last-Event-ID. `game_started` and `command` rows are DM-only and are what
+// rebuild() replays; the engine's own events follow each command (DECISIONS 41).
+export const events = pgTable(
+  'events',
+  {
+    id: bigserial('id', { mode: 'number' }).primaryKey(),
+    tableId: uuid('table_id'),
+    playthroughId: uuid('playthrough_id')
+      .notNull()
+      .references(() => playthroughs.id, fk),
+    seq: integer('seq').notNull(),
+    type: text('type').notNull(),
+    payload: jsonb('payload').notNull(),
+    visibility: text('visibility').$type<Visibility>().notNull(),
+    createdAt: at('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    unique('events_playthrough_seq_key').on(t.playthroughId, t.seq),
+    index('events_table_idx').on(t.tableId),
+  ],
+);
+
+// The transcript. `playthrough_id` is not in §6's list: demo turns have no table (DECISIONS 41).
+export const turns = pgTable(
+  'turns',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    tableId: uuid('table_id'),
+    playthroughId: uuid('playthrough_id')
+      .notNull()
+      .references(() => playthroughs.id, fk),
+    roundNo: integer('round_no').notNull(),
+    mode: text('mode').notNull(),
+    actions: jsonb('actions').notNull(),
+    narration: text('narration'),
+    choices: jsonb('choices'),
+    safetyVerdict: text('safety_verdict'),
+    promptHash: text('prompt_hash'),
+    createdAt: at('created_at').notNull().defaultNow(),
+  },
+  (t) => [index('turns_playthrough_idx').on(t.playthroughId, t.roundNo)],
+);

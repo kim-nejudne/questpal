@@ -34,6 +34,57 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 
 <!-- entries below, newest first -->
 
+## F18 — Play data model (2026-12-05)
+**What changed:**
+- Migration `0003_play` (additive) adds 9 tables: `campaigns`, `campaign_versions`, `guest_sessions`, `playthroughs`, `heroes`, `hero_items`, `game_state`, `events` and `turns`, as in §6
+  - deleting a campaign removes its versions → playthroughs → heroes (and their items), game state, events and turns, by `ON DELETE CASCADE`; deleting a guest session removes its playthrough
+  - additions to §6: `campaigns.slug` (`meta.id`), `events.seq` (unique per playthrough, 1, 2, 3… with no gaps) and `turns.playthrough_id`
+  - `family_id`, `kid_profile_id` and `table_id` are plain uuids until their tables exist
+- `apps/api/src/play/play.repository.ts`: `PlayRepository` (in `PlayModule`, registered in `AppModule`)
+  - `create({campaignVersionId, ageGroup, heroes, familyId?, guestSessionId?})` refuses unapproved and other families' campaigns, freezes the version, and writes the playthrough, the heroes (their uuid is the game-state hero id), `hero_items`, a DM-only `game_started` event at seq 1 and the snapshot
+  - `load(id)` returns `{state, eventSeq}`, with the campaign re-attached from the frozen version
+  - `apply(id, command, rng, {tableId?})` runs in one transaction: it locks `game_state` `FOR UPDATE`, calls the engine, and writes nothing on a rejection. Otherwise it appends a DM-only `command` event (the command plus the dice the RNG returned) and the engine's events with `eventVisibility()`, then rewrites the snapshot, the hero rows, `hero_items` and the playthrough's chapter, location and status
+  - `rebuild(id)` runs `newGame` from `game_started`, then replays each `command` with `fixedRng(...dice)`
+- `apps/api/src/play/seed.ts`: `seedLibraryCampaign` (validated, idempotent) and `seedTestOneShot`, which `openPglite` calls. Dev and tests get it; production never does
+- `packages/shared/fixtures/test-oneshot.json`, "Test Trail": village → cave, one fight against two goblins, plain text. It passes `validateCampaign` with zero issues
+- Tests:
+  - `play-repo.test.ts` (10):
+    - the seed is approved, library and idempotent
+    - `create` freezes the version and writes heroes and items
+    - a draft or another family's campaign is refused, and nothing is frozen
+    - append and rebuild agree through a check, items, gold, travel, a whole fight and the chapter end, and the read models follow
+    - events are stored with their visibility
+    - a rejected `change_gold(1000)` writes nothing
+    - 20 concurrent appends give seqs 1–41 with no gaps, rounds in order, and rebuild still agrees
+    - a duplicate seq is refused
+    - deleting a playthrough removes heroes, items, events, turns and the snapshot; deleting a guest session removes its playthrough
+  - `test-oneshot.test.ts` (2)
+  - `migrate.test.ts` now expects 4 migrations
+**Decisions:** DECISIONS 41 covers:
+- the later-table ids
+- the additions to §6
+- event sourcing with the recorded dice
+- the row lock
+- the snapshot without the campaign
+- the read models
+- the cascades
+- the PGlite-only seed
+- the create scope and caller scoping
+**New dependencies:** `@questpal/rules` (workspace), added to `apps/api` because the repository runs `newGame`/`apply`
+**Notes for next session:**
+- Every state change goes through `PlayRepository.apply` (F19's DM tools, F20's `begin_round`/`next_turn`, F23's device `roll`). Never write `heroes` or `game_state` directly
+- Rejections are not logged as events here: F20 writes its own rejection event or `tool_event`
+- `events.payload` of `command`, `check_requested`, `damaged`, `gold_changed` and `remembered` holds DM free text. SSE and transcripts must send events through `projectEvent`, never raw from `events.payload`
+- Callers must resolve the playthrough id from the session, seat or guest cookie, since the repository does not scope by family
+- The test one-shot is `approved`. The demo list (F22, F31) and the family library must pick campaigns by explicit slug or family, never by `status = 'approved'`
+- F20's fake end-to-end run can use the test one-shot: hero ids are uuids, places `village` and `cave`, encounter `e1`, item `potion`, chapter `ch1`
+- Review fixes:
+  - both reviewers: `create()` checks approval and ownership (with a test)
+  - kid-safety reviewer: comments on the caller's name and look limits and on caller scoping
+  - engine reviewer: a comment on the trusted snapshot cast
+  - left as is: the concurrency test runs on PGlite (one connection), so it proves seq order and no gaps but not the `FOR UPDATE` lock itself, which is checked by reading the code. There is no CHECK constraint on `events.visibility`: an unknown value fails closed in `canSee`
+**How to try it:** `pnpm exec vitest run apps/api/src/play packages/shared/src/test-oneshot.test.ts`
+
 ## F17 — Kill switches and alerts (2026-12-05)
 **What changed:**
 - `apps/api/src/flags/`: `FlagsService` (global `FlagsModule`)
