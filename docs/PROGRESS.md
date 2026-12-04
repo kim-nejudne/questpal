@@ -35,6 +35,68 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 
 <!-- entries below, newest first -->
 
+## F20 — Turn loop (2026-12-05)
+**What changed:**
+- `apps/api/src/turns/turn.service.ts`: `TurnService.run(playthroughId, actions, opts)` in a new `TurnsModule` (registered in `AppModule`; `RNG` provider = `cryptoRng`)
+  - pre-checks: the kill switch (`demo_enabled`/`family_enabled`), a finished adventure, then the first `LlmService.call`; if that call is capped, unconfigured or fails, the turn returns `{ok: false, reason}` before anything is applied or written
+  - a tool loop of at most 4 calls. `begin_round` runs after the first call. Each tool call goes `parseToolCall` (Zod) → `PlayRepository.apply` (legality, apply, events). A refusal goes back to the model as `is_error` with `code: reason`. The 4th call sends only the `end_turn` tool, and any other tool on it is refused with `last_call`
+  - after the loop: `end_turn.check` becomes a `request_check`; a hero's fight turn spent without an attack gets `next_turn`, unless `end_turn.next` hands it back to them. A turn with no valid `end_turn` ends with no choices
+  - emoji are stripped from narration (also live chunks) and choices; a choice left empty is dropped
+  - writes a `turns` row (`roundNo` = engine round, `mode` = `next.mode`) and annotates each `llm_calls` row with its tool calls, results and rejections. The engine's events are in `events`
+  - stream (`packages/shared/src/turn-events.ts`, `TurnStreamEvent`): `narration`; `tool_event` (`projectEvent(…, 'public')`, or `{rejected, reason}` with the kid-safe sentence); one `trace` per call (usage, cost, prompt hash, tools with arguments filtered by value); `state` (`projectGame`); `done` (choices, next). Family mode streams only `tool_event` and `state`
+- `FakeLlm`: tool inputs may use `{{hero0}}`…, filled from `LlmRequest.fakeVars` (the party's uuids). An unknown name throws
+- `PlayRepository`: `pastRounds(id)` (the turns as `PastRound`s) and `insertTurn(row)`
+- Fake scenarios: `trail-1`…`trail-5` (Test Trail end to end: gold, travel, the fight with the device roll `r1` between turns, loot, the chapter end), `gold-1000`, `loop-4`, `leaky`
+- Tests: `turn.test.ts` (12):
+  - the test one-shot from the opening to the ending; every number in the narration was produced by the engine that turn; rebuild equals the snapshot
+  - the stream order and the projection
+  - the rejected `change_gold(1000)`: gold stays 5, a rejection event, `is_error` back to the model, `llm_calls.rejections`, and a trace without the DM's reason
+  - `end_turn.check` → a pending check; emoji stripped
+  - the 4th call offers only `end_turn`, and `award_token` on it is refused
+  - paused and capped pre-checks write nothing
+  - a non-attack fight turn passes to the goblin
+  - no model text, guessed place or fake id in a leaky turn's stream
+  - a family turn streams no narration, choices or cost
+  - monster HP never streamed
+  - `stripEmoji`
+**Decisions:** DECISIONS 43 covers:
+- the last call offers only `end_turn`, with a spec proposal, since Opus and Sonnet 5.5 refuse a forced `tool_choice`
+- the pre-checks
+- when the loop ends, and the default `end_turn`
+- `begin_round` timing
+- `end_turn.check`
+- the fight-turn `next_turn`
+- the stream contents and the trace argument filter
+- family-mode gating
+- rejections stored only in `llm_calls`
+- the `turns` columns
+- emoji stripping
+- models per mode
+- fake placeholders
+
+Spec proposal: `scripts/spec-edit.sh .claude/spec-edits/f20-last-call-end-turn.md "docs: spec: last DM call offers only end_turn"`
+**New dependencies:** none
+**Notes for next session:**
+- F21: `pastRounds` returns every turn; fold the oldest 4 when more than 8 remain. `buildTurnContext` already keeps only the last 8
+- F22/F23:
+  - `run()` has no per-playthrough lock: the controller must allow one turn per playthrough at a time, since the row lock only serialises single commands
+  - demo turns need `sessionId` (the guest session id; the type requires it)
+  - rate limits are F22's; input guardrails are F33's; the actions stored in `turns.actions` are raw text until then
+  - device events since the last turn (rolls) are not passed to `buildTurnContext` yet (`deviceEvents`). F23 should pass the projected-for-DM events after the last turn's seq
+  - SSE ids: `TurnStreamEvent`s carry no id yet; F23 adds them for `Last-Event-ID`
+- F34: `onText` narration is unchecked. A retracted reply must not be stored in `turns.narration` or replayed by `pastRounds` (SPEC-QUESTION at the insert)
+- F61: family narration, choices and `done` are returned but not streamed. Reveal them after the check
+- The "no foreign numbers" check is a test over the fake scenarios: it shows that the fixtures are consistent, not that a live model behaves. A runtime or eval check belongs to the DM evals (F33 or later)
+- The last call drops the tools prefix, so it misses the cache (costed as a write)
+- Review fixes:
+  - both reviewers: family mode no longer streams narration, choices, `done` or `trace`, with a test
+  - engine reviewer: call texts are joined with a space, and a shortcut comment covers the non-atomic `turns` insert
+  - kid-safety reviewer: trace arguments are filtered by value (no Zod-failed input, party hero ids only), made-up tool names show as `unknown_tool`, and there are leak tests for the stream, the trace and monster HP
+- Tests that time out on PGlite start-up when the machine is very loaded (load average 50+) pass when it is not; this is not a code issue
+- No Kim checks: F20 has nothing only a person can check
+**How to try it:** `pnpm exec vitest run apps/api/src/turns`
+
+
 ## F19 — Context builder and DM tools (2026-12-05)
 **What changed:**
 - `apps/api/src/dm/tools.ts`: one strict Zod schema per §7.5 tool (`DM_TOOL_INPUTS`), and `DM_TOOLS` (built with `z.toJSONSchema()`, `$schema` stripped) in §7.5's order, so the tools prefix never changes

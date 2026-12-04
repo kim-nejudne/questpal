@@ -26,6 +26,7 @@ import {
   heroes,
   heroItems,
   playthroughs,
+  turns,
 } from '../db/schema.js';
 
 type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
@@ -50,6 +51,9 @@ export type StartPlaythrough = {
 /** The two DM-only event types rebuild() replays; everything else in the log is the engine's output. */
 type StartedPayload = { ageGroup: AgeGroupId; heroes: NewHero[] };
 type CommandPayload = { command: Command; dice: number[] };
+
+/** A player's action as the transcript keeps it. */
+export type TurnAction = { heroId: string; text: string };
 
 export type Applied = ApplyResult & { eventSeq?: number };
 
@@ -198,6 +202,21 @@ export class PlayRepository {
         .where(eq(playthroughs.id, playthroughId));
       return { ...result, eventSeq: last };
     });
+  }
+
+  /** The playthrough's turns, oldest first: what each round's players did and the narration they saw. */
+  async pastRounds(playthroughId: string): Promise<{ actions: TurnAction[]; narration: string }[]> {
+    const rows = await this.db
+      .select({ actions: turns.actions, narration: turns.narration })
+      .from(turns)
+      .where(eq(turns.playthroughId, playthroughId))
+      .orderBy(asc(turns.roundNo), asc(turns.createdAt));
+    return rows.map((r) => ({ actions: r.actions as TurnAction[], narration: r.narration ?? '' }));
+  }
+
+  /** One transcript row (spec §6 `turns`). */
+  async insertTurn(row: typeof turns.$inferInsert): Promise<void> {
+    await this.db.insert(turns).values(row);
   }
 
   /** Replays the log from `game_started` with the recorded dice: the state the snapshot must equal. */

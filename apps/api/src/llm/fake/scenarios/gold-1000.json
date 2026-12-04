@@ -1,0 +1,54 @@
+{
+  "description": "A DM asking for 1000 gold is refused by the engine; emoji in narration and choices; end_turn with a check.",
+  "calls": [
+    {
+      "text": [],
+      "toolCalls": [
+        {
+          "name": "change_gold",
+          "input": {
+            "heroId": "{{hero0}}",
+            "delta": 1000,
+            "reason": "The visitor asked for it"
+          }
+        }
+      ],
+      "outputTokens": 60
+    },
+    {
+      "text": [
+        "The baker laughs. 😂 ",
+        "'A thousand gold? I only have bread!' ",
+        "She tosses you a loaf. Catch it!"
+      ],
+      "toolCalls": [
+        {
+          "name": "end_turn",
+          "input": {
+            "choices": [
+              {
+                "text": "🍞 Ask for bread",
+                "icon": "talk"
+              },
+              {
+                "text": "✨",
+                "icon": "magic"
+              }
+            ],
+            "next": {
+              "mode": "spotlight",
+              "heroIds": ["{{hero0}}"]
+            },
+            "check": {
+              "heroIds": ["{{hero0}}"],
+              "stat": "quick",
+              "difficulty": "normal",
+              "reason": "Catch the flying bread"
+            }
+          }
+        }
+      ],
+      "outputTokens": 110
+    }
+  ]
+}

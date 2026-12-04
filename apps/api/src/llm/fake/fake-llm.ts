@@ -56,6 +56,17 @@ export function scenarioStep(messages: Anthropic.MessageParam[]): number {
   return step;
 }
 
+/** Replaces `{{name}}` in the input's strings; an unknown name is a fixture bug. */
+function fill(input: unknown, key: string, vars: Record<string, string>): unknown {
+  return JSON.parse(
+    JSON.stringify(input).replace(/\{\{(\w+)\}\}/g, (_, name: string) => {
+      if (!Object.hasOwn(vars, name))
+        throw new Error(`Fake LLM scenario "${key}" needs {{${name}}}`);
+      return vars[name]!;
+    }),
+  );
+}
+
 const tokens = (text: string) => Math.ceil(text.length / 4);
 const CACHE_TTL_MS = 5 * 60_000;
 const hasCacheControl = (json: string): boolean => json.includes('"cache_control":');
@@ -86,8 +97,15 @@ export class FakeLlm {
     return { call, step };
   }
 
-  /** Call only after the reservation: it updates the simulated cache. */
-  reply(key: string, params: Anthropic.MessageStreamParams): FakeReply {
+  /**
+   * Call only after the reservation: it updates the simulated cache. A tool input string `{{name}}`
+   * becomes `vars[name]`, for ids only known at run time (hero uuids).
+   */
+  reply(
+    key: string,
+    params: Anthropic.MessageStreamParams,
+    vars: Record<string, string> = {},
+  ): FakeReply {
     const { call, step } = this.scriptedCall(key, params.messages);
 
     const content: Anthropic.ContentBlock[] = [];
@@ -97,7 +115,7 @@ export class FakeLlm {
         type: 'tool_use',
         id: `toolu_fake_${step}_${i}`,
         name: t.name,
-        input: t.input,
+        input: fill(t.input, key, vars),
         caller: { type: 'direct' },
       }),
     );

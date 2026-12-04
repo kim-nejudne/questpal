@@ -1,0 +1,59 @@
+{
+  "description": "Test Trail, turn 4: the hero's roll r1 hits, the fight is won, a potion is found.",
+  "calls": [
+    {
+      "text": [],
+      "toolCalls": [
+        {
+          "name": "resolve_attack",
+          "input": {
+            "heroId": "{{hero0}}",
+            "targetId": "goblin-1",
+            "stat": "strong",
+            "rollId": "r1"
+          }
+        },
+        {
+          "name": "end_combat",
+          "input": {
+            "outcome": "won"
+          }
+        },
+        {
+          "name": "give_item",
+          "input": {
+            "heroId": "{{hero0}}",
+            "itemId": "potion"
+          }
+        }
+      ],
+      "outputTokens": 60
+    },
+    {
+      "text": [
+        "Your sword hits for 4! ",
+        "The goblin tumbles over and drops the cheese. ",
+        "You find a potion too. ",
+        "Time to go home?"
+      ],
+      "toolCalls": [
+        {
+          "name": "end_turn",
+          "input": {
+            "choices": [
+              {
+                "text": "Head home",
+                "icon": "run"
+              }
+            ],
+            "next": {
+              "mode": "party",
+              "heroIds": []
+            }
+          }
+        }
+      ],
+      "outputTokens": 120
+    }
+  ]
+}

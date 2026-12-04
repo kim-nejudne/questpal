@@ -1,0 +1,43 @@
+{
+  "description": "Test Trail, turn 5: home with the cheese; the chapter (and the one-shot) ends.",
+  "calls": [
+    {
+      "text": [],
+      "toolCalls": [
+        {
+          "name": "move_party",
+          "input": {
+            "locationId": "village"
+          }
+        },
+        {
+          "name": "complete_chapter",
+          "input": {
+            "chapterId": "ch1"
+          }
+        }
+      ],
+      "outputTokens": 60
+    },
+    {
+      "text": [
+        "Back in the village, Baker Bun hugs the cheese. ",
+        "Everyone shares a big cheesy feast. ",
+        "The end!"
+      ],
+      "toolCalls": [
+        {
+          "name": "end_turn",
+          "input": {
+            "choices": [],
+            "next": {
+              "mode": "party",
+              "heroIds": []
+            }
+          }
+        }
+      ],
+      "outputTokens": 100
+    }
+  ]
+}

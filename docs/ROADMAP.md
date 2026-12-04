@@ -52,14 +52,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F19 Context builder and DM tools
 
-- [ ] F20 Turn loop
-  - Spec: 7. AI engineering (7.4 Turn loop, 7.5 Tool definitions)
-  - Depends: F19, F12
-  - Done when:
-    - `TurnService.run(playthroughId, actions)`: pre-checks (flag, caps), call 1 tool calls through the rules engine (Zod → legality → apply → events, or `is_error: true` with the reason), call 2 narration then `end_turn`, at most 4 calls with `tool_choice` forcing `end_turn` on the last; emoji stripped from narration and choices
-    - Writes `turns`, `events`, `llm_calls`; emits an event stream (`narration`, `tool_event`, `state`, `trace`, `done`)
-    - With `LLM_MODE=fake`, the test one-shot plays end to end (opening to ending) through `TurnService`
-  - Tests: `turn.test.ts` — the fake end-to-end run; a rejected `change_gold(1000)` leaves gold unchanged and yields a rejection event; a 4th call is forced to `end_turn`; narration never states a number the engine didn't produce (fake scenario asserts)
+- [x] F20 Turn loop
 
 - [ ] F21 Rolling summary
   - Spec: 7. AI engineering (7.4 Turn loop, 7.12 Context management)

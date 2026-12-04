@@ -1,0 +1,55 @@
+{
+  "description": "Test Trail, turn 1 (opening): the baker pays 5 gold.",
+  "calls": [
+    {
+      "text": [],
+      "toolCalls": [
+        {
+          "name": "reveal",
+          "input": {
+            "kind": "npc",
+            "id": "baker"
+          }
+        },
+        {
+          "name": "change_gold",
+          "input": {
+            "heroId": "{{hero0}}",
+            "delta": 5,
+            "reason": "The baker's thanks"
+          }
+        }
+      ],
+      "outputTokens": 60
+    },
+    {
+      "text": [
+        "Baker Bun waves you over. ",
+        "She gives you 5 shiny coins and points at the cave. ",
+        "What do you do?"
+      ],
+      "toolCalls": [
+        {
+          "name": "end_turn",
+          "input": {
+            "choices": [
+              {
+                "text": "Walk to the cave",
+                "icon": "run"
+              },
+              {
+                "text": "Ask about the cheese",
+                "icon": "talk"
+              }
+            ],
+            "next": {
+              "mode": "party",
+              "heroIds": []
+            }
+          }
+        }
+      ],
+      "outputTokens": 110
+    }
+  ]
+}

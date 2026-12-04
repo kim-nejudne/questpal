@@ -1,0 +1,38 @@
+{
+  "description": "Test Trail, turn 3: the fight starts and the hero is asked to roll.",
+  "calls": [
+    {
+      "text": [],
+      "toolCalls": [
+        {
+          "name": "start_combat",
+          "input": {
+            "encounterId": "e1"
+          }
+        }
+      ],
+      "outputTokens": 60
+    },
+    {
+      "text": ["The goblin squeaks and raises its tiny club. ", "Roll to swing your sword!"],
+      "toolCalls": [
+        {
+          "name": "end_turn",
+          "input": {
+            "choices": [
+              {
+                "text": "Roll the dice",
+                "icon": "fight"
+              }
+            ],
+            "next": {
+              "mode": "combat",
+              "heroIds": ["{{hero0}}"]
+            }
+          }
+        }
+      ],
+      "outputTokens": 90
+    }
+  ]
+}

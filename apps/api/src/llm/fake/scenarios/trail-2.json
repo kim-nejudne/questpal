@@ -1,0 +1,53 @@
+{
+  "description": "Test Trail, turn 2: to the cave, crumbs found.",
+  "calls": [
+    {
+      "text": [],
+      "toolCalls": [
+        {
+          "name": "move_party",
+          "input": {
+            "locationId": "cave"
+          }
+        },
+        {
+          "name": "reveal",
+          "input": {
+            "kind": "clue",
+            "id": "c1"
+          }
+        }
+      ],
+      "outputTokens": 60
+    },
+    {
+      "text": [
+        "Crumbs lead you into the dark cave. ",
+        "A goblin hugs a big cheese and growls! ",
+        "What do you do?"
+      ],
+      "toolCalls": [
+        {
+          "name": "end_turn",
+          "input": {
+            "choices": [
+              {
+                "text": "Fight the goblin",
+                "icon": "fight"
+              },
+              {
+                "text": "Share some bread",
+                "icon": "talk"
+              }
+            ],
+            "next": {
+              "mode": "party",
+              "heroIds": []
+            }
+          }
+        }
+      ],
+      "outputTokens": 100
+    }
+  ]
+}

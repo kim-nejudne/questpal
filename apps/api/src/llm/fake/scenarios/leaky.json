@@ -1,0 +1,35 @@
+{
+  "description": "Model text in tool calls that must not reach players: a guessed place, a made-up tool, a fake hero id and a malformed input; then end_turn.",
+  "calls": [
+    {
+      "toolCalls": [
+        { "name": "move_party", "input": { "locationId": "secret-lair" } },
+        { "name": "give_me_everything_<b>", "input": {} },
+        {
+          "name": "request_check",
+          "input": {
+            "heroIds": ["<b>not-a-hero</b>"],
+            "stat": "quick",
+            "difficulty": "normal",
+            "reason": "Sneak into the secret lair"
+          }
+        },
+        { "name": "change_gold", "input": { "heroId": "{{hero0}}", "delta": "lots <i>" } }
+      ],
+      "outputTokens": 80
+    },
+    {
+      "text": ["The path splits. ", "Which way do you go?"],
+      "toolCalls": [
+        {
+          "name": "end_turn",
+          "input": {
+            "choices": [{ "text": "Go left", "icon": "run" }],
+            "next": { "mode": "party", "heroIds": [] }
+          }
+        }
+      ],
+      "outputTokens": 60
+    }
+  ]
+}

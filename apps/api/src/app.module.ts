@@ -10,6 +10,7 @@ import { LlmModule } from './llm/llm.module.js';
 import { PlayModule } from './play/play.module.js';
 import type { LlmConfig } from './llm/llm.service.js';
 import { SpendModule } from './spend/spend.module.js';
+import { TurnsModule } from './turns/turns.module.js';
 
 @Module({ controllers: [HealthController] })
 export class AppModule {
@@ -29,6 +30,7 @@ export class AppModule {
         SpendModule,
         LlmModule.forRoot(llm),
         PlayModule,
+        TurnsModule,
       ],
     };
   }

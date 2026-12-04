@@ -1,0 +1,78 @@
+{
+  "description": "A DM that keeps calling tools: the 4th call offers only end_turn, and a state tool on it is refused.",
+  "calls": [
+    {
+      "text": [],
+      "toolCalls": [
+        {
+          "name": "request_check",
+          "input": {
+            "heroIds": ["{{hero0}}"],
+            "stat": "clever",
+            "difficulty": "easy",
+            "reason": "Look around"
+          }
+        }
+      ],
+      "outputTokens": 60
+    },
+    {
+      "text": [],
+      "toolCalls": [
+        {
+          "name": "request_check",
+          "input": {
+            "heroIds": ["{{hero0}}"],
+            "stat": "clever",
+            "difficulty": "easy",
+            "reason": "Look again"
+          }
+        }
+      ],
+      "outputTokens": 60
+    },
+    {
+      "text": [],
+      "toolCalls": [
+        {
+          "name": "request_check",
+          "input": {
+            "heroIds": ["{{hero0}}"],
+            "stat": "clever",
+            "difficulty": "easy",
+            "reason": "And again"
+          }
+        }
+      ],
+      "outputTokens": 60
+    },
+    {
+      "text": ["You look around very carefully. ", "All is calm. ", "What next?"],
+      "toolCalls": [
+        {
+          "name": "award_token",
+          "input": {
+            "heroId": "{{hero0}}",
+            "reason": "clever"
+          }
+        },
+        {
+          "name": "end_turn",
+          "input": {
+            "choices": [
+              {
+                "text": "Keep going",
+                "icon": "other"
+              }
+            ],
+            "next": {
+              "mode": "party",
+              "heroIds": []
+            }
+          }
+        }
+      ],
+      "outputTokens": 90
+    }
+  ]
+}

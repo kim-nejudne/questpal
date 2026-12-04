@@ -61,6 +61,8 @@ export interface LlmRequest {
   retrievedFactIds?: string[];
   /** Fake mode: `scenarios/<key>.json`; defaults to the purpose. */
   scenario?: string;
+  /** Fake mode: values for `{{name}}` placeholders in the scenario's tool inputs. */
+  fakeVars?: Record<string, string>;
   /** Streamed narration, as it arrives, before any output check: the caller decides who sees it. */
   onText?: (chunk: string) => void;
 }
@@ -227,7 +229,7 @@ export class LlmService {
     for (let attempt = 0; ; attempt++) {
       try {
         reply = this.fake
-          ? this.replay(this.fake.reply(scenario, params), req.onText, started)
+          ? this.replay(this.fake.reply(scenario, params, req.fakeVars), req.onText, started)
           : await this.stream(req.category, params, req.onText, started);
         break;
       } catch (err) {
