@@ -26,14 +26,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F08 Dragonfall Keep campaign fixture
 
-- [ ] F09 Rules engine: state, checks and health
-  - Spec: 7. AI engineering (7.6 Rules engine); 5. Campaign format (5.1 Principles)
-  - Depends: F05
-  - Done when:
-    - `packages/rules` exports a pure `apply(state, command, rng) → { state, events } | { rejected, reason }` with an injected RNG (seeded for tests, `crypto` in production)
-    - Commands: `request_check` (easy = auto-success, no roll), `roll` (server RNG, returns `rollId`), check resolution (d20 + stat vs target by age group, advantage, natural 20/1 events), `apply_damage` (clamped, knock-out at 0), `heal` (source validated, ≤ hpMax), `help_up`, `rest` (short/long, resets per-rest uses on long), both-heroes-down → "rescued or captured" event
-    - Rejection reasons are short, stable codes plus a kid-safe sentence
-  - Tests: `checks.test.ts`, `health.test.ts` — Handbook examples for each command, seeded RNG, rejections for unconscious heroes, overheal and reused `rollId`
+- [x] F09 Rules engine: state, checks and health
 
 - [ ] F10 Rules engine: combat and monsters
   - Spec: 7. AI engineering (7.5 Tool definitions, 7.6 Rules engine); 5. Campaign format (5.1 Principles)

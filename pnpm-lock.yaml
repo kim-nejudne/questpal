@@ -287,7 +287,11 @@ importers:
 
   packages/prompts: {}
 
-  packages/rules: {}
+  packages/rules:
+    dependencies:
+      '@questpal/shared':
+        specifier: workspace:*
+        version: link:../shared
 
   packages/shared:
     dependencies:

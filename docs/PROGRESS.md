@@ -30,6 +30,30 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 
 <!-- entries below, newest first -->
 
+## F09 — Rules engine: state, checks and health (2026-12-05)
+**What changed:**
+- `packages/rules/src/state.ts`: `GameState` holds the campaign by reference, the age group, chapter, heroes (stats, HP, defense, moves with `used`/`max`, items, gold), pending checks, rolls, `combat` (a placeholder for F10) and an ID counter. `newGame(campaign, {ageGroup, heroes})` builds 1–4 heroes from the campaign's archetypes at the first chapter
+- `packages/rules/src/apply.ts`: `apply(state, command, rng)` returns `{state, events}` or `{rejected, reason}`. It deep-copies everything but the campaign. Commands:
+  - `request_check`: `easy` auto-succeeds with no roll; normal/hard targets come from `AGE_GROUPS[ageGroup].difficulty`; optional `advantage`
+  - `roll`: one per pending check (two d20s keep-high with advantage); returns a `rollId`
+  - `resolve_check`: consumes the roll; d20 + stat ≥ target; `natural: amazing|silly`
+  - `apply_damage`: ≤ `hazardMax` (2 + chapter number), clamped at 0, knock-out; all heroes down → `party_down` (`rescued_or_captured`) and everyone wakes at 1 HP
+  - `heal`: from a potion (own or `fromHeroId`, used up), a heal move (one use spent) or a friendly NPC (≤ d6); rejected at full HP, otherwise clamped
+  - `help_up`; `rest` short (d6 each) / long (full HP, `per-rest` uses reset), refused in combat
+- `REJECTIONS`: 21 stable snake_case codes, each with a kid-safe sentence
+- `packages/rules/src/rng.ts`: `Rng = (sides) => 1…sides`, `seededRng` (mulberry32), `fixedRng` for exact test rolls. `apps/api/src/game/rng.ts`: `cryptoRng` (`crypto.randomInt`) for production, because lint bars `crypto` from the pure package
+- Tests: `checks.test.ts`, `health.test.ts` (Dragonfall Keep Knight + Wizard, seeded and fixed dice), `apps/api/src/game/rng.test.ts`
+**Decisions:** DECISIONS 32: three-step checks, the one-roll-per-check binding, advantage on `request_check`, hazard max, all-down wake-up, heal sources and overheal, rest waking knocked-out heroes, help-up without a helper, free text in events, the campaign held in the state
+**New dependencies:** `@questpal/shared` (`workspace:*`) in `packages/rules`. It is internal, not a new package: the engine needs the campaign types, archetypes and age-group targets
+**Notes for next session:**
+- F10: `roll` currently needs a pending check; widen it for attack rolls (rollId owned by this hero and round). `resolve_attack` should mirror `resolve_check`'s roll checks. Monster damage goes through `monster_attack`, not `apply_damage`'s hazard cap
+- F10: `end_combat` must reset `per-fight` move uses; rest does not. Fill in `combat` (now just `{encounterId}`)
+- `rolls` is never pruned (`shortcut:` in `state.ts`); prune per round once combat has rounds
+- Review fix: both reviewers caught that `roll` could be repeated and the best roll picked; pending checks now bind a single `rollId` (tests: second roll rejected, stale roll from a replaced check rejected)
+- `reason`/`source` are DM free text in events: the DM tool schemas must cap their length, and the projection (F13) must drop them or output-check them
+- Level-up (F12) raises `MoveState.max` and `hpMax`; tokens and `spend_token` advantage (F11) should set `pendingChecks[hero].advantage`
+**How to try it:** `pnpm exec vitest run packages/rules apps/api/src/game`
+
 ## F08 — Dragonfall Keep campaign fixture (2026-12-05)
 **What changed:**
 - `packages/shared/fixtures/dragonfall-keep.json`: the Binder and Handbook as a `Campaign`, mapped as §5.3 says: 4 heroes (Knight/Ranger/Rogue/Wizard with Handbook gear and gold), Brightvale with the Shadow Collar secret, 6 locations, 5 chapters (scenes, chapter ends, loot budgets), 8 NPCs, 9 monsters, 8 encounters, 24 items (5 in the shop, 8 magic), 4 clues and the ending with 3 sequel hooks. `approval` is `null`; it is in no library (F56 is gated)
