@@ -29,6 +29,35 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 
 <!-- entries below, newest first -->
 
+## F07 — Campaign validation beyond the schema (2026-12-05)
+**What changed:**
+- `packages/shared/src/readability.ts`: `words`, `wordCount`, `syllables` (a vowel-group heuristic), and `readability(text)` → `{words, sentences, syllables, grade}`, the Flesch-Kincaid grade. Text with no words scores 0. The evals can reuse it
+- `packages/shared/src/validate-campaign.ts`: `validateCampaign(campaign)` returns a typed `CampaignIssue[]`, each with a dotted path. The kinds are:
+  - `dangling-id` (every reference site) and `duplicate-id`
+  - `disconnected-location`: connections count both ways, from the first location
+  - `archetype-mismatch` (`stats`/`hp`/`defense`/`moves`)
+  - `monster-out-of-band`: `monsterBand(level, boss)` is exported for the auto-tune
+  - `loot-over-budget`: gold, items and magic items per chapter
+  - `reading-level`
+  - `size-cap`: `estimateTokens`, `SIZE_CAPS`
+- The test one-shot moved from `campaign.test.ts` to `src/one-shot.fixture.ts`, shared by both test files. `*.fixture.ts` is left out of the build
+- Tests:
+  - `readability.test.ts`: syllable counts, word counts, and six sentences within ±0.3 of hand-counted reference grades
+  - `validate-campaign.test.ts`: the clean fixture gives no issues, and each rule's failing fixture gives exactly its one issue. Also covered: the boss ceiling, the chapter level, invulnerable monsters, the age group, dmOnly text not being graded, and the size cap per length. The Binder's monster numbers fit their bands
+**Decisions:** DECISIONS 30: the band, loot, reading-level, size and move-comparison rules
+**New dependencies:** none
+**Notes for next session:**
+- F08 (Dragonfall) must get zero issues. Things to know:
+  - Ages 7–11 means the 6–8 group, so all `public` text together must grade at FK ≤2.5. Write it in short sentences with short words. Names count too, since they sit inside the text
+  - Ember: set `behavior.invulnerable: true`. Only her damage (3 at level 5) is checked
+  - Loot per chapter is at most 20 gold, 4 items and 2 magic items. Put Ember's Scale in chapter 5's budget alongside the Cloak
+  - Full campaigns are capped at 10,000 tokens, about 40K characters of compact JSON
+- Item and monster effect magnitudes (heal amount, damageBonus, aoeDamage targets) are not bounded here. Leave that to the engine or the balance simulation
+- The Monte Carlo win-rate check (§7.7 L5) belongs to `packages/rules/src/simulate.ts`
+- Any runtime path that loads a campaign must run `Campaign.parse` and then `validateCampaign`
+- The syllable heuristic is off by one on some words (e.g. "everything" scores 4). Fine for passages; don't use it for single words
+**How to try it:** `pnpm exec vitest run packages/shared`
+
 ## F06 — Themes data (2026-12-05)
 **What changed:**
 - `packages/shared/src/themes.ts`:

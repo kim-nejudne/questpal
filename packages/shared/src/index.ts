@@ -3,3 +3,5 @@ export * from './campaign.js';
 export * from './archetypes.js';
 export * from './age-groups.js';
 export * from './themes.js';
+export * from './readability.js';
+export * from './validate-campaign.js';

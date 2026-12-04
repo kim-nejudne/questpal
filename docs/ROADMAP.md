@@ -22,13 +22,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F06 Themes data
 
-- [ ] F07 Campaign validation beyond the schema
-  - Spec: 5. Campaign format (5.2 Schema); 7. AI engineering (7.7 Generation pipeline)
-  - Depends: F05
-  - Done when:
-    - `packages/shared/src/validate-campaign.ts` returns a list of typed issues for: dangling IDs anywhere, a disconnected location graph, archetype stats differing from the table, monster stats outside the bands for chapter level, loot over budget, player-facing text over the age group's FK grade, and the size cap per length (token estimate)
-    - `packages/shared/src/readability.ts` computes Flesch-Kincaid grade and word counts (used by evals too)
-  - Tests: `validate-campaign.test.ts` — one failing fixture per rule, each producing exactly its issue; `readability.test.ts` — known sentences score within ±0.3 of reference grades
+- [x] F07 Campaign validation beyond the schema
 
 - [ ] F08 Dragonfall Keep campaign fixture
   - Spec: 5. Campaign format (5.3 Dragonfall Keep mapped onto the schema)
