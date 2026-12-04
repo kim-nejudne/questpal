@@ -1,0 +1,26 @@
+# Droplet stack for api.questpal.kimnejudne.dev. Lives at /opt/questpal/compose.yaml beside a .env that holds
+# IMAGE_TAG and the app's real secrets (only there and in GitHub secrets; never in git).
+#
+# The image is built off the droplet and shipped with `docker save | docker load`, so there is no
+# build context here. scripts/docker-smoke.sh reads the port binding, mem_limit and the literal
+# environment values from this file, so a dropped key fails the smoke test.
+#
+#   docker compose up -d
+
+name: questpal
+
+services:
+  app:
+    image: questpal:${IMAGE_TAG:-local}
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      # Vercel's rewrite, then nginx: two proxy hops (DECISIONS 6). Per-IP limits need the client's address.
+      TRUST_PROXY: '2'
+      # Caps V8's heap under mem_limit, so it collects before the container is killed.
+      NODE_OPTIONS: '--max-old-space-size=192'
+    # Loopback only: nginx terminates TLS in front and is the sole way in.
+    ports:
+      - '127.0.0.1:3010:3001'
+    # Set by F02 from a measured peak plus headroom; it must fit the droplet's free memory.
+    mem_limit: 320m

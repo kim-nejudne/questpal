@@ -15,9 +15,9 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
     - pnpm workspace with `apps/web` (Next.js App Router, TypeScript, Tailwind v4), `apps/api` (NestJS), `packages/shared`, `packages/rules`, `packages/prompts` and `evals/`, each with a `package.json`; Node 26 pinned (`.nvmrc`, `engines`)
     - `pnpm dev` starts the API on `:3001` and the web app on `:3000`, with Next.js rewriting `/api/*` to the API in development; `pnpm lint`, `pnpm typecheck`, `pnpm test` (Vitest across the workspace), `pnpm format:check` exist and pass; `pnpm build` then `pnpm start` serves both
     - `GET /api/health` returns 200 `{ok: true}` without touching a database; an unknown `/api/` path is a JSON 404
-    - `.github/workflows/ci.yml` runs lint, typecheck, test and the Playwright smoke on push and pull request
+    - `.github/workflows/ci.yml` (rendered by the bootstrap; keep its job name `checks` and step names) runs format check, lint, typecheck and tests on push and pull request, with `pnpm/action-setup` before `actions/setup-node` and `cache: pnpm`, plus a Playwright smoke step after the tests
     - `docs/design/mocks-src/tokens.css` is the web app's token layer (copied to `apps/web/src/styles/tokens.css`, exposed through `@theme inline`); Atkinson Hyperlegible Next, Fraunces and JetBrains Mono load through `next/font/google`; `<html data-skin="fantasy">`; a placeholder landing ("QuestPal is being built") uses only tokens
-    - `pnpm playtest -- <scenario>` runs a Playwright scenario with one isolated browser context per role; `scripts/playtest/smoke.ts` opens the placeholder at 390×844 and asserts no console errors
+    - `pnpm playtest <scenario>` runs a Playwright scenario with one isolated browser context per role; `scripts/playtest/smoke.ts` opens the placeholder at 390×844 and asserts no console errors
     - `scripts/autopilot.sh`, `scripts/spec-edit.sh`, `docs/` and `deploy/` from the bootstrap are committed, unchanged
   - Tests: `apps/api/src/health.test.ts` — health is 200 `{ok: true}`, unknown `/api/x` is 404
 
@@ -36,7 +36,8 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
   - Done when:
     - `.github/workflows/deploy.yml` from `docs/deploy-kit/deploy.yml`, keeping its job names (`checks`, `droplet`, `vercel`), step names (`build and smoke-test the image`, `vercel build`, the check steps) and its `ABORT:` and `never became healthy` lines, which `scripts/autopilot.sh` matches
     - The `droplet` job builds and smoke-tests the image on the runner, ships it and `.env.example` with `docker save | ssh docker load`, stops before the swap if a required name is unset in `/opt/questpal/.env`, swaps, gates on health and rolls back; the `vercel` job builds `apps/web` with `vercel build` (project root `apps/web`) and deploys it with `--prebuilt --prod`, then runs `pnpm smoke https://questpal.kimnejudne.dev`
-    - `vercel.json` (from `docs/deploy-kit/vercel.json`) rewrites `/api/:path*` to `https://api.questpal.kimnejudne.dev/api/:path*` and sends security headers (CSP: self, the API origin, `challenges.cloudflare.com`; `X-Content-Type-Options`, `Referrer-Policy`)
+    - The kit's npm and Vite assumptions become pnpm and Next.js: `pnpm/action-setup` in every job, `cache: pnpm`, `pnpm install --frozen-lockfile`; the Vercel project's root directory is `apps/web` with the Next.js framework preset
+    - `apps/web/vercel.json` (from `docs/deploy-kit/vercel.json`, without its Vite build, output and SPA-fallback lines) rewrites `/api/:path*` to `https://api.questpal.kimnejudne.dev/api/:path*` and sends security headers (CSP: self, the API origin, `challenges.cloudflare.com`; `X-Content-Type-Options`, `Referrer-Policy`)
     - `.env.example` lists the API's names with `# optional` where the app starts without them; the web app's public config is committed in `apps/web/.env.production` (`NEXT_PUBLIC_API_ORIGIN`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY` placeholder)
     - `README.md` has the runbook: deploy, rollback (`workflow_dispatch` with a tag; `vercel rollback`), port, env names, break-glass manual steps
     - The autopilot deploys right after this feature; every later feature ships with the final deploy
