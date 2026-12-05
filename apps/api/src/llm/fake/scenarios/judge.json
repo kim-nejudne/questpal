@@ -1,0 +1,4 @@
+{
+  "description": "The eval judge passes the reply on its criterion.",
+  "calls": [{ "text": ["{\"verdict\":\"pass\"}"], "outputTokens": 8 }]
+}

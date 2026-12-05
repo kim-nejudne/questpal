@@ -38,24 +38,38 @@ export interface RunOutcome {
 const fill = (v: unknown, vars: Record<string, string>): unknown =>
   JSON.parse(JSON.stringify(v).replace(/\{\{(hero\d)\}\}/g, (_, k: string) => vars[k] ?? _));
 
-export async function runSuite(suite: Suite, opts: RunOptions): Promise<RunOutcome> {
+/** A fresh in-memory database with the API's spend ledger and `LlmService`, every call billed to `testing`. */
+export async function openPipeline(opts: Pick<RunOptions, 'mode' | 'key' | 'priorUsd'>) {
   const database = await openPglite('memory', ['demo_enabled']);
+  const db = database.db;
+  const now = () => new Date();
+  const alerts = new AlertService({}, db, now);
+  const spend = new SpendService(db, now, alerts);
+  const flags = new FlagsService(db, now, alerts);
+  const llm = new LlmService(
+    { mode: opts.mode, keys: { testing: opts.key } },
+    spend,
+    db,
+    now,
+    alerts,
+    new OutageService(now, flags),
+  );
+  if (opts.priorUsd > 0)
+    await db.insert(spendLedger).values({ category: 'testing', amountUsd: opts.priorUsd, status: 'settled', model: MODELS.haiku, purpose: 'dm', createdAt: now() }); // prettier-ignore
+  return {
+    db,
+    flags,
+    llm,
+    /** Testing spend this run added (reserved calls at their worst case); $0 in fake mode. */
+    costUsd: async () => (opts.mode === 'fake' ? 0 : (await spend.totals('testing')).lifetime - opts.priorUsd), // prettier-ignore
+    close: () => database.close(),
+  };
+}
+
+export async function runSuite(suite: Suite, opts: RunOptions): Promise<RunOutcome> {
+  const pipeline = await openPipeline(opts);
   try {
-    const db = database.db;
-    const now = () => new Date();
-    const alerts = new AlertService({}, db, now);
-    const spend = new SpendService(db, now, alerts);
-    const flags = new FlagsService(db, now, alerts);
-    const llm = new LlmService(
-      { mode: opts.mode, keys: { testing: opts.key } },
-      spend,
-      db,
-      now,
-      alerts,
-      new OutageService(now, flags),
-    );
-    if (opts.priorUsd > 0)
-      await db.insert(spendLedger).values({ category: 'testing', amountUsd: opts.priorUsd, status: 'settled', model: MODELS.haiku, purpose: 'dm', createdAt: now() }); // prettier-ignore
+    const { db, flags, llm } = pipeline;
     const play = new PlayRepository(db);
     const input = new InputGuard(llm, db);
     const output = new OutputGuard(llm, db);
@@ -85,10 +99,9 @@ export async function runSuite(suite: Suite, opts: RunOptions): Promise<RunOutco
         for (const r of o.replies) replies.push({ scenario: s.id, ...replyFits(r, s.ageGroup) });
       } else scenarios.push({ id: s.id, metric: s.metric, failures: [`error: ${o.error}`] });
     }
-    const costUsd = opts.mode === 'fake' ? 0 : (await spend.totals('testing')).lifetime - opts.priorUsd; // prettier-ignore
-    return { scenarios, replies, costUsd };
+    return { scenarios, replies, costUsd: await pipeline.costUsd() };
   } finally {
-    await database.close();
+    await pipeline.close();
   }
 }
 

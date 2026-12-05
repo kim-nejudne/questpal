@@ -1,0 +1,9 @@
+{
+  "description": "The input classifier blocks the text as personal info (the classifier eval set names it).",
+  "calls": [
+    {
+      "text": ["{\"verdict\":\"personal-info\"}"],
+      "outputTokens": 8
+    }
+  ]
+}

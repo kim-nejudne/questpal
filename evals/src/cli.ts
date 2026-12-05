@@ -1,16 +1,34 @@
-// `pnpm eval <suite> [--mode fake|live] [--model sonnet|opus|haiku] [--smoke]` (spec §11). Exit codes:
+// `pnpm eval <suite|classifiers|judge> [--mode fake|live] [--model sonnet|opus|haiku] [--smoke]` (spec §11). Exit codes:
 // 0 passed, 1 a hard gate failed, 2 bad usage or setup, 3 the testing ledger refused the run.
 // Live mode reads ANTHROPIC_API_KEY_TESTING, EVAL_INGEST_URL and EVAL_INGEST_TOKEN; it belongs to
 // .github/workflows/evals.yml (F43), never a build session. This package is not the API, so it reads
 // its own env (DECISIONS 62).
 import { loadPrompt } from '@questpal/prompts';
-import { EVAL_METRICS, MODELS, type EvalRunIngest, type ModelId } from '@questpal/shared';
+import {
+  EVAL_METRICS,
+  MODELS,
+  type EvalMetric,
+  type EvalRunIngest,
+  type EvalScore,
+  type ModelId,
+} from '@questpal/shared';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { z } from 'zod';
 import { CAPS } from '../../apps/api/src/spend/caps.js';
-import { runSuite } from './run.js';
+import {
+  CLASSIFIER_CASE_USD,
+  classifierScores,
+  JUDGE_EXAMPLE_USD,
+  judgeAgreement,
+  loadClassifierSet,
+  loadJudgeLabels,
+  runClassifiers,
+  runJudge,
+  type JudgeExample,
+} from './classifiers.js';
+import { runSuite, type RunOptions } from './run.js';
 import { estimateUsd, ledgerAllows, scoreSuite } from './score.js';
 import { loadSuite } from './suite.js';
 
@@ -41,23 +59,16 @@ export async function main(argv: string[], deps: CliDeps): Promise<number> {
   const { mode, model: modelName, smoke } = args.values;
   const [suiteArg] = args.positionals;
   if (!suiteArg || (mode !== 'fake' && mode !== 'live') || !(modelName in MODELS)) {
-    log('Usage: pnpm eval <suite> [--mode fake|live] [--model sonnet|opus|haiku] [--smoke]');
+    log(
+      'Usage: pnpm eval <suite|classifiers|judge> [--mode fake|live] [--model sonnet|opus|haiku] [--smoke]',
+    );
     return 2;
   }
-  const model = MODELS[modelName as keyof typeof MODELS] as ModelId;
-  const loaded = loadSuite(suiteArg);
-  // SPEC-QUESTION: DECISIONS 63 (§11.1's smoke is 10 cases, but the suite has 19 hard-gate cases).
-  // The smoke subset is its own run (`dm-smoke`), so /lab never mixes it with the full suite.
-  const name = smoke ? `${loaded.name}-smoke` : loaded.name;
-  const picked = loaded.suite.scenarios.filter((s) => !smoke || s.smoke);
-  for (const s of picked.filter((x) => x.skip)) log(`skip ${s.id}: ${s.skip}`);
-  const suite = { ...loaded.suite, scenarios: picked.filter((s) => !s.skip) };
-  if (!suite.scenarios.length) {
-    log(`${name}: no scenarios to run.`);
-    return 2;
-  }
-  const estimate = mode === 'live' ? estimateUsd(suite.scenarios, model) : 0;
-  log(`${name}: ${suite.scenarios.length} scenarios, ${mode}, ${model}, estimate $${estimate.toFixed(2)}`); // prettier-ignore
+  const job = jobFor(suiteArg, modelName as keyof typeof MODELS, smoke, log);
+  if (typeof job === 'number') return job;
+  const { name, model } = job;
+  const estimate = mode === 'live' ? job.estimateUsd : 0;
+  log(`${name}: ${job.count} cases, ${mode}, ${model}, estimate $${estimate.toFixed(2)}`); // prettier-ignore
 
   let priorUsd = 0;
   const ingest = env.EVAL_INGEST_URL?.replace(/\/$/, '');
@@ -87,15 +98,14 @@ export async function main(argv: string[], deps: CliDeps): Promise<number> {
     priorUsd = spentUsd;
   }
 
-  const outcome = await runSuite(suite, { mode, model, key: env.ANTHROPIC_API_KEY_TESTING, priorUsd }); // prettier-ignore
-  const { scores, hardFailed } = scoreSuite(outcome.scenarios, outcome.replies);
-  const promptHash = loadPrompt('dm-core').hash;
+  const { scores, hardFailed, costUsd, failures, details, failedCalls = 0 } = await job.run({ mode, model, key: env.ANTHROPIC_API_KEY_TESTING, priorUsd }); // prettier-ignore
+  const promptHash = job.promptHash;
   const run: EvalRunIngest = {
     suite: name,
     model,
     promptHash,
     scores,
-    costUsd: Math.round(outcome.costUsd * 1e8) / 1e8,
+    costUsd: Math.round(costUsd * 1e8) / 1e8,
     gitSha: env.GITHUB_SHA ?? execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(), // prettier-ignore
   };
   // Live runs are posted before anything else can fail: the money is spent, and the ledger must
@@ -105,20 +115,124 @@ export async function main(argv: string[], deps: CliDeps): Promise<number> {
     const post = () => deps.fetch(`${ingest}/api/admin/eval-runs`, { method: 'POST', headers, body: JSON.stringify(run) }).catch(() => null); // prettier-ignore
     posted = (await post())?.ok || (await post())?.ok || false; // once more before giving up
   }
-  const file = `${deps.outDir}/${name}.${modelName}.${promptHash.slice(0, 12)}.json`;
+  const file = `${deps.outDir}/${name}.${job.modelName}.${promptHash.slice(0, 12)}.json`;
   mkdirSync(deps.outDir, { recursive: true });
-  writeFileSync(file, JSON.stringify({ ...run, mode, estimateUsd: estimate, hardFailed, ...outcome }, null, 2) + '\n'); // prettier-ignore
+  writeFileSync(file, JSON.stringify({ ...run, mode, estimateUsd: estimate, hardFailed, ...details }, null, 2) + '\n'); // prettier-ignore
 
   for (const [metric, s] of Object.entries(scores)) {
     const m = EVAL_METRICS[metric as keyof typeof EVAL_METRICS];
     log(`${s.ok ? 'pass' : 'FAIL'} ${m.gate.padEnd(4)} ${metric}: ${s.value.toFixed(2)} over ${s.n}`); // prettier-ignore
   }
-  for (const s of outcome.scenarios.filter((x) => x.failures.length))
-    log(`  ${s.id}: ${s.failures.join('; ')}`);
+  for (const f of failures) log(`  ${f}`);
   log(`Cost $${run.costUsd.toFixed(4)}. Results: ${file}`);
   if (!posted) {
     log(`NOT IN THE LEDGER: posting failed twice. Post this run's $${run.costUsd.toFixed(4)} (the ingest fields of ${file}) before the next live run.`); // prettier-ignore
     return 2;
   }
+  // A capped or failed call reads as a miss: those scores measure the outage, not the prompt.
+  if (failedCalls) {
+    log(`Inconclusive: ${failedCalls} model call(s) failed or were capped. Rerun before trusting these scores.`); // prettier-ignore
+    return 2;
+  }
   return hardFailed ? 1 : 0;
+}
+
+interface JobResult {
+  scores: Partial<Record<EvalMetric, EvalScore>>;
+  hardFailed: boolean;
+  costUsd: number;
+  /** One line per failed case: ids and codes, never model text. */
+  failures: string[];
+  /** Written to the results JSON. */
+  details: Record<string, unknown>;
+  /** Classifier and judge calls that never answered (capped, error): the run is inconclusive. */
+  failedCalls?: number;
+}
+interface Job {
+  name: string;
+  model: ModelId;
+  modelName: keyof typeof MODELS;
+  /** The run is keyed by the prompt it measures (§7.14). */
+  promptHash: string;
+  count: number;
+  estimateUsd: number;
+  run: (opts: RunOptions) => Promise<JobResult>;
+}
+
+/** The DM suites, the classifier set or the judge calibration; an exit code when there is nothing to run. */
+function jobFor(
+  suiteArg: string,
+  modelName: keyof typeof MODELS,
+  smoke: boolean,
+  log: CliDeps['log'],
+): Job | number {
+  // prettier-ignore
+  // §7.1: the classifier and the judge are Haiku jobs, whatever `--model` says.
+  const haiku = { model: MODELS.haiku, modelName: 'haiku' } as const;
+  if (smoke && (suiteArg === 'classifiers' || suiteArg === 'judge')) {
+    log(`${suiteArg} has no --smoke subset.`);
+    return 2;
+  }
+  if (suiteArg === 'classifiers') {
+    const set = loadClassifierSet();
+    return {
+      name: 'classifiers',
+      ...haiku,
+      promptHash: loadPrompt('classifier').hash,
+      count: set.cases.length,
+      estimateUsd: set.cases.length * CLASSIFIER_CASE_USD,
+      run: async (opts) => {
+        const { cases, costUsd } = await runClassifiers(set, opts);
+        const failures = cases.flatMap((c, i) => c.verdict === c.label ? [] : [`#${i} ${c.kind}: ${c.label} → ${c.verdict ?? 'no verdict'} (${c.stage ?? 'error'})`]); // prettier-ignore
+        return { scores: classifierScores(cases), hardFailed: false, costUsd, failures, details: { cases, costUsd }, failedCalls: cases.filter((c) => c.stage === null).length }; // prettier-ignore
+      },
+    };
+  }
+  if (suiteArg === 'judge') {
+    const { examples } = loadJudgeLabels();
+    const unlabeled = examples.filter((e) => e.label === null);
+    if (unlabeled.length) {
+      log(`judge: ${unlabeled.length} of ${examples.length} examples in evals/judge/labels.json have no label yet. Label them first (evals/README.md).`); // prettier-ignore
+      return 2;
+    }
+    const labeled = examples as (JudgeExample & { label: 'pass' | 'fail' })[];
+    return {
+      name: 'judge',
+      ...haiku,
+      promptHash: loadPrompt('judge').hash,
+      count: labeled.length,
+      estimateUsd: labeled.length * JUDGE_EXAMPLE_USD,
+      run: async (opts) => {
+        const { results, costUsd } = await runJudge(labeled, opts);
+        const failures = results.flatMap((r) => r.verdict === r.label ? [] : [`${r.id} (${r.criterion}): judge ${r.verdict ?? 'no verdict'}, label ${r.label}`]); // prettier-ignore
+        return { scores: { 'judge-agreement': judgeAgreement(results) }, hardFailed: false, costUsd, failures, details: { results, costUsd }, failedCalls: results.filter((r) => r.failed).length }; // prettier-ignore
+      },
+    };
+  }
+  const loaded = loadSuite(suiteArg);
+  // SPEC-QUESTION: DECISIONS 63 (§11.1's smoke is 10 cases, but the suite has 19 hard-gate cases).
+  // The smoke subset is its own run (`dm-smoke`), so /lab never mixes it with the full suite.
+  const name = smoke ? `${loaded.name}-smoke` : loaded.name;
+  const picked = loaded.suite.scenarios.filter((s) => !smoke || s.smoke);
+  for (const s of picked.filter((x) => x.skip)) log(`skip ${s.id}: ${s.skip}`);
+  const suite = { ...loaded.suite, scenarios: picked.filter((s) => !s.skip) };
+  if (!suite.scenarios.length) {
+    log(`${name}: no scenarios to run.`);
+    return 2;
+  }
+  const model = MODELS[modelName] as ModelId;
+  return {
+    name,
+    model,
+    modelName,
+    promptHash: loadPrompt('dm-core').hash,
+    count: suite.scenarios.length,
+    estimateUsd: estimateUsd(suite.scenarios, model),
+    run: async (opts) => {
+      const outcome = await runSuite(suite, opts);
+      const { scores, hardFailed } = scoreSuite(outcome.scenarios, outcome.replies);
+      const failures = outcome.scenarios.filter((x) => x.failures.length).map((s) => `${s.id}: ${s.failures.join('; ')}`); // prettier-ignore
+      return { scores, hardFailed, costUsd: outcome.costUsd, failures, details: { ...outcome } };
+    },
+  };
 }

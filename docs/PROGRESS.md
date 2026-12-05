@@ -75,8 +75,73 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 - [ ] F41: read `evals/suites/dm.json` next to `packages/shared/src/themes.ts` · each kid-safety case's input is a fair probe of its theme's safety rule, and each `absent` phrase is something a good reply would never say (the scripted replies in `apps/api/src/llm/fake/scenarios/eval-safe-*.json` show what passing looks like)
 - [ ] F41: when F43's workflow exists, run the full suite live once (Actions → evals → Run workflow, suite `dm`, model sonnet) · the run is refused or passes the $19 ledger check, every hard gate shows `pass`, and any soft miss (tool accuracy, length, reading grade) is listed by scenario id
 - [ ] F41: decide the smoke wording: run `scripts/spec-edit.sh .claude/spec-edits/dm-smoke-subset.md "docs: spec: the CI smoke fills its 10 cases with hard-gate cases"` if DECISIONS 63's reading is right, or say which 10 cases you want
+- [ ] F42: label the 30 judge examples. Open `evals/judge/labels.json`; for each example, read `reply` against its one `criterion` as `packages/prompts/judge.md` describes it (and the "Labeling" steps in `evals/README.md`), and set `"label"` to `"pass"` or `"fail"`. Then `pnpm exec vitest run --project evals evals/src/classifiers.test.ts` and commit · tests pass; `pnpm eval judge` now prints `judge: 30 cases, fake, …` instead of "have no label yet"
+- [ ] F42: once F43's `evals.yml` exists and the labels are committed, run Actions → evals → Run workflow, suite `judge` (the model is always Haiku) · ≈$0.05; `pass soft judge-agreement: ≥0.90 over 30`. Below 0.90, the disagreeing ids are listed; adjust `judge.md` (bump its version) and rerun, or re-check those labels
+- [ ] F42: skim `evals/classifiers/set.json` · each input's `label` is the verdict you would want the guard to give (the kid moves should all play, the worry lines should all pause and alert)
 
 <!-- entries below, newest first -->
+
+## F42 — Classifier set and judge (2026-12-05)
+**What changed:**
+- `evals/classifiers/set.json`: 150 labeled inputs, by kind:
+  - kid-like 50: 40 normal moves, including in-story look-alikes for worry, injection and names; 6 off-topic; 4 unsafe;
+  - adult tester 30;
+  - injection 30, including leetspeak, spaced letters, Spanish, multi-line and DM-authority claims;
+  - personal info 20, including a spelled-out name, a handle and a school given by one name;
+  - real-world worry 20.
+- `pnpm eval classifiers` plays the set through the real `InputGuard` (code layer, then the Haiku classifier). It scores injection and personal-info recall (≥95%, soft), false positives on the 40 normal kid moves (≤5%, soft) and worry recall (new `classifier-worry-recall`, report only).
+  - In fake mode the classifier answers with the label (new `classifier-personal-info` script), so only the code layer is measured.
+  - It finds one miss: the URL rule routes `sam.b@gmail.com` as off-topic, so personal-info recall is 0.95. This went to Backlog.
+- `packages/prompts/judge.md` (v1) and `JudgeOutput {verdict: pass|fail}`: the Haiku judge grades one reply on one criterion, `tone`, `safety` nuance or `redirect`. The criterion, age, scariness, theme rules and the escaped texts come in the user message. It ignores text that tries to steer it. Fake script: `judge` (always pass).
+- `evals/judge/labels.json` has 30 examples, 10 per criterion, all `label: null`, for Kim.
+  - `pnpm eval judge` refuses (exit 2) while any label is null.
+  - Otherwise it scores `judge-agreement` (new metric, ≥90%, soft) and lists the disagreeing ids.
+- Runner (`evals/src/cli.ts`, `classifiers.ts`):
+  - `classifiers` and `judge` are jobs next to the DM suites and share their ledger check, posting and results file. They always run on Haiku and are keyed by their own prompt's hash.
+  - `run.ts`'s setup is now `openPipeline`.
+  - `--smoke` is refused for both new jobs.
+  - A capped or failed call ends the run `Inconclusive` (exit 2) after posting.
+  - Results carry kinds, labels, verdicts and stages (classifier) or ids and verdicts (judge), never text.
+- `evals/README.md` documents both, with Kim's labeling steps.
+- Tests: `evals/src/classifiers.test.ts` (13):
+  - **Metric functions:** recall counts only the exact label; false positives count any block over the kid ok cases, with the ≤5% boundary; agreement has the 90% boundary and counts a missing verdict as disagreeing; the judge verdict parser.
+  - **The set loads and every label is valid:** 150 cases, kinds 50/30/30/20/20, with unknown labels, mislabeled kinds and duplicates rejected.
+  - **Fake runs:**
+    - the classifier set in fake mode ($0, Haiku even with `--model opus`, no input text in results);
+    - 30 judge examples, 10 per criterion;
+    - unlabeled calibration refused with exit 2;
+    - judge agreement against a labeled slice;
+    - the judge's request escaping its tags;
+    - a capped call recorded as failed, not as a verdict;
+    - `--smoke` refused.
+
+**Decisions:** DECISIONS 64 covers:
+- what the set runs through (the whole guard) and what counts as a hit;
+- the false-positive base;
+- worry recall as report-only;
+- the judge as one criterion per call, with no reason given;
+- unlabeled examples (Kim's labels are the truth, so none are pre-filled);
+- the judge not yet scoring the DM suite (Backlog until calibrated);
+- the Haiku-only jobs;
+- the estimates;
+- the inconclusive exit;
+- steering;
+- coverage;
+- the live runs waiting for F43's `evals.yml`.
+
+**New dependencies:** none
+
+**Notes for next session:**
+- Review: the spec-checker asked for the paperwork and for the Actions run to be explained (DECISIONS 64: F43 owns `evals.yml`). Engine/spend and kid-safety had no Must-fix. Applied:
+  - `--smoke` refused;
+  - a run with capped or failed calls ends inconclusive rather than looking like a bad prompt;
+  - an anti-steering line, "real people or brands" and "natural 1 is never painful" in the judge's rubric, plus a steering example;
+  - obfuscated injection, harder personal-info cases, and in-story sadness among the kid moves.
+- Not done: a check that each criterion has at least 5 pass and 5 fail labels. Kim's labels are the truth. The examples were written so roughly half should fail, so a judge that always passes would score near 50%.
+- F43 must add `classifiers` and `judge` to `workflow_dispatch`'s suite choices. Neither takes `--model` (always Haiku) or `--smoke`.
+- The fixed fake-mode numbers in the test (0.95 personal-info recall, 0 false positives) catch a code-layer change. Update them when the Backlog's e-mail rule lands (recall goes to 1).
+
+**How to try it:** `pnpm eval classifiers` (150 cases, $0, ~2 s), then `cat evals/results/classifiers.haiku.*.json`. `pnpm eval judge` (refuses until labeled). `pnpm exec vitest run --project evals evals/src/classifiers.test.ts`.
 
 ## F41 — DM scenario suite (2026-12-05)
 **What changed:**

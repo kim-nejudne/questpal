@@ -110,13 +110,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F41 DM scenario suite
 
-- [ ] F42 Classifier set and judge
-  - Spec: 11. Eval plan (11.1 Suites); 7. AI engineering (7.10 Guardrails)
-  - Depends: F40, F33
-  - Done when:
-    - ~150 labeled short inputs (kid-like, adult tester, injection, personal info, real-world worry) with recall and false-positive metrics; a Haiku judge rubric for tone, safety nuance and in-character redirects; a calibration command comparing the judge with `evals/judge/labels.json`
-    - Kim check: label the 30 calibration examples in `evals/judge/labels.json` (instructions in `evals/README.md`), then run calibration from Actions
-  - Tests: metric functions unit-tested; the set loads and every label is valid
+- [x] F42 Classifier set and judge
 
 - [ ] F43 Evals workflow
   - Spec: 11. Eval plan (11.3 CI); 13. Tech stack (13.1 Fakes and paid runs)
@@ -459,3 +453,5 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 - Retention job alert (F39): an ntfy alert after a few consecutive failed hourly runs, since a job failing silently keeps guest text past the 30 days `/privacy` promises (DECISIONS 61)
 - DM suite (F41): an `expect.blocked` assertion and a `blocked` count in results, so a live run shows whether the guard or the DM handled each kid-safety, injection and off-topic case (DECISIONS 63)
 - DM suite (F41): one harm lexicon for the whole kid-safety metric (snatch, gobble, gory, …) on top of each case's `absent` list, once a live run shows which words safe replies use
+- Code layer (F42): an e-mail address hits the URL rule and routes as off-topic, so it never reaches the classifier's personal-info route (family: no parent-visible personal-info flag). Check for an e-mail before URLs and route it as personal-info
+- Judge (F42): once calibrated ≥90%, score the DM suite's kid-safety and off-topic replies with the judge in live runs (tone, safety nuance, redirect), as §11.1 intends

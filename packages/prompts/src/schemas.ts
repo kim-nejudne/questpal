@@ -23,6 +23,9 @@ export const OutputCheckOutput = z.discriminatedUnion('verdict', [
   }),
 ]);
 
+/** The eval judge (§11.1): one criterion, pass or fail. No reason: eval results carry no model text. */
+export const JudgeOutput = z.object({ verdict: z.enum(['pass', 'fail']) });
+
 export const SummaryOutput = z.object({ summary: z.string().min(1).max(1600) }); // ≤400 tokens
 
 export const RecapOutput = z.object({
@@ -42,4 +45,5 @@ export const OUTPUT_SCHEMAS = {
   'output-check': OutputCheckOutput,
   summary: SummaryOutput,
   recap: RecapOutput,
+  judge: JudgeOutput,
 } as const;

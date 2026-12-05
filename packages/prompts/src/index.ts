@@ -5,7 +5,14 @@ import { readFileSync } from 'node:fs';
 
 export * from './schemas.js';
 
-export const PROMPT_NAMES = ['dm-core', 'classifier', 'output-check', 'summary', 'recap'] as const;
+export const PROMPT_NAMES = [
+  'dm-core',
+  'classifier',
+  'output-check',
+  'summary',
+  'recap',
+  'judge',
+] as const;
 export type PromptName = (typeof PROMPT_NAMES)[number];
 
 export interface Prompt {
