@@ -7,8 +7,10 @@ import { AGE_GROUPS, THEMES, type AgeGroupId, type ThemeId } from '@questpal/sha
 import type { LlmRequest } from '../llm/llm.service.js';
 import { DM_TOOLS } from './tools.js';
 
-/** Raw rounds kept in context; older ones are folded into the rolling summary (§7.12, F21). */
+/** Raw rounds kept in context; older ones are folded into the rolling summary (§7.12). */
 export const RAW_ROUNDS = 8;
+/** Rounds folded per summary call: a fold runs once it still leaves more than RAW_ROUNDS raw. */
+export const FOLD_ROUNDS = 4;
 
 export type PlayMode = 'demo' | 'family';
 export type Strictness = 'standard' | 'extra-gentle';
@@ -34,7 +36,10 @@ export interface TurnContextInput {
   memory?: string[];
   /** The ≤400-token rolling summary of the rounds folded so far (F21). */
   summary?: string | null;
-  /** Rounds played this session, oldest first; only the last RAW_ROUNDS are sent. */
+  /**
+   * Rounds played this session that the summary does not cover, oldest first: 8–12 between folds
+   * (DECISIONS 44). Should folds keep failing, only the last RAW_ROUNDS + FOLD_ROUNDS are sent.
+   */
   rounds: PastRound[];
   /** This round's actions; empty for the opening scene. */
   actions: PlayerAction[];
@@ -67,7 +72,7 @@ export function escapeTags(text: string): string {
 const playerAction = (a: PlayerAction) =>
   `<player_action hero="${escapeTags(a.heroId).replaceAll('"', '&quot;')}">${escapeTags(a.text)}</player_action>`;
 
-const actionsText = (actions: PlayerAction[]) =>
+export const actionsText = (actions: PlayerAction[]) =>
   actions.length ? actions.map(playerAction).join('\n') : '(No player action: set the scene.)';
 
 /** ③ The full campaign JSON plus the theme's safety rules: identical for every session of it. */
@@ -161,7 +166,7 @@ export function stateSnapshot(state: GameState): string {
 export function buildTurnContext(input: TurnContextInput): TurnContext {
   const { state } = input;
   const dmCore = loadPrompt('dm-core');
-  const rounds = input.rounds.slice(-RAW_ROUNDS);
+  const rounds = input.rounds.slice(-(RAW_ROUNDS + FOLD_ROUNDS));
   const now = [
     `<state>${stateSnapshot(state)}</state>`,
     ...(input.deviceEvents?.length

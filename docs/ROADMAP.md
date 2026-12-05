@@ -54,12 +54,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F20 Turn loop
 
-- [ ] F21 Rolling summary
-  - Spec: 7. AI engineering (7.4 Turn loop, 7.12 Context management)
-  - Depends: F20
-  - Done when:
-    - When more than 8 raw rounds remain, the oldest 4 fold into a ≤400-token rolling summary with one Haiku call (fake in tests), stored on the session and used by the context builder
-  - Tests: `summary.test.ts` — round 13 triggers a fold of rounds 1–4; the summary replaces them in context; the call is traced with purpose `summary`
+- [x] F21 Rolling summary
 
 - [ ] F22 Demo session API
   - Spec: 4. Screens (4.2 Visitor); 9. Public demo (9.1 Experience, 9.6 Guest data)

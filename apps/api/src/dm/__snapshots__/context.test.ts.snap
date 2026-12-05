@@ -15,7 +15,7 @@ exports[`buildTurnContext > emits the blocks in cache order with breakpoints 1â€
 }
 `;
 
-exports[`buildTurnContext > keeps the last 8 raw rounds with breakpoint 4 on the newest, then the uncached turn 1`] = `
+exports[`buildTurnContext > keeps at most the last 12 unfolded rounds with breakpoint 4 on the newest, then the uncached turn 1`] = `
 {
   "messages": [
     "user: <player_action hero="hero-1">action 3</player_acti",
@@ -33,7 +33,15 @@ exports[`buildTurnContext > keeps the last 8 raw rounds with breakpoint 4 on the
     "user: <player_action hero="hero-1">action 9</player_acti",
     "assistant: narration 9",
     "user: <player_action hero="hero-1">action 10</player_act",
-    "assistant: narration 10 [bp]",
+    "assistant: narration 10",
+    "user: <player_action hero="hero-1">action 11</player_act",
+    "assistant: narration 11",
+    "user: <player_action hero="hero-1">action 12</player_act",
+    "assistant: narration 12",
+    "user: <player_action hero="hero-1">action 13</player_act",
+    "assistant: narration 13",
+    "user: <player_action hero="hero-1">action 14</player_act",
+    "assistant: narration 14 [bp]",
     "user: <state>{"ageGroup":"6-8","chapterId":"ch1","locati",
   ],
   "system": [

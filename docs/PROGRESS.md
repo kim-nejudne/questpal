@@ -35,6 +35,50 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 
 <!-- entries below, newest first -->
 
+## F21 — Rolling summary (2026-12-05)
+**What changed:**
+- `apps/api/src/turns/summary.ts`:
+  - `roundsToFold` picks the oldest 4 rounds once folding them still leaves more than 8 raw, so round 13 folds rounds 1–4
+  - `foldRequest` builds the escaped `<summary>` and `<round>` input
+  - `parseSummary` reads the JSON (fences tolerated) with `SummaryOutput`, at most 1600 characters
+- `TurnService.fold` runs after the turn is stored and `done` is sent: one Haiku call, purpose `summary`, with the turn's category, session and `turnId`, and the `summary` prompt
+  - a capped, failed or unparseable fold changes nothing, and the next turn tries again
+  - a thrown error is logged with the turn id and the error name only
+  - the turn itself still succeeds
+- `PlayRepository.history(id)` replaces `pastRounds`. It returns `{summary, folded, rounds}`, where `rounds` are only the turns not yet folded, in a total order (round, created, id)
+  - `saveSummary(id, summary, from, count)` stores only if `summarized_turns` is still `from`, so a fold never applies twice
+- Migration `0004_rolling_summary` (additive) adds `playthroughs.rolling_summary` and `summarized_turns`
+- `buildTurnContext` sends every round not yet folded (8–12, bounded at 12 by `RAW_ROUNDS + FOLD_ROUNDS`) instead of the last 8, so unfolded rounds never drop out and the raw prefix stays cached between folds
+- Tests: `summary.test.ts` (6):
+  - the thresholds
+  - escaping in the fold input
+  - parsing
+  - round 12 does not fold, round 13 folds rounds 1–4 with one traced Haiku `llm_calls` row, and round 14's context has the summary in ⑤ and rounds 5–13 raw without rounds 1–4
+  - a capped fold changes nothing and the turn still succeeds
+  - a racing second fold is refused
+- Changed tests:
+  - the `context.test.ts` window test now sends 14 rounds and expects the last 12, with its snapshot updated, because the window is now "unfolded rounds, at most 12"
+  - `migrate.test.ts` now expects 5 migrations
+
+**Decisions:** DECISIONS 44 covers:
+- when to fold, and the window between folds
+- storage on `playthroughs` until `tables` exists
+- the compare-and-set
+- the call shape
+- failure handling
+- safety and retention notes
+- why `run()` awaits the fold
+
+The window between folds can hold up to 12 raw rounds, where §7.12 says "last 8 rounds raw". DECISIONS 44 records this; there is no spec proposal.
+**New dependencies:** none
+**Notes for next session:**
+- F22: `run()` resolves only after the fold, a Haiku call of a few seconds after `done`. Close the SSE stream on `done`, but keep the one-turn-per-playthrough guard until `run()` resolves
+- F34/F61: retracted or failed replies must stay out of `turns.narration`, or the fold carries them into `rolling_summary` (SPEC-QUESTION in `fold`)
+- The `tables` feature: move the summary to `tables.rollingSummary` and reset it per session; `history()` should then read only the current table's turns
+- Retention: whichever feature deletes family or guest text must also null `rolling_summary`. Demo summaries already go with the guest session's cascade
+- Left as is from review: the fold does not re-check the kill switch mid-turn (at most one capped Haiku call), and the service path for an unparseable reply is untested beyond the `parseSummary` unit test
+**How to try it:** `pnpm exec vitest run apps/api/src/turns/summary.test.ts`
+
 ## F20 — Turn loop (2026-12-05)
 **What changed:**
 - `apps/api/src/turns/turn.service.ts`: `TurnService.run(playthroughId, actions, opts)` in a new `TurnsModule` (registered in `AppModule`; `RNG` provider = `cryptoRng`)

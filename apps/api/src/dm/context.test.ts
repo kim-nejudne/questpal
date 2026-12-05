@@ -16,6 +16,7 @@ import {
   campaignBlock,
   escapeTags,
   EXAMPLES,
+  FOLD_ROUNDS,
   RAW_ROUNDS,
   type PastRound,
   type TurnContextInput,
@@ -79,10 +80,10 @@ describe('buildTurnContext', () => {
     expect(layout(buildTurnContext(input([], { actions: [] })))).toMatchSnapshot();
   });
 
-  it('keeps the last 8 raw rounds with breakpoint 4 on the newest, then the uncached turn', () => {
+  it('keeps at most the last 12 unfolded rounds with breakpoint 4 on the newest, then the uncached turn', () => {
     const ctx = buildTurnContext(
       input(
-        Array.from({ length: 10 }, (_, i) => round(i + 1)),
+        Array.from({ length: 14 }, (_, i) => round(i + 1)),
         {
           summary: 'The heroes met a goat.',
           memory: ['Pip promised to return the lantern.'],
@@ -92,8 +93,9 @@ describe('buildTurnContext', () => {
         },
       ),
     );
-    expect(ctx.messages).toHaveLength(RAW_ROUNDS * 2 + 1);
-    expect(ctx.cacheThrough).toBe(RAW_ROUNDS * 2 - 1);
+    expect(ctx.messages).toHaveLength((RAW_ROUNDS + FOLD_ROUNDS) * 2 + 1);
+    expect(ctx.cacheThrough).toBe((RAW_ROUNDS + FOLD_ROUNDS) * 2 - 1);
+    expect(ctx.messages[0]!.content).toContain('action 3');
     expect(ctx.promptHash).toBe(loadPrompt('dm-core').hash);
     expect(layout(ctx)).toMatchSnapshot();
     const now = ctx.messages.at(-1)!.content as string;

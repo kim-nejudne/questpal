@@ -204,14 +204,53 @@ export class PlayRepository {
     });
   }
 
-  /** The playthrough's turns, oldest first: what each round's players did and the narration they saw. */
-  async pastRounds(playthroughId: string): Promise<{ actions: TurnAction[]; narration: string }[]> {
+  /**
+   * The rolling summary and the turns it does not cover yet, oldest first: what each round's
+   * players did and the narration they saw (§7.12).
+   */
+  async history(playthroughId: string): Promise<{
+    summary: string | null;
+    /** How many of the playthrough's first turns the summary covers. */
+    folded: number;
+    rounds: { actions: TurnAction[]; narration: string }[];
+  }> {
+    const [p] = await this.db
+      .select({ summary: playthroughs.rollingSummary, folded: playthroughs.summarizedTurns })
+      .from(playthroughs)
+      .where(eq(playthroughs.id, playthroughId));
+    if (!p) throw new Error('unknown playthrough');
     const rows = await this.db
       .select({ actions: turns.actions, narration: turns.narration })
       .from(turns)
       .where(eq(turns.playthroughId, playthroughId))
-      .orderBy(asc(turns.roundNo), asc(turns.createdAt));
-    return rows.map((r) => ({ actions: r.actions as TurnAction[], narration: r.narration ?? '' }));
+      .orderBy(asc(turns.roundNo), asc(turns.createdAt), asc(turns.id)) // a total order for offset
+      .offset(p.folded);
+    return {
+      summary: p.summary,
+      folded: p.folded,
+      rounds: rows.map((r) => ({
+        actions: r.actions as TurnAction[],
+        narration: r.narration ?? '',
+      })),
+    };
+  }
+
+  /**
+   * Stores a summary that now also covers the next `count` turns. Only if nothing was folded since
+   * `history()` returned `folded: from`, so a fold never runs twice; returns whether it stored.
+   */
+  async saveSummary(
+    playthroughId: string,
+    summary: string,
+    from: number,
+    count: number,
+  ): Promise<boolean> {
+    const rows = await this.db
+      .update(playthroughs)
+      .set({ rollingSummary: summary, summarizedTurns: from + count })
+      .where(and(eq(playthroughs.id, playthroughId), eq(playthroughs.summarizedTurns, from)))
+      .returning({ id: playthroughs.id });
+    return rows.length === 1;
   }
 
   /** One transcript row (spec §6 `turns`). */

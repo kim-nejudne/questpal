@@ -29,6 +29,13 @@
       "when": 1796426659971,
       "tag": "0003_play",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796429445966,
+      "tag": "0004_rolling_summary",
+      "breakpoints": true
     }
   ]
 }

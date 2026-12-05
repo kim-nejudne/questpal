@@ -200,6 +200,11 @@ export const playthroughs = pgTable('playthroughs', {
     .default('active'),
   chapterId: text('chapter_id').notNull(),
   locationId: text('location_id').notNull(),
+  // The ≤400-token rolling summary of this playthrough's first `summarized_turns` turns (§7.12,
+  // DECISIONS 44). shortcut: one session per playthrough until `tables` (§6 `rollingSummary`) exists;
+  // the tables feature moves it there and resets it per session.
+  rollingSummary: text('rolling_summary'),
+  summarizedTurns: integer('summarized_turns').notNull().default(0),
   createdAt: at('created_at').notNull().defaultNow(),
 });
 

@@ -2,7 +2,8 @@
 // through the rules engine → `end_turn` → the transcript row and the stream. The model's text never
 // sets state; players receive only projected events and state (DECISIONS 43).
 import type Anthropic from '@anthropic-ai/sdk';
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import { loadPrompt } from '@questpal/prompts';
 import {
   REJECTIONS,
   type Command,
@@ -29,6 +30,7 @@ import { DM_TOOL_INPUTS, DM_TOOLS, parseToolCall, type EndTurnInput } from '../d
 import { FlagsService } from '../flags/flags.service.js';
 import { LlmService, type LlmTrace, type ToolCall } from '../llm/llm.service.js';
 import { PlayRepository } from '../play/play.repository.js';
+import { foldRequest, parseSummary, roundsToFold } from './summary.js';
 
 export const RNG = Symbol('RNG');
 export const MAX_CALLS = 4;
@@ -107,6 +109,8 @@ const heroOnTurn = (s: GameState): string | null => {
 
 @Injectable()
 export class TurnService {
+  private readonly logger = new Logger(TurnService.name);
+
   constructor(
     @Inject(FlagsService) private readonly flags: FlagsService,
     @Inject(LlmService) private readonly llm: LlmService,
@@ -131,11 +135,13 @@ export class TurnService {
     let { state } = await this.play.load(playthroughId);
     if (state.finished) return { ok: false, reason: 'finished' };
 
+    const history = await this.play.history(playthroughId);
     const ctx = buildTurnContext({
       state,
       mode: opts.mode,
       strictness: opts.strictness ?? 'standard',
-      rounds: await this.play.pastRounds(playthroughId),
+      summary: history.summary,
+      rounds: history.rounds,
       actions,
     });
     const turnId = randomUUID();
@@ -288,7 +294,36 @@ export class TurnService {
     });
     emit({ type: 'state', state: projectGame(state) });
     if (demo) emit({ type: 'done', turnId, choices, next: endTurn.next });
+    // The turn is stored and sent: a failed fold only leaves the rounds raw until the next turn.
+    await this.fold(playthroughId, opts, turnId).catch((e: unknown) =>
+      this.logger.warn(`Rolling summary after turn ${turnId} failed: ${(e as Error).name}`),
+    );
     return { ok: true, turnId, narration: text, choices, next: endTurn.next, calls };
+  }
+
+  /**
+   * §7.4 step 6: once more than 8 raw rounds would remain, folds the oldest 4 into the rolling
+   * summary with one Haiku call. A capped, failed or unparseable fold changes nothing.
+   */
+  private async fold(playthroughId: string, opts: TurnOptions, turnId: string): Promise<void> {
+    // SPEC-QUESTION: folds the stored narration; F34/F61 must keep retracted or failed replies out of
+    // `turns.narration`, and so out of the summary too (DECISIONS 44).
+    const { summary, folded, rounds } = await this.play.history(playthroughId);
+    const fold = roundsToFold(rounds);
+    if (!fold.length) return;
+    const prompt = loadPrompt('summary');
+    const res = await this.llm.call({
+      category: opts.mode,
+      purpose: 'summary',
+      model: MODELS.haiku,
+      system: [{ text: prompt.text }],
+      messages: [{ role: 'user', content: foldRequest(summary, fold) }],
+      promptHash: prompt.hash,
+      sessionId: opts.sessionId,
+      turnId,
+    });
+    const next = res.ok ? parseSummary(res.text) : null;
+    if (next) await this.play.saveSummary(playthroughId, next, folded, fold.length);
   }
 
   /** Zod → legality → apply (§7.4). end_turn is validated, kept, and never applied. */
