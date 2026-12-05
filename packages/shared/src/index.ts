@@ -8,3 +8,4 @@ export * from './validate-campaign.js';
 export * from './projection.js';
 export * from './models.js';
 export * from './turn-events.js';
+export * from './demo.js';

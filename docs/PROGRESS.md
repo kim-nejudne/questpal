@@ -35,6 +35,40 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 
 <!-- entries below, newest first -->
 
+## F22 — Demo session API (2026-12-05)
+**What changed:**
+- `POST /api/demo/sessions` (`apps/api/src/demo/`): body `StartDemoSession` (`packages/shared/src/demo.ts`: `oneShotId`, `archetype`, optional `name` ≤20, `ageGroup`, strict)
+  - `@RequireFlags(['demo_enabled'])` gives 503 `{paused: true}` before anything runs
+  - only a `DEMO_ONE_SHOT_IDS` slug that is an approved library campaign; otherwise 404 `unknown_one_shot`
+  - creates a `guest_sessions` row (device stored as mobile or desktop) and a playthrough with the visitor's hero plus one AI companion (`COMPANION_FOR`), both named by the campaign's themed names unless renamed
+  - sets `qp_guest`, the session uuid HMAC-signed with `COOKIE_SECRET` (httpOnly, Secure, SameSite=Lax, Path=/api, 24 h), and returns the view
+- `GET /api/demo/session`: from the signed cookie only, returns `DemoSessionView` `{heroId, companionId, state (projectGame; the pending roll is state.checks), transcript (turns), turnInFlight}`. A missing, forged or older-than-24h session is 404 `no_session`
+- `apps/api/src/http/zod-body.pipe.ts`: global `ZodBodyPipe` plus `zodDto(schema)`. Every `@Body()` is parsed by its shared schema; a body param without one throws; a bad body is 400 `{error: 'invalid_body', fields}` (paths only)
+- `apps/api/src/turns/turn-gate.ts`: `TurnGate` (in memory, one turn per playthrough), exported by `TurnsModule`
+- `createApp`/`AppModule.register` take `cookieSecret` (main passes `env.COOKIE_SECRET`; tests get a random one)
+- Tests: `demo-session.test.ts` (10): flag off → 503 and nothing created; the cookie's attributes, hero plus companion, projected state, the stored guest row; themed default names; the cookie restores the transcript, a pending roll (without the DM's reason) and a turn in flight; a second session's cookie can't read the first, and forged, unsigned, garbage or missing cookies get 404; a session older than 24 h is not restored; bad bodies (unknown key, long name, digits, tags, bad age group or archetype, missing field) are 400 without echoing input; a non-demo one-shot is 404 and creates nothing; the cookie signer; the pipe refuses a schema-less body
+
+**Decisions:** DECISIONS 45 covers:
+- the one-shot allow-list
+- hero naming and the name regex
+- what "complementary" means
+- the cookie's format, attributes and lifetime
+- the body pipe and its error shape
+- which limits are F32's
+- caps at start
+- the view's shape
+- the `TurnGate`
+**New dependencies:** none (cookie signing uses node:crypto)
+**Notes for next session:**
+- F23: wrap `TurnService.run()` in `TurnGate.enter`/`leave` (leave after `run()` resolves, the fold included), resolve the playthrough from the cookie the way `DemoService.view` does, and pass the guest session id as `sessionId`. A second tab gets `turnInFlight: true` from `GET /api/demo/session`
+- F32 must land before the demo is public: `start()` has no Turnstile, visitor or concurrency limit yet, and `ip_hash` stays null
+- F33: run the code layer and classifier on `body.name` before `start()` stores it (SPEC-QUESTION in `demo.service.ts`)
+- F34: the transcript replays `turns.narration` as stored, so a retracted reply must never be stored there; add a restore test then
+- Dev: flags default off, so the local demo answers `{paused: true}` until `demo_enabled` is set (F37's `/admin`, or `UPDATE flags`)
+- Review: the engine/spend reviewer passed (its session-age should-fix is applied). The kid-safety reviewer passed with should-fixes, all recorded: the name guardrails (F33), limits (F32), narration replay (F34), uuid bits (DECISIONS 45). The spec-checker's must-fixes were this entry and DECISIONS 45
+- No Kim checks: F22 has nothing only a person can check
+**How to try it:** `pnpm exec vitest run apps/api/src/demo`
+
 ## F21 — Rolling summary (2026-12-05)
 **What changed:**
 - `apps/api/src/turns/summary.ts`:

@@ -56,14 +56,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F21 Rolling summary
 
-- [ ] F22 Demo session API
-  - Spec: 4. Screens (4.2 Visitor); 9. Public demo (9.1 Experience, 9.6 Guest data)
-  - Depends: F20, F17
-  - Done when:
-    - `POST /api/demo/sessions` (one-shot id, hero choice, optional new name ≤20, age group): checks `demo_enabled`, creates a guest session with a random id in a signed httpOnly cookie, a playthrough with the chosen hero plus one AI companion of a complementary archetype, and returns the projected state
-    - `GET /api/demo/session` restores the transcript, projected sheet, pending roll and whether a turn is in flight (refresh, back, second tab)
-    - Every body is parsed by a Zod schema from `packages/shared` through a global pipe; unknown keys rejected
-  - Tests: `demo-session.test.ts` — flag off → 503 `{paused: true}`; cookie restores the session; a second session's cookie can't read the first
+- [x] F22 Demo session API
 
 - [ ] F23 Demo turns over SSE
   - Spec: 7. AI engineering (7.13 Streaming); 4. Screens (4.2 Visitor); 9. Public demo (9.1 Experience)

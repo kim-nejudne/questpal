@@ -1,11 +1,12 @@
 import { Module } from '@nestjs/common';
 import { cryptoRng } from '../game/rng.js';
 import { PlayModule } from '../play/play.module.js';
+import { TurnGate } from './turn-gate.js';
 import { RNG, TurnService } from './turn.service.js';
 
 @Module({
   imports: [PlayModule],
-  providers: [TurnService, { provide: RNG, useValue: cryptoRng }],
-  exports: [TurnService],
+  providers: [TurnService, TurnGate, { provide: RNG, useValue: cryptoRng }],
+  exports: [TurnService, TurnGate],
 })
 export class TurnsModule {}

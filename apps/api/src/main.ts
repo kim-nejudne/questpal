@@ -25,6 +25,7 @@ const app = await createApp(db, {
     },
   },
   alerts: { ntfyTopic: env.NTFY_TOPIC },
+  cookieSecret: env.COOKIE_SECRET,
 });
 await app.listen(env.PORT, '0.0.0.0');
 

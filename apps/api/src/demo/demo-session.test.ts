@@ -1,0 +1,235 @@
+import { fixedRng } from '@questpal/rules';
+import { StartDemoSession, type DemoSessionView } from '@questpal/shared';
+import type { NestExpressApplication } from '@nestjs/platform-express';
+import { count, eq } from 'drizzle-orm';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { createApp } from '../create-app.js';
+import type { Database } from '../db/database.js';
+import { guestSessions, playthroughs } from '../db/schema.js';
+import { testDatabase } from '../db/test-db.js';
+import { FlagsService } from '../flags/flags.service.js';
+import { zodDto, ZodBodyPipe } from '../http/zod-body.pipe.js';
+import { PlayRepository } from '../play/play.repository.js';
+import { TurnGate } from '../turns/turn-gate.js';
+import { readGuestId, signGuestId } from './guest-cookie.js';
+
+let database: Database;
+let app: NestExpressApplication;
+let base: string;
+
+beforeAll(async () => {
+  database = await testDatabase();
+  app = await createApp(database, { logger: false });
+  await app.listen(0, '127.0.0.1');
+  base = await app.getUrl();
+});
+afterAll(() => app.close());
+beforeEach(() => app.get(FlagsService).set('demo_enabled', true));
+
+const body = { oneShotId: 'test-oneshot', archetype: 'protector', name: 'Pip', ageGroup: '9-10' };
+
+const post = (b: unknown, headers: Record<string, string> = {}) =>
+  fetch(`${base}/api/demo/sessions`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', ...headers },
+    body: JSON.stringify(b),
+  });
+const get = (cookie?: string) =>
+  fetch(`${base}/api/demo/session`, { headers: cookie ? { cookie } : {} });
+
+/** Starts a session; returns its `Cookie` header value, its id and the view. */
+async function start(b: unknown = body, headers?: Record<string, string>) {
+  const res = await post(b, headers);
+  expect(res.status).toBe(201);
+  const setCookie = res.headers.get('set-cookie')!;
+  const cookie = setCookie.split(';')[0]!;
+  const guestId = decodeURIComponent(cookie.split('=')[1]!).split('.')[0]!;
+  return { setCookie, cookie, guestId, view: (await res.json()) as DemoSessionView };
+}
+
+const playthroughOf = async (guestId: string) =>
+  (
+    await database.db
+      .select({ id: playthroughs.id })
+      .from(playthroughs)
+      .where(eq(playthroughs.guestSessionId, guestId))
+  )[0]!.id;
+
+describe('demo sessions', () => {
+  it('flag off → 503 {paused: true} on start and restore, and nothing is created', async () => {
+    await app.get(FlagsService).set('demo_enabled', false);
+    const before = await database.db.select({ n: count() }).from(guestSessions);
+    const res = await post(body);
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({ paused: true });
+    expect((await get()).status).toBe(503);
+    expect(await database.db.select({ n: count() }).from(guestSessions)).toEqual(before);
+  });
+
+  it('starts a guest session: signed httpOnly cookie, hero plus companion, projected state', async () => {
+    const { setCookie, guestId, view } = await start(body, {
+      'user-agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile/15E148',
+    });
+    expect(setCookie).toMatch(/^qp_guest=/);
+    expect(setCookie).toMatch(/HttpOnly/i);
+    expect(setCookie).toMatch(/Secure/i);
+    expect(setCookie).toMatch(/SameSite=Lax/i);
+    expect(setCookie).toMatch(/Path=\/api/);
+
+    const hero = view.state.heroes.find((h) => h.id === view.heroId)!;
+    const companion = view.state.heroes.find((h) => h.id === view.companionId)!;
+    expect(view.state.heroes).toHaveLength(2);
+    expect(hero).toMatchObject({ name: 'Pip', archetype: 'protector' });
+    expect(companion).toMatchObject({ name: 'Wizard', archetype: 'brain' });
+    expect(view.transcript).toEqual([]);
+    expect(view.turnInFlight).toBe(false);
+    expect(view.state.checks).toEqual({});
+    // The player projection: no DM-only text or monster HP numbers.
+    expect(JSON.stringify(view)).not.toMatch(/dmOnly|"hp":\d+,"hpMax":\d+,"status"/);
+
+    const [row] = await database.db
+      .select()
+      .from(guestSessions)
+      .where(eq(guestSessions.id, guestId));
+    expect(row).toMatchObject({
+      oneShotId: 'test-oneshot',
+      ageGroup: '9-10',
+      deviceClass: 'mobile',
+      status: 'active',
+      ipHash: null,
+    });
+  });
+
+  it('without a new name the hero keeps its themed name', async () => {
+    const { name: _, ...unnamed } = body;
+    const { view } = await start({ ...unnamed, archetype: 'trickster' });
+    expect(view.state.heroes.map((h) => [h.archetype, h.name])).toEqual([
+      ['trickster', 'Rogue'],
+      ['protector', 'Knight'],
+    ]);
+  });
+
+  it('the cookie restores the transcript, sheet, pending roll and a turn in flight', async () => {
+    const { cookie, guestId, view } = await start();
+    const res = await get(cookie);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual(view);
+
+    const play = app.get(PlayRepository);
+    const id = await playthroughOf(guestId);
+    await play.insertTurn({
+      playthroughId: id,
+      roundNo: 1,
+      mode: 'party',
+      actions: [{ heroId: view.heroId, text: 'I knock on the door' }],
+      narration: 'The door creaks open.',
+      choices: [{ text: 'Go in', icon: 'door' }],
+    });
+    const applied = await play.apply(
+      id,
+      {
+        type: 'request_check',
+        heroIds: [view.heroId],
+        stat: 'strong',
+        difficulty: 'normal',
+        reason: 'push the stuck door',
+      },
+      fixedRng(),
+    );
+    expect('rejected' in applied).toBe(false);
+    app.get(TurnGate).enter(id);
+
+    const restored = (await (await get(cookie)).json()) as DemoSessionView;
+    expect(restored.transcript).toEqual([
+      {
+        round: 1,
+        actions: [{ heroId: view.heroId, text: 'I knock on the door' }],
+        narration: 'The door creaks open.',
+        choices: [{ text: 'Go in', icon: 'door' }],
+      },
+    ]);
+    expect(restored.state.checks[view.heroId]).toMatchObject({ stat: 'strong', rolled: false });
+    expect(JSON.stringify(restored)).not.toContain('push the stuck door'); // the DM's reason
+    expect(restored.turnInFlight).toBe(true);
+    app.get(TurnGate).leave(id);
+  });
+
+  it("a second session's cookie can't read the first", async () => {
+    const a = await start();
+    const b = await start({ ...body, name: 'Bo' });
+    const viewB = (await (await get(b.cookie)).json()) as DemoSessionView;
+    expect(viewB.heroId).toBe(b.view.heroId);
+    expect(viewB.heroId).not.toBe(a.view.heroId);
+    expect(JSON.stringify(viewB)).not.toContain('Pip');
+
+    // B's signature on A's id, an unsigned id, garbage, or no cookie: no session.
+    const forged = `qp_guest=${a.guestId}.${b.cookie.split('.').at(-1)}`;
+    for (const cookie of [forged, `qp_guest=${a.guestId}`, 'qp_guest=x.y', undefined]) {
+      const res = await get(cookie);
+      expect(res.status).toBe(404);
+      expect(await res.json()).toMatchObject({ error: 'no_session' });
+    }
+  });
+
+  it('a session older than 24 hours is not restored, even with a valid cookie', async () => {
+    const { cookie, guestId } = await start();
+    await database.db
+      .update(guestSessions)
+      .set({ createdAt: new Date(Date.now() - 25 * 60 * 60 * 1000) })
+      .where(eq(guestSessions.id, guestId));
+    expect((await get(cookie)).status).toBe(404);
+  });
+
+  it('bodies are parsed by the shared schema: unknown keys and bad fields are 400', async () => {
+    const before = await database.db.select({ n: count() }).from(guestSessions);
+    for (const bad of [
+      { ...body, extra: 1 },
+      { ...body, name: 'A'.repeat(21) },
+      { ...body, name: 'Call 555-1234' },
+      { ...body, name: '<b>hi</b>' },
+      { ...body, ageGroup: '13-14' },
+      { ...body, archetype: 'dragon' },
+      { archetype: 'protector', ageGroup: '9-10' },
+    ]) {
+      const res = await post(bad);
+      expect(res.status).toBe(400);
+      const json = (await res.json()) as { error: string; fields: string[] };
+      expect(json.error).toBe('invalid_body');
+      expect(JSON.stringify(json)).not.toMatch(/555|<b>|dragon|AAAA/); // never echoes the input
+    }
+    expect(await database.db.select({ n: count() }).from(guestSessions)).toEqual(before);
+  });
+
+  it('only demo one-shots can be started', async () => {
+    const before = await database.db.select({ n: count() }).from(guestSessions);
+    const res = await post({ ...body, oneShotId: 'dragonfall-keep' });
+    expect(res.status).toBe(404);
+    expect(await res.json()).toMatchObject({ error: 'unknown_one_shot' });
+    expect(await database.db.select({ n: count() }).from(guestSessions)).toEqual(before);
+  });
+});
+
+describe('guest cookie and body pipe', () => {
+  const secret = 'x'.repeat(32);
+  const id = '3f1c6c2e-8a4b-4f0e-9d6a-1b2c3d4e5f60';
+
+  it('reads back only what it signed with the same secret', () => {
+    const signed = signGuestId(id, secret);
+    expect(readGuestId(`a=1; qp_guest=${signed}; b=2`, secret)).toBe(id);
+    expect(readGuestId(`qp_guest=${signed}`, 'y'.repeat(32))).toBeNull();
+    expect(readGuestId(`qp_guest=${signed.slice(0, -1)}A`, secret)).toBeNull();
+    expect(readGuestId(`qp_guest=${signGuestId('not-a-uuid', secret)}`, secret)).toBeNull();
+    expect(readGuestId(undefined, secret)).toBeNull();
+  });
+
+  it('refuses a @Body() without a schema and passes other params through', () => {
+    const pipe = new ZodBodyPipe();
+    expect(() => pipe.transform({}, { type: 'body', metatype: Object })).toThrow(/zodDto/);
+    expect(pipe.transform('x', { type: 'query' })).toBe('x');
+    const Dto = zodDto(StartDemoSession);
+    expect(pipe.transform({ ...body, name: ' Pip ' }, { type: 'body', metatype: Dto })).toEqual({
+      ...body,
+      name: 'Pip',
+    });
+  });
+});

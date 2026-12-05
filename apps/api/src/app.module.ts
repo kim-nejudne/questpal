@@ -1,9 +1,11 @@
+import { randomBytes } from 'node:crypto';
 import { Module, type DynamicModule } from '@nestjs/common';
 import { AlertsModule } from './alerts/alerts.module.js';
 import type { AlertConfig } from './alerts/alert.service.js';
 import { ClockModule } from './clock.js';
 import type { Database } from './db/database.js';
 import { DbModule } from './db/db.module.js';
+import { DemoModule } from './demo/demo.module.js';
 import { FlagsModule } from './flags/flags.module.js';
 import { HealthController } from './health.controller.js';
 import { LlmModule } from './llm/llm.module.js';
@@ -19,6 +21,8 @@ export class AppModule {
     database: Database,
     llm: LlmConfig = { mode: 'fake', keys: {} },
     alerts: AlertConfig = {},
+    // Tests: a random secret, so guest cookies last only as long as this process.
+    cookieSecret = randomBytes(32).toString('base64'),
   ): DynamicModule {
     return {
       module: AppModule,
@@ -31,6 +35,7 @@ export class AppModule {
         LlmModule.forRoot(llm),
         PlayModule,
         TurnsModule,
+        DemoModule.forRoot(cookieSecret),
       ],
     };
   }
