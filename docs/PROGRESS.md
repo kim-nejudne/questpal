@@ -43,8 +43,31 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 - [ ] F28: once a live one-shot asks for rolls (F31), play `/demo/play` on your iPhone and an Android phone until the DM asks for a roll; tap Roll, then fail one with a Hero Token left and tap "Use a Hero Token to reroll?"; repeat with Reduce Motion on · the die spins about a second, the result line reads like "14 + 3 Quick = 17 · Need 10 · Success!", then it shrinks into a 🎲 chip in the story; with Reduce Motion the number just fades in
 - [ ] F29: run `pnpm dev`, open `http://<your machine's LAN IP>:3000/demo` on your iPhone (Safari, ringer on, volume up) and an Android phone (Chrome): pick Test Trail and a hero, tap Start adventure · the first reply is read aloud once it has finished appearing (not while the words stream in), in an English voice at a calm pace, with gold sound waves moving under 🔊; on iPhone no "👆 Tap to hear the DM" hint appears (if it does, tapping it must start the reading)
 - [ ] F29: while a reply is being read, tap 🔊; then tap 🔊 again and 🔁 Hear again under the newest reply; then tap a suggestion mid-reading · muting stops the voice at once and the icon turns 🔇; Hear again reads the newest reply from the start (and turns 🔊 back on); sending stops the old reply; reload the page: the 🔊/🔇 choice is kept and the restored story is not read out
+- [ ] F30: run `pnpm build && pnpm start`, then `pnpm playtest demo-end`, and open `.playtest/demo-end/` (`phone-end.png`, `phone-limit.png`, `small-small.png`) next to DESIGN.md "End card" · ornament, the recap panel, the four numbers in the dark inspector block (rejections in orange), the gold xl "⚔️ Play another", the links; at 360×640 @150% nothing is cut off or scrolls sideways
+- [ ] F30: on your iPhone, play `http://<your machine's LAN IP>:3000/demo` (`pnpm dev`) to the end 3 times in a row (Safari, same tab), then tap Play another on the 3rd end card, and try Start adventure once more from a theme · the 3rd end card shows "You've played 3 adventures today. Come back tomorrow!" instead of Play another, and the 4th Start adventure shows the same message with /lab and Campaign Workshop links
 
 <!-- entries below, newest first -->
+
+## F30 — End card (2026-12-05)
+**What changed:**
+- API: `GET /api/demo/end` → `{title, themeId, recap, stats: {turns, toolCalls, rejections, costUsd}, playsLeft}` (404 no session, 409 `not_ended` while it runs, 503 paused). Turns are the stored transcript, tool calls and rejections the `dm` `llm_calls` of stored turns (what the 🔧 traces showed), cost the session's ledger (`sessionSpent`, the cap's own sum). Types in `@questpal/shared` (`DemoEndView`, `DEMO_SESSIONS_PER_DAY`, `DAILY_LIMIT_MESSAGE`).
+- `recap.ts`: the recap paragraph built from the player projection (finished or "paused in <place>", places, friends, clue count, the hero's gold, tokens and level). No model call, no output check needed, $0.
+- 3 a day: a second signed httpOnly cookie `qp_plays` (`<UTC day>_<n>.<HMAC>`) set on each start; the 4th start today is 429 `{error: 'daily_limit', message}` before anything is created. F32 adds the IP-hash count beside it.
+- Web: `/demo/end` (`end-card.tsx`) in the one-shot's skin: ornament, title, "The End", the recap, the numbers in a 2×2 inspector-register grid, xl "⚔️ Play another", links (Back to QuestPal, /lab, Campaign Workshop, GitHub). No plays left: a status panel with the message replaces Play another. The hero pick answers a 429 the same way (the panel takes focus and has /lab and Workshop links). A running session goes back to `/demo/play`, none to `/demo`. The `.insp` base styles moved from `landing.css` to `components.css`.
+- Tests: `recap.test.ts` (finished, paused, nothing unfound named); `turns-sse.test.ts` "GET /api/demo/end" (409 while running; after a cap-closed session the numbers equal the streamed traces' tools and rejections, cost = ledger, playsLeft from the cookie; 404/503); `demo-session.test.ts` (the 4th start is 429 and creates nothing, forged/garbled cookies count 0; the plays cookie unit test: another day or secret reads 0); `end-card.test.tsx` (recap as text, the four numbers, `$0.142`, the limit panel replacing Play another). Playtest `demo-end` (also in CI): stats match the session's traces and `/api/demo/end`, the inspector background, links, Play another → `/demo`, after 3 sessions the limit message on the end card and on the 4th Start (focus moves to it), layout at 390×844 and 360×640 @150%.
+
+**Decisions:** DECISIONS 53: the engine-built recap, the endpoint and how each number is counted, the public cost, the `qp_plays` cookie and its UTC day, the 429, the limit panel replacing Play another, and the review trade-offs.
+
+**New dependencies:** none
+
+**Notes for next session:**
+- F32: add the IP-hash count next to `readPlays` in `demo.controller.ts` (same 429 `daily_limit`); the cookie check is not atomic across parallel starts. Also consider checking paused before the limit.
+- F34: the Backlog has a Haiku recap once the output check exists.
+- F35: the end card's numbers and the 🔧 panel's totals come from the same `llm_calls` rows.
+
+- Review: spec-checker (paperwork, now done); engine/spend, kid-safety and UI passed with fixes, applied: the limit panel takes focus on the hero pick and doesn't repeat the page's links on the end card; comments on the non-atomic cookie count, the authored names in the recap and the cost covering every purpose; DECISIONS notes on the public cost, the UTC day and paused vs. limit. Not applied: the loading line's one-time shift, the 12 px inspector labels (moved unchanged from the landing), a GitHub "opens elsewhere" cue (same as the landing).
+
+**How to try it:** `pnpm exec vitest run apps/api/src/demo apps/web/src/app/demo/end`. `pnpm build && pnpm start`, then `pnpm playtest demo-end` (screenshots in `.playtest/demo-end/`). On `pnpm dev`, play http://localhost:3000/demo to the end (the fake DM ends at turn 20) and tap "The End: see how it went".
 
 ## F29 — Read-aloud (2026-12-05)
 **What changed:**

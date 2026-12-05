@@ -14,6 +14,7 @@ import { Panel } from '../../../components/panel';
 import { Portrait } from '../../../components/portrait';
 import { demoApi, fieldRejected, isPaused, PAUSED_PATH } from '../../../lib/demo-api';
 import { ARCHETYPE, PORTRAIT } from '../archetypes';
+import { DailyLimit } from '../end/end-card';
 import { skinOf, useSkin } from '../skin';
 import { useOneShots } from '../use-one-shots';
 
@@ -41,6 +42,7 @@ export function HeroPick({ oneShotId }: { oneShotId: string }) {
   const [nameError, setNameError] = useState(false);
   const [starting, setStarting] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [limited, setLimited] = useState(false);
 
   // An unknown one-shot (an old link) goes back to the theme pick.
   useEffect(() => {
@@ -81,7 +83,9 @@ export function HeroPick({ oneShotId }: { oneShotId: string }) {
       const r = await demoApi('sessions', { method: 'POST', body: JSON.stringify(body) });
       if (r.status === 201) return router.push('/demo/play');
       if (isPaused(r)) return router.replace(PAUSED_PATH);
-      if (fieldRejected(r, 'name')) setNameError(true);
+      if (r.status === 429)
+        setLimited(true); // 3 sessions today (§4.2)
+      else if (fieldRejected(r, 'name')) setNameError(true);
       else setFailed(true);
     } catch {
       setFailed(true);
@@ -150,9 +154,13 @@ export function HeroPick({ oneShotId }: { oneShotId: string }) {
           <ErrorText>{SNACK_BREAK}. Tap Start adventure to try again.</ErrorText>
         </p>
       )}
-      <Button variant="primary" size="xl" icon="swords" loading={starting} onClick={start}>
-        Start adventure
-      </Button>
+      {limited ? (
+        <DailyLimit onHeroPick />
+      ) : (
+        <Button variant="primary" size="xl" icon="swords" loading={starting} onClick={start}>
+          Start adventure
+        </Button>
+      )}
     </>
   );
 }

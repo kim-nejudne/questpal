@@ -3,6 +3,7 @@ import {
   Controller,
   Get,
   HttpCode,
+  HttpException,
   Inject,
   Logger,
   NotFoundException,
@@ -11,19 +12,31 @@ import {
   Res,
 } from '@nestjs/common';
 import {
+  DAILY_LIMIT_MESSAGE,
+  DEMO_SESSIONS_PER_DAY,
   DemoRoll,
   DemoTurn,
   SNACK_BREAK,
   StartDemoSession,
+  type DemoEndView,
   type DemoOneShotCard,
   type DemoRollResult,
   type DemoSessionView,
   type TurnStreamEvent,
 } from '@questpal/shared';
+import { CLOCK, type Clock } from '../clock.js';
 import { RequireFlags } from '../flags/flags.service.js';
 import { zodDto } from '../http/zod-body.pipe.js';
 import { DemoService } from './demo.service.js';
-import { GUEST_COOKIE, GUEST_COOKIE_MAX_AGE_MS, readGuestId, signGuestId } from './guest-cookie.js';
+import {
+  GUEST_COOKIE,
+  GUEST_COOKIE_MAX_AGE_MS,
+  PLAYS_COOKIE,
+  readGuestId,
+  readPlays,
+  signGuestId,
+  signPlays,
+} from './guest-cookie.js';
 
 export const GUEST_SECRET = Symbol('GUEST_SECRET');
 
@@ -49,11 +62,13 @@ export const SSE_HEARTBEAT_MS = 25_000;
 
 /** The guest session id from the signed cookie, or 404: never from the body or URL. */
 function guestOf(req: Request, secret: string): string {
-  const cookie = req.headers.cookie;
-  const guestId = readGuestId(typeof cookie === 'string' ? cookie : undefined, secret);
+  const guestId = readGuestId(cookieOf(req), secret);
   if (!guestId) throw new NotFoundException({ error: 'no_session' });
   return guestId;
 }
+
+const cookieOf = (req: Request) =>
+  typeof req.headers.cookie === 'string' ? req.headers.cookie : undefined;
 
 @Controller('demo')
 @RequireFlags(['demo_enabled'])
@@ -61,7 +76,14 @@ export class DemoController {
   constructor(
     @Inject(DemoService) private readonly demo: DemoService,
     @Inject(GUEST_SECRET) private readonly secret: string,
+    @Inject(CLOCK) private readonly now: Clock,
   ) {}
+
+  /** Sessions this visitor started today (UTC), from the signed plays cookie. */
+  private playsToday(req: Request): { day: string; plays: number } {
+    const day = this.now().toISOString().slice(0, 10);
+    return { day, plays: readPlays(cookieOf(req), this.secret, day) };
+  }
 
   /** Theme pick: the one-shots a visitor can start, with their heroes. 503 `{paused}` when paused. */
   @Get('one-shots')
@@ -75,10 +97,22 @@ export class DemoController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<DemoSessionView> {
+    // shortcut: read here, written after the start, so two parallel starts can both pass; F32's
+    // per-IP count backstops it.
+    const { day, plays } = this.playsToday(req);
+    if (plays >= DEMO_SESSIONS_PER_DAY)
+      throw new HttpException({ error: 'daily_limit', message: DAILY_LIMIT_MESSAGE }, 429);
     const ua = req.headers['user-agent'];
     const { guestId, view } = await this.demo.start(body, typeof ua === 'string' ? ua : undefined);
     // Secure is fine on http://localhost too: browsers treat it as a secure context.
     res.cookie(GUEST_COOKIE, signGuestId(guestId, this.secret), {
+      httpOnly: true,
+      secure: true,
+      sameSite: 'lax',
+      path: '/api',
+      maxAge: GUEST_COOKIE_MAX_AGE_MS,
+    });
+    res.cookie(PLAYS_COOKIE, signPlays(day, plays + 1, this.secret), {
       httpOnly: true,
       secure: true,
       sameSite: 'lax',
@@ -94,6 +128,15 @@ export class DemoController {
     const view = await this.demo.view(guestOf(req, this.secret));
     if (!view) throw new NotFoundException({ error: 'no_session' });
     return view;
+  }
+
+  /** `/demo/end`: the recap, the session's numbers and how many sessions are left today. */
+  @Get('end')
+  async end(@Req() req: Request): Promise<DemoEndView> {
+    const end = await this.demo.end(guestOf(req, this.secret));
+    if (!end) throw new NotFoundException({ error: 'no_session' });
+    const playsLeft = Math.max(0, DEMO_SESSIONS_PER_DAY - this.playsToday(req).plays);
+    return { ...end, playsLeft };
   }
 
   /** The 🎲 button: the server rolls and resolves the pending check, or a token rerolls it. */

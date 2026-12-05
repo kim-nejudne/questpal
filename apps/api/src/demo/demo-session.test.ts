@@ -11,7 +11,7 @@ import { FlagsService } from '../flags/flags.service.js';
 import { zodDto, ZodBodyPipe } from '../http/zod-body.pipe.js';
 import { PlayRepository } from '../play/play.repository.js';
 import { TurnGate } from '../turns/turn-gate.js';
-import { readGuestId, signGuestId } from './guest-cookie.js';
+import { readGuestId, readPlays, signGuestId, signPlays } from './guest-cookie.js';
 
 let database: Database;
 let app: NestExpressApplication;
@@ -201,6 +201,35 @@ describe('demo sessions', () => {
     expect(await database.db.select({ n: count() }).from(guestSessions)).toEqual(before);
   });
 
+  it('a visitor starts 3 sessions a day; the 4th is 429 with the limit message, and nothing is created', async () => {
+    const playsOf = (res: Response) =>
+      res.headers.getSetCookie().find((c) => c.startsWith('qp_plays='));
+    let plays = '';
+    for (let i = 1; i <= 3; i++) {
+      const res = await post(body, plays ? { cookie: plays } : {});
+      expect(res.status).toBe(201);
+      const set = playsOf(res)!;
+      expect(set).toMatch(/HttpOnly/i);
+      expect(set).toMatch(/Path=\/api/);
+      plays = set.split(';')[0]!;
+      expect(decodeURIComponent(plays)).toMatch(new RegExp(`_${i}\\.`));
+    }
+    const before = await database.db.select({ n: count() }).from(guestSessions);
+    const fourth = await post(body, { cookie: plays });
+    expect(fourth.status).toBe(429);
+    expect(await fourth.json()).toEqual({
+      error: 'daily_limit',
+      message: "You've played 3 adventures today. Come back tomorrow!",
+    });
+    expect(await database.db.select({ n: count() }).from(guestSessions)).toEqual(before);
+
+    // A count changed by hand fails its signature and starts from 0 (the unit test covers the day).
+    const [value, mac] = decodeURIComponent(plays.slice('qp_plays='.length)).split('.');
+    const forged = value!.replace(/_3$/, '_1');
+    for (const cookie of [`qp_plays=${forged}.${mac}`, 'qp_plays=garbage'])
+      expect((await post(body, { cookie })).status).toBe(201);
+  });
+
   it('only demo one-shots can be started', async () => {
     const before = await database.db.select({ n: count() }).from(guestSessions);
     const res = await post({ ...body, oneShotId: 'dragonfall-keep' });
@@ -287,6 +316,15 @@ describe('guest cookie and body pipe', () => {
     expect(readGuestId(`qp_guest=${signed.slice(0, -1)}A`, secret)).toBeNull();
     expect(readGuestId(`qp_guest=${signGuestId('not-a-uuid', secret)}`, secret)).toBeNull();
     expect(readGuestId(undefined, secret)).toBeNull();
+  });
+
+  it('the plays count is today’s, signed: another day, secret or a guest cookie reads 0', () => {
+    const plays = `qp_plays=${signPlays('2026-12-05', 2, secret)}`;
+    expect(readPlays(`a=1; ${plays}`, secret, '2026-12-05')).toBe(2);
+    expect(readPlays(plays, secret, '2026-12-06')).toBe(0);
+    expect(readPlays(plays, 'y'.repeat(32), '2026-12-05')).toBe(0);
+    expect(readPlays(`qp_plays=${signGuestId(id, secret)}`, secret, '2026-12-05')).toBe(0);
+    expect(readPlays(undefined, secret, '2026-12-05')).toBe(0);
   });
 
   it('refuses a @Body() without a schema and passes other params through', () => {

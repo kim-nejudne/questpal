@@ -3,6 +3,7 @@ import { fixedRng } from '@questpal/rules';
 import {
   AGE_GROUPS,
   SNACK_BREAK,
+  type DemoEndView,
   type DemoRollResult,
   type DemoSessionView,
   type TurnStreamEvent,
@@ -44,12 +45,16 @@ async function start() {
   });
   expect(res.status).toBe(201);
   const cookie = res.headers.get('set-cookie')!.split(';')[0]!;
+  const plays = res.headers
+    .getSetCookie()
+    .find((c) => c.startsWith('qp_plays='))!
+    .split(';')[0]!;
   const guestId = decodeURIComponent(cookie.split('=')[1]!).split('.')[0]!;
   const [p] = await database.db
     .select({ id: playthroughs.id })
     .from(playthroughs)
     .where(eq(playthroughs.guestSessionId, guestId));
-  return { cookie, guestId, pid: p!.id, view: (await res.json()) as DemoSessionView };
+  return { cookie, plays, guestId, pid: p!.id, view: (await res.json()) as DemoSessionView };
 }
 
 const post = (path: string, cookie: string, body: unknown = {}) =>
@@ -260,6 +265,55 @@ describe('POST /api/turns', () => {
     expect((await turn('')).res.status).toBe(404);
     expect((await turn(cookie.replace(/.$/, (c) => (c === 'A' ? 'B' : 'A')))).res.status).toBe(404);
     expect((await post('/demo/roll', '')).status).toBe(404);
+  });
+});
+
+describe('GET /api/demo/end', () => {
+  const end = (cookie?: string) =>
+    fetch(`${base}/api/demo/end`, { headers: cookie ? { cookie } : {} });
+
+  it('an ended session: the recap and its turns, tool calls, rejections and cost; a running one is 409', async () => {
+    const s = await start();
+    const opening = await turn(s.cookie);
+    expect((await end(s.cookie)).status).toBe(409);
+    expect(await (await end(s.cookie)).json()).toEqual({ error: 'not_ended' });
+
+    await database.db.insert(spendLedger).values({
+      category: 'demo',
+      amountUsd: 0.26,
+      status: 'settled',
+      model: 'claude-sonnet-5-5',
+      purpose: 'dm',
+      sessionId: s.guestId,
+      createdAt: new Date(),
+    });
+    const closing = await turn(s.cookie, { text: 'Onward' });
+    expect(closing.events.at(-1)).toMatchObject({ type: 'done', ended: true });
+
+    // What the 🔧 traces of both turns showed is what the end card counts.
+    const traces = [...opening.events, ...closing.events].flatMap((e) => (e.type === 'trace' ? [e] : [])); // prettier-ignore
+    const tools = traces.flatMap((t) => t.tools);
+    expect(tools.length).toBeGreaterThan(0);
+    const res = await end(`${s.cookie}; ${s.plays}`);
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as DemoEndView;
+    expect(body).toMatchObject({
+      title: 'Test Trail',
+      stats: { turns: 2, toolCalls: tools.length, rejections: tools.filter((t) => !t.ok).length },
+      playsLeft: 2,
+    });
+    const cost = 0.26 + traces.reduce((sum, t) => sum + t.costUsd, 0);
+    expect(body.stats.costUsd).toBeCloseTo(cost, 6);
+    expect(body.recap).toMatch(/^Knight and Wizard played Test Trail until the story paused in /);
+    // Without the plays cookie this visitor has started none today, as far as the server knows.
+    expect(((await (await end(s.cookie)).json()) as DemoEndView).playsLeft).toBe(3);
+  });
+
+  it('no cookie or a forged one is 404; paused is 503', async () => {
+    expect((await end()).status).toBe(404);
+    expect((await end('qp_guest=00000000-0000-0000-0000-000000000000.forged')).status).toBe(404);
+    await app.get(FlagsService).set('demo_enabled', false);
+    expect((await end()).status).toBe(503);
   });
 });
 

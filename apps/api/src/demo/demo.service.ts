@@ -21,6 +21,7 @@ import {
   ThemeId,
   type DemoOneShotCard,
   type DemoRoll,
+  type DemoEndView,
   type DemoRollResult,
   type DemoSessionView,
   type DemoTurn,
@@ -28,7 +29,7 @@ import {
   type TurnChoice,
   type TurnStreamEvent,
 } from '@questpal/shared';
-import { and, asc, count, desc, eq, gt, isNull } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, isNull, sql, type AnyColumn } from 'drizzle-orm';
 import { CLOCK, type Clock } from '../clock.js';
 import type { Db } from '../db/database.js';
 import { DB } from '../db/db.module.js';
@@ -37,6 +38,7 @@ import {
   campaignVersions,
   guestSessions,
   heroes,
+  llmCalls,
   playthroughs,
   turns,
 } from '../db/schema.js';
@@ -46,6 +48,7 @@ import { SpendService } from '../spend/spend.service.js';
 import { TurnGate } from '../turns/turn-gate.js';
 import { RNG, TurnService } from '../turns/turn.service.js';
 import { GUEST_COOKIE_MAX_AGE_MS } from './guest-cookie.js';
+import { demoRecap } from './recap.js';
 
 /**
  * Kept back for the closing call: once a session has spent $0.30 minus this, its next turn is the
@@ -179,6 +182,37 @@ export class DemoService {
       })),
       turnInFlight: this.gate.busy(p.id),
       ended: p.status === 'ended' || state.finished,
+    };
+  }
+
+  /**
+   * The end card (§4.2 step 6): the recap and the session's numbers. Null with no session; 409
+   * `not_ended` while the adventure still runs. Tool calls and rejections are the DM calls' of stored
+   * turns; the cost is the session's ledger, the same sum the $0.30 cap reads.
+   */
+  async end(guestId: string): Promise<Omit<DemoEndView, 'playsLeft'> | null> {
+    const view = await this.view(guestId);
+    if (!view) return null;
+    if (!view.ended) throw new ConflictException({ error: 'not_ended' });
+    const p = (await this.find(guestId))!;
+    const length = (col: AnyColumn) =>
+      sql<number>`coalesce(sum(case when jsonb_typeof(${col}) = 'array' then jsonb_array_length(${col}) else 0 end), 0)::int`;
+    const [calls] = await this.db
+      .select({ toolCalls: length(llmCalls.toolCalls), rejections: length(llmCalls.rejections) })
+      .from(llmCalls)
+      .innerJoin(turns, eq(turns.id, llmCalls.turnId))
+      .where(and(eq(turns.playthroughId, p.id), eq(llmCalls.purpose, 'dm')));
+    return {
+      title: view.state.campaign.meta.title,
+      themeId: view.state.campaign.meta.themeId,
+      recap: demoRecap(view.state, view.heroId, view.companionId),
+      stats: {
+        turns: view.transcript.length,
+        toolCalls: calls!.toolCalls,
+        rejections: calls!.rejections,
+        // Every purpose (classifier, checks, summaries): above the traces' sum by design (§9.3).
+        costUsd: await this.spend.sessionSpent(guestId),
+      },
     };
   }
 

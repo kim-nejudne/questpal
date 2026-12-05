@@ -74,12 +74,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F29 Read-aloud
 
-- [ ] F30 End card
-  - Spec: 4. Screens (4.1 Screen list, 4.2 Visitor)
-  - Depends: F27
-  - Done when:
-    - `/demo/end`: recap paragraph, stats (turns, tool calls, rejections, cost) in the inspector register, xl "Play another", links to `/lab`, `/workshop` and GitHub; after 3 sessions today, Play another shows "You've played 3 adventures today. Come back tomorrow!"
-  - Tests: playtest `demo-end` — reaching the end shows the stats from the session; the 4th start shows the limit message
+- [x] F30 End card
 
 - [ ] F31 Fantasy demo one-shot
   - Spec: 9. Public demo (9.1 Experience); 5. Campaign format (5.1 Principles)
@@ -517,3 +512,4 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 - `/demo/play` sheet bar ▾: the full hero sheet (stats, moves with use pips, gear) as a sheet over the story (DESIGN.md "Sheet bar")
 - Chips for level-ups and chapter ends in the demo (DESIGN.md has no chip type for them yet)
 - Drop a check's `target` from the pre-roll player projection (`checks`, `check_requested`) so a curious kid can't read it in devtools; the roll card already hides it until the result (DECISIONS 51)
+- Demo end card: a Haiku recap of the story (§7.12's demo recap) once F34's output check exists, instead of the engine-built one (DECISIONS 53)

@@ -322,3 +322,23 @@
     opacity: 0.6;
   }
 }
+
+/* ── Inspector register (DESIGN.md): the landing's How it's built, the end card's numbers. ── */
+.insp {
+  background: var(--insp-bg);
+  color: var(--insp-text);
+  font-family: var(--font-mono);
+  font-size: var(--insp-font-size);
+}
+.insp .card {
+  background: var(--insp-surface);
+  border: 1px solid var(--insp-border);
+  border-radius: 10px;
+  padding: var(--space-3);
+}
+.insp .label {
+  color: var(--insp-muted);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}

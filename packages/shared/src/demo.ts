@@ -78,6 +78,23 @@ export type DemoSessionView = {
   ended: boolean;
 };
 
+/** The engine's and the ledger's numbers for one finished session (§4.2 step 6). */
+export type DemoStats = { turns: number; toolCalls: number; rejections: number; costUsd: number };
+
+/** `GET /api/demo/end`: the end card. `playsLeft` is how many more sessions this visitor can start today. */
+export type DemoEndView = {
+  title: string;
+  themeId: string; // for the skin
+  recap: string;
+  stats: DemoStats;
+  playsLeft: number;
+};
+
+/** Demo sessions one visitor can start in a UTC day (§4.2, §9.3). */
+export const DEMO_SESSIONS_PER_DAY = 3;
+/** What Play another and Start adventure say once they are used up (§4.2). */
+export const DAILY_LIMIT_MESSAGE = "You've played 3 adventures today. Come back tomorrow!";
+
 export const DEMO_TEXT_MAX = 280;
 /** Turns per demo session (§9.3); the 20th DM turn, the opening included, is the closing scene. */
 export const DEMO_TURN_CAP = 20;
