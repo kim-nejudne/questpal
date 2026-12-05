@@ -18,7 +18,7 @@ import { FlagsService } from '../flags/flags.service.js';
 import { LlmService } from '../llm/llm.service.js';
 import { PlayRepository } from '../play/play.repository.js';
 import { TurnGate } from '../turns/turn-gate.js';
-import { CLOSING_SCENE } from './demo.service.js';
+import { CLOSING_SCENE } from '../guardrails/redirects.js';
 import { NO_DEMO_LIMITS } from './limits.js';
 
 let database: Database;
@@ -280,6 +280,7 @@ describe('GET /api/demo/end', () => {
 
   it('an ended session: the recap and its turns, tool calls, rejections and cost; a running one is 409', async () => {
     const s = await start();
+    const calls = vi.spyOn(app.get(LlmService), 'call');
     const opening = await turn(s.cookie);
     expect((await end(s.cookie)).status).toBe(409);
     expect(await (await end(s.cookie)).json()).toEqual({ error: 'not_ended' });
@@ -293,7 +294,6 @@ describe('GET /api/demo/end', () => {
       sessionId: s.guestId,
       createdAt: new Date(),
     });
-    const calls = vi.spyOn(app.get(LlmService), 'call');
     const closing = await turn(s.cookie, { text: 'Onward' });
     expect(closing.events.at(-1)).toMatchObject({ type: 'done', ended: true });
 
@@ -309,11 +309,13 @@ describe('GET /api/demo/end', () => {
       stats: { turns: 2, toolCalls: tools.length, rejections: tools.filter((t) => !t.ok).length },
       playsLeft: 2,
     });
-    // The cost covers every purpose: the closing turn's input classifier call too (F33).
-    const results = await Promise.all(calls.mock.calls.map(([r], i) => r.purpose === 'classifier' ? calls.mock.results[i]!.value : null)); // prettier-ignore
-    const classified = results.reduce((sum, r) => sum + (r?.ok ? r.costUsd : 0), 0);
-    expect(classified).toBeGreaterThan(0);
-    const cost = 0.26 + classified + traces.reduce((sum, t) => sum + t.costUsd, 0);
+    // The cost covers every purpose: the closing turn's input classifier call (F33) and each turn's
+    // output check (F34) too.
+    const helpers = calls.mock.calls.map(([r], i) => (['classifier', 'output-check'].includes(r.purpose) ? calls.mock.results[i]!.value : null)); // prettier-ignore
+    const results = await Promise.all(helpers);
+    const checked = results.reduce((sum, r) => sum + (r?.ok ? r.costUsd : 0), 0);
+    expect(results.filter(Boolean)).toHaveLength(3); // the classifier, and two output checks
+    const cost = 0.26 + checked + traces.reduce((sum, t) => sum + t.costUsd, 0);
     expect(body.stats.costUsd).toBeCloseTo(cost, 6);
     expect(body.recap).toMatch(/^Knight and Wizard played Test Trail until the story paused in /);
     // Without the plays cookie this visitor has started none today, as far as the server knows.

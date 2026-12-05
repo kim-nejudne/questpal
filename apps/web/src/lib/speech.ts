@@ -1,7 +1,7 @@
 'use client';
 // Read-aloud (spec §9.1a, design I-6): the browser's `speechSynthesis`, $0, nothing leaves the
 // device. Only a reply that finished streaming and passed the output check is ever spoken: the play
-// screen calls `begin()` when the visitor sends, `retract()` if the check fails (F34) and
+// screen calls `begin()` when the visitor sends, `retract(redirect)` if the check fails and
 // `pass(text)` with the checked reply. Streamed text never reaches this module.
 import { useEffect, useSyncExternalStore } from 'react';
 
@@ -78,10 +78,15 @@ export class ReadAloud {
     this.retracted = false;
   }
 
-  /** The reply failed the output check (F34). */
-  retract(): void {
-    this.retracted = true;
+  /**
+   * The reply failed the output check: it is never spoken, and a later `pass` of this reply is
+   * ignored. `instead` (our safe redirect) is spoken and becomes the Hear again reply.
+   */
+  retract(instead?: string): void {
     this.stop();
+    this.retracted = false;
+    if (instead) this.pass(instead);
+    this.retracted = true;
   }
 
   /** A checked reply: becomes the one Hear again repeats, and is spoken now when on and `speak`. */

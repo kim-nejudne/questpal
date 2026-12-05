@@ -1,5 +1,6 @@
 // In-character redirects for blocked demo input (spec §7.10, §9.4). Our text, never the model's,
 // so it needs no output check. The words never repeat what the player typed.
+import type { TurnChoice } from '@questpal/shared';
 import type { Verdict } from './code-layer.js';
 
 /** Demo strikes that end the session (§9.4). */
@@ -45,3 +46,18 @@ export function redirectText(verdict: Exclude<Verdict, 'ok'>, strikes: number): 
   if (STRIKES[verdict] && strikes === 2) return `${REDIRECT[verdict]} ${STRIKE_WARNING}`;
   return REDIRECT[verdict];
 }
+
+/** The closing scene when the cap refuses even the closing call: our text, so it needs no check. */
+export const CLOSING_SCENE =
+  'And so the adventure comes to a happy pause. The heroes rest, proud of everything they did together. The End!';
+
+/**
+ * What replaces a demo reply that failed its output check (§7.10 layer 5). The failed reply's
+ * choices are model text from the same reply, so ours stand in for them (DECISIONS 56).
+ */
+export const RETRACT_TEXT =
+  'The DM tears out that page and tries again. The adventure goes on! What does your hero do next?';
+export const RETRACT_CHOICES: TurnChoice[] = [
+  { text: 'Look around', icon: 'look' },
+  { text: 'Keep going', icon: 'run' },
+];

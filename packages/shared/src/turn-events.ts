@@ -59,5 +59,10 @@ export type TurnStreamEvent =
    * our in-character redirect; `choices` are the last turn's again. Nothing was stored.
    */
   | { type: 'redirect'; message: string; choices: TurnChoice[]; ended?: true }
+  /**
+   * Demo only: the streamed reply failed its output check (§7.10). The UI removes its text and shows
+   * `message` (our safe redirect) with "The DM rewrote that."; `done` follows with safe choices.
+   */
+  | { type: 'retract'; message: string }
   /** Demo only: the turn could not finish; the UI shows the message with Retry. */
   | { type: 'error'; error: 'snack_break' | 'paused'; message: string };

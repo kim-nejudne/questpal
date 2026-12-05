@@ -52,6 +52,7 @@ jobs:
           pnpm playtest read-aloud || { cat "$RUNNER_TEMP/start.log"; exit 1; }
           pnpm playtest demo-end || { cat "$RUNNER_TEMP/start.log"; exit 1; }
           pnpm playtest demo-guardrails || { cat "$RUNNER_TEMP/start.log"; exit 1; }
+          pnpm playtest demo-retract || { cat "$RUNNER_TEMP/start.log"; exit 1; }
       - name: playtest screenshots
         if: failure()
         uses: actions/upload-artifact@v7

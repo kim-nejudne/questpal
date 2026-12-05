@@ -46,7 +46,7 @@ import {
 } from '../db/schema.js';
 import type { Verdict } from '../guardrails/code-layer.js';
 import { InputGuard } from '../guardrails/input-guard.js';
-import { redirectText, STRIKES, STRIKES_TO_END } from '../guardrails/redirects.js';
+import { CLOSING_SCENE, redirectText, STRIKES, STRIKES_TO_END } from '../guardrails/redirects.js';
 import { PlayRepository, type TurnAction } from '../play/play.repository.js';
 import { CAPS } from '../spend/caps.js';
 import { SpendService } from '../spend/spend.service.js';
@@ -62,9 +62,6 @@ import { TurnstileService } from './turnstile.js';
  * closing scene. About one worst-case Sonnet call (DECISIONS 46).
  */
 export const CLOSING_RESERVE_USD = 0.05;
-/** The closing scene when the cap refuses even the closing call: our text, so it needs no check. */
-export const CLOSING_SCENE =
-  'And so the adventure comes to a happy pause. The heroes rest, proud of everything they did together. The End!';
 
 @Injectable()
 export class DemoService {
@@ -174,7 +171,7 @@ export class DemoService {
       .from(heroes)
       .where(eq(heroes.playthroughId, p.id));
     const { state } = await this.play.load(p.id);
-    // SPEC-QUESTION: F34 must keep retracted replies out of `turns.narration`; this replays it as stored.
+    // Stored narration is checked text or our redirect: a retracted reply is never stored (DECISIONS 56).
     const rows = await this.db
       .select({
         round: turns.roundNo,

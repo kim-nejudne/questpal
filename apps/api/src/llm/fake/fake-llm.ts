@@ -67,6 +67,19 @@ function fill(input: unknown, key: string, vars: Record<string, string>): unknow
   );
 }
 
+/**
+ * Fake mode only: `fake:<key>=<scenario>` in the newest player message swaps that call's scenario,
+ * so a browser playtest can seed a reply (an unsafe one for the output check, DECISIONS 56). The
+ * key is named, so the input classifier reading the same words keeps its own scenario.
+ */
+function seeded(key: string, messages: Anthropic.MessageParam[], scenarios: Map<string, Scenario>) {
+  const user = messages.findLast((m) => m.role === 'user' && !isToolResults(m));
+  const text =
+    typeof user?.content === 'string' ? user.content : JSON.stringify(user?.content ?? '');
+  const name = new RegExp(`\\bfake:${key}=([\\w-]+)`).exec(text)?.[1];
+  return name && scenarios.has(name) ? name : key;
+}
+
 const tokens = (text: string) => Math.ceil(text.length / 4);
 const CACHE_TTL_MS = 5 * 60_000;
 const hasCacheControl = (json: string): boolean => json.includes('"cache_control":');
@@ -89,6 +102,7 @@ export class FakeLlm {
 
   /** Throws on an unknown key or a step past the scenario's end: a test or fixture bug. */
   scriptedCall(key: string, messages: Anthropic.MessageParam[]) {
+    key = seeded(key, messages, this.scenarios);
     const scenario = this.scenarios.get(key);
     if (!scenario) throw new Error(`No fake LLM scenario "${key}"`);
     const step = scenarioStep(messages);

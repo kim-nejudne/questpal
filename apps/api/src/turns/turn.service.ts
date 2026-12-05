@@ -28,6 +28,8 @@ import {
 } from '../dm/context.js';
 import { DM_TOOL_INPUTS, DM_TOOLS, parseToolCall, type EndTurnInput } from '../dm/tools.js';
 import { FlagsService } from '../flags/flags.service.js';
+import { OutputGuard } from '../guardrails/output-guard.js';
+import { CLOSING_SCENE, RETRACT_CHOICES, RETRACT_TEXT } from '../guardrails/redirects.js';
 import { LlmService, type LlmTrace, type ToolCall } from '../llm/llm.service.js';
 import { PlayRepository } from '../play/play.repository.js';
 import type { CapName } from '../spend/spend.service.js';
@@ -89,7 +91,7 @@ export type TurnOptions = (
   /** The input classifier's verdict on this turn's free text (`turns.safety_verdict`); none for taps. */
   safetyVerdict?: 'ok';
   /**
-   * The stream. Demo: everything, narration live (F34 retracts a failed reply). Family: only
+   * The stream. Demo: everything, narration live, then `retract` if the output check fails. Family: only
    * `tool_event` and `state`; narration, choices and `done` wait for the output check (F61), and
    * the cost trace is never sent to a family stream.
    */
@@ -127,6 +129,7 @@ export class TurnService {
     @Inject(LlmService) private readonly llm: LlmService,
     @Inject(PlayRepository) private readonly play: PlayRepository,
     @Inject(RNG) private readonly rng: Rng,
+    @Inject(OutputGuard) private readonly output: OutputGuard,
   ) {}
 
   /**
@@ -282,23 +285,32 @@ export class TurnService {
 
     // A turn that never reached a valid end_turn still ends, with no choices.
     endTurn ??= { choices: [], next: { mode: state.combat ? 'combat' : 'party', heroIds: [] } };
+    let choices = (opts.closing ? [] : endTurn.choices).flatMap((c) => {
+      const text = stripEmoji(c.text).trim();
+      return text ? [{ text, icon: c.icon }] : [];
+    });
+    let text = stripEmoji(narration).trim();
+    // §7.10 layer 5: a demo reply that fails its check (or can't be checked) is retracted, and only
+    // our redirect is stored, so the failed words never reach the transcript, the summary or speech.
+    // The engine's changes stand: they were legal, and the chips already showed them. The reply's
+    // roll request goes with it, as its words did (DECISIONS 56). Family checks come in F61.
+    const scope = { category: 'demo' as const, sessionId: opts.sessionId, turnId };
+    const retracted = demo && !(await this.output.check(state, text, choices, scope)).pass;
+    if (retracted) {
+      text = opts.closing ? CLOSING_SCENE : RETRACT_TEXT;
+      choices = opts.closing ? [] : RETRACT_CHOICES;
+      emit({ type: 'retract', message: text });
+    }
     // A closing scene asks for no roll: nobody could make it once the adventure has ended.
-    if (endTurn.check && !opts.closing)
+    if (endTurn.check && !opts.closing && !retracted)
       await run('end_turn', { type: 'request_check', ...endTurn.check });
     // A hero's fight turn spent on anything but an attack ends here, unless the DM hands it back
     // to them (to roll, say). Attacks end the turn in the engine (DECISIONS 33).
     if (startedOn && heroOnTurn(state) === startedOn && !endTurn.next.heroIds.includes(startedOn))
       await run('next_turn', { type: 'next_turn' });
 
-    const choices = (opts.closing ? [] : endTurn.choices).flatMap((c) => {
-      const text = stripEmoji(c.text).trim();
-      return text ? [{ text, icon: c.icon }] : [];
-    });
-    const text = stripEmoji(narration).trim();
     // shortcut: the engine's events are already committed, so a failed insert loses this round's
     // transcript (the next context skips it); move it into one transaction if that is ever seen.
-    // SPEC-QUESTION: F34 retracts failed demo replies; retracted narration must not be stored or
-    // replayed here (PastRound.narration is the checked text).
     await this.play.insertTurn({
       id: turnId,
       tableId: opts.tableId ?? null,
@@ -326,8 +338,8 @@ export class TurnService {
    * summary with one Haiku call. A capped, failed or unparseable fold changes nothing.
    */
   private async fold(playthroughId: string, opts: TurnOptions, turnId: string): Promise<void> {
-    // SPEC-QUESTION: folds the stored narration; F34/F61 must keep retracted or failed replies out of
-    // `turns.narration`, and so out of the summary too (DECISIONS 44).
+    // Folds the stored narration: a retracted demo reply is stored as our redirect (DECISIONS 56);
+    // F61 must keep failed family replies out of `turns.narration` too (DECISIONS 44).
     const { summary, folded, rounds } = await this.play.history(playthroughId);
     const fold = roundsToFold(rounds);
     if (!fold.length) return;

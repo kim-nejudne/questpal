@@ -323,7 +323,7 @@ export const safetyFlags = pgTable(
     turnId: uuid('turn_id'),
     kind: text('kind', { enum: ['input', 'name', 'output'] }).notNull(),
     verdict: text('verdict').notNull(),
-    details: jsonb('details').$type<{ stage: 'code' | 'classifier'; rule?: string; llmCallId?: string }>(), // prettier-ignore
+    details: jsonb('details').$type<{ stage: 'code' | 'classifier' | 'output'; rule?: string; llmCallId?: string }>(), // prettier-ignore
     reviewedAt: at('reviewed_at'),
     createdAt: at('created_at').notNull().defaultNow(),
   },

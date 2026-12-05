@@ -174,6 +174,16 @@ export function useDemoPlay() {
             flush(); // named from this state, so a place just found has its name
             break;
           }
+          case 'retract':
+            // The reply failed its output check (§7.10): its words leave at once, the engine's
+            // chips stay, and only our redirect is shown and spoken.
+            update({
+              ...turn,
+              parts: [{ text: e.message }, ...turn.parts.filter((p) => 'chips' in p)],
+              rewrote: true,
+            });
+            readAloud().retract(e.message);
+            break;
           case 'done': {
             flush();
             finished = true;
@@ -182,8 +192,8 @@ export function useDemoPlay() {
             setLive(null);
             setChoices(e.choices);
             setPhase(e.ended ? 'ended' : 'ready');
-            // Until F34's output check, a finished, stored reply is the pass (DECISIONS 52); F34
-            // calls `retract()` on a failed check before this.
+            // The server sends `done` only after the output check: a reply that reaches it passed
+            // (a retracted one was spoken as its redirect, and this pass is ignored).
             readAloud().pass(replyText(done));
             break;
           }

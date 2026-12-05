@@ -8,6 +8,7 @@ import { testDatabase } from '../db/test-db.js';
 import type { PastRound } from '../dm/context.js';
 import { FlagsService } from '../flags/flags.service.js';
 import { LlmService, type LlmRequest } from '../llm/llm.service.js';
+import { OutputGuard } from '../guardrails/output-guard.js';
 import { PlayRepository } from '../play/play.repository.js';
 import { seedTestOneShot } from '../play/seed.js';
 import { SpendService } from '../spend/spend.service.js';
@@ -73,7 +74,7 @@ describe('rolling summary in the turn loop', () => {
     const flags = new FlagsService(database.db, clock, alerts);
     await flags.set('demo_enabled', true);
     play = new PlayRepository(database.db);
-    service = new TurnService(flags, llm, play, fixedRng());
+    service = new TurnService(flags, llm, play, fixedRng(), new OutputGuard(llm, database.db));
     versionId = await seedTestOneShot(database.db);
   });
   afterAll(() => database.close());
@@ -129,13 +130,14 @@ describe('rolling summary in the turn loop', () => {
     const { id, heroId } = await played(11);
 
     const r12 = await turn(id, heroId); // 12 raw rounds: folding 4 would leave only 8
-    expect(r12.requests.map((r) => r.purpose)).toEqual(['dm']);
+    // Each demo reply is output-checked (F34) before it is stored and folded.
+    expect(r12.requests.map((r) => r.purpose)).toEqual(['dm', 'output-check']);
     expect(await summaryCalls([turnId(r12)])).toHaveLength(0);
     expect((await stored(id)).summarizedTurns).toBe(0);
 
     const r13 = await turn(id, heroId);
-    expect(r13.requests.map((r) => r.purpose)).toEqual(['dm', 'summary']);
-    const fold = r13.requests[1]!;
+    expect(r13.requests.map((r) => r.purpose)).toEqual(['dm', 'output-check', 'summary']);
+    const fold = r13.requests[2]!;
     expect(fold.model).toBe('claude-haiku-5-5');
     expect(fold.category).toBe('demo');
     const asked = text(fold);
@@ -150,7 +152,7 @@ describe('rolling summary in the turn loop', () => {
 
     // Round 14: the summary stands in for rounds 1–4; rounds 5–13 stay raw; no fold (9 raw).
     const r14 = await turn(id, heroId);
-    expect(r14.requests.map((r) => r.purpose)).toEqual(['dm']);
+    expect(r14.requests.map((r) => r.purpose)).toEqual(['dm', 'output-check']);
     const dm = r14.requests[0]!;
     expect(dm.system[3]!.text).toContain(FAKE_SUMMARY);
     const context = text(dm);

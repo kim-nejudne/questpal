@@ -9,6 +9,7 @@ import { flags, llmCalls, turns } from '../db/schema.js';
 import { testDatabase } from '../db/test-db.js';
 import { FlagsService } from '../flags/flags.service.js';
 import { LlmService, type LlmRequest } from '../llm/llm.service.js';
+import { OutputGuard } from '../guardrails/output-guard.js';
 import { PlayRepository } from '../play/play.repository.js';
 import { seedTestOneShot } from '../play/seed.js';
 import { SpendService } from '../spend/spend.service.js';
@@ -47,7 +48,13 @@ const start = () =>
 /** One turn, collecting what it streams. The dice are the turn's damage rolls. */
 async function turn(id: string, scenario: string, text: string | null, ...dice: number[]) {
   const stream: TurnStreamEvent[] = [];
-  const service = new TurnService(flagsService, llm, play, fixedRng(...dice));
+  const service = new TurnService(
+    flagsService,
+    llm,
+    play,
+    fixedRng(...dice),
+    new OutputGuard(llm, database.db),
+  );
   const { state } = await play.load(id);
   const actions = text === null ? [] : [{ heroId: state.heroes[0]!.id, text }];
   const result = await service.run(id, actions, {
@@ -119,7 +126,8 @@ describe('TurnService', () => {
       .select()
       .from(llmCalls)
       .where(eq(llmCalls.turnId, t4.result.ok ? t4.result.turnId : ''));
-    expect(calls).toHaveLength(2);
+    // Two DM calls and the reply's output check (F34).
+    expect(calls.map((c) => c.purpose).sort()).toEqual(['dm', 'dm', 'output-check']);
     expect(calls.some((c) => (c.toolCalls as unknown[] | null)?.length === 3)).toBe(true);
     expect(await play.rebuild(id)).toEqual(t5.after);
   });
@@ -195,7 +203,7 @@ describe('TurnService', () => {
     const spy = vi.spyOn(llm, 'call');
     const { result, stream, after } = await turn(id, 'loop-4', 'Look around');
     expect(result).toMatchObject({ ok: true, calls: MAX_CALLS, choices: [{ text: 'Keep going' }] });
-    const reqs = spy.mock.calls.map(([r]) => r as LlmRequest);
+    const reqs = spy.mock.calls.map(([r]) => r as LlmRequest).filter((r) => r.purpose === 'dm');
     expect(reqs).toHaveLength(4);
     expect(reqs.slice(0, 3).every((r) => r.tools!.length > 1)).toBe(true);
     expect(reqs[3]!.tools!.map((t) => t.name)).toEqual(['end_turn']);
@@ -255,7 +263,13 @@ describe('TurnService', () => {
     await flagsService.set('family_enabled', true);
     const id = await start();
     const stream: TurnStreamEvent[] = [];
-    const service = new TurnService(flagsService, llm, play, fixedRng());
+    const service = new TurnService(
+      flagsService,
+      llm,
+      play,
+      fixedRng(),
+      new OutputGuard(llm, database.db),
+    );
     const result = await service.run(id, [], {
       mode: 'family',
       scenario: 'trail-1',

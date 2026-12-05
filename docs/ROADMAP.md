@@ -92,13 +92,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F33 Input guardrails and strikes
 
-- [ ] F34 Output check with stream and retract
-  - Spec: 7. AI engineering (7.10 Guardrails); 4. Screens (4.8 Look); 9. Public demo (9.1a Read-aloud)
-  - Depends: F33, F29
-  - Done when:
-    - Every demo reply is checked by Haiku after streaming; a failure retracts it (the paragraph collapses, the safe redirect replaces it, "The DM rewrote that."); read-aloud starts only after a pass; the verdict goes to the trace
-    - All model text renders as React text nodes (an eslint rule forbids `dangerouslySetInnerHTML` in `apps/web`)
-  - Tests: `output-check.test.ts` — a seeded unsafe fake reply is retracted and never spoken; playtest `demo-retract` shows "The DM rewrote that."
+- [x] F34 Output check with stream and retract
 
 - [ ] F35 Under-the-hood panel
   - Spec: 9. Public demo (9.2 Under-the-hood panel); 4. Screens (4.8 Look)
@@ -485,6 +479,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 ## Backlog
 
+- Output check spoilers (F34): send the undiscovered places, NPCs and clues of the current chapter with the reply, so Haiku can catch a narration spoiler (DECISIONS 56; more input tokens per check)
 - nginx (`deploy/nginx/questpal.conf`, installed by hand): a `log_format` without `$remote_addr`, or `access_log off` for `/api/demo/`, so direct callers' addresses aren't kept in the access log (§9.6; F32 kid-safety review).
 - Pin `node:26-slim` in `apps/api/Dockerfile` by digest (with a Renovate or manual bump routine) so image builds are reproducible
 - Nest's default 404 body echoes the request path ("Cannot GET /api/…"); replace it with a fixed message in the global exception filter before join codes or tokens appear in URLs

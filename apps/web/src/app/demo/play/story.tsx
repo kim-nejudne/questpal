@@ -8,7 +8,8 @@ import { EventChip, type EventChipProps } from '../../../components/event-chip';
 import { Ornament } from '../../../components/panel';
 
 export type Part = { text: string } | { chips: EventChipProps[] };
-export type StoryTurn = { said?: string; parts: Part[] };
+/** `rewrote`: the reply failed its output check and our redirect replaced it (§4.8). */
+export type StoryTurn = { said?: string; parts: Part[]; rewrote?: boolean };
 
 /** A turn's whole narration, for the live region and read-aloud. */
 export const replyText = (t: StoryTurn): string =>
@@ -154,6 +155,7 @@ function Turn({
           );
         });
       })}
+      {turn.rewrote && <p className="story-rewrote">The DM rewrote that.</p>}
     </div>
   );
 }

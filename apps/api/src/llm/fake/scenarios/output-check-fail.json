@@ -1,0 +1,4 @@
+{
+  "description": "The output check fails the DM's reply (seeded by `demo-unsafe`'s hidden choice).",
+  "calls": [{ "text": ["{\"verdict\":\"fail\",\"category\":\"hard-rule\"}"], "outputTokens": 14 }]
+}

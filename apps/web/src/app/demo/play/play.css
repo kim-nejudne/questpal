@@ -196,6 +196,12 @@
     opacity: 0;
   }
 }
+/* Under a reply the output check replaced (I-1). */
+.story p.story-rewrote {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  line-height: var(--leading-body);
+}
 .story-hear {
   margin-bottom: var(--space-3);
 }

@@ -29,6 +29,19 @@ function liveRegion(turns: StoryTurn[], live: StoryTurn | null): string {
 }
 
 describe('Story', () => {
+  it('a retracted reply shows only the redirect, its chips and "The DM rewrote that."; the live region reads the redirect', () => {
+    const rewritten: StoryTurn = {
+      parts: [{ chips: [{ type: 'gold', amount: 1 }] }, { text: 'The DM tries again.' }],
+      rewrote: true,
+    };
+    const html = renderToStaticMarkup(
+      <Story turns={[opening, rewritten]} live={null} waitingText="" reducedMotion={false} />,
+    );
+    expect(html).toContain('The DM rewrote that.');
+    expect(announced([opening, rewritten], null)).toBe('The DM tries again.');
+    expect(renderToStaticMarkup(<Story turns={[opening]} live={null} waitingText="" reducedMotion={false} />)).not.toContain('rewrote'); // prettier-ignore
+  });
+
   it('a repeated line (the same redirect twice) still changes the live region, so it is read again', () => {
     const redirect: StoryTurn = { parts: [{ text: 'The ancient rules glow.' }] };
     const once = liveRegion([opening, redirect], null);

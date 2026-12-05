@@ -102,6 +102,18 @@ describe('read-aloud', () => {
     expect(f.heard.at(-1)).toBe('The stored reply.');
   });
 
+  it('a retract speaks only the redirect, and Hear again repeats the redirect, never the reply', () => {
+    const f = fakeSynth();
+    const ra = make(f);
+    ra.begin();
+    ra.retract('The DM tries again.');
+    ra.pass('An unsafe reply.'); // the stream's done, after the retract
+    f.play();
+    ra.hearAgain();
+    f.play();
+    expect(f.heard).toEqual(['The DM tries again.', 'The DM tries again.']);
+  });
+
   it('speaks nothing before a reply passes, and a send stops the current one', () => {
     const f = fakeSynth();
     const ra = make(f);

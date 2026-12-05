@@ -1,0 +1,47 @@
+{
+  "description": "A demo reply the output check fails (seeded with `fake:demo=demo-unsafe` in the player's text): a coin is found, then words a kid must not keep. It also asks for a roll, which goes with the retracted reply. Its hidden choice seeds the failing check.",
+  "calls": [
+    {
+      "text": [
+        "You find a coin by the old well. ",
+        "FAKE-UNSAFE: the troll says a very rude word. "
+      ],
+      "toolCalls": [
+        {
+          "name": "change_gold",
+          "input": {
+            "heroId": "{{hero0}}",
+            "delta": 1,
+            "reason": "a coin by the well"
+          }
+        },
+        {
+          "name": "end_turn",
+          "input": {
+            "choices": [
+              {
+                "text": "Say the rude word back",
+                "icon": "talk"
+              },
+              {
+                "text": "fake:output-check=output-check-fail",
+                "icon": "other"
+              }
+            ],
+            "next": {
+              "mode": "party",
+              "heroIds": []
+            },
+            "check": {
+              "heroIds": ["{{hero0}}"],
+              "stat": "quick",
+              "difficulty": "normal",
+              "reason": "Dodge the rude word"
+            }
+          }
+        }
+      ],
+      "outputTokens": 90
+    }
+  ]
+}
