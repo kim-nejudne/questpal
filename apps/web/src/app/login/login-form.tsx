@@ -15,7 +15,7 @@ const MESSAGES: Record<number, string> = {
 /**
  * Signed out: the email and password form. Signed in: who is signed in, and Log out.
  * An admin gets a link to /admin; no redirect, so this page keeps Log out (DECISIONS 59).
- * shortcut: parents get no link until /family (F53) exists.
+ * shortcut: parents get no link until /family (F54) exists.
  */
 export function LoginForm() {
   const [user, setUser] = useState<SignedIn | null | undefined>(undefined);

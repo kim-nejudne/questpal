@@ -4,7 +4,7 @@ import { count, eq } from 'drizzle-orm';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../create-app.js';
 import type { Database } from '../db/database.js';
-import { campaigns, campaignVersions, generationRuns, llmCalls } from '../db/schema.js';
+import { campaigns, campaignVersions, families, generationRuns, llmCalls } from '../db/schema.js';
 import { testDatabase } from '../db/test-db.js';
 import { FlagsService } from '../flags/flags.service.js';
 import { LlmService, type LlmRequest } from '../llm/llm.service.js';
@@ -40,6 +40,7 @@ let requests: LlmRequest[];
 
 beforeAll(async () => {
   database = await testDatabase();
+  await database.db.insert(families).values({ id: FAMILY, name: 'Test family' });
   app = await createApp(database, { logger: false });
   await app.init();
   service = app.get(GenerationService);

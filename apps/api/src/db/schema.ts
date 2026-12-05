@@ -141,15 +141,48 @@ export const alertsSent = pgTable('alerts_sent', {
   sentAt: at('sent_at').notNull(),
 });
 
+// ---- Families (spec §6, §4.3, F53). A parent account comes only from a single-use invite; deleting a
+// family cascades through its members, invites, campaigns, playthroughs and generation runs.
+export const families = pgTable('families', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  name: text('name').notNull(),
+  createdAt: at('created_at').notNull().defaultNow(),
+});
+
+// One family per user (the primary key); a second parent joins by an invite naming the family.
+export const familyMembers = pgTable(
+  'family_members',
+  {
+    userId: text('user_id')
+      .primaryKey()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    familyId: uuid('family_id')
+      .notNull()
+      .references(() => families.id, { onDelete: 'cascade' }),
+    createdAt: at('created_at').notNull().defaultNow(),
+  },
+  (t) => [index('family_members_family_idx').on(t.familyId)],
+);
+
+// `token_hash` is the SHA-256 of the link's token, never the token. `family_id` null = a new family.
+export const invites = pgTable('invites', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  tokenHash: text('token_hash').notNull().unique(),
+  familyId: uuid('family_id').references(() => families.id, { onDelete: 'cascade' }),
+  expiresAt: at('expires_at').notNull(),
+  usedAt: at('used_at'),
+  createdAt: at('created_at').notNull().defaultNow(),
+});
+
 // ---- Play (spec §6, F18). Deleting a campaign or playthrough cascades through everything below it.
-// `families`, `kid_profiles` and `tables` arrive with later features, so their ids are plain columns
-// here; those features add the foreign keys (DECISIONS 41).
+// `kid_profiles` and `tables` arrive with later features, so their ids are plain columns here; those
+// features add the foreign keys (DECISIONS 41). `family_id` references `families` since F53.
 const fk = { onDelete: 'cascade' } as const;
 
 export const CAMPAIGN_STATUSES = ['draft', 'approved', 'archived'] as const;
 export const campaigns = pgTable('campaigns', {
   id: uuid('id').primaryKey().defaultRandom(),
-  familyId: uuid('family_id'), // null = library
+  familyId: uuid('family_id').references(() => families.id, fk), // null = library
   // Library campaigns' `meta.id` (e.g. `test-oneshot`): how seeds and the demo name them.
   slug: text('slug').unique(),
   title: text('title').notNull(),
@@ -214,7 +247,7 @@ export const playthroughs = pgTable('playthroughs', {
   campaignVersionId: uuid('campaign_version_id')
     .notNull()
     .references(() => campaignVersions.id, fk),
-  familyId: uuid('family_id'),
+  familyId: uuid('family_id').references(() => families.id, fk),
   guestSessionId: uuid('guest_session_id').references(() => guestSessions.id, fk),
   status: text('status', { enum: ['active', 'finished'] })
     .notNull()
@@ -432,7 +465,7 @@ export const evalRuns = pgTable(
 // One row per generation pipeline run (spec §6, §7.7): the inputs, every step's trace and the draft so
 // far. `inputs` holds the button choices until the gate passes the free text; a blocked request keeps
 // only its verdict, never its words or their hash (§7.11, §10.1).
-// `family_id` is null for library (admin) runs; the families table adds its foreign key (DECISIONS 41).
+// `family_id` is null for library (admin) runs; a family's runs go with the family (F53).
 // `running` until a step ends it (`expanded` once L3 wrote a draft); `stored` once L8 saved the
 // campaign version that `campaign_version_id` names.
 export const GENERATION_STATUSES = [
@@ -447,7 +480,7 @@ export const generationRuns = pgTable(
   'generation_runs',
   {
     id: uuid('id').primaryKey().defaultRandom(),
-    familyId: uuid('family_id'),
+    familyId: uuid('family_id').references(() => families.id, { onDelete: 'cascade' }),
     category: text('category', { enum: SPEND_CATEGORIES }).notNull(),
     campaignVersionId: uuid('campaign_version_id').references(() => campaignVersions.id, {
       onDelete: 'set null',

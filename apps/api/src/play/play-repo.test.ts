@@ -6,6 +6,7 @@ import {
   campaigns,
   campaignVersions,
   events,
+  families,
   gameState,
   guestSessions,
   heroes,
@@ -104,6 +105,7 @@ describe('PlayRepository', () => {
 
   it("refuses a draft campaign or another family's, and freezes nothing", async () => {
     const familyA = '00000000-0000-4000-8000-00000000000a';
+    await database.db.insert(families).values({ id: familyA, name: 'Family A' });
     const [{ json }] = (await database.db
       .select({ json: campaignVersions.json })
       .from(campaignVersions)

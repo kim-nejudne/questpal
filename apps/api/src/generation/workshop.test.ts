@@ -6,7 +6,7 @@ import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../create-app.js';
 import type { Database } from '../db/database.js';
-import { campaigns, campaignVersions, generationRuns } from '../db/schema.js';
+import { campaigns, campaignVersions, families, generationRuns } from '../db/schema.js';
 import { testDatabase } from '../db/test-db.js';
 import { FlagsService } from '../flags/flags.service.js';
 import { AdminGenerationService } from './admin-generation.js';
@@ -70,6 +70,9 @@ describe('GET /api/workshop', () => {
     await generate('A draft nobody approved yet');
     const family = await generate('A family campaign about a lost kite');
     await app.get(AdminGenerationService).approve(family.campaignId, 'admin-user-id');
+    await database.db
+      .insert(families)
+      .values({ id: '00000000-0000-4000-8000-000000000001', name: 'Test family' });
     await database.db
       .update(campaigns)
       .set({ familyId: '00000000-0000-4000-8000-000000000001' })

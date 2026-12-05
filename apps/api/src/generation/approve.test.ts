@@ -15,7 +15,14 @@ import type { AuthConfig } from '../auth/auth.js';
 import { createAdminLink } from '../auth/setup-link.js';
 import { createApp } from '../create-app.js';
 import type { Database } from '../db/database.js';
-import { campaigns, campaignVersions, generationRuns, spendLedger, user } from '../db/schema.js';
+import {
+  campaigns,
+  campaignVersions,
+  families,
+  generationRuns,
+  spendLedger,
+  user,
+} from '../db/schema.js';
 import { testDatabase } from '../db/test-db.js';
 import { FlagsService } from '../flags/flags.service.js';
 
@@ -212,6 +219,9 @@ describe('admin generation and approval', () => {
   });
 
   it("a family's campaign and run are not found here", async () => {
+    await database.db
+      .insert(families)
+      .values({ id: '00000000-0000-4000-8000-000000000001', name: 'Test family' });
     const [c] = await database.db
       .insert(campaigns)
       .values({

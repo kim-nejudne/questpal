@@ -68,6 +68,7 @@ jobs:
           pnpm playtest demo-panel || { cat "$RUNNER_TEMP/start.log"; exit 1; }
           pnpm playtest login || { cat "$RUNNER_TEMP/start.log"; exit 1; }
           pnpm playtest admin || { cat "$RUNNER_TEMP/start.log"; exit 1; }
+          pnpm playtest invite || { cat "$RUNNER_TEMP/start.log"; exit 1; }
           pnpm playtest demo-paused || { cat "$RUNNER_TEMP/start.log"; exit 1; }
           pnpm playtest privacy || { cat "$RUNNER_TEMP/start.log"; exit 1; }
           pnpm playtest skins || { cat "$RUNNER_TEMP/start.log"; exit 1; }

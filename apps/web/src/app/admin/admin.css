@@ -205,3 +205,18 @@
 .admin-section[open] > summary::before {
   content: '–';
 }
+
+/* Parent invites: the fresh link in a full-width read-only field, then Copy. */
+.admin-invite {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.admin-invite-url {
+  width: 100%;
+  font-family: var(--font-mono);
+}
+.admin-invite .btn,
+.admin-invites > .btn {
+  font-family: var(--font-body);
+}

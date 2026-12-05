@@ -23,6 +23,7 @@ import { DB } from '../db/db.module.js';
 import { SlidingWindow } from '../demo/limits.js';
 import { AUTH, createAuth, type Auth, type AuthConfig } from './auth.js';
 import { EVAL_INGEST_PATH } from '../evals/eval-runs.module.js';
+import { AdminInvitesController, InvitesController, InvitesService } from './invites.js';
 
 // Express's request and response, as far as this file uses them (no @types/express here).
 type Request = IncomingMessage & { path: string; ip?: string; body?: unknown };
@@ -124,10 +125,11 @@ export class AuthModule {
   static forRoot(config: AuthConfig): DynamicModule {
     return {
       module: AuthModule,
-      controllers: [AuthController, AdminController],
+      controllers: [AuthController, AdminController, InvitesController, AdminInvitesController],
       providers: [
         { provide: AUTH, inject: [DB], useFactory: (db: Db) => createAuth(db, config) },
         LoginLimits,
+        InvitesService,
         { provide: APP_GUARD, useClass: AdminGuard },
       ],
     };

@@ -8,6 +8,7 @@ import { Icon } from '../../components/icon';
 import { Panel } from '../../components/panel';
 import type { ApiReply } from '../../lib/demo-api';
 import { usd } from '../demo/end/end-card';
+import { Invites } from './invites';
 import { ReplayExport } from './replay-export';
 
 const SWITCHES: { key: FlagKey; label: string }[] = [
@@ -122,6 +123,7 @@ export function AdminPanel() {
         onToggle={toggle}
         onRefresh={reload}
       />
+      <Invites />
       <ReplayExport />
     </>
   );

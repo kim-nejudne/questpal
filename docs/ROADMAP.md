@@ -142,12 +142,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 ## M9 — Family accounts
 
-- [ ] F53 Invites and parent accounts
-  - Spec: 4. Screens (4.3 Parent setup); 6. Data model; 10. Safety and privacy (10.2 Parent controls)
-  - Depends: F36
-  - Done when:
-    - `/admin` creates single-use invite links (token hashed, 7 days); `/invite/:token` sets email and password and creates a family (or joins one as the second parent); `families`, `family_members`, `invites`
-  - Tests: `invites.test.ts` — single use, expiry, a second parent joins the right family
+- [x] F53 Invites and parent accounts
 
 - [ ] F54 Family dashboard, PIN and kid profiles
   - Spec: 4. Screens (4.3 Parent setup); 10. Safety and privacy (10.2 Parent controls)
@@ -378,7 +373,8 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - Generation (F47): L5's `autoTune` runs on the API's event loop (about 0.15 s an encounter, up to several seconds while tuning a full campaign), stalling live turns meanwhile. Move it to a `worker_threads` worker, or a queue, before a route lets families start runs (F49's admin route is acceptable at Kim's own pace)
 - Generation (F46 review): two identical requests at once (a double-click) both run L2–L3; caps hold, but F49's button should disable while a run is `running`, or the service should skip when a recent `running` run has the same hash and family
-- Generation (F46 review): `generation_runs` (the family's idea in `inputs`, and the outline and draft) is not yet in retention or family deletion, and `family_id` has no foreign key. This must be closed before any family generation route exists (the families feature adds the FK with cascade)
+- Generation (F46 review): `generation_runs` (the family's idea in `inputs`, and the outline and draft) is not yet in retention (deleting a family cascades to it since F53). This must be closed before any family generation route exists
+- Invites (F53 review): a revoke button and a list of pending invites on `/admin`; `invites` rows (hashes only) aren't in the retention job; `POST /api/invites/redeem` has no per-IP limiter (dead tokens are cheap, a live one is single use)
 - Generation (F46 review): a step that ends in `timeout`/`connection` records `costUsd: 0` while the ledger still holds its reservation (swept at the worst case), so `generation_runs.cost_usd` can read low; the ledger is the truth
 - `pnpm dev` (seen F44, earlier too): Turbopack can't resolve `packages/shared/src/index.ts`'s `./x.js` re-exports, so every page answers 500 in dev; `pnpm start` works. Try `turbopack.resolveExtensions`/`extensionAlias` or `transpilePackages` in `apps/web/next.config.ts`
 - Autopilot morning report (F43, Kim: sessions may not edit `scripts/autopilot.sh`): list failed `evals.yml` runs since the last report, as §11.3 says (today they show only in the Actions tab)
