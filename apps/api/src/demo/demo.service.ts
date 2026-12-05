@@ -25,7 +25,10 @@ import {
   type DemoRoll,
   type DemoEndView,
   type DemoRollResult,
+  type AdminDemoSession,
+  type DemoExport,
   type DemoSessionView,
+  type DemoStatus,
   type DemoTraceView,
   type DemoTurn,
   type StartDemoSession,
@@ -45,6 +48,7 @@ import {
   playthroughs,
   turns,
 } from '../db/schema.js';
+import { FlagsService } from '../flags/flags.service.js';
 import type { Verdict } from '../guardrails/code-layer.js';
 import { InputGuard } from '../guardrails/input-guard.js';
 import { CLOSING_SCENE, redirectText, STRIKES, STRIKES_TO_END } from '../guardrails/redirects.js';
@@ -78,6 +82,7 @@ export class DemoService {
     @Inject(DemoLimits) private readonly limits: DemoLimits,
     @Inject(TurnstileService) private readonly turnstile: TurnstileService,
     @Inject(InputGuard) private readonly guard: InputGuard,
+    @Inject(FlagsService) private readonly flags: FlagsService,
   ) {}
 
   /** Theme pick (`/demo`): each demo one-shot that exists here, public fields only (DECISIONS 49). */
@@ -164,6 +169,53 @@ export class DemoService {
     return { guestId, view: (await this.view(guestId))! };
   }
 
+  /**
+   * For `/demo/paused` (§9.5): open, or when the demo returns. Anything that isn't the daily or
+   * monthly cap (a switch, an outage, the lifetime cap, not configured) says "soon".
+   */
+  async status(): Promise<DemoStatus> {
+    if (!this.turnstile.configured || !(await this.flags.isEnabled('demo_enabled')))
+      return { open: false, returns: 'soon' };
+    // Lifetime, then monthly, then daily: the longest wait wins when several are hit.
+    const cap = await this.spend.categoryCapFor('demo', CLOSING_RESERVE_USD);
+    if (!cap) return { open: true };
+    return { open: false, returns: cap === 'daily' ? 'tomorrow' : cap === 'monthly' ? 'next_month' : 'soon' }; // prettier-ignore
+  }
+
+  /**
+   * /admin's export list (§9.5): the newest 20 sessions that ended inside the guest window (24 h, the
+   * same one `find` reads) with no strike, so a public replay never holds a blocked line's redirect.
+   */
+  async finished(): Promise<AdminDemoSession[]> {
+    const since = new Date(this.now().getTime() - GUEST_COOKIE_MAX_AGE_MS);
+    const rows = await this.db
+      .select({
+        id: guestSessions.id,
+        oneShotId: guestSessions.oneShotId,
+        endedAt: guestSessions.lastActiveAt,
+        turns: guestSessions.turnsUsed,
+      })
+      .from(guestSessions)
+      .where(
+        and(
+          eq(guestSessions.status, 'ended'),
+          gt(guestSessions.createdAt, since),
+          eq(guestSessions.strikes, 0),
+        ),
+      )
+      .orderBy(desc(guestSessions.lastActiveAt))
+      .limit(20);
+    return rows.map((r) => ({ ...r, endedAt: r.endedAt.toISOString() }));
+  }
+
+  /** What /admin builds a replay file from: a finished session's view and trace; null otherwise. */
+  async exportSession(id: string): Promise<DemoExport | null> {
+    const view = await this.view(id);
+    if (!view?.ended) return null;
+    const trace = (await this.trace(id))!;
+    return trace.strikes > 0 ? null : { view, trace };
+  }
+
   /** The session's transcript, projected state and whether a turn is running; null if none. */
   async view(guestId: string): Promise<DemoSessionView | null> {
     const p = await this.find(guestId);
@@ -176,6 +228,7 @@ export class DemoService {
     // Stored narration is checked text or our redirect: a retracted reply is never stored (DECISIONS 56).
     const rows = await this.db
       .select({
+        turnId: turns.id,
         round: turns.roundNo,
         actions: turns.actions,
         narration: turns.narration,
@@ -190,6 +243,7 @@ export class DemoService {
       ageGroup: p.ageGroup,
       state: projectGame(state),
       transcript: rows.map((r) => ({
+        turnId: r.turnId,
         round: r.round,
         actions: r.actions as TurnAction[],
         narration: r.narration ?? '',

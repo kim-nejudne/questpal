@@ -4,6 +4,7 @@ import type { Database } from '../db/database.js';
 import { alertsSent, flags, llmCalls, spendLedger, type SpendCategory } from '../db/schema.js';
 import { testDatabase } from '../db/test-db.js';
 import { FlagsService } from '../flags/flags.service.js';
+import { OutageService } from '../llm/outage.js';
 import { LlmService } from '../llm/llm.service.js';
 import { SpendService } from '../spend/spend.service.js';
 import { AlertService, ERROR_SPIKE } from './alert.service.js';
@@ -203,8 +204,16 @@ describe('alert text', () => {
   const playerText = `<player_action>${KID.first} ${KID.last} opens the dragon door</player_action>`;
 
   it('holds ids, categories, codes and amounts only: never player text', async () => {
-    const llm = new LlmService({ mode: 'fake', keys: {} }, spend, database.db, () => clock, alerts);
     const flagsService = new FlagsService(database.db, () => clock, alerts);
+    const outage = new OutageService(() => clock, flagsService);
+    const llm = new LlmService(
+      { mode: 'fake', keys: {} },
+      spend,
+      database.db,
+      () => clock,
+      alerts,
+      outage,
+    );
     const familyDm = {
       category: 'family' as const,
       purpose: 'dm' as const,

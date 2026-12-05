@@ -19,6 +19,7 @@ const subscribe = (onChange: () => void) => {
 function Frame({ frame }: { frame: ReplayFrame }) {
   if ('narration' in frame) return <p>{frame.narration}</p>;
   if ('chip' in frame) return <EventChip {...frame.chip} />;
+  if ('said' in frame) return null; // clipOf leaves the player's lines out
   return (
     <div className="row">
       {frame.choices.map((c) => (

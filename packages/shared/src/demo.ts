@@ -61,6 +61,7 @@ export type StartDemoSession = z.infer<typeof StartDemoSession>;
 
 /** One stored turn as the transcript shows it. */
 export type TranscriptTurn = {
+  turnId: string;
   round: number;
   actions: { heroId: string; text: string }[];
   narration: string;
@@ -115,6 +116,20 @@ export type DemoTraceView = {
   strikes: number;
   strikesToEnd: number;
 };
+
+/**
+ * `GET /api/demo/status` (§9.5), for `/demo/paused`: whether the demo is open, else when it returns.
+ * `tomorrow`/`next_month`: the demo's daily or monthly cap; `soon`: anything else (a switch, the
+ * lifetime cap, an outage, not configured).
+ */
+export type DemoStatus =
+  { open: true } | { open: false; returns: 'tomorrow' | 'next_month' | 'soon' };
+
+/** `GET /api/admin/demo-sessions`: finished demo sessions /admin can export as a replay (§9.5). */
+export type AdminDemoSession = { id: string; oneShotId: string; endedAt: string; turns: number };
+
+/** `GET /api/admin/demo-sessions/:id`: what the replay export is built from (DECISIONS 60). */
+export type DemoExport = { view: DemoSessionView; trace: DemoTraceView };
 
 /** The engine's and the ledger's numbers for one finished session (§4.2 step 6). */
 export type DemoStats = { turns: number; toolCalls: number; rejections: number; costUsd: number };

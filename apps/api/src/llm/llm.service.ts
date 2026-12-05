@@ -10,6 +10,7 @@ import { DB } from '../db/db.module.js';
 import { llmCalls, type LlmPurpose, type SpendCategory } from '../db/schema.js';
 import { SpendService, type CapName } from '../spend/spend.service.js';
 import { FakeLlm, loadScenarios } from './fake/fake-llm.js';
+import { OutageService } from './outage.js';
 
 // The only caller of the Anthropic SDK (spec §7, §13.1). Every call: configured? → reserve the worst
 // case → stream → settle from `usage` → one `llm_calls` row.
@@ -172,6 +173,7 @@ export class LlmService {
     @Inject(DB) private readonly db: Db,
     @Inject(CLOCK) now: Clock,
     @Inject(AlertService) private readonly alerts: AlertService,
+    @Inject(OutageService) private readonly outage: OutageService,
   ) {
     if (config.mode === 'fake') this.fake = new FakeLlm(loadScenarios(), now);
     else
@@ -250,6 +252,8 @@ export class LlmService {
         );
         this.logger.warn(`LLM call ${id} (${req.category}/${req.purpose}) failed: ${error}`);
         this.alerts.llmError(req.category, error);
+        if (req.category === 'demo')
+          await this.quietly(id, 'outage', () => this.outage.record(false));
         return { ok: false, reason: 'error', id, error };
       }
     }
@@ -277,6 +281,7 @@ export class LlmService {
     await this.quietly(id, 'settle', () =>
       this.spend.settle(reservation.reservationId, reply.usage, id),
     );
+    if (req.category === 'demo') await this.outage.record(true);
     return {
       ok: true,
       id,

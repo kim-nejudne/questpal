@@ -7,6 +7,7 @@ import { llmCalls, playthroughs } from '../db/schema.js';
 import { testDatabase } from '../db/test-db.js';
 import type { PastRound } from '../dm/context.js';
 import { FlagsService } from '../flags/flags.service.js';
+import { OutageService } from '../llm/outage.js';
 import { LlmService, type LlmRequest } from '../llm/llm.service.js';
 import { OutputGuard } from '../guardrails/output-guard.js';
 import { PlayRepository } from '../play/play.repository.js';
@@ -70,6 +71,7 @@ describe('rolling summary in the turn loop', () => {
       database.db,
       clock,
       alerts,
+      new OutageService(clock, new FlagsService(database.db, clock, alerts)),
     );
     const flags = new FlagsService(database.db, clock, alerts);
     await flags.set('demo_enabled', true);

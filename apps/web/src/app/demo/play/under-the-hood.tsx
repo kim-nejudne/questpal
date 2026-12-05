@@ -41,19 +41,23 @@ type Props = {
   onSize: (size: PanelSize) => void;
   onClose: () => void;
   /** Changes when a turn is stored (or blocked), so the panel reads the trace again. */
-  version: number;
+  version?: number;
+  /** A recorded session's trace (`/demo/paused`): shown as is, nothing is fetched. */
+  recorded?: DemoTraceView;
   /** Hero ids → names, for the args. */
   names: Record<string, string>;
   target: PanelTarget | null;
 };
 
-export function UnderTheHood({ size, onSize, onClose, version, names, target }: Props) {
-  const [trace, setTrace] = useState<DemoTraceView | null>(null);
+export function UnderTheHood({ size, onSize, onClose, version, names, target, recorded }: Props) {
+  const [fetched, setTrace] = useState<DemoTraceView | null>(null);
+  const trace = recorded ?? fetched;
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const root = useRef<HTMLElement>(null);
 
   useEffect(() => {
+    if (recorded) return;
     let live = true;
     demoApi('trace')
       .then((r) => {
@@ -65,7 +69,7 @@ export function UnderTheHood({ size, onSize, onClose, version, names, target }: 
     return () => {
       live = false;
     };
-  }, [version, attempt]);
+  }, [version, attempt, recorded]);
 
   // Opening moves focus in (a non-modal dialog: the story and its chips stay usable).
   useEffect(() => {

@@ -8,6 +8,7 @@ import type { Database } from '../db/database.js';
 import { flags, llmCalls, turns } from '../db/schema.js';
 import { testDatabase } from '../db/test-db.js';
 import { FlagsService } from '../flags/flags.service.js';
+import { OutageService } from '../llm/outage.js';
 import { LlmService, type LlmRequest } from '../llm/llm.service.js';
 import { OutputGuard } from '../guardrails/output-guard.js';
 import { PlayRepository } from '../play/play.repository.js';
@@ -27,8 +28,9 @@ beforeAll(async () => {
   clock = new Date('2027-03-10T12:00:00Z');
   const alerts = new AlertService({}, database.db, () => clock);
   const spend = new SpendService(database.db, () => clock, alerts);
-  llm = new LlmService({ mode: 'fake', keys: {} }, spend, database.db, () => clock, alerts);
   flagsService = new FlagsService(database.db, () => clock, alerts);
+  const outage = new OutageService(() => clock, flagsService);
+  llm = new LlmService({ mode: 'fake', keys: {} }, spend, database.db, () => clock, alerts, outage);
   play = new PlayRepository(database.db);
   versionId = await seedTestOneShot(database.db);
 });

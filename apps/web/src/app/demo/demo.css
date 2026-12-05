@@ -212,3 +212,17 @@
 .demo-turnstile:empty {
   display: none;
 }
+
+/* `/demo/paused`: the solo layout (play.css) with the title and when-it-returns line on top. */
+.paused-page .demo-title,
+.paused-page p {
+  margin: 0;
+}
+/* Holds its line while the status loads, so nothing below it jumps. */
+.paused-when {
+  min-height: 1lh;
+}
+/* A replay reads from its top, not anchored to the newest line like a live story. */
+.paused-page .story-flow {
+  margin-top: 0;
+}

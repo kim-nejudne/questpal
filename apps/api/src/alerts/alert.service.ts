@@ -74,10 +74,11 @@ export class AlertService {
     );
   }
 
-  killSwitch(flag: FlagKey, enabled: boolean): void {
+  /** `why`: set when the API flipped it itself (the outage switch), not Kim in /admin. */
+  killSwitch(flag: FlagKey, enabled: boolean, why?: string): void {
     this.send({
       title: `QuestPal kill switch: ${flag} ${enabled ? 'on' : 'off'}`,
-      body: `${flag} turned ${enabled ? 'on' : 'off'}`,
+      body: `${flag} turned ${enabled ? 'on' : 'off'}${why ? `: ${why}` : ''}`,
     });
   }
 

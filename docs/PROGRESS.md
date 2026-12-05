@@ -65,8 +65,94 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 - [ ] F37: signed in as the admin on your phone, open https://questpal.kimnejudne.dev/admin (or tap "Open admin" on `/login`) · three big toggles read "Demo: 💤 OFF", "Family play: 💤 OFF", "Generation: 💤 OFF" on a fresh database; spend cards show demo lifetime, this month and today, and family, testing and reserve lifetime, each "$spent / $cap · n%" with a bar; "Demo today (UTC)" shows sessions, completions and flags; Database ✅ OK; nothing scrolls sideways
 - [ ] F37: after F31 is approved and deployed, tap Demo on `/admin` (it turns "Demo: ✅ ON" and "Demo is now ON." appears; an ntfy alert "QuestPal kill switch: demo_enabled on" arrives), play https://questpal.kimnejudne.dev/demo on your phone to the end, then tap Refresh on `/admin` · the demo's spend and today's sessions and completions went up; then decide whether to leave the demo on
 - [ ] F37: with a demo open in another tab, turn Demo OFF on `/admin`, then tap a choice in the demo tab within a few seconds · the demo goes to `/demo/paused`
+- [ ] F38 (A10): after the demo is live, play one session to its end on your phone at https://questpal.kimnejudne.dev/demo without typing anything you wouldn't publish; within 24 h open `/admin` → Demo replays → Export on that session, then copy the downloaded file over `apps/web/public/replays/demo.json`, run `pnpm format`, `pnpm exec vitest run apps/web/src/lib/replay.test.ts` and `pnpm build`, and commit it · before committing, read every `said` line and every narration in the file: it is public on the landing clip and `/demo/paused`. The tests pass, and the landing clip shows the first 12 s of your session
+- [ ] F38: on `/admin` turn Demo OFF, then open https://questpal.kimnejudne.dev/demo/paused on your phone · "The dragon is napping", "The demo is resting. It will be back soon!", the recorded story, 🔧 opens its traces, and a tapped chip highlights its tool row; turn Demo back ON
+- [ ] F38 (outage, only if one happens): when every demo call fails for 10 minutes, an ntfy alert "QuestPal kill switch: demo_enabled off" says "every demo LLM call failed for 10 minutes" and `/admin` shows Demo OFF · once Anthropic's status page is green, turn Demo back ON in `/admin`
 
 <!-- entries below, newest first -->
+
+## F38 — Fallback replay and outage handling (2026-12-05)
+**What changed:**
+- Outage switch (`apps/api/src/llm/outage.ts`): `LlmService` reports each demo call's outcome after its 2 retries. When failures span 10 minutes with no success between, `OutageService` turns `demo_enabled` off through `FlagsService.set(…, why)`. That sends one kill-switch alert with the reason, and every demo screen moves to `/demo/paused` on its next request. Kim turns it back on in `/admin`. `AlertService.killSwitch` and `FlagsService.set` take an optional reason.
+- The snack break with Retry and the 2 retries were already there (F27, `LlmService`). The existing tests cover them.
+- `GET /api/demo/status` (public, `no-store`, no flag guard): `{open: true}`, or `{open: false, returns: 'tomorrow' | 'next_month' | 'soon'}` from the daily cap, the monthly cap or anything else.
+- Admin export (`apps/api/src/demo/replay.controller.ts`, under `AdminGuard`):
+  - `GET /api/admin/demo-sessions` lists the newest 20 strike-free sessions that ended in the last 24 h.
+  - `GET /api/admin/demo-sessions/:id` returns `{view, trace}`.
+  - `TranscriptTurn` gained `turnId`.
+- Replay format (`apps/web/src/lib/replay.ts`, still version 1) gained:
+  - optional `title`, `skin`, `names` and `trace`;
+  - a `said` frame for the player's line;
+  - a per-frame `turnId`.
+- New replay helpers: `buildReplay` (export → file), `storyOf` (file → Story turns) and `clipOf` (the landing's first 12 s, without the player's lines). `parseReplay` checks the new keys.
+- `/demo/paused`, in the solo layout and read-only:
+  - "The dragon is napping" and when it returns. When the demo is open again: "Good news: the demo is awake again!" with Play the demo.
+  - The recorded story, read from its top. The header has the adventure's title and 🔧.
+  - The links (QuestPal, GitHub, /lab, Campaign Workshop) sit where the controls go.
+  - 🔧 opens the panel on the file's trace (`UnderTheHood` `recorded` prop), and chips jump to their tool rows.
+- `/admin` has a new "Demo replays" card: one row per finished session, with Export. The browser builds `demo.json` and downloads it.
+- The fixture `public/replays/demo.json` gained scripted traces, turn ids, a player line, a title and names.
+- Tests:
+  - `outage.test.ts` (4):
+    - **10 minutes of failures turn the demo off and alert once**, even while later failures keep coming.
+    - A success in between restarts the 10 minutes.
+    - Two failures far apart are not an outage.
+    - A demo already switched off sends no alert.
+  - `llm.service.test.ts`: the real `LlmService` path. 11 failed demo calls a minute apart, each retried twice (33 requests): the demo is off at minute 10, with one alert.
+  - `turns-sse.test.ts`:
+    - Status answers while paused: open, soon, tomorrow, next month.
+    - Export of a finished session: its transcript's turn ids match the trace, and there is no `dmOnly`.
+    - A running session or one with a strike doesn't export.
+    - The export routes are 401 without a session.
+  - `admin.test.ts`: the list (200, `private, no-store`), 400 for a malformed id, 404 for an unknown one.
+  - `replay.test.ts` (6):
+    - `buildReplay` → `parseReplay` → `storyOf` round trip (lines, narration, chips from the trace, a rejection's sentence, choices, pacing, title, skin, names).
+    - `clipOf`.
+    - The new refusals.
+    - The committed file, checked file-agnostically: traces for every turn, and every chip's tool is in its turn's calls.
+  - Changed tests:
+    - `demo-session.test.ts` expects the new `turnId` in the restored transcript.
+    - The fixture tests in `replay.test.ts` became file-agnostic, because Kim's export replaces the fixture (A10). The "about 12 s" check now applies to the clip slice.
+    - Tests that build `LlmService` by hand pass an `OutageService`.
+  - Playtest `demo-paused` (added to CI) at 390×844 and 1280×800:
+    - Each status, mocked: tomorrow, next month, soon, open, and a 502 that falls back to soon.
+    - The story: its turns, player line and chips as in the file; no inputs; starts at the top.
+    - The links; 48 px targets; no horizontal scroll.
+    - 🔧: its cards, and a chip highlighting its tool row. Escape returns focus.
+    - Desktop: the 420 px side panel.
+  - Playtest `admin`: Export downloads `demo.json`, and its first frame is right. `landing`, `demo-panel` and `smoke` still pass.
+
+**Decisions:** DECISIONS 60 covers:
+- the outage switch (persisted, every error counts, demo only, manual recovery);
+- the status mapping;
+- which sessions export, and that the browser builds the file;
+- the format's new keys and the export's frame order and pacing;
+- no roll chips in an export;
+- the clip slice;
+- the read-only layout (no sheet bar or choices);
+- the file-agnostic tests.
+
+**New dependencies:** none
+
+**Notes for next session:**
+- Review: spec-checker asked for the paperwork and file-agnostic fixture tests, both done. Engine/spend, kid-safety and UI passed with Should-fix items. Applied:
+  - only strike-free sessions export;
+  - neutral outage wording;
+  - no placeholder flash in the status line (its height is reserved);
+  - body font for the admin card's prose;
+  - a Kim check step to read every player line before committing.
+- Not changed:
+  - Every error counts toward the outage (DECISIONS 60).
+  - The trace ships whole: it holds what the visitor's own panel shows.
+  - `/api/demo/status` is not memoised (Backlog).
+  - The `/lab` link keeps the landing's label.
+- On `/admin` the Demo replays card sits below Refresh, and Refresh doesn't reload its list; reopen the page for that.
+
+**How to try it:**
+- `pnpm exec vitest run apps/api/src/llm apps/api/src/demo/turns-sse.test.ts apps/web/src/lib/replay.test.ts`.
+- `pnpm build && pnpm start`, then `pnpm playtest demo-paused` and `pnpm playtest admin` (screenshots in `.playtest/`).
+- By hand, open http://localhost:3000/demo/paused and tap 🔧. To export a real session, sign in as an admin (see F37's notes), finish a demo session, then open `/admin` → Demo replays → Export.
+
 
 ## F37 — Admin spend and kill switches (2026-12-05)
 **What changed:**

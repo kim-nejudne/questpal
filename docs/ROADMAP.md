@@ -100,15 +100,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F37 Admin spend and kill switches
 
-- [ ] F38 Fallback replay and outage handling
-  - Spec: 9. Public demo (9.5 Kill switch and fallback); 4. Screens (4.1 Screen list)
-  - Depends: F35, F37
-  - Done when:
-    - `/demo/paused`: "The dragon is napping", when it returns (tomorrow / next month / soon, from the cap that was hit), the recorded replay in the solo layout read-only with its 🔧 traces, links
-    - `/admin` can export a finished demo session as the replay file format the landing clip and `/demo/paused` use
-    - Anthropic outage: 2 retries, then "The DM needs a snack break" with Retry; 10 minutes of failures switch to the fallback page automatically and alert
-    - Kim check: play a demo session on the live site, export it from `/admin` and commit it as `apps/web/public/replays/demo.json` (A10)
-  - Tests: `outage.test.ts` — 10 minutes of fake failures flip to fallback and alert once; playtest `demo-paused` renders the replay
+- [x] F38 Fallback replay and outage handling
 
 - [ ] F39 Privacy page and retention
   - Spec: 9. Public demo (9.6 Guest data); 10. Safety and privacy (10.4 Data handling)
@@ -459,6 +451,8 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 ## Backlog
 
+- Replay export (F38): keep where each chip landed in the narration (store tool positions per turn), and add the visitor's own roll chips (`/api/demo/roll`), so an exported replay matches the live screen exactly
+- `/demo/paused` (F38): a sheet bar for the replay (needs per-turn hero state in the file); memoise `GET /api/demo/status` for ~30 s if the public page's load ever shows up
 - Auth logs (F36): a test that a failed sign-in and a bad setup link log no email, so a future Better Auth message that interpolates one is caught (F36 kid-safety review)
 - Output check spoilers (F34): send the undiscovered places, NPCs and clues of the current chapter with the reply, so Haiku can catch a narration spoiler (DECISIONS 56; more input tokens per check)
 - nginx (`deploy/nginx/questpal.conf`, installed by hand): a `log_format` without `$remote_addr`, or `access_log off` for `/api/demo/`, so direct callers' addresses aren't kept in the access log (§9.6; F32 kid-safety review).

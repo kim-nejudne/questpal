@@ -103,3 +103,31 @@
 .admin-page > .btn {
   justify-content: center;
 }
+
+/* Demo replays: one row per finished session, its text then Export. */
+.admin-note {
+  margin: 0;
+}
+/* Prose and the button in the body face; the inspector's mono is for the data (DESIGN.md). */
+.admin-note,
+.admin-replay .btn {
+  font-family: var(--font-body);
+}
+.admin-replays {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.admin-replay {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.admin-card [role='status'] {
+  min-height: 1lh;
+}

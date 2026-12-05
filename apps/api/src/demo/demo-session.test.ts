@@ -152,6 +152,7 @@ describe('demo sessions', () => {
     const restored = (await (await get(cookie)).json()) as DemoSessionView;
     expect(restored.transcript).toEqual([
       {
+        turnId: expect.any(String), // the stored turn's id, for the replay export (F38)
         round: 1,
         actions: [{ heroId: view.heroId, text: 'I knock on the door' }],
         narration: 'The door creaks open.',

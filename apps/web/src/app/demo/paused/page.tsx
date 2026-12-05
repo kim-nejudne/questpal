@@ -1,25 +1,20 @@
-// `/demo/paused`: where a paused or capped demo sends visitors (spec §4.2 step 7).
-// shortcut: text and links only; F38 adds when the demo returns and the recorded replay.
+// `/demo/paused` (spec §4.1, §9.5; DESIGN.md "/demo/paused"): where a paused, capped or out demo sends
+// visitors. The recorded replay is parsed at build, so a broken file fails `next build`.
 import type { Metadata } from 'next';
-import Link from 'next/link';
-import { Ornament, Panel } from '../../../components/panel';
+import demo from '../../../../public/replays/demo.json';
+import { parseReplay } from '../../../lib/replay';
 import '../demo.css';
+import '../play/play.css';
+import { PausedView } from './paused-view';
 
 export const metadata: Metadata = { title: 'The dragon is napping · QuestPal' };
 
+const replay = parseReplay(demo);
+
 export default function PausedPage() {
   return (
-    <main className="demo-page">
-      <Ornament />
-      <h1 className="demo-title">The dragon is napping</h1>
-      <Panel>
-        <p>The demo is resting right now. Please come back soon!</p>
-      </Panel>
-      <nav className="demo-links" aria-label="More QuestPal">
-        <Link href="/">Back to QuestPal</Link>
-        <a href="/lab">/lab</a>
-        <a href="/workshop">Campaign Workshop</a>
-      </nav>
+    <main className="play-page paused-page">
+      <PausedView replay={replay} />
     </main>
   );
 }

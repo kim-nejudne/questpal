@@ -2,6 +2,7 @@
 // route-mocked: the dev API's in-memory database has no account (admin.test.ts covers the API, and
 // that a switch pauses the demo at once). /api/health/db is the real dev API's.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import type { Page } from 'playwright';
 import type { Harness } from './harness.ts';
 
@@ -105,6 +106,43 @@ export default async function admin(h: Harness): Promise<void> {
     await page.getByRole('button', { name: 'Family play' }).getAttribute('aria-pressed'),
     'false',
   );
+
+  // F38: export a finished demo session as the replay file (built in the browser from the API's
+  // view and trace; replay.test.ts covers the mapping).
+  const replayFile = JSON.parse(readFileSync('apps/web/public/replays/demo.json', 'utf8')) as { trace: unknown }; // prettier-ignore
+  const id = '00000000-0000-4000-8000-000000000001';
+  await page.route(
+    '**/api/admin/demo-sessions',
+    (r) =>
+    r.fulfill({ json: [{ id, oneShotId: 'test-oneshot', endedAt: '2027-03-10T12:00:00Z', turns: 1 }] }), // prettier-ignore
+  );
+  await page.route(`**/api/admin/demo-sessions/${id}`, (r) =>
+    r.fulfill({
+      json: {
+        view: {
+          heroId: 'wren',
+          companionId: 'pip',
+          ageGroup: '9-10',
+          turnInFlight: false,
+          ended: true,
+          state: { heroes: [{ id: 'wren', name: 'Wren' }, { id: 'pip', name: 'Pip' }], campaign: { meta: { title: 'Test', themeId: 'fantasy' }, items: [], archetypes: [], monsters: [], locations: [], npcs: [] } }, // prettier-ignore
+          transcript: [{ turnId: 'fixture-1', round: 1, actions: [], narration: 'The end.', choices: [] }], // prettier-ignore
+        },
+        trace: replayFile.trace,
+      },
+    }),
+  );
+  await page.reload();
+  const exportButton = page.getByRole('button', { name: /^Export the test-oneshot session/ });
+  await exportButton.waitFor();
+  const [download] = await Promise.all([page.waitForEvent('download'), exportButton.click()]);
+  assert.equal(download.suggestedFilename(), 'demo.json');
+  const file = JSON.parse(readFileSync((await download.path())!, 'utf8')) as { version: number; frames: unknown[] }; // prettier-ignore
+  assert.equal(file.version, 1);
+  assert.deepEqual(file.frames[0], { at: 0, turnId: 'fixture-1', narration: 'The end.' });
+  await page.getByRole('status').filter({ hasText: 'Saved demo.json.' }).waitFor();
+  await layout(page, '/admin with replays');
+  await h.screenshot('admin-replays');
 
   // Expected refusals only: the real 401, the mocked 403 and 500.
   const unexpected = phone.errors.filter((e) => !/status of (401|403|500)/.test(e));

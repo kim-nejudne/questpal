@@ -8,6 +8,7 @@ import { Icon } from '../../components/icon';
 import { Panel } from '../../components/panel';
 import type { ApiReply } from '../../lib/demo-api';
 import { usd } from '../demo/end/end-card';
+import { ReplayExport } from './replay-export';
 
 const SWITCHES: { key: FlagKey; label: string }[] = [
   { key: 'demo_enabled', label: 'Demo' },
@@ -112,14 +113,17 @@ export function AdminPanel() {
     );
 
   return (
-    <AdminBody
-      overview={load.overview}
-      db={load.db}
-      busy={busy}
-      message={message}
-      onToggle={toggle}
-      onRefresh={reload}
-    />
+    <>
+      <AdminBody
+        overview={load.overview}
+        db={load.db}
+        busy={busy}
+        message={message}
+        onToggle={toggle}
+        onRefresh={reload}
+      />
+      <ReplayExport />
+    </>
   );
 }
 

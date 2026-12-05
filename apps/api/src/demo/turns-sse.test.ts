@@ -9,6 +9,7 @@ import {
   type TurnStreamEvent,
 } from '@questpal/shared';
 import { eq } from 'drizzle-orm';
+import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../create-app.js';
 import type { Database } from '../db/database.js';
@@ -19,6 +20,7 @@ import { LlmService } from '../llm/llm.service.js';
 import { PlayRepository } from '../play/play.repository.js';
 import { TurnGate } from '../turns/turn-gate.js';
 import { CLOSING_SCENE } from '../guardrails/redirects.js';
+import { DemoService } from './demo.service.js';
 import { NO_DEMO_LIMITS } from './limits.js';
 
 let database: Database;
@@ -438,5 +440,61 @@ describe('POST /api/demo/roll', () => {
     expect(res.status).toBe(409);
     expect(await res.json()).toMatchObject({ error: 'nothing_to_reroll' });
     expect((await view(cookie)).state.heroes.find((h) => h.id === v.heroId)!.tokens).toBe(1);
+  });
+});
+
+describe('GET /api/demo/status (the paused page, §9.5)', () => {
+  const status = async () => {
+    const res = await fetch(`${base}/api/demo/status`);
+    expect(res.headers.get('cache-control')).toBe('no-store');
+    return res.json();
+  };
+  const spend = (amountUsd: number, createdAt: Date) =>
+    database.db.insert(spendLedger).values({ category: 'demo', amountUsd, status: 'settled', model: 'claude-sonnet-5-5', purpose: 'dm', createdAt }); // prettier-ignore
+
+  it('answers while paused: open, soon (switched off), tomorrow (daily cap), next month (monthly cap)', async () => {
+    expect(await status()).toEqual({ open: true });
+    await app.get(FlagsService).set('demo_enabled', false);
+    expect((await fetch(`${base}/api/demo/one-shots`)).status).toBe(503);
+    expect(await status()).toEqual({ open: false, returns: 'soon' });
+    await app.get(FlagsService).set('demo_enabled', true);
+    try {
+      await spend(1.5, new Date());
+      expect(await status()).toEqual({ open: false, returns: 'tomorrow' });
+      const now = new Date();
+      await spend(6, new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)));
+      expect(await status()).toEqual({ open: false, returns: 'next_month' });
+    } finally {
+      await database.db.delete(spendLedger);
+    }
+  });
+});
+
+describe('replay export (/admin, §9.5)', () => {
+  it('lists and exports a finished session with its transcript keyed to its trace; not a running one or one with a strike', async () => {
+    const demo = app.get(DemoService);
+    const s = await start();
+    await turn(s.cookie);
+    expect(await demo.exportSession(s.guestId)).toBeNull(); // still running
+    expect((await demo.finished()).map((r) => r.id)).not.toContain(s.guestId);
+
+    await database.db.update(guestSessions).set({ status: 'ended' }).where(eq(guestSessions.id, s.guestId)); // prettier-ignore
+    expect((await demo.finished()).find((r) => r.id === s.guestId)).toMatchObject({
+      oneShotId: 'test-oneshot',
+      turns: 1,
+    });
+    const out = (await demo.exportSession(s.guestId))!;
+    expect(out.view.ended).toBe(true);
+    expect(out.view.transcript.map((t) => t.turnId)).toEqual(out.trace.turns.map((t) => t.turnId));
+    expect(JSON.stringify(out)).not.toMatch(/dmOnly/);
+
+    await database.db.update(guestSessions).set({ strikes: 1 }).where(eq(guestSessions.id, s.guestId)); // prettier-ignore
+    expect(await demo.exportSession(s.guestId)).toBeNull();
+    expect((await demo.finished()).map((r) => r.id)).not.toContain(s.guestId);
+  });
+
+  it('is admin-only: 401 without a session', async () => {
+    expect((await fetch(`${base}/api/admin/demo-sessions`)).status).toBe(401);
+    expect((await fetch(`${base}/api/admin/demo-sessions/${randomUUID()}`)).status).toBe(401);
   });
 });

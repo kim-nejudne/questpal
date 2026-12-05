@@ -38,8 +38,8 @@ export class FlagsService {
     return values.get(key) === true;
   }
 
-  /** Sets a switch; alerts when its value actually changed. Returns whether it changed. */
-  async set(key: FlagKey, value: boolean): Promise<boolean> {
+  /** Sets a switch; alerts (with `why`, if given) when its value actually changed. Returns whether it changed. */
+  async set(key: FlagKey, value: boolean, why?: string): Promise<boolean> {
     const changed = await this.db
       .update(flags)
       .set({ value })
@@ -48,7 +48,7 @@ export class FlagsService {
     this.cache = undefined;
     this.loading = undefined;
     this.generation++;
-    if (changed.length) this.alerts.killSwitch(key, value);
+    if (changed.length) this.alerts.killSwitch(key, value, why);
     return changed.length > 0;
   }
 

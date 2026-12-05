@@ -10,7 +10,9 @@ import { llmCalls, spendLedger } from '../db/schema.js';
 import { testDatabase } from '../db/test-db.js';
 import { CAPS, FAMILY_OPUS_LIMIT } from '../spend/caps.js';
 import { SpendService } from '../spend/spend.service.js';
+import { FlagsService } from '../flags/flags.service.js';
 import { loadScenarios, scenarioStep } from './fake/fake-llm.js';
+import { OutageService } from './outage.js';
 import {
   buildParams,
   LlmService,
@@ -65,13 +67,22 @@ let database: Database;
 let clock: Date;
 let spend: SpendService;
 let alerts: AlertService;
+let flags: FlagsService;
 const service = (config: LlmConfig) =>
-  new LlmService(config, spend, database.db, () => clock, alerts);
+  new LlmService(
+    config,
+    spend,
+    database.db,
+    () => clock,
+    alerts,
+    new OutageService(() => clock, flags),
+  );
 
 beforeAll(async () => {
   database = await testDatabase();
   alerts = new AlertService({}, database.db, () => clock);
   spend = new SpendService(database.db, () => clock, alerts);
+  flags = new FlagsService(database.db, () => clock, alerts);
 });
 afterAll(() => database.close());
 beforeEach(async () => {
@@ -382,6 +393,19 @@ describe('live mode (SDK mocked)', () => {
     const [row] = await rows();
     expect(row!.error).toBe('api_529');
     expect(JSON.stringify(row)).not.toMatch(/secret/);
+  });
+
+  it('reports demo calls to the outage switch after their retries: 10 minutes of failures turn the demo off', async () => {
+    await flags.set('demo_enabled', true);
+    const { llm } = live();
+    for (let minute = 0; minute <= 10; minute++) {
+      clock = new Date(Date.UTC(2027, 2, 10, 12, minute));
+      sdk.failures.push(await apiError(529), await apiError(529), await apiError(529));
+      expect(await llm.call(demoDm())).toMatchObject({ ok: false, error: 'api_529' });
+      expect(await flags.isEnabled('demo_enabled')).toBe(minute < 10);
+    }
+    expect(sdk.requests).toHaveLength(33); // 1 + 2 retries each time
+    expect(alerts.sent.filter((a) => /demo_enabled off/.test(a.title))).toHaveLength(1);
   });
 });
 

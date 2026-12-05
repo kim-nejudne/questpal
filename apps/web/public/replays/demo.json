@@ -1,20 +1,101 @@
 {
   "version": 1,
   "durationMs": 12000,
+  "title": "Dragonfall Keep",
+  "skin": "fantasy",
+  "names": { "hero-wren": "Wren", "hero-pip": "Pip" },
   "frames": [
     {
       "at": 0,
+      "turnId": "fixture-1",
       "narration": "The castle gate creaks open. Warm smoke curls over the wall. Ember the dragon must be close!"
     },
-    { "at": 2500, "chip": { "type": "dice", "roll": 17, "outcome": "Success!" } },
-    { "at": 3300, "chip": { "type": "gold", "amount": 5 } },
-    { "at": 5000, "narration": "A goblin guard snorts awake. “Who goes there?”" },
+    {
+      "at": 2500,
+      "turnId": "fixture-1",
+      "chip": { "type": "dice", "roll": 17, "outcome": "Success!" }
+    },
+    {
+      "at": 3300,
+      "turnId": "fixture-1",
+      "chip": { "type": "gold", "amount": 5, "tool": "change_gold" }
+    },
+    { "at": 4500, "turnId": "fixture-2", "said": "Wren: I sneak up to the gate." },
+    {
+      "at": 5000,
+      "turnId": "fixture-2",
+      "narration": "A goblin guard snorts awake. “Who goes there?”"
+    },
     {
       "at": 7500,
+      "turnId": "fixture-2",
       "choices": [
         { "icon": "sneak", "text": "Sneak past" },
         { "icon": "talk", "text": "Say hello" }
       ]
     }
-  ]
+  ],
+  "trace": {
+    "turns": [
+      {
+        "turnId": "fixture-1",
+        "model": "claude-sonnet-5-5",
+        "inputTokens": 412,
+        "cacheReadTokens": 5830,
+        "cacheWriteTokens": 0,
+        "outputTokens": 236,
+        "costUsd": 0.0072,
+        "firstTokenMs": 820,
+        "totalMs": 3150,
+        "tools": [
+          {
+            "name": "change_gold",
+            "args": { "heroId": "hero-wren", "delta": 5 },
+            "ok": true,
+            "events": [{ "type": "gold_changed", "heroId": "hero-wren", "delta": 5 }]
+          },
+          {
+            "name": "end_turn",
+            "args": { "choices": 2 },
+            "ok": true,
+            "events": []
+          }
+        ],
+        "guard": {
+          "input": null,
+          "output": { "verdict": "pass", "category": null, "model": "claude-haiku-5-5", "ms": 640 }
+        },
+        "memory": 0,
+        "prompt": { "name": "dm-core", "version": 1, "hash": "fixture" }
+      },
+      {
+        "turnId": "fixture-2",
+        "model": "claude-sonnet-5-5",
+        "inputTokens": 188,
+        "cacheReadTokens": 6420,
+        "cacheWriteTokens": 0,
+        "outputTokens": 174,
+        "costUsd": 0.0051,
+        "firstTokenMs": 760,
+        "totalMs": 2480,
+        "tools": [
+          {
+            "name": "end_turn",
+            "args": { "choices": 2 },
+            "ok": true,
+            "events": []
+          }
+        ],
+        "guard": {
+          "input": "ok",
+          "output": { "verdict": "pass", "category": null, "model": "claude-haiku-5-5", "ms": 590 }
+        },
+        "memory": 0,
+        "prompt": { "name": "dm-core", "version": 1, "hash": "fixture" }
+      }
+    ],
+    "costUsd": 0.0149,
+    "strikes": 0,
+    "strikesToEnd": 3
+  }
 }

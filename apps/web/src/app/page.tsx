@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react';
 import { Icon, type IconName } from '../components/icon';
 import { Ornament, Panel } from '../components/panel';
-import { parseReplay } from '../lib/replay';
+import { clipOf, parseReplay } from '../lib/replay';
 import demo from '../../public/replays/demo.json';
 import { Clip } from './clip';
 import './landing.css';
@@ -10,7 +10,7 @@ import './landing.css';
 // Plain links, not next/link: its prefetch of a route that doesn't exist yet logs a 404 (DECISIONS 48).
 const GITHUB = 'https://github.com/kim-nejudne/questpal';
 // Checked at build: the server renders the first frame, so a broken file fails `next build`.
-const replay = parseReplay(demo);
+const replay = clipOf(parseReplay(demo));
 
 const BUILT: { icon: IconName; title: string; text: string; href: string; link: ReactNode }[] = [
   {

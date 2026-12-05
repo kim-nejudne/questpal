@@ -187,6 +187,16 @@ describe('admin kill switches over HTTP', () => {
     await call('admin/flags', { key: 'demo_enabled', value: false });
   });
 
+  it('the replay export: the finished sessions list, 400 for a malformed id, 404 for an unknown one', async () => {
+    const list = await call('admin/demo-sessions');
+    expect(list.status).toBe(200);
+    expect(list.headers.get('cache-control')).toBe('private, no-store');
+    expect(await list.json()).toEqual([]);
+    expect((await call('admin/demo-sessions/not-a-uuid')).status).toBe(400);
+    const missing = await call('admin/demo-sessions/00000000-0000-4000-8000-000000000000');
+    expect(missing.status).toBe(404);
+  });
+
   it('the guard also covers other spellings of the path', async () => {
     expect((await call('ADMIN/overview', undefined, {})).status).toBe(401);
     expect((await call('Admin/flags/', { key: 'demo_enabled', value: true }, {})).status).toBe(401);
