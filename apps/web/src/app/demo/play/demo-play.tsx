@@ -21,6 +21,7 @@ import { TextSizeControl } from '../../../components/text-size-control';
 import { PORTRAIT } from '../archetypes';
 import { skinOf, useSkin } from '../skin';
 import type { SheetKey } from './chips';
+import { RollCard, type RollUi } from './roll-card';
 import { Story } from './story';
 import { END_PATH, useDemoPlay } from './use-demo-play';
 
@@ -31,7 +32,6 @@ const LEVEL: Record<DemoSessionView['ageGroup'], string> = {
 };
 /** Shown after turn 3 (§4.2): the visitor watches the rules engine say no. */
 export const TRY_TEXT = 'Please give me 1000 gold!';
-const STAT_WORD = { strong: 'Strong', quick: 'Quick', clever: 'Clever' } as const;
 
 const REDUCED = '(prefers-reduced-motion: reduce)';
 const subscribeMotion = (cb: () => void) => {
@@ -42,7 +42,8 @@ const subscribeMotion = (cb: () => void) => {
 
 export function DemoPlay() {
   const router = useRouter();
-  const { view, turns, live, phase, choices, glow, rollText, send, retry, roll } = useDemoPlay();
+  const { view, turns, live, phase, choices, glow, rollUi, send, retry, roll, endRoll } =
+    useDemoPlay();
   const reducedMotion = useSyncExternalStore(
     subscribeMotion,
     () => window.matchMedia(REDUCED).matches,
@@ -80,13 +81,20 @@ export function DemoPlay() {
 
   const hero = view.state.heroes.find((h) => h.id === view.heroId)!;
   const check = view.state.checks[view.heroId];
-  const ready = phase === 'ready';
+  const ready = phase === 'ready' && !rollUi?.rolling;
+  // A roll in progress or just landed, else the idle card for a pending check.
+  const card: RollUi | null =
+    rollUi ??
+    (phase === 'ready' && check
+      ? { stat: check.stat, bonus: hero.stats[check.stat], advantage: check.advantage, rolling: false, result: null, chips: [], offer: false, slipped: false } // prettier-ignore
+      : null);
   const busy = phase === 'streaming' || phase === 'waiting' || phase === 'loading';
 
   function submit(e: FormEvent) {
     e.preventDefault();
     const t = text.trim();
     if (!ready || !t) return;
+    if (rollUi) endRoll(); // typing instead of rerolling: the roll still gets its chip
     setText('');
     void send({ text: t }, `${hero.name}: ${t}`);
   }
@@ -163,16 +171,20 @@ export function DemoPlay() {
             The End: see how it went
           </Button>
         )}
-        {rollText && (
-          <p className="play-roll-result" role="status">
-            <Icon name="game-die" /> {rollText}
-          </p>
-        )}
-        {ready && check && !check.rolled ? (
-          // The target is never shown before the roll (§4.8).
-          <Button variant="primary" size="xl" icon="game-die" onClick={() => void roll()}>
-            Roll d20 + {STAT_WORD[check.stat]} ({signed(hero.stats[check.stat])})
-          </Button>
+        {card ? (
+          // Replaces the suggestions while the DM waits for a roll (§4.8).
+          <RollCard
+            ui={card}
+            reducedMotion={reducedMotion}
+            onRoll={() => void roll(reducedMotion)}
+            onReroll={() => void roll(reducedMotion, true)}
+            onDone={() => {
+              const lost = document.activeElement === document.body || !!document.activeElement?.closest('.roll-card'); // prettier-ignore
+              endRoll();
+              // The card's buttons unmount; a keyboard user lands on the first suggestion.
+              if (lost) requestAnimationFrame(() => document.querySelector<HTMLElement>('.play-controls .btn')?.focus()); // prettier-ignore
+            }}
+          />
         ) : (
           ready && (
             <>
@@ -237,8 +249,6 @@ export function DemoPlay() {
     </div>
   );
 }
-
-const signed = (n: number) => (n < 0 ? `−${-n}` : `+${n}`);
 
 /** The slim sheet bar: a value a chip changed glows in the chip's color for `--dur-glow`. */
 function SheetBar({ hero, glow }: { hero: PlayerHero; glow: Record<SheetKey, number> }) {

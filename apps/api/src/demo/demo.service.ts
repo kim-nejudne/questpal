@@ -20,6 +20,7 @@ import {
   SNACK_BREAK,
   ThemeId,
   type DemoOneShotCard,
+  type DemoRoll,
   type DemoRollResult,
   type DemoSessionView,
   type DemoTurn,
@@ -275,14 +276,15 @@ export class DemoService {
   /**
    * The 🎲 button: rolls for the visitor's hero with the server's dice and, if the DM asked for a
    * check, resolves it now (§4.2 step 4). An attack roll waits for the DM's `resolve_attack`.
+   * `reroll` spends a Hero Token on the last failed check instead (§4.8).
    */
-  async roll(guestId: string): Promise<DemoRollResult> {
+  async roll(guestId: string, body: DemoRoll = {}): Promise<DemoRollResult> {
     const p = await this.find(guestId);
     if (!p) throw new NotFoundException({ error: 'no_session' });
     // The gate also keeps a double tap from rolling twice.
     if (!this.gate.enter(p.id)) throw new ConflictException({ error: 'turn_in_flight' });
     try {
-      return await this.rollFor(p);
+      return await (body.reroll ? this.rerollFor(p) : this.rollFor(p));
     } finally {
       this.gate.leave(p.id);
     }
@@ -298,29 +300,41 @@ export class DemoService {
       throw new ConflictException({ error: 'adventure_over' });
     const check = state.pendingChecks[p.heroId];
     // Rolled but never resolved (a crash between the two): resolve that roll, never a new one.
-    let rollId = check?.rollId ?? null;
-    let rolled: Extract<GameEvent, { type: 'rolled' }> | undefined;
-    if (!rollId) {
+    let rolled: { rollId: string; dice: number[]; d20: number } | null = check?.rollId
+      ? { rollId: check.rollId, ...state.rolls[check.rollId]! }
+      : null;
+    if (!rolled) {
       const r = await this.play.apply(p.id, { type: 'roll', heroId: p.heroId }, this.rng);
       if ('rejected' in r) throw new ConflictException({ error: r.rejected, message: r.reason });
-      rolled = r.events.find((e) => e.type === 'rolled');
-      rollId = rolled!.rollId;
+      rolled = r.events.find((e) => e.type === 'rolled')!;
     }
-    if (!check) return { rollId, text: `You rolled ${rolled!.d20}.`, success: null };
+    const { rollId, dice, d20 } = rolled;
+    if (!check) return { rollId, dice, d20, check: null };
     const r = await this.play.apply(p.id, { type: 'resolve_check', heroId: p.heroId, rollId }, this.rng); // prettier-ignore
     if ('rejected' in r) throw new ConflictException({ error: r.rejected, message: r.reason });
-    const res = r.events.find((e) => e.type === 'check_resolved')!;
-    if (res.type !== 'check_resolved' || res.d20 === null || res.total === null)
-      throw new Error('resolve_check without a roll');
-    const dice = rolled && rolled.dice.length > 1 ? ` (${rolled.dice.join(' and ')}, keeping the best)` : ''; // prettier-ignore
-    const stat = res.stat[0]!.toUpperCase() + res.stat.slice(1);
-    const bonus = res.total - res.d20;
-    const natural = res.natural === 'amazing' ? ' Amazing roll!' : res.natural === 'silly' ? ' A silly roll!' : ''; // prettier-ignore
-    return {
-      rollId,
-      text: `You rolled ${res.d20}${dice} + ${stat} ${bonus} = ${res.total}. ${res.success ? 'Success!' : 'Not this time.'}${natural}`,
-      success: res.success,
-    };
+    return { rollId, dice, d20, check: checkOf(r.events) };
+  }
+
+  /** A Hero Token rerolls the last failed check, until the story moves on (DECISIONS 34). */
+  private async rerollFor(p: {
+    id: string;
+    status: string;
+    heroId: string;
+  }): Promise<DemoRollResult> {
+    const { state } = await this.play.load(p.id);
+    if (p.status === 'ended' || state.finished)
+      throw new ConflictException({ error: 'adventure_over' });
+    // A check still waiting is rolled with the 🎲 button, not a token.
+    // The engine rerolls the hero's unused attack roll before a failed check, so refuse rather
+    // than spend the token on the wrong roll.
+    const c = state.combat;
+    const attack = c && c.order[c.turn] === p.heroId && c.attackRollId ? state.rolls[c.attackRollId] : undefined; // prettier-ignore
+    if (state.pendingChecks[p.heroId] || !state.lastFailed[p.heroId] || (attack && !attack.used))
+      throw new ConflictException({ error: 'nothing_to_reroll' });
+    const r = await this.play.apply(p.id, { type: 'spend_token', heroId: p.heroId, use: 'reroll' }, this.rng); // prettier-ignore
+    if ('rejected' in r) throw new ConflictException({ error: r.rejected, message: r.reason });
+    const rerolled = r.events.find((e) => e.type === 'rerolled')!;
+    return { rollId: rerolled.rollId, dice: rerolled.dice, d20: rerolled.d20, check: checkOf(r.events) }; // prettier-ignore
   }
 
   /** The active session (not older than the cookie's 24 h), its playthrough and the visitor's hero. */
@@ -415,4 +429,18 @@ export class DemoService {
     if (!row) throw new NotFoundException({ error: 'unknown_one_shot' });
     return row;
   }
+}
+
+/** The roll card's numbers from the engine's `check_resolved` event. */
+function checkOf(events: GameEvent[]): NonNullable<DemoRollResult['check']> {
+  const res = events.find((e) => e.type === 'check_resolved');
+  if (
+    res?.type !== 'check_resolved' ||
+    res.d20 === null ||
+    res.total === null ||
+    res.target === null
+  )
+    throw new Error('check without a roll');
+  const { stat, total, target, success, natural } = res;
+  return { stat, bonus: total - res.d20, total, target, success, natural };
 }

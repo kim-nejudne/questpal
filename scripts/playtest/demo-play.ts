@@ -7,7 +7,7 @@ import type { Harness } from './harness.ts';
 
 const START = { oneShotId: 'test-oneshot', archetype: 'sharpshooter', ageGroup: '9-10', name: 'Wren' }; // prettier-ignore
 
-async function startSession(page: Page): Promise<void> {
+export async function startSession(page: Page): Promise<void> {
   const status = await page.evaluate(async (body) => {
     const res = await fetch('/api/demo/sessions', {
       method: 'POST',
@@ -19,12 +19,12 @@ async function startSession(page: Page): Promise<void> {
   assert.equal(status, 201, 'session started');
 }
 
-const story = (page: Page) => page.locator('.story');
+export const story = (page: Page) => page.locator('.story');
 const turnCount = (page: Page) => page.locator('.story-turn').count();
 const choices = (page: Page) => page.locator('.play-controls .btn-secondary');
 
 /** Waits until the DM's reply is done: the suggestions (or the end button) are back. */
-async function settled(page: Page): Promise<void> {
+export async function settled(page: Page): Promise<void> {
   await page
     .locator('.play-controls .btn-secondary, .play-controls .btn-primary')
     .first()
@@ -33,7 +33,7 @@ async function settled(page: Page): Promise<void> {
 
 /** `pageScroll`: at 150% on the smallest phone with every control showing, the column may pass the
  *  screen by a little; the page then scrolls and the story keeps its floor (DECISIONS 50). */
-async function checkLayout(page: Page, where: string, pageScroll = false): Promise<void> {
+export async function checkLayout(page: Page, where: string, pageScroll = false): Promise<void> {
   const l = await page.evaluate(() => ({
     width: window.innerWidth,
     scrollWidth: document.documentElement.scrollWidth,

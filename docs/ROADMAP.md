@@ -70,13 +70,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F27 Demo play screen
 
-- [ ] F28 Roll card and dice
-  - Spec: 4. Screens (4.8 Look); 4. Screens (4.2 Visitor)
-  - Depends: F27
-  - Done when:
-    - The roll card replaces suggestions ("🎲 Roll d20 + Quick (+3)", target hidden); the die tumbles ≥700 ms, shows "Rolling…" after 3 s, lands on the server result, shows "14 + 3 Quick = 17 · Need 10 · Success!" and turns into a 🎲 chip; natural 20 burst + "Amazing!", natural 1 wobble + "Oops, something silly!"; advantage shows two dice with the lower grayed; a failed roll with ⭐ left offers the reroll
-    - Reduced motion: the number fades in over 150 ms
-  - Tests: playtest `demo-roll` — success, failure with token reroll, advantage, natural 20 (fake scenarios); `roll-card.test.tsx` — the target never renders before the result
+- [x] F28 Roll card and dice
 
 - [ ] F29 Read-aloud
   - Spec: 9. Public demo (9.1a Read-aloud); 4. Screens (4.8 Look)
@@ -528,3 +522,4 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 - `/demo/play` restore with chips: store or rebuild each turn's public events (split at `round_begun`) in `DemoSessionView.transcript`, so a refresh shows the chips too (DECISIONS 50)
 - `/demo/play` sheet bar ▾: the full hero sheet (stats, moves with use pips, gear) as a sheet over the story (DESIGN.md "Sheet bar")
 - Chips for level-ups and chapter ends in the demo (DESIGN.md has no chip type for them yet)
+- Drop a check's `target` from the pre-roll player projection (`checks`, `check_requested`) so a curious kid can't read it in devtools; the roll card already hides it until the result (DECISIONS 51)

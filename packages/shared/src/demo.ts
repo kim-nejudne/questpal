@@ -96,8 +96,28 @@ export const DemoTurn = z
   .refine((b) => b.choice === undefined || b.text === undefined, { message: 'choice or text' });
 export type DemoTurn = z.infer<typeof DemoTurn>;
 
-/** `POST /api/demo/roll`: always the visitor's own hero, from the cookie. */
-export const DemoRoll = z.strictObject({});
+/**
+ * `POST /api/demo/roll`: always the visitor's own hero, from the cookie. `reroll` spends a Hero Token
+ * to roll the last failed check again (§4.8).
+ */
+export const DemoRoll = z.strictObject({ reroll: z.literal(true).optional() });
+export type DemoRoll = z.infer<typeof DemoRoll>;
 
-/** The roll's id and a sentence built from the engine's numbers. */
-export type DemoRollResult = { rollId: string; text: string; success: boolean | null };
+/**
+ * The engine's numbers for one roll; the roll card builds its sentence from them. `dice` holds both
+ * dice with advantage, `d20` the one kept. `check` is null for a plain roll (an attack waits for the
+ * DM). Its `target` is sent only now, after the roll (§4.8).
+ */
+export type DemoRollResult = {
+  rollId: string;
+  dice: number[];
+  d20: number;
+  check: {
+    stat: Stat;
+    bonus: number;
+    total: number;
+    target: number;
+    success: boolean;
+    natural: 'amazing' | 'silly' | null;
+  } | null;
+};

@@ -13,7 +13,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { EventChipProps } from '../../../components/event-chip';
 import { demoApi, isPaused, PAUSED_PATH } from '../../../lib/demo-api';
 import { sseFrames } from '../../../lib/sse';
-import { chipFor, sheetKeyOf, type SheetKey, type ToolEvent } from './chips';
+import { chipFor, rollChip, sheetKeyOf, type SheetKey, type ToolEvent } from './chips';
+import { ROLL_MIN_MS, type RollUi } from './roll-card';
 import type { Part, StoryTurn } from './story';
 
 export const END_PATH = '/demo/end';
@@ -54,7 +55,7 @@ export function useDemoPlay() {
   const [phase, setPhase] = useState<Phase>('loading');
   const [choices, setChoices] = useState<TurnChoice[]>([]);
   const [glow, setGlow] = useState<Record<SheetKey, number>>({ hp: 0, gold: 0, token: 0 });
-  const [rollText, setRollText] = useState<string | null>(null);
+  const [rollUi, setRollUi] = useState<RollUi | null>(null);
   const viewRef = useRef<DemoSessionView | null>(null);
   const lastBody = useRef<{ body: DemoTurn; said?: string } | null>(null);
   const opened = useRef(false);
@@ -99,7 +100,6 @@ export function useDemoPlay() {
       const v = viewRef.current;
       if (!v) return;
       lastBody.current = { body, said };
-      setRollText(null);
       setPhase('streaming');
       let turn: StoryTurn = { said, parts: [] };
       setLive(turn);
@@ -218,18 +218,66 @@ export function useDemoPlay() {
     else void load();
   }, [send, load]);
 
-  /** shortcut: the plain 🎲 button and its sentence; F28 builds the roll card and the die. */
-  const roll = useCallback(async () => {
-    setPhase('waiting');
-    const r = await demoApi('roll', { method: 'POST', body: '{}' }).catch(() => null);
-    if (r && isPaused(r)) return leave(PAUSED_PATH);
-    setRollText(
-      r?.status === 200
-        ? (r.body as DemoRollResult).text
-        : 'The dice slipped! Tap Roll to try again.',
-    );
-    await load();
-  }, [leave, load]);
+  /**
+   * The roll card's 🎲 (or, with `reroll`, its Hero Token): the die tumbles at least
+   * `ROLL_MIN_MS` (none with reduced motion) and lands on the server's result. Then the sheet is
+   * re-read for the tokens and whether a failed check can still be rerolled.
+   */
+  const roll = useCallback(
+    async (reducedMotion: boolean, reroll = false) => {
+      const v = viewRef.current;
+      if (!v) return;
+      const hero = v.state.heroes.find((h) => h.id === v.heroId)!;
+      const check = v.state.checks[v.heroId];
+      const prev = rollUi;
+      const base: RollUi | null = reroll
+        ? prev && { ...prev, offer: false }
+        : check
+          ? { stat: check.stat, bonus: hero.stats[check.stat], advantage: check.advantage, rolling: false, result: null, chips: [], offer: false, slipped: false } // prettier-ignore
+          : null;
+      if (!base) return;
+      setRollUi({ ...base, rolling: true, result: null, slipped: false });
+      const [r] = await Promise.all([
+        demoApi('roll', { method: 'POST', body: JSON.stringify(reroll ? { reroll: true } : {}) }).catch(() => null), // prettier-ignore
+        new Promise((done) => setTimeout(done, reducedMotion ? 0 : ROLL_MIN_MS)),
+      ]);
+      if (r && isPaused(r)) return leave(PAUSED_PATH);
+      if (r?.status === 404) return leave('/demo');
+      // A reroll that didn't reach the engine keeps its offer; a refusal (409) doesn't.
+      if (r?.status !== 200)
+        return setRollUi({ ...base, rolling: false, slipped: true, offer: !!prev?.offer && reroll && r?.status !== 409 }); // prettier-ignore
+      const result = r.body as DemoRollResult;
+      // The sheet's tokens and the reroll chance come from the engine, not from guessing here.
+      const s = await demoApi('session').catch(() => null);
+      const next = s?.status === 200 ? (s.body as DemoSessionView) : null;
+      if (next) {
+        viewRef.current = next;
+        setView(next);
+      }
+      const me = next?.state.heroes.find((h) => h.id === next.heroId);
+      if (reroll) setGlow((g) => ({ ...g, token: g.token + 1 }));
+      setRollUi({
+        ...base,
+        rolling: false,
+        result,
+        chips: [...base.chips, ...(reroll ? [{ type: 'token', amount: -1 } as const] : []), rollChip(result)], // prettier-ignore
+        // No fresh view, no offer: it comes from the engine's `canReroll`, never a guess.
+        offer: result.check?.success === false && !!me && me.tokens > 0 && next!.state.canReroll.includes(next!.heroId), // prettier-ignore
+      });
+    },
+    [leave, rollUi],
+  );
 
-  return { view, turns, live, phase, choices, glow, rollText, send, retry, roll };
+  /** The card closes into its chips, at the end of the newest turn. */
+  const endRoll = useCallback(() => {
+    const chips = rollUi?.chips ?? [];
+    setRollUi(null);
+    if (chips.length)
+      setTurns((ts) => {
+        const last = ts.at(-1);
+        return last ? [...ts.slice(0, -1), { ...last, parts: append(last.parts, { chips }) }] : ts;
+      });
+  }, [rollUi]);
+
+  return { view, turns, live, phase, choices, glow, rollUi, send, retry, roll, endRoll };
 }

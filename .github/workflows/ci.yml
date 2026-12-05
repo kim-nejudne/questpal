@@ -48,6 +48,7 @@ jobs:
           pnpm playtest landing || { cat "$RUNNER_TEMP/start.log"; exit 1; }
           pnpm playtest demo-start || { cat "$RUNNER_TEMP/start.log"; exit 1; }
           pnpm playtest demo-play || { cat "$RUNNER_TEMP/start.log"; exit 1; }
+          pnpm playtest demo-roll || { cat "$RUNNER_TEMP/start.log"; exit 1; }
       - name: playtest screenshots
         if: failure()
         uses: actions/upload-artifact@v7

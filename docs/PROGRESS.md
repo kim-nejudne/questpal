@@ -39,8 +39,37 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 - [ ] F26: read the privacy line on `/demo/heroes` ("No sign-up. We keep this adventure's story for 30 days, then delete it, and use no tracking cookies.") · it matches what you want to promise; F32 adds the IP hash, which may need a word here
 - [ ] F27: run `pnpm dev`, open `http://<your machine's LAN IP>:3000/demo` on your iPhone (Safari) and an Android phone, pick Test Trail and a hero, Start · `/demo/play` looks like `docs/design/mocks/` demo-play (default and streaming): words fade in behind the gold caret, the 🪙/⭐ chips sit in the story, and the sheet bar's gold and tokens glow for about 2 s in the chip colors; the keyboard does not hide the text field or Send; the 📖 menu shows the reading level and text size, and at 150% nothing scrolls sideways
 - [ ] F27: on the phone, play 3 turns, then pull to refresh mid-reply · the story and sheet come back (without that session's chips: Backlog), the reply in flight appears when it finishes, and "🔧 Try: ask the DM for 1000 gold" shows after the third reply. With VoiceOver or TalkBack on, a reply is read once, whole, when it finishes, not word by word
+- [ ] F28: run `pnpm build && pnpm start`, then `pnpm playtest demo-roll`, and open `.playtest/demo-roll/` next to `docs/design/mocks/` demo-play roll · `phone-roll-requested.png` matches the mock's roll card (gold border, "The DM asks for a roll!", the die with "?", the gold Roll button); the success, reroll-offer, advantage (left die grayed) and natural-20 shots read well, and `small-small-reroll-offer.png` (360×640 @150%) fits
+- [ ] F28: once a live one-shot asks for rolls (F31), play `/demo/play` on your iPhone and an Android phone until the DM asks for a roll; tap Roll, then fail one with a Hero Token left and tap "Use a Hero Token to reroll?"; repeat with Reduce Motion on · the die spins about a second, the result line reads like "14 + 3 Quick = 17 · Need 10 · Success!", then it shrinks into a 🎲 chip in the story; with Reduce Motion the number just fades in
 
 <!-- entries below, newest first -->
+
+## F28 — Roll card and dice (2026-12-05)
+**What changed:**
+- API: `POST /api/demo/roll` answers with the engine's numbers (`rollId`, `dice`, `d20`, `check: {stat, bonus, total, target, success, natural}`) instead of a sentence. `{reroll: true}` spends a Hero Token on the hero's last failed check through the engine's `spend_token` (`use: 'reroll'`); it is refused (409) while a check still waits, when nothing failed, or with no token. `DemoRoll`/`DemoRollResult` in `@questpal/shared`.
+- Web: `roll-card.tsx` replaces the suggestions while a check is pending (DESIGN.md "Roll card"): "The DM asks for a roll!", a fixed muted line, the d20 with "?" (two with advantage) and the xl "🎲 Roll d20 + Quick (+3)". The target never shows before the result.
+  - Tap: the die tumbles until the server answers and at least 700 ms; after 3 s the button reads "Rolling…".
+  - Lands: "14 + 3 Quick = 17 · Need 10 · Success!" in a `role=status`; advantage grays the lower die; a natural 20 gets a gold burst and "Amazing!", a natural 1 a wobble and "Oops, something silly!".
+  - A failed roll re-reads the session; with a token left and the engine's `canReroll`, it offers "⭐ Use a Hero Token to reroll?" / "No thanks". The token value glows when spent.
+  - A reroll that fails on the way keeps the offer ("The dice slipped! Try again.").
+  - After 5 s (or No thanks) the card closes into its chips at the end of the newest turn (each roll's 🎲 chip, "Hero Token −1" for a reroll), and a keyboard user's focus moves to the first suggestion.
+  - Reduced motion: no tumble, burst or wobble; the number fades in over 150 ms.
+- `use-demo-play.ts`: `roll(reducedMotion, reroll?)` and `endRoll()` replace F27's plain button. The roll no longer reloads the whole session (that wiped the story's chips); it re-reads only the view.
+- Tests: `roll-card.test.tsx` (target hidden while idle, with advantage and while tumbling, a reroll included; the result line, negative bonus; naturals; advantage graying and ties; the offer; no tumble with reduced motion). `turns-sse.test.ts`: the roll test now checks the numbers; a new reroll test (refused before a failure and while a check waits, spends the token, refused again after) and one that refuses a token reroll while an attack roll is unused. Playtest `demo-roll` (also in CI): success, failure with "Rolling…" and the token reroll (one failed request first), advantage, natural 20 and 1, reduced motion (no tumble, 150 ms fade), and the reroll offer at 360×640 @150%.
+
+**Decisions:** DECISIONS 51: the roll response, the reroll request and its refusals, when the offer shows, the timings, the fixed reason line, the target left in the projection (Backlog), the naturals, restore, and the playtest faking dice with Playwright routes.
+
+**New dependencies:** none
+
+**Notes for next session:**
+- F29: speak the roll result? The spec only reads DM replies aloud; the result line is announced through `role=status`.
+- F35: the 🔧 panel can show `roll`/`resolve_check`/`spend_token` from the roll as device actions.
+- The DM narrates a roll's outcome on the next turn (`device_actions`), after the visitor picks or types an action; the suggestions shown after a roll are the previous turn's.
+- Backlog: dropping a check's `target` from the pre-roll projection.
+
+- Review: spec-checker, engine/spend, kid-safety and UI all passed with fixes, all applied: the failed reroll keeps its offer, no offer without a fresh view, the attack-roll guard, focus, the advantage text for screen readers, the 5 s hold, the card uses `Panel accent`. Left as is: `checkOf` throws a plain error if the engine ever resolves a check without numbers (an engine bug, so a 500).
+
+**How to try it:** `pnpm exec vitest run apps/web/src/app/demo/play apps/api/src/demo`. `pnpm build && pnpm start`, then `pnpm playtest demo-roll` (screenshots in `.playtest/demo-roll/`). The fake DM never asks for a roll, so a real roll on `pnpm dev` needs a live one-shot (F31).
 
 ## F27 — Demo play screen (2026-12-05)
 **What changed:**

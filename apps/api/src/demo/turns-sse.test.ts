@@ -264,7 +264,7 @@ describe('POST /api/turns', () => {
 });
 
 describe('POST /api/demo/roll', () => {
-  it('resolves a requested check server-side, returns rollId and the result text, and tells the DM next turn', async () => {
+  it('resolves a requested check server-side, returns rollId and the engine numbers, and tells the DM next turn', async () => {
     const { cookie, pid, view: v } = await start();
     await turn(cookie);
     const play = app.get(PlayRepository);
@@ -283,9 +283,15 @@ describe('POST /api/demo/roll', () => {
     const d20 = state.rolls[roll.rollId]!.d20;
     const quick = state.heroes.find((h) => h.id === v.heroId)!.stats.quick;
     const target = AGE_GROUPS['9-10'].difficulty.normal;
-    expect(roll.success).toBe(d20 + quick >= target);
-    expect(roll.text).toContain(`You rolled ${d20} + Quick ${quick} = ${d20 + quick}.`);
-    expect(roll.text).toContain(d20 + quick >= target ? 'Success!' : 'Not this time.');
+    expect(roll).toMatchObject({ dice: [d20], d20 });
+    expect(roll.check).toEqual({
+      stat: 'quick',
+      bonus: quick,
+      total: d20 + quick,
+      target, // only now, after the roll
+      success: d20 + quick >= target,
+      natural: d20 === 20 ? 'amazing' : d20 === 1 ? 'silly' : null,
+    });
     expect(JSON.stringify(roll)).not.toContain('Jump the gap'); // the DM's reason
     expect(state.pendingChecks[v.heroId]).toBeUndefined();
     expect((await view(cookie)).state.checks[v.heroId]).toBeUndefined();
@@ -314,5 +320,54 @@ describe('POST /api/demo/roll', () => {
     llm.mockClear();
     await turn(cookie, { text: 'Next' });
     expect(JSON.stringify(llm.mock.calls[0]![0].messages.at(-1))).not.toContain('device_actions');
+  });
+
+  it('a Hero Token rerolls the last failed check once, with the server dice', async () => {
+    const { cookie, pid, view: v } = await start();
+    await turn(cookie); // the opening scene awards a Hero Token
+    const play = app.get(PlayRepository);
+    // Nothing failed yet: no reroll.
+    expect(await (await post('/demo/roll', cookie, { reroll: true })).json()).toMatchObject({ error: 'nothing_to_reroll' }); // prettier-ignore
+    await play.apply(pid, { type: 'request_check', heroIds: [v.heroId], stat: 'quick', difficulty: 'hard', reason: 'Leap' }, fixedRng()); // prettier-ignore
+    // A waiting check is rolled with the 🎲 button, never a token.
+    expect((await post('/demo/roll', cookie, { reroll: true })).status).toBe(409);
+    const r = await play.apply(pid, { type: 'roll', heroId: v.heroId }, fixedRng(1));
+    const rollId = 'rejected' in r ? '' : r.events.find((e) => e.type === 'rolled')!.rollId;
+    await play.apply(pid, { type: 'resolve_check', heroId: v.heroId, rollId }, fixedRng());
+    const before = await view(cookie);
+    expect(before.state.canReroll).toEqual([v.heroId]);
+    const tokens = before.state.heroes.find((h) => h.id === v.heroId)!.tokens;
+    expect(tokens).toBe(1);
+
+    const res = await post('/demo/roll', cookie, { reroll: true });
+    expect(res.status).toBe(200);
+    const roll = (await res.json()) as DemoRollResult;
+    expect(roll.rollId).not.toBe(rollId);
+    const quick = before.state.heroes.find((h) => h.id === v.heroId)!.stats.quick;
+    const target = AGE_GROUPS['9-10'].difficulty.hard;
+    expect(roll.check).toMatchObject({ stat: 'quick', bonus: quick, total: roll.d20 + quick, target, success: roll.d20 + quick >= target }); // prettier-ignore
+    const after = await view(cookie);
+    expect(after.state.heroes.find((h) => h.id === v.heroId)!.tokens).toBe(0);
+    // No token left (or nothing failed): a second reroll is refused and spends nothing.
+    expect((await post('/demo/roll', cookie, { reroll: true })).status).toBe(409);
+    expect((await post('/demo/roll', cookie, { reroll: false })).status).toBe(400);
+  });
+
+  it('a token reroll never lands on an unused attack roll: refused, nothing spent', async () => {
+    const { cookie, pid, view: v } = await start();
+    await turn(cookie);
+    const play = app.get(PlayRepository);
+    await play.apply(pid, { type: 'request_check', heroIds: [v.heroId], stat: 'quick', difficulty: 'hard', reason: 'Leap' }, fixedRng()); // prettier-ignore
+    const r = await play.apply(pid, { type: 'roll', heroId: v.heroId }, fixedRng(1));
+    const rollId = 'rejected' in r ? '' : r.events.find((e) => e.type === 'rolled')!.rollId;
+    await play.apply(pid, { type: 'resolve_check', heroId: v.heroId, rollId }, fixedRng());
+    await play.apply(pid, { type: 'start_combat', encounterId: 'e1' }, fixedRng(1, 1, 1, 1, 1, 1, 1, 1)); // prettier-ignore
+    const { state } = await play.load(pid);
+    expect(state.combat!.order[state.combat!.turn]).toBe(v.heroId);
+    await play.apply(pid, { type: 'roll', heroId: v.heroId }, fixedRng(7)); // the attack roll, unused
+    const res = await post('/demo/roll', cookie, { reroll: true });
+    expect(res.status).toBe(409);
+    expect(await res.json()).toMatchObject({ error: 'nothing_to_reroll' });
+    expect((await view(cookie)).state.heroes.find((h) => h.id === v.heroId)!.tokens).toBe(1);
   });
 });

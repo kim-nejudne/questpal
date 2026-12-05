@@ -1,13 +1,19 @@
 // Event chips for `/demo/play` (spec §4.8, DESIGN.md "Event chip"): one projected engine event (or a
 // rejection) → the chip it shows, named from the state that came with it (DECISIONS 50).
-import type { PlayerEvent, PlayerGame, Stat, TurnStreamEvent } from '@questpal/shared';
+import type {
+  DemoRollResult,
+  PlayerEvent,
+  PlayerGame,
+  Stat,
+  TurnStreamEvent,
+} from '@questpal/shared';
 import type { EventChipProps } from '../../../components/event-chip';
 
 export type ToolEvent = Extract<TurnStreamEvent, { type: 'tool_event' }>;
 /** The sheet-bar value a chip changes (only for the viewer's own hero). */
 export type SheetKey = 'hp' | 'gold' | 'token';
 
-const STAT: Record<Stat, string> = { strong: 'Strong', quick: 'Quick', clever: 'Clever' };
+export const STAT: Record<Stat, string> = { strong: 'Strong', quick: 'Quick', clever: 'Clever' };
 const num = (v: unknown) => (typeof v === 'number' ? v : 0);
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
 
@@ -82,4 +88,15 @@ export function chipFor(e: ToolEvent, state: PlayerGame, viewerId: string): Even
 export function sheetKeyOf(chip: EventChipProps): SheetKey | null {
   if (chip.type !== 'hp' && chip.type !== 'gold' && chip.type !== 'token') return null;
   return chip.hero ? null : chip.type;
+}
+
+/** The 🎲 chip a roll card becomes: the same words as a check's chip from the stream. */
+export function rollChip(r: DemoRollResult): EventChipProps {
+  if (!r.check) return { type: 'dice', roll: r.d20, outcome: 'Rolled' };
+  return {
+    type: 'dice',
+    roll: r.d20,
+    bonus: { value: r.check.bonus, stat: STAT[r.check.stat] },
+    outcome: r.check.success ? 'Success!' : 'Not this time',
+  };
 }

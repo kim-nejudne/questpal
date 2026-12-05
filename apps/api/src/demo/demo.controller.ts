@@ -96,11 +96,11 @@ export class DemoController {
     return view;
   }
 
-  /** The 🎲 button: the server rolls and resolves the pending check. */
+  /** The 🎲 button: the server rolls and resolves the pending check, or a token rerolls it. */
   @Post('roll')
   @HttpCode(200)
-  roll(@Body() _body: RollBody, @Req() req: Request): Promise<DemoRollResult> {
-    return this.demo.roll(guestOf(req, this.secret));
+  roll(@Body() body: RollBody, @Req() req: Request): Promise<DemoRollResult> {
+    return this.demo.roll(guestOf(req, this.secret), body);
   }
 }
 
