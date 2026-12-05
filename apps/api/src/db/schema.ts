@@ -313,6 +313,8 @@ export const heroes = pgTable(
     name: text('name').notNull(),
     look: text('look'),
     petName: text('pet_name'),
+    // The table seat a kid made this hero at (F64); null for a companion or a hero made elsewhere.
+    seatNo: integer('seat_no'),
     level: integer('level').notNull(),
     stats: jsonb('stats').$type<Record<Stat, number>>().notNull(),
     hpMax: integer('hp_max').notNull(),

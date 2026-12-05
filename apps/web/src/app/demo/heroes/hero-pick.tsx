@@ -188,7 +188,7 @@ function ErrorText({ children }: { children: ReactNode }) {
   );
 }
 
-function HeroButton({
+export function HeroButton({
   hero,
   skin,
   picked,

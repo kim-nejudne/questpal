@@ -99,6 +99,28 @@ export function startLocationId(campaign: Campaign): string {
 
 export type NewHero = { id: string; name: string; archetype: ArchetypeId };
 
+/** A level-1 hero built from the campaign's archetype (its fixed stat line, §5.1). */
+export function newHero(campaign: Campaign, h: NewHero): HeroState {
+  const a = campaign.archetypes.find((x) => x.archetype === h.archetype);
+  if (!a) throw new Error(`campaign has no ${h.archetype}`);
+  return {
+    id: h.id,
+    name: h.name,
+    archetype: h.archetype,
+    stats: { ...a.stats },
+    hp: a.hp,
+    hpMax: a.hp,
+    defense: a.defense,
+    moves: a.moves.map((m) => ({ id: m.id, usage: m.usage, used: 0, max: 1 })),
+    items: [...a.startingGear],
+    gold: a.startingGold,
+    tokens: 0,
+    tokenRound: null,
+    level: 1,
+    levelUps: 0,
+  };
+}
+
 /** Starts a game at the first chapter with each hero built from the campaign's archetype. */
 export function newGame(
   campaign: Campaign,
@@ -117,26 +139,7 @@ export function newGame(
     locationId: startLocationId(campaign),
     loot: { gold: first.lootBudget.gold, itemIds: [...first.lootBudget.itemIds] },
     round: 0,
-    heroes: setup.heroes.map((h) => {
-      const a = campaign.archetypes.find((x) => x.archetype === h.archetype);
-      if (!a) throw new Error(`campaign has no ${h.archetype}`);
-      return {
-        id: h.id,
-        name: h.name,
-        archetype: h.archetype,
-        stats: { ...a.stats },
-        hp: a.hp,
-        hpMax: a.hp,
-        defense: a.defense,
-        moves: a.moves.map((m) => ({ id: m.id, usage: m.usage, used: 0, max: 1 })),
-        items: [...a.startingGear],
-        gold: a.startingGold,
-        tokens: 0,
-        tokenRound: null,
-        level: 1,
-        levelUps: 0,
-      };
-    }),
+    heroes: setup.heroes.map((h) => newHero(campaign, h)),
     pendingChecks: {},
     lastFailed: {},
     rolls: {},

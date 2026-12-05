@@ -52,8 +52,8 @@ export const tvStart = (table: Pick<TableView, 'seats' | 'status'>): Tv => ({
 
 export function tvAfter(tv: Tv, msg: TableStreamEvent): Tv {
   switch (msg.type) {
-    case 'state':
-      return { ...tv, game: msg.state };
+    case 'state': // once the game exists, only seats with a hero are left to join (F64)
+      return { ...tv, game: msg.state, seats: tv.seats.filter((s) => s.heroId !== null) };
     case 'writing':
       return { ...tv, writing: true, round: null };
     case 'round': // a new round also ends a DM call that wrote no reply (it failed or was paused)
@@ -70,7 +70,7 @@ export function tvAfter(tv: Tv, msg: TableStreamEvent): Tv {
     case 'tool_event': {
       const e = msg.event;
       if (e.type === 'table_ended') return { ...tv, ended: true, writing: false, round: null };
-      if (e.type === 'seat_joined' || e.type === 'seat_removed') {
+      if (e.type === 'seat_joined' || e.type === 'seat_removed' || e.type === 'hero_created') {
         const next = seatsAfter(tv.seats, e);
         return { ...tv, seats: next.seats, notice: next.notice ?? tv.notice };
       }

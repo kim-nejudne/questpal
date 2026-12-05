@@ -1,9 +1,10 @@
 'use client';
 // `/join` and `/join/:code` (spec §4.5, DESIGN.md "/join/:code", F58): a kid's phone finds the table
 // by the typed code or the QR's link (`/join/<code>#<token>`), picks an empty seat and gets the seat
-// cookie, then goes to the seat screen (`/seat`, F60). Hero creation on a new playthrough is F64.
+// cookie, then goes to the seat screen (`/seat`, F60). On a new playthrough the kid first creates the
+// seat's hero (F64).
 // SPEC-QUESTION: DECISIONS 78.
-import { JOIN_CODE_LENGTH, JoinCode, type JoinView } from '@questpal/shared';
+import { JOIN_CODE_LENGTH, JoinCode, type JoinedSeat, type JoinView } from '@questpal/shared';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Button } from '../../components/button';
@@ -13,11 +14,13 @@ import { Portrait } from '../../components/portrait';
 import type { ApiReply } from '../../lib/demo-api';
 import { JOIN_PROBLEM, joinProblem, tokenFromHash, type JoinProblem } from '../../lib/join';
 import { ARCHETYPE, portraitOf } from '../demo/archetypes';
+import { HeroCreate } from '../seat/hero-create';
 
 type Step =
   | { s: 'code'; problem?: JoinProblem }
   | { s: 'loading' }
-  | { s: 'pick'; view: JoinView; problem?: JoinProblem };
+  | { s: 'pick'; view: JoinView; problem?: JoinProblem }
+  | { s: 'create'; title: string };
 
 async function post(path: string, body: unknown): Promise<ApiReply | null> {
   try {
@@ -73,7 +76,12 @@ export function JoinScreen({ code: raw }: { code: string }) {
   async function join(seatNo: number) {
     const token = qr.current?.token;
     const r = await post('join', { code, seatNo, ...(token ? { token } : {}) });
-    if (r?.status === 201) return router.push('/seat');
+    if (r?.status === 201) {
+      // A seat with no hero yet (a new playthrough): the kid makes one here first (F64).
+      if ((r.body as JoinedSeat | null)?.heroId === null && step.s === 'pick')
+        return setStep({ s: 'create', title: step.view.title });
+      return router.push('/seat');
+    }
     const problem = joinProblem(r);
     if (problem === 'taken') return load('taken'); // the seats as they are now
     if (problem === 'offline' && step.s === 'pick') return setStep({ ...step, problem });
@@ -95,6 +103,8 @@ export function JoinScreen({ code: raw }: { code: string }) {
         Looking for the table…
       </p>
     );
+  if (step.s === 'create')
+    return <HeroCreate title={step.title} onDone={() => router.push('/seat')} />;
   if (step.s === 'code') return <CodeForm initial={code} problem={step.problem} onFind={find} />;
   return (
     <SeatPick

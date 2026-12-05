@@ -56,6 +56,20 @@ describe('the TV from its stream', () => {
     expect(tv.notice).toBe('Someone joined Seat 2: Bramble');
   });
 
+  it('a new playthrough: kids make heroes at their seats, and the game’s start leaves only those seats (F64)', () => {
+    const open = { ...table, seats: [1, 2, 3, 4].map((n) => ({ seatNo: n, heroId: null, name: null, archetype: null, taken: false })) }; // prettier-ignore
+    const tv = run(
+      [
+        ev({ type: 'seat_joined', seatNo: 3, heroId: null, name: null }),
+        ev({ type: 'hero_created', seatNo: 3, heroId: 'h1', name: 'Wren', archetype: 'brain' }),
+        { type: 'state', state: game },
+      ],
+      tvStart(open),
+    );
+    expect(tv.seats).toEqual([{ seatNo: 3, heroId: 'h1', name: 'Wren', archetype: 'brain', taken: true }]); // prettier-ignore
+    expect(tv.pending).toEqual([]); // a hero's creation is no story chip
+  });
+
   it('writing, then a checked reply with the chips of the events before it, newest three kept', () => {
     const tv = run([
       { type: 'state', state: game },

@@ -228,8 +228,14 @@ export class TablesService {
       const gone = await tx
         .delete(seats)
         .where(and(eq(seats.tableId, t.id), eq(seats.seatNo, seatNo)))
-        .returning({ id: seats.id });
+        .returning({ id: seats.id, heroId: seats.heroId });
       if (!gone.length) throw new NotFoundException({ error: 'no_seat' });
+      // Before the game exists the seat's hero is only a draft: it goes with the phone, so the
+      // seat is open again and its kid may make a hero elsewhere (F64). After, a hero waits for
+      // the phone that rejoins it.
+      const [started] = await tx.select({ id: gameState.playthroughId }).from(gameState).where(eq(gameState.playthroughId, t.playthroughId)); // prettier-ignore
+      if (!started && gone[0]!.heroId)
+        await tx.delete(heroes).where(eq(heroes.id, gone[0]!.heroId));
       await appendTableEvents(tx, t.playthroughId, t.id, [
         { type: 'seat_removed', visibility: 'public', payload: { seatNo } },
       ]);
@@ -301,6 +307,10 @@ export class TablesService {
       .where(eq(tables.id, seat.tableId));
     if (!row) return null;
     const kid = await this.kidSettings(seat);
+    const [snap] = await this.db
+      .select({ id: gameState.playthroughId })
+      .from(gameState)
+      .where(eq(gameState.playthroughId, row.t.playthroughId));
     return {
       tableId: row.t.id,
       seatNo: seat.seatNo,
@@ -308,6 +318,7 @@ export class TablesService {
       title: row.title,
       themeId: row.themeId,
       status: row.t.status,
+      started: !!snap,
       ...kid,
       seats: await seatsOf(this.db, row.t),
     };
@@ -389,31 +400,41 @@ async function endIn(tx: Tx, t: TableRow, now: Date): Promise<void> {
 }
 
 /**
- * The table's seats in party order: one per hero who isn't a companion, or, before the playthrough
- * has heroes (§4.5: they're made at the table, F64), four empty ones.
+ * The table's seats. Before the game exists (a library start, §4.5) there are four, each showing
+ * the hero a kid made at it so far (F64); after, one per hero who isn't a companion, in party
+ * order, at the seat number the hero was made at (or its place in the party for a hero made
+ * elsewhere).
  */
-async function seatsOf(q: Db | Tx, t: TableRow): Promise<SeatView[]> {
+export async function seatsOf(q: Db | Tx, t: TableRow): Promise<SeatView[]> {
   const [snap] = await q
     .select({ state: gameState.state })
     .from(gameState)
     .where(eq(gameState.playthroughId, t.playthroughId));
-  const companions = new Set(
-    (
-      await q
-        .select({ id: heroes.id })
-        .from(heroes)
-        .where(and(eq(heroes.playthroughId, t.playthroughId), eq(heroes.isCompanion, true)))
-    ).map((h) => h.id),
-  );
+  const rows = await q
+    .select({
+      id: heroes.id,
+      name: heroes.name,
+      archetype: heroes.archetype,
+      seatNo: heroes.seatNo,
+    })
+    .from(heroes)
+    .where(and(eq(heroes.playthroughId, t.playthroughId), eq(heroes.isCompanion, false)));
+  const kids = new Map(rows.map((r) => [r.id, r]));
   type Hero = { id: string; name: string; archetype: ArchetypeId };
-  const party = ((snap?.state as { heroes?: Hero[] } | undefined)?.heroes ?? []).filter((h) => !companions.has(h.id)); // prettier-ignore
+  const party = ((snap?.state as { heroes?: Hero[] } | undefined)?.heroes ?? []).filter((h) => kids.has(h.id)); // prettier-ignore
   const taken = new Set(
     (await q.select({ n: seats.seatNo }).from(seats).where(eq(seats.tableId, t.id))).map(
       (s) => s.n,
     ),
   );
-  const slots = party.length
-    ? party.map((h, i) => ({ seatNo: i + 1, heroId: h.id, name: h.name, archetype: h.archetype }))
-    : Array.from({ length: MAX_SEATS }, (_, i) => ({ seatNo: i + 1, heroId: null, name: null, archetype: null })); // prettier-ignore
+  const slot = (seatNo: number, h: Hero | undefined) => ({ seatNo, heroId: h?.id ?? null, name: h?.name ?? null, archetype: h?.archetype ?? null }); // prettier-ignore
+  const slots = snap
+    ? party.map((h, i) => slot(kids.get(h.id)!.seatNo ?? i + 1, h))
+    : Array.from({ length: MAX_SEATS }, (_, i) =>
+        slot(
+          i + 1,
+          rows.find((r) => r.seatNo === i + 1),
+        ),
+      );
   return slots.map((s) => ({ ...s, taken: taken.has(s.seatNo) }));
 }

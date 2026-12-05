@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { InputGuard } from '../guardrails/input-guard.js';
 import { PlayModule } from '../play/play.module.js';
 import { TurnsModule } from '../turns/turns.module.js';
+import { HeroService } from './heroes.js';
 import { realTimer, ROUND_TIMER, RoundService } from './rounds.js';
 import { SeatActions } from './seat-actions.js';
 import { FamilyTablesController, JoinController, TableStreams } from './tables.controller.js';
@@ -16,6 +17,7 @@ import { JoinLimits, TablesService } from './tables.js';
     TableStreams,
     RoundService,
     SeatActions,
+    HeroService,
     InputGuard,
     { provide: ROUND_TIMER, useValue: realTimer },
   ],

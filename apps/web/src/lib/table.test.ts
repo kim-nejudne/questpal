@@ -23,4 +23,21 @@ describe('table seats from the stream', () => {
     const joined = seatsAfter(seats, join(3)).seats;
     expect(seatsAfter(joined, join(3))).toEqual({ seats: joined, notice: null });
   });
+
+  it('shows the hero a kid made for their seat (F64), keeping the seat taken', () => {
+    const joined = seatsAfter(seats, join(2)).seats;
+    const made = { type: 'hero_created', seatNo: 2, heroId: 'h2', name: 'Wren', archetype: 'sharpshooter' }; // prettier-ignore
+    const after = seatsAfter(joined, made);
+    expect(after.notice).toBeNull();
+    expect(after.seats[1]).toEqual({ seatNo: 2, heroId: 'h2', name: 'Wren', archetype: 'sharpshooter', taken: true }); // prettier-ignore
+    expect(after.seats[0]).toEqual(seats[0]);
+  });
+
+  it('a join after a removed phone’s draft went shows the seat without that hero', () => {
+    const made = seatsAfter(seatsAfter(seats, join(2)).seats, { type: 'hero_created', seatNo: 2, heroId: 'h2', name: 'Wren', archetype: 'brain' }).seats; // prettier-ignore
+    const freed = seatsAfter(made, { type: 'seat_removed', seatNo: 2 }).seats;
+    expect(seatsAfter(freed, join(2)).seats[1]).toEqual({ seatNo: 2, heroId: null, name: null, archetype: null, taken: true }); // prettier-ignore
+    const rejoined = seatsAfter(freed, { type: 'seat_joined', seatNo: 2, heroId: 'h2', name: 'Wren' }).seats; // prettier-ignore
+    expect(rejoined[1]).toMatchObject({ heroId: 'h2', archetype: 'brain' }); // after the start a hero waits for its phone
+  });
 });

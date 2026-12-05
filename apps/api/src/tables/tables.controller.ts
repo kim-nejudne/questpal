@@ -19,6 +19,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import {
+  CreateHero,
   JoinLookup,
   JoinSeat,
   OpenTable,
@@ -27,7 +28,9 @@ import {
   SeatAction,
   SeatDevice,
   SeatRoll,
+  StartTable,
   type DemoRollResult,
+  type HeroOptions,
   type EngineEvent,
   type JoinedSeat,
   type JoinView,
@@ -49,6 +52,7 @@ import { FamilyId } from '../family/family.js';
 import { zodDto } from '../http/zod-body.pipe.js';
 import { PlayRepository } from '../play/play.repository.js';
 import { TableHub } from '../play/table-hub.js';
+import { HeroService } from './heroes.js';
 import { RoundService } from './rounds.js';
 import { SeatActions } from './seat-actions.js';
 import { TablesService, type SeatSession } from './tables.js';
@@ -64,6 +68,8 @@ class JoinSeatBody extends zodDto(JoinSeat) {}
 class SeatActionBody extends zodDto(SeatAction) {}
 class SeatRollBody extends zodDto(SeatRoll) {}
 class SeatDeviceBody extends zodDto(SeatDevice) {}
+class CreateHeroBody extends zodDto(CreateHero) {}
+class StartTableBody extends zodDto(StartTable) {}
 
 type Request = IncomingMessage & { ip?: string; path: string };
 type CookieResponse = { cookie(name: string, value: string, options: object): void };
@@ -277,6 +283,7 @@ export class JoinController {
     @Inject(AUTH) private readonly auth: Auth,
     @Inject(RoundService) private readonly rounds: RoundService,
     @Inject(SeatActions) private readonly actions: SeatActions,
+    @Inject(HeroService) private readonly heroes: HeroService,
   ) {}
 
   @Post('join/preview')
@@ -342,6 +349,26 @@ export class JoinController {
   @HttpCode(204)
   async device(@Body() body: SeatDeviceBody, @Req() req: Request): Promise<void> {
     await this.actions.device(await this.mySeat(req), body);
+  }
+
+  /** What a seat may make its hero from (F64): the archetype cards and the family's free kids. */
+  @Get('seat/hero')
+  async heroOptions(@Req() req: Request): Promise<HeroOptions> {
+    return this.heroes.options(await this.mySeat(req));
+  }
+
+  /** The seat's hero on a new playthrough (F64): 204, or 409 once it has one or the game started. */
+  @Post('seat/hero')
+  @HttpCode(204)
+  async createHero(@Body() body: CreateHeroBody, @Req() req: Request): Promise<void> {
+    await this.heroes.create(await this.mySeat(req), body);
+  }
+
+  /** Starts play once every joined seat has a hero (F64); the DM opens Chapter 1. */
+  @Post('seat/start')
+  @HttpCode(204)
+  async start(@Body() body: StartTableBody, @Req() req: Request): Promise<void> {
+    await this.heroes.start(await this.mySeat(req), body);
   }
 
   /** A device POST's seat: same origin, and the seat cookie (the hero is never in the body). */

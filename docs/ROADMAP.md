@@ -174,13 +174,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 ## M11 — Full campaign play
 
-- [ ] F64 Hero creation and AI companion
-  - Spec: 4. Screens (4.5 Create heroes and start play); 5. Campaign format (5.1 Principles)
-  - Depends: F63
-  - Done when:
-    - On a new playthrough, `/join` offers archetype cards with the theme's names, name (≤20), look (≤80), pet name for the Sharpshooter (≤20); a solo player is offered one AI companion; when seats are filled, the DM opens Chapter 1
-  - Tests: `heroes.test.ts` — stats equal the archetype table; names pass the code-layer checks; playtest `hero-create`
-  - Note (F57, DECISIONS 77): a library start has no heroes, `game_started` event or snapshot, and its table has 4 hero-less seats; this feature writes them (through `PlayRepository`, with the seat's kid profile resolved in the family), sets `seats.hero_id`, and moves the table from `lobby` to `playing` when the DM opens Chapter 1
+- [x] F64 Hero creation and AI companion
 
 - [ ] F65 Chapters, level-up, rests and tokens
   - Spec: 4. Screens (4.6 Play); 7. AI engineering (7.6 Rules engine)
@@ -323,6 +317,8 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 ## Backlog
 
+- Hero looks and pets in the DM's party lines (F64): `sessionBlock`'s party lines name each hero's archetype only; add the hero's look and pet name (escaped) from the hero rows (both already pass the input guard at creation; DECISIONS 84)
+- Change my hero (F64): before Start, let a seat redo its hero (today a seat with a hero gets 409 `has_hero`; a parent can remove the seat, which deletes the draft, and the kid joins again)
 - Spotlight eval (F62): turn on the DM suite's two `spotlight` cases (`evals/suites/dm.json`, skipped since F41) with §8's turn-share assertion (max/min rounds acted over 10 rounds of a scripted 2-player party). Needs the runner to play per-hero actions and read `tables.spotlight_counts`-style counts (DECISIONS 63, 82)
 - Join limiter (F57): key IPv6 addresses by their /64 and keep the count in Postgres under the salted IP hash, so a restart or a second container doesn't reset it (DECISIONS 77)
 - Generation (F47): L5's `autoTune` runs on the API's event loop (about 0.15 s an encounter, up to several seconds while tuning a full campaign), stalling live turns meanwhile. Move it to a `worker_threads` worker, or a queue, before a route lets families start runs (F49's admin route is acceptable at Kim's own pace)

@@ -25,6 +25,7 @@ export const INFO: SeatInfo = {
   title: 'Dragonfall Keep',
   themeId: 'fantasy',
   status: 'lobby',
+  started: true, // a continuing playthrough: the stream brings its game
   mic: true,
   realDice: false,
   seats: HEROES.map((h, i) => ({ seatNo: i + 1, heroId: h.id, name: h.name, archetype: h.archetype as 'protector', taken: i === 0 })), // prettier-ignore
@@ -164,7 +165,7 @@ export default async function seat(h: Harness): Promise<void> {
   await fakeRecognition(phone);
   await api.install(phone);
   await phone.goto('/seat');
-  await phone.getByText('You’re in Seat 1!').waitFor();
+  await phone.getByText('You’re Wren!').waitFor(); // the seat's hero, before the game state arrives
   await phone.getByText('● Live').waitFor();
   await phone.getByRole('heading', { name: 'Seat 1', level: 1 }).waitFor();
   api.push(api.row({ type: 'seat_joined', seatNo: 2, heroId: 'h2', name: 'Bramble' }));

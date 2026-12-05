@@ -2,7 +2,7 @@
 // the AI companion's archetype, and what restoring a session returns.
 import { z } from 'zod';
 import type { AgeGroupId } from './age-groups.js';
-import { ArchetypeId, type Stat } from './campaign.js';
+import { ArchetypeId, type Campaign, type Stat } from './campaign.js';
 import type { PlayerGame } from './projection.js';
 import type { SkinId, ThemeId } from './themes.js';
 import type { TraceToolCall, TurnChoice } from './turn-events.js';
@@ -41,6 +41,17 @@ export type DemoHeroCard = {
   move: { name: string; description: string }; // the first move
 };
 
+/** The campaign's four heroes as cards (the demo's hero pick and the table's hero creation). */
+export const heroCards = (archetypes: Campaign['archetypes']): DemoHeroCard[] =>
+  archetypes.map((a) => ({
+    archetype: a.archetype,
+    name: a.themedName,
+    description: a.public.description,
+    stats: a.stats,
+    hp: a.hp,
+    move: { name: a.moves[0]!.name, description: a.moves[0]!.public.description },
+  }));
+
 /** `GET /api/demo/one-shots`: one card per demo one-shot a visitor can start (DECISIONS 49). */
 export type DemoOneShotCard = {
   id: string;
@@ -52,17 +63,18 @@ export type DemoOneShotCard = {
 
 export const HERO_NAME_MAX = 20;
 
+/** A hero's (or pet's) name: letters, marks, spaces, apostrophes and hyphens only, so no digits, links or tags. */
+export const HeroName = z
+  .string()
+  .trim()
+  .min(1)
+  .max(HERO_NAME_MAX)
+  .regex(/^[\p{L}\p{M}' -]+$/u);
+
 export const StartDemoSession = z.strictObject({
   oneShotId: z.string().min(1).max(64),
   archetype: ArchetypeId,
-  // Letters, marks, spaces, apostrophes and hyphens only: no digits, links or tags in a name.
-  name: z
-    .string()
-    .trim()
-    .min(1)
-    .max(HERO_NAME_MAX)
-    .regex(/^[\p{L}\p{M}' -]+$/u)
-    .optional(),
+  name: HeroName.optional(),
   ageGroup: z.enum(['6-8', '9-10', '11-12']) satisfies z.ZodType<AgeGroupId>,
   // The invisible Turnstile widget's token (§9.3); Cloudflare's tokens are at most 2048 characters.
   turnstileToken: z.string().min(1).max(2048),

@@ -322,6 +322,8 @@ export type PlayerEvent = EngineEvent;
 /** The table's own log rows, not the engine's (F57): the table shows every join (§4.5 join security). */
 export const TABLE_EVENT_RULES = {
   seat_joined: pub('seatNo', 'heroId', 'name'),
+  // A kid made a hero for their seat before Chapter 1 (F64): the seat's card shows it.
+  hero_created: pub('seatNo', 'heroId', 'name', 'archetype'),
   seat_removed: pub('seatNo'),
   table_ended: pub(),
   // A DM reply, appended only after it passed the output check (or is our fallback line, F61);

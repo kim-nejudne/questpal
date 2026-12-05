@@ -11,6 +11,7 @@ import {
   skinFor,
   THEMES,
   type SeatInfo,
+  type SeatView,
   type Stat,
   type TableStreamEvent,
   type ThemeId,
@@ -31,6 +32,7 @@ import { useNow } from '../../lib/use-now';
 import { ARCHETYPE, portraitOf } from '../demo/archetypes';
 import { STAT } from '../demo/play/chips';
 import { useSkin } from '../demo/skin';
+import { HeroCreate } from './hero-create';
 import { ActNote, ActionRow, RollArea, useSeatActions, type SeatActs } from './seat-actions';
 
 type Load = { state: 'loading' | 'gone' | 'error' } | { state: 'ready'; info: SeatInfo };
@@ -52,6 +54,14 @@ export function SeatScreen() {
     void loadSeat().then(setLoad);
   }, []);
 
+  const reload = () => void loadSeat().then(setLoad);
+  // A seat without a hero on a new playthrough (a reload mid-creation): make it first (F64).
+  if (load.state === 'ready' && !load.info.heroId && load.info.status !== 'ended')
+    return (
+      <div className="demo-page join-page">
+        <HeroCreate title={load.info.title} onDone={reload} />
+      </div>
+    );
   if (load.state === 'ready') return <SeatDevice info={load.info} onGone={() => setLoad({ state: 'gone' })} />; // prettier-ignore
   if (load.state === 'loading')
     return (
@@ -370,6 +380,8 @@ function Turn({
         <p className="seat-q">This adventure session is over. Thanks for playing!</p>
       </Panel>
     );
+  // Before the game exists (F64) the seat's name is its new hero's, from the seat list.
+  const mine = s.seats.find((x) => x.seatNo === info.seatNo);
   if (ask.kind === 'lobby')
     return (
       <Panel className="seat-ask">
@@ -377,9 +389,18 @@ function Turn({
           <Icon name="scroll" /> {info.title}
         </small>
         <p className="seat-q">
-          {heroName ? `You’re ${heroName}!` : `You’re in Seat ${info.seatNo}!`}
+          {(heroName ?? mine?.name)
+            ? `You’re ${heroName ?? mine?.name}!`
+            : `You’re in Seat ${info.seatNo}!`}
         </p>
-        <small>Look at the table screen: the adventure starts there.</small>
+        {!info.started && !s.game && mine?.heroId ? (
+          <>
+            <small>When everyone at the table has a hero, tap Start.</small>
+            <StartPanel seats={s.seats} />
+          </>
+        ) : (
+          <small>Look at the table screen: the adventure starts there.</small>
+        )}
         <p role="status" className="seat-notice">
           {s.notice && (
             <>
@@ -831,5 +852,69 @@ function StoryPanel({ s }: { s: Seat }) {
         )}
       </Panel>
     </>
+  );
+}
+
+/**
+ * Before Chapter 1 (§4.5 steps 3–4, F64): once every joined seat has a hero, any of them starts the
+ * game; a kid alone at the table is offered the AI companion. The stream then brings the game.
+ */
+function StartPanel({ seats }: { seats: SeatView[] }) {
+  const joined = seats.filter((x) => x.taken);
+  const making = joined.filter((x) => !x.heroId).map((x) => `Seat ${x.seatNo}`);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+
+  async function start(companion: boolean) {
+    setBusy(true);
+    setProblem(null);
+    const r = await fetch('/api/seat/start', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ companion }),
+    }).catch(() => null);
+    setBusy(false);
+    const error = (await r?.json().catch(() => null))?.error as string | undefined;
+    if (r?.status === 204 || error === 'game_started') return; // the stream brings the game
+    setProblem(
+      error === 'heroes_unfinished' || error === 'not_solo'
+        ? 'Someone else just joined. Wait for their hero, then start.'
+        : 'We couldn’t reach the table. Try again.',
+    );
+  }
+
+  return (
+    <div className="seat-start">
+      {making.length ? (
+        <p role="status">
+          <Icon name="hourglass" /> Waiting for {making.join(', ')} to make a hero…
+        </p>
+      ) : joined.length === 1 ? (
+        <>
+          <p>Playing on your own? An AI friend can come along and help.</p>
+          <Button
+            variant="primary"
+            size="xl"
+            icon="handshake"
+            loading={busy}
+            onClick={() => start(true)}
+          >
+            Start with an AI friend
+          </Button>
+          <Button icon="play" disabled={busy} onClick={() => start(false)}>
+            Start on my own
+          </Button>
+        </>
+      ) : (
+        <Button variant="primary" size="xl" icon="play" loading={busy} onClick={() => start(false)}>
+          Everyone’s here: start!
+        </Button>
+      )}
+      {problem && (
+        <p role="alert" className="demo-help demo-help-error">
+          <Icon name="raised-hand" /> {problem}
+        </p>
+      )}
+    </div>
   );
 }

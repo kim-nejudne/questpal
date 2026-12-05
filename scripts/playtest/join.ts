@@ -1,4 +1,4 @@
-// F58: `/join/:code` with the table and two phones in their own browser contexts, seeing each other:
+// F58 (and F64's hero creation after each join): `/join/:code` with the table and two phones in their own browser contexts, seeing each other:
 // a phone joins by the QR's link (the token leaves the address bar) and lands on `/seat` (F60), the
 // table shows "📱 Someone joined Seat 3", a second phone types the code, loses a seat to a race and
 // joins another, and the first phone sees it join; the table removes the first phone's seat. Wrong and expired codes go
@@ -6,7 +6,13 @@
 // shared event log (the dev API has no admin to invite a parent, as F54–F57); tables.test.ts covers
 // the real joins, cookies and streams.
 import assert from 'node:assert/strict';
-import type { JoinView, SeatView, TableView } from '../../packages/shared/src/index.ts';
+import type {
+  ArchetypeId,
+  HeroOptions,
+  JoinView,
+  SeatView,
+  TableView,
+} from '../../packages/shared/src/index.ts';
 import type { Page, Route } from 'playwright';
 import { layout } from './family-setup.ts';
 import type { Harness } from './harness.ts';
@@ -26,13 +32,30 @@ const TABLE: TableView = {
   seats: [1, 2, 3, 4].map((n) => ({ seatNo: n, heroId: null, name: null, archetype: null, taken: false })), // prettier-ignore
 };
 
-/** One table session as the API keeps it: the taken seats and its public event log. */
-function fakeApi(origin: string) {
+export const MIA = '00000000-0000-4000-8000-00000000c001';
+const card = (archetype: ArchetypeId, name: string, move: string) => ({ archetype, name, description: `A brave ${name.toLowerCase()}.`, stats: { strong: 1, quick: 1, clever: 1 }, hp: 10, move: { name: move, description: 'A trusty move.' } }); // prettier-ignore
+const OPTIONS: HeroOptions = {
+  skin: 'fantasy',
+  heroes: [card('protector', 'Knight', 'Mighty Swing'), card('sharpshooter', 'Ranger', 'Sure Shot'), card('trickster', 'Rogue', 'Sneak'), card('brain', 'Wizard', 'Spark')], // prettier-ignore
+  kids: [
+    { id: MIA, nickname: 'Mia', avatarId: 'mage' },
+    { id: '00000000-0000-4000-8000-00000000c002', nickname: 'Leo', avatarId: 'shield' },
+  ],
+};
+
+/**
+ * One table session as the API keeps it: the taken seats, the heroes made at them (F64) and its
+ * public event log. The hero routes refuse a look with a link, as the code layer does.
+ */
+export function fakeApi(origin: string) {
   const taken = new Set<number>();
+  const heroes = new Map<number, { heroId: string; name: string; archetype: ArchetypeId }>();
   const log: { id: number; event: Record<string, unknown> }[] = [];
   const previews: unknown[] = [];
+  const created: unknown[] = [];
+  const starts: unknown[] = [];
   const append = (event: Record<string, unknown>) => log.push({ id: log.length + 1, event });
-  const seats = (): SeatView[] => TABLE.seats.map((s) => ({ ...s, taken: taken.has(s.seatNo) }));
+  const seats = (): SeatView[] => TABLE.seats.map((s) => ({ ...s, ...heroes.get(s.seatNo), taken: taken.has(s.seatNo) })); // prettier-ignore
   const take = (seatNo: number) => {
     taken.add(seatNo);
     append({ type: 'seat_joined', seatNo, heroId: null, name: null });
@@ -90,9 +113,23 @@ function fakeApi(origin: string) {
     });
     await page.route('**/api/seat', (r) =>
       mine !== null && taken.has(mine)
-        ? r.fulfill({ json: { tableId: TABLE.id, seatNo: mine, heroId: null, title: TABLE.title, themeId: 'fantasy', status: 'lobby', mic: false, realDice: false, seats: seats() } }) // prettier-ignore
+        ? r.fulfill({ json: { tableId: TABLE.id, seatNo: mine, heroId: heroes.get(mine)?.heroId ?? null, title: TABLE.title, themeId: 'fantasy', status: 'lobby', started: false, mic: false, realDice: false, seats: seats() } }) // prettier-ignore
         : r.fulfill({ status: 401, json: { error: 'no_seat' } }),
     );
+    await page.route('**/api/seat/hero', (r) => {
+      if (r.request().method() === 'GET') return r.fulfill({ json: OPTIONS });
+      const body = r.request().postDataJSON() as { archetype: ArchetypeId; name?: string; look?: string }; // prettier-ignore
+      created.push(body);
+      if (body.look?.includes('www.')) return r.fulfill({ status: 422, json: { error: 'hero_words', field: 'look' } }); // prettier-ignore
+      const hero = { heroId: `hero-${mine}`, name: body.name ?? OPTIONS.heroes.find((c) => c.archetype === body.archetype)!.name, archetype: body.archetype }; // prettier-ignore
+      heroes.set(mine!, hero);
+      append({ type: 'hero_created', seatNo: mine, ...hero });
+      return r.fulfill({ status: 204 });
+    });
+    await page.route('**/api/seat/start', (r) => {
+      starts.push(r.request().postDataJSON());
+      return r.fulfill({ status: 204 });
+    });
     await page.route('**/api/seat/stream', (r) =>
       mine !== null && taken.has(mine)
         ? stream(r)
@@ -104,7 +141,15 @@ function fakeApi(origin: string) {
     );
   }
 
-  return { table, phone, take, previews };
+  return { table, phone, take, previews, created, starts };
+}
+
+/** A new playthrough's hero, made right after joining (F64): a friend's, named, the first card. */
+export async function makeHero(page: Page, name: string): Promise<void> {
+  await page.getByRole('heading', { name: 'Create a hero' }).waitFor();
+  await page.getByRole('button', { name: 'A friend' }).click();
+  await page.getByLabel('Hero name (optional)').fill(name);
+  await page.getByRole('button', { name: 'This is my hero!' }).click();
 }
 
 export default async function join(h: Harness): Promise<void> {
@@ -137,13 +182,15 @@ export default async function join(h: Harness): Promise<void> {
   await h.screenshot('join-pick');
   await a.getByRole('button', { name: /Seat 3/ }).click();
   await a.getByRole('button', { name: 'Join Seat 3' }).click();
-  await a.waitForURL('**/seat');
-  await a.getByText('You’re in Seat 3!').waitFor();
 
-  // The table sees phone A.
+  // The table sees phone A, and then the hero it makes.
   await tv.getByRole('status').filter({ hasText: 'Someone joined Seat 3' }).waitFor();
   const party = tv.getByRole('list', { name: 'Party' }).getByRole('listitem');
   await party.filter({ hasText: 'Seat 3' }).filter({ hasText: 'Joined' }).waitFor();
+  await makeHero(a, 'Wren');
+  await a.waitForURL('**/seat');
+  await a.getByText('You’re Wren!').waitFor();
+  await party.filter({ hasText: 'Wren' }).filter({ hasText: 'Joined' }).waitFor();
 
   // Phone B (a small phone) types the code; seat 2 goes to someone else while it picks.
   const b = (await h.openRole('phone-b', 'small', '/join')).page;
@@ -161,13 +208,14 @@ export default async function join(h: Harness): Promise<void> {
   await b.getByRole('alert').filter({ hasText: 'Someone just took that seat.' }).waitFor();
   assert.equal(await b.getByRole('button', { name: /Seat 2/ }).count(), 0, 'the list is fresh');
   await b.getByRole('button', { name: 'Join Seat 1' }).click();
+  await makeHero(b, 'Ash');
   await b.waitForURL('**/seat');
-  await b.getByText('You’re in Seat 1!').waitFor();
+  await b.getByText('You’re Ash!').waitFor();
   await layout(b, 360, '/seat joined at 360');
 
   // Phone A sees phone B, and so does the table.
   await a.getByRole('status').filter({ hasText: 'Someone joined Seat 1' }).waitFor();
-  await party.filter({ hasText: 'Seat 1' }).filter({ hasText: 'Joined' }).waitFor();
+  await party.filter({ hasText: 'Ash' }).filter({ hasText: 'Joined' }).waitFor();
   await layout(a, 390, '/seat joined');
   await h.screenshot('join-joined');
 

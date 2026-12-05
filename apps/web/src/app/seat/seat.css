@@ -120,6 +120,15 @@
   font-size: var(--text-xl);
   font-weight: var(--weight-bold);
 }
+.seat-start {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+.seat-start + .seat-notice {
+  margin-top: var(--space-3);
+}
 .seat-notice {
   min-height: 1lh;
   font-size: var(--text-sm);

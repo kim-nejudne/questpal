@@ -14,6 +14,7 @@ import type { Rng } from '@questpal/rules';
 import {
   Campaign,
   COMPANION_FOR,
+  heroCards,
   DEMO_ONE_SHOT_IDS,
   DEMO_TURN_CAP,
   projectGame,
@@ -105,14 +106,7 @@ export class DemoService {
         title: meta.title,
         hook: meta.summary.public,
         skin: theme.success ? skinFor(theme.data) : 'fantasy',
-        heroes: archetypes.map((a) => ({
-          archetype: a.archetype,
-          name: a.themedName,
-          description: a.public.description,
-          stats: a.stats,
-          hp: a.hp,
-          move: { name: a.moves[0]!.name, description: a.moves[0]!.public.description },
-        })),
+        heroes: heroCards(archetypes),
       });
     }
     return cards;

@@ -17,3 +17,7 @@
 .join-page .demo-title:focus {
   outline: none; /* focused by script on each step, not a control */
 }
+/* "Who's playing?" (F64): one-line choices, centred beside the portrait. */
+.btn.demo-hero.hero-who {
+  align-items: center;
+}

@@ -92,6 +92,13 @@
       "when": 1796481911792,
       "tag": "0012_tables_seats",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796492917710,
+      "tag": "0013_hero_seats",
+      "breakpoints": true
     }
   ]
 }

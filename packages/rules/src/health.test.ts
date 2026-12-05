@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { apply, hazardMax, type ApplyResult, type GameEvent } from './apply.js';
 import { keep, twoHeroes } from './dragonfall.fixture.js';
 import { fixedRng, type Rng } from './rng.js';
-import { newGame, type GameState } from './state.js';
+import { newGame, newHero, type GameState } from './state.js';
 
 const noDice: Rng = () => {
   throw new Error('no die should be rolled');
@@ -23,6 +23,21 @@ function withHp(hps: Record<string, number>, state = twoHeroes()) {
 }
 
 describe('newGame', () => {
+  it('newHero: a level-1 hero with its archetype’s stat line, moves, gear and gold, sharing nothing with the campaign', () => {
+    const campaign = structuredClone(keep);
+    const wizard = campaign.archetypes.find((a) => a.archetype === 'brain')!;
+    const h = newHero(campaign, { id: 'h9', name: 'Zed', archetype: 'brain' });
+    expect(h).toMatchObject({ id: 'h9', name: 'Zed', level: 1, hp: wizard.hp, hpMax: wizard.hp, defense: wizard.defense, stats: wizard.stats, gold: wizard.startingGold, items: wizard.startingGear, tokens: 0 }); // prettier-ignore
+    expect(h.moves).toEqual(
+      wizard.moves.map((m) => ({ id: m.id, usage: m.usage, used: 0, max: 1 })),
+    );
+    h.items.push('rope');
+    h.stats.clever = 9;
+    expect(wizard.startingGear).not.toContain('rope');
+    expect(wizard.stats.clever).toBe(3);
+    expect(() => newHero({ ...campaign, archetypes: [] }, { id: 'x', name: 'X', archetype: 'brain' })).toThrow(); // prettier-ignore
+  });
+
   it('builds heroes from the Handbook sheets (Knight 12 HP, Wizard 8 HP, a potion each)', () => {
     const s = twoHeroes();
     expect(s.chapterId).toBe('ch1');

@@ -10,6 +10,7 @@ const info: SeatInfo = {
   title: 'Dragonfall Keep',
   themeId: 'fantasy',
   status: 'playing',
+  started: true,
   mic: true,
   realDice: false,
   seats: [1, 2, 3].map((n) => ({ seatNo: n, heroId: `h${n}`, name: null, archetype: null, taken: n < 3 })), // prettier-ignore

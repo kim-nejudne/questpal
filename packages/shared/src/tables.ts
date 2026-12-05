@@ -1,7 +1,9 @@
 // Tables, seats and joins (spec §4.5 join security, §7.13 streams, F57; DECISIONS 77).
 import { z } from 'zod';
-import type { ArchetypeId } from './campaign.js';
-import { DEMO_TEXT_MAX } from './demo.js';
+import { ArchetypeId } from './campaign.js';
+import { DEMO_TEXT_MAX, HeroName, type DemoHeroCard } from './demo.js';
+import type { AvatarId } from './family.js';
+import type { SkinId } from './themes.js';
 import type { PlayerEvent, PlayerGame } from './projection.js';
 import type { TurnChoice } from './turn-events.js';
 
@@ -62,6 +64,39 @@ export const SEAT_DEVICE_ACTIONS = ['potion', 'token', 'shield'] as const;
 export const SeatDevice = z.strictObject({ action: z.enum(SEAT_DEVICE_ACTIONS) });
 export type SeatDevice = z.infer<typeof SeatDevice>;
 
+/** A hero's look, as the kid describes it (§4.5). */
+export const HERO_LOOK_MAX = 80;
+
+/**
+ * `POST /api/seat/hero` (the seat cookie, F64): a hero for the seat on a new playthrough, before the
+ * DM opens Chapter 1. The name defaults to the archetype's themed name; the pet is the
+ * Sharpshooter's only. `kidProfileId` is who plays it (one of the family's kids, or null for a
+ * friend without a profile).
+ */
+export const CreateHero = z
+  .strictObject({
+    kidProfileId: z.uuid().nullable(),
+    archetype: ArchetypeId,
+    name: HeroName.optional(),
+    look: z.string().trim().min(1).max(HERO_LOOK_MAX).optional(),
+    petName: HeroName.optional(),
+  })
+  .refine((h) => h.petName === undefined || h.archetype === 'sharpshooter', {
+    path: ['petName'],
+    message: 'only the sharpshooter has a pet',
+  });
+export type CreateHero = z.infer<typeof CreateHero>;
+
+/** `POST /api/seat/start` (F64): every joined seat has a hero; a solo player may add the AI companion. */
+export const StartTable = z.strictObject({ companion: z.boolean() });
+export type StartTable = z.infer<typeof StartTable>;
+
+/** A kid of the family a seat may play as: nickname and avatar only. */
+export type SeatKid = { id: string; nickname: string; avatarId: AvatarId };
+
+/** `GET /api/seat/hero` (F64): the campaign's archetype cards and the family's kids without a hero yet. */
+export type HeroOptions = { skin: SkinId; heroes: DemoHeroCard[]; kids: SeatKid[] };
+
 export const OpenTable = z.strictObject({ playthroughId: z.uuid() });
 export type OpenTable = z.infer<typeof OpenTable>;
 
@@ -107,6 +142,8 @@ export type SeatInfo = {
   title: string;
   themeId: string;
   status: TableStatus;
+  /** The game exists (its heroes are made, F64); before, the seat makes its hero and may start play. */
+  started: boolean;
   mic: boolean;
   /** The kid's parent turned real dice on: the device asks for the number rolled (F63). */
   realDice: boolean;

@@ -359,7 +359,7 @@ describe('tables, seats and device streams', () => {
     const lobby = await openTable(me.cookie, await libraryStart(me.cookie));
     const empty = cookieOf(await join({ code: lobby.code, seatNo: 2 }));
     const info = (await (await request('seat', { cookie: empty })).json()) as SeatInfo;
-    expect(info).toMatchObject({ tableId: lobby.id, seatNo: 2, heroId: null, title: 'Test Trail', status: 'lobby', mic: false }); // prettier-ignore
+    expect(info).toMatchObject({ tableId: lobby.id, seatNo: 2, heroId: null, title: 'Test Trail', status: 'lobby', started: false, mic: false }); // prettier-ignore
     expect(info.themeId).toBeTruthy();
     expect(info.seats.filter((s) => s.taken).map((s) => s.seatNo)).toEqual([2]);
 
@@ -379,13 +379,35 @@ describe('tables, seats and device streams', () => {
     await database.db.update(heroes).set({ kidProfileId: kid!.id }).where(eq(heroes.id, wren!));
     const wrenSeat = cookieOf(await join({ code: t.code, seatNo: 1 }));
     const ashSeat = cookieOf(await join({ code: t.code, seatNo: 2 }));
-    expect(await (await request('seat', { cookie: wrenSeat })).json()).toMatchObject({ heroId: wren, mic: true }); // prettier-ignore
+    expect(await (await request('seat', { cookie: wrenSeat })).json()).toMatchObject({ heroId: wren, mic: true, started: true }); // prettier-ignore
     expect(await (await request('seat', { cookie: ashSeat })).json()).toMatchObject({ heroId: ash, mic: false }); // prettier-ignore
 
     await database.db.update(kidProfiles).set({ micEnabled: false }).where(eq(kidProfiles.id, kid!.id)); // prettier-ignore
     expect(await (await request('seat', { cookie: wrenSeat })).json()).toMatchObject({ mic: false }); // prettier-ignore
     await request(`family/tables/${t.id}/seats/1`, { method: 'DELETE', cookie: me.cookie });
     expect((await request('seat', { cookie: wrenSeat })).status).toBe(401);
+  });
+
+  it('makes a hero and starts play over HTTP: the seat cookie, strict bodies, same origin (F64)', async () => {
+    const me = await parent('heroes@example.com');
+    const t = await openTable(me.cookie, await libraryStart(me.cookie));
+    const seat = cookieOf(await join({ code: t.code, seatNo: 2 }));
+    expect((await request('seat/hero', { cookie: '' })).status).toBe(401);
+    expect((await request('seat/hero', { body: { kidProfileId: null, archetype: 'brain' }, cookie: '' })).status).toBe(401); // prettier-ignore
+    const options = await (await request('seat/hero', { cookie: seat })).json();
+    expect(options).toMatchObject({ skin: 'fantasy', kids: [] });
+    expect((await request('seat/hero', { body: { kidProfileId: null, archetype: 'brain', name: 'x'.repeat(21) }, cookie: seat })).status).toBe(400); // prettier-ignore
+    expect((await request('seat/hero', { body: { kidProfileId: null, archetype: 'brain', heroId: 'x' }, cookie: seat })).status).toBe(400); // prettier-ignore
+    expect((await request('seat/hero', { body: { kidProfileId: null, archetype: 'brain' }, cookie: seat, headers: { origin: 'https://evil.example' } })).status).toBe(403); // prettier-ignore
+    expect((await request('seat/hero', { body: { kidProfileId: null, archetype: 'brain', look: 'see www.example.com' }, cookie: seat })).status).toBe(422); // prettier-ignore
+    expect((await request('seat/hero', { body: { kidProfileId: null, archetype: 'brain', name: 'Zed' }, cookie: seat })).status).toBe(204); // prettier-ignore
+    expect(await (await request('seat', { cookie: seat })).json()).toMatchObject({ seatNo: 2, started: false }); // prettier-ignore
+    expect((await request('seat/start', { body: { companion: 'yes' }, cookie: seat })).status).toBe(400); // prettier-ignore
+    expect((await request('seat/start', { body: { companion: true }, cookie: seat })).status).toBe(204); // prettier-ignore
+    const info = (await (await request('seat', { cookie: seat })).json()) as SeatInfo;
+    expect(info).toMatchObject({ started: true, heroId: expect.any(String) });
+    expect(info.seats.map((s) => [s.seatNo, s.name, s.taken])).toEqual([[2, 'Zed', true]]);
+    expect((await request('seat/start', { body: { companion: false }, cookie: seat })).status).toBe(409); // prettier-ignore
   });
 
   it('lets a parent remove a seat: its token stops working and its stream closes', async () => {

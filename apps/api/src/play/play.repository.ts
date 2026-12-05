@@ -8,6 +8,7 @@ import {
   apply,
   fixedRng,
   newGame,
+  newHero,
   startLocationId,
   type ApplyResult,
   type Command,
@@ -26,7 +27,7 @@ import {
   type TurnChoice,
   type Visibility,
 } from '@questpal/shared';
-import { and, asc, desc, eq, gt, inArray, isNull, max, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, isNull, max, notInArray, sql } from 'drizzle-orm';
 import type { Db } from '../db/database.js';
 import { DB } from '../db/db.module.js';
 import {
@@ -428,6 +429,74 @@ export async function appendTableEvents(
       seq: next + i,
     })),
   );
+}
+
+/**
+ * A kid's hero for a table seat before the game exists (§4.5, F64): its row, built by the engine
+ * from the campaign's archetype; the name defaults to the archetype's themed name. The caller holds
+ * the playthrough's lock, has checked there is no snapshot yet, and resolved the kid in the family.
+ */
+export async function draftHeroIn(
+  tx: Tx,
+  playthroughId: string,
+  hero: Omit<NewPlayHero, 'name' | 'isCompanion'> & { name?: string; seatNo: number },
+): Promise<HeroState> {
+  const campaign = await campaignOf(tx, playthroughId);
+  const themed = campaign.archetypes.find((a) => a.archetype === hero.archetype)?.themedName;
+  const h = newHero(campaign, { id: randomUUID(), name: hero.name ?? themed ?? hero.archetype, archetype: hero.archetype }); // prettier-ignore
+  await tx.insert(heroes).values({
+    ...heroColumns(h),
+    id: h.id,
+    playthroughId,
+    kidProfileId: hero.kidProfileId ?? null,
+    look: hero.look ?? null,
+    petName: hero.petName ?? null,
+    seatNo: hero.seatNo,
+  });
+  return h;
+}
+
+/**
+ * Starts a table's game from its drafted heroes (F64), in party order, plus the solo player's AI
+ * companion (by its themed name): the companion's row, every hero's gear, `game_started` at the
+ * log's next seq and the snapshot. Other drafts (a seat left unjoined, or an earlier session's) are
+ * deleted. The caller has checked
+ * there is no snapshot yet.
+ */
+export async function startGameIn(
+  tx: Tx,
+  playthroughId: string,
+  ageGroup: AgeGroupId,
+  heroIds: string[],
+  companion?: ArchetypeId,
+): Promise<void> {
+  const seq = await lockLog(tx, playthroughId);
+  const campaign = await campaignOf(tx, playthroughId);
+  const rows = await tx
+    .select({ id: heroes.id, name: heroes.name, archetype: heroes.archetype })
+    .from(heroes)
+    .where(eq(heroes.playthroughId, playthroughId));
+  const party: NewHero[] = heroIds.map((id) => {
+    const h = rows.find((r) => r.id === id);
+    if (!h) throw new Error('unknown hero');
+    return h;
+  });
+  await tx.delete(heroes).where(and(eq(heroes.playthroughId, playthroughId), notInArray(heroes.id, heroIds))); // prettier-ignore
+  if (companion) {
+    const themed = campaign.archetypes.find((a) => a.archetype === companion)?.themedName ?? companion; // prettier-ignore
+    // The DM and the spotlight tell heroes apart by name: a kid's own "Knight" keeps theirs.
+    const name = party.some((h) => h.name === themed) ? `${themed} Friend` : themed;
+    const h = newHero(campaign, { id: randomUUID(), name, archetype: companion });
+    await tx
+      .insert(heroes)
+      .values({ ...heroColumns(h), id: h.id, playthroughId, isCompanion: true });
+    party.push({ id: h.id, name, archetype: companion });
+  }
+  const setup: StartedPayload = { ageGroup, heroes: party };
+  const state = newGame(campaign, setup);
+  await writeItems(tx, state.heroes);
+  await tx.insert(events).values({ playthroughId, seq, type: 'game_started', payload: setup, visibility: 'dm' }); // prettier-ignore
+  await tx.insert(gameState).values({ playthroughId, state: snapshot(state), eventSeq: seq });
 }
 
 /**
