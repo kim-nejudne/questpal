@@ -16,6 +16,7 @@ import {
   validateCampaign,
   GenerationInputs,
   MODELS,
+  type GenerationOutcome,
   type GenerationStep,
   type ModelId,
 } from '@questpal/shared';
@@ -68,34 +69,13 @@ export interface GenerationOptions {
   category: 'reserve' | 'family';
   /** From the parent session, never the body; null or absent for the library. */
   familyId?: string | null;
+  /** Called once the run's row exists (not for a paused or duplicate request). */
+  onRun?: (runId: string) => void;
+  /** Called with each step as it is recorded. */
+  onStep?: (step: GenerationStep) => void;
 }
 
-export type GenerationOutcome =
-  /** Same inputs as a campaign this family (or the library) already has (§4.4, H8): no run, no call. */
-  | { status: 'duplicate'; campaignId: string; versionId: string }
-  /** `generation_enabled` (and `family_enabled` for a family) is off: nothing more is called. */
-  | { status: 'paused'; runId?: string }
-  | { status: 'rejected'; runId: string; verdict: string }
-  /** `reasons`: what was still wrong after the last repair (`<code> <path>`), when the check gave up. */
-  | {
-      status: 'failed';
-      runId: string;
-      step: GenerationStep['step'];
-      error: string;
-      reasons?: string[];
-    }
-  /**
-   * Passed L4 (Zod and code checks), L5 (balance) and L7 (review), after any fixes and repairs, and
-   * stored (L8) as version 1 of a new draft campaign, awaiting parent or admin approval.
-   */
-  | {
-      status: 'stored';
-      runId: string;
-      campaignId: string;
-      versionId: string;
-      campaign: Campaign;
-      scores: { themeFit: number; ageFit: number };
-    };
+export type { GenerationOutcome };
 
 const EMPTY = { inputTokens: 0, cacheWriteTokens: 0, cacheReadTokens: 0, outputTokens: 0 };
 
@@ -126,7 +106,8 @@ export class GenerationService {
       .insert(generationRuns)
       .values({ familyId, category: opts.category, inputs: choices })
       .returning({ id: generationRuns.id });
-    const run = new Run(row!.id, this.db, this.now);
+    const run = new Run(row!.id, this.db, this.now, opts.onStep);
+    opts.onRun?.(run.id);
     const checked = { inputs, inputHash: hash };
 
     // L1: the free text only (§7.10: buttons skip the classifier); code layer first, then Haiku.
@@ -554,6 +535,7 @@ class Run {
     readonly id: string,
     private readonly db: Db,
     private readonly now: Clock,
+    private readonly onStep?: (step: GenerationStep) => void,
   ) {}
 
   async step(
@@ -565,6 +547,7 @@ class Run {
       .update(generationRuns)
       .set({ ...set, steps: this.steps, costUsd: this.steps.reduce((t, x) => t + x.costUsd, 0) })
       .where(eq(generationRuns.id, this.id));
+    this.onStep?.(s);
   }
 
   async fail(

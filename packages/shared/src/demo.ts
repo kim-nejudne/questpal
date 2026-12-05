@@ -4,14 +4,24 @@ import { z } from 'zod';
 import type { AgeGroupId } from './age-groups.js';
 import { ArchetypeId, type Stat } from './campaign.js';
 import type { PlayerGame } from './projection.js';
-import type { SkinId } from './themes.js';
+import type { SkinId, ThemeId } from './themes.js';
 import type { TraceToolCall, TurnChoice } from './turn-events.js';
 
 /**
  * Campaign slugs a visitor may start, chosen by explicit slug (DECISIONS 41). `test-oneshot` is
- * seeded only into PGlite (dev, tests, Playwright), so production never finds it. F31/F52 add theirs.
+ * seeded only into PGlite (dev, tests, Playwright), so production never finds it. F31 adds fantasy's.
  */
-export const DEMO_ONE_SHOT_IDS = ['test-oneshot'] as const;
+export const DEMO_ONE_SHOT_IDS = ['test-oneshot', 'scifi-oneshot', 'pirates-oneshot'] as const;
+
+/**
+ * The generated demo themes (spec §9.1): approving a library campaign of one of these at
+ * `/admin/generate` gives it this slug (and `meta.id`), so `/demo` offers it and its exported JSON
+ * seeds under the same slug (F52). Fantasy's one-shot is hand-written (F31). DECISIONS 71.
+ */
+export const DEMO_THEME_SLUGS: Partial<Record<ThemeId, (typeof DEMO_ONE_SHOT_IDS)[number]>> = {
+  scifi: 'scifi-oneshot',
+  pirates: 'pirates-oneshot',
+};
 
 /** The companion covers the chosen hero's weakest stat (DECISIONS 45). */
 export const COMPANION_FOR: Record<ArchetypeId, ArchetypeId> = {

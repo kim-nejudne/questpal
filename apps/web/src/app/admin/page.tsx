@@ -13,6 +13,7 @@ export default function AdminPage() {
     <main className="account-page admin-page">
       <h1>Admin</h1>
       <AdminPanel />
+      <Link href="/admin/generate">Generate a one-shot</Link>
       <Link href="/login">Account and log out</Link>
     </main>
   );

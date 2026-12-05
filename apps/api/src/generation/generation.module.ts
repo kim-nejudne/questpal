@@ -1,6 +1,11 @@
 import { Module } from '@nestjs/common';
+import { AdminGenerationController, AdminGenerationService } from './admin-generation.js';
 import { GenerationService } from './generation.service.js';
 
-// No route yet: /admin/generate (F49) and the family screens call the service.
-@Module({ providers: [GenerationService], exports: [GenerationService] })
+// `/admin/generate` (F49) is here; the family screens call the service.
+@Module({
+  controllers: [AdminGenerationController],
+  providers: [GenerationService, AdminGenerationService],
+  exports: [GenerationService],
+})
 export class GenerationModule {}

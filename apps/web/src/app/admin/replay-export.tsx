@@ -10,9 +10,9 @@ const when = (iso: string) =>
   new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
 /** Saves the file through a temporary link: no server round trip, nothing stored. */
-function download(json: string) {
+export function download(json: string, name = 'demo.json') {
   const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
-  const a = Object.assign(document.createElement('a'), { href: url, download: 'demo.json' });
+  const a = Object.assign(document.createElement('a'), { href: url, download: name });
   a.click();
   setTimeout(() => URL.revokeObjectURL(url)); // after the click has started the download
 }

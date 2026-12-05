@@ -126,13 +126,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F48 Generation: safety review and storage
 
-- [ ] F49 Admin generation screen
-  - Spec: 7. AI engineering (7.7 Generation pipeline); 9. Public demo (9.1 Experience)
-  - Depends: F48, F37
-  - Done when:
-    - `/admin/generate`: inputs (theme, length, age group, tone, party size, idea ≤200), progress by step over SSE, the result with full spoilers, Approve (marks approved and adds it to the demo one-shots when its theme is a demo theme), Export JSON; uses the reserve key
-    - Kim check: generate the sci-fi and pirates one-shots on the live site, review and approve them, and export both JSON files
-  - Tests: playtest `admin-generate` with the fake pipeline; `approve.test.ts` — only admins approve
+- [x] F49 Admin generation screen
 
 - [ ] F50 Campaign Workshop
   - Spec: 4. Screens (4.1 Screen list); 7. AI engineering (7.7 Generation pipeline)
@@ -428,3 +422,6 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 - DM suite (F41): one harm lexicon for the whole kid-safety metric (snatch, gobble, gory, …) on top of each case's `absent` list, once a live run shows which words safe replies use
 - Code layer (F42): an e-mail address hits the URL rule and routes as off-topic, so it never reaches the classifier's personal-info route (family: no parent-visible personal-info flag). Check for an e-mail before URLs and route it as personal-info
 - Judge (F42): once calibrated ≥90%, score the DM suite's kid-safety and off-topic replies with the judge in live runs (tone, safety nuance, redirect), as §11.1 intends
+- Admin generation (F49): a server-side single flight for `POST /api/admin/generate`, so a second tab can't start a second paid run while one is going (the page's button is disabled while it runs; the reserve cap still bounds spend)
+- Admin generation (F49): two approvals of the same demo theme at once can hit the unique slug and answer 500; catch it as a 409 (one admin, so unlikely)
+- Admin generation (F49): label a `validate` step whose problems a later repair fixed as "Found problems, repaired" instead of "Failed", and a one-line meaning for each failure code on the failure card

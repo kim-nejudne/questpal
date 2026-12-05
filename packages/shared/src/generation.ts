@@ -58,3 +58,69 @@ export type GenerationStep = {
   /** L7: theme and age fit (1–5), averaged over the campaign's sections. */
   scores?: { themeFit: number; ageFit: number };
 };
+
+/** What a run ends with (`GenerationService.run`, apps/api). */
+export type GenerationOutcome =
+  /** Same inputs as a campaign this family (or the library) already has (§4.4, H8): no run, no call. */
+  | { status: 'duplicate'; campaignId: string; versionId: string }
+  /** `generation_enabled` (and `family_enabled` for a family) is off: nothing more is called. */
+  | { status: 'paused'; runId?: string }
+  | { status: 'rejected'; runId: string; verdict: string }
+  /** `reasons`: what was still wrong after the last repair (`<code> <path>`), when the check gave up. */
+  | {
+      status: 'failed';
+      runId: string;
+      step: GenerationStep['step'];
+      error: string;
+      reasons?: string[];
+    }
+  /**
+   * Passed L4 (Zod and code checks), L5 (balance) and L7 (review), after any fixes and repairs, and
+   * stored (L8) as version 1 of a new draft campaign, awaiting parent or admin approval.
+   */
+  | {
+      status: 'stored';
+      runId: string;
+      campaignId: string;
+      versionId: string;
+      campaign: Campaign;
+      scores: { themeFit: number; ageFit: number };
+    };
+
+/**
+ * `POST /api/admin/generate`'s stream (F49): the run's id once its row exists, each step as it
+ * finishes, then the outcome (a `stored` one without its campaign: the page loads it, as it does a
+ * duplicate). A stream cut short leaves the run going; `GET /api/admin/generation-runs/:id` follows it.
+ */
+export type GenerationEvent =
+  | { type: 'run'; runId: string }
+  | { type: 'step'; step: GenerationStep }
+  | { type: 'done'; outcome: DistributiveOmit<GenerationOutcome, 'campaign'> }
+  | { type: 'error'; error: 'server' };
+type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
+
+/** `GET /api/admin/generation-runs/:id`: a run's progress, for a page whose stream was cut. */
+export type AdminGenerationRun = {
+  status: 'running' | 'rejected' | 'paused' | 'failed' | 'expanded' | 'stored';
+  steps: GenerationStep[];
+  costUsd: number;
+  /** Set once stored. */
+  campaignId: string | null;
+};
+
+/** `GET /api/admin/campaigns/:id`: a library campaign's newest version, with every spoiler. */
+export type AdminCampaignView = {
+  campaignId: string;
+  versionId: string;
+  status: 'draft' | 'approved' | 'archived';
+  /** The demo slug once approved as a demo one-shot. */
+  slug: string | null;
+  campaign: Campaign;
+  /** The last L7 review's fit scores, when the pipeline made it. */
+  scores: { themeFit: number; ageFit: number } | null;
+  /** The whole run's spend, when the pipeline made it. */
+  costUsd: number | null;
+};
+
+/** `POST /api/admin/campaigns/:id/approve`. */
+export type AdminApproval = { status: 'approved'; slug: string | null };

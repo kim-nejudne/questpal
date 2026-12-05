@@ -131,3 +131,77 @@
 .admin-card [role='status'] {
   min-height: 1lh;
 }
+
+/* /admin/generate: the step list, codes that wrap, and spoiler sections that open in place. */
+.admin-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.admin-step {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.admin-step[data-status='failed'],
+.admin-step[data-status='rejected'] {
+  border-color: var(--insp-reject);
+}
+.admin-codes {
+  overflow-wrap: anywhere;
+  font-size: var(--text-sm);
+}
+.admin-result {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.admin-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.admin-section summary {
+  min-height: var(--tap-min);
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-weight: var(--weight-bold);
+}
+.admin-section summary:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.admin-section pre {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: var(--text-sm);
+}
+.admin-page textarea.field {
+  resize: vertical;
+}
+/* Status lines hold their line, so a message doesn't push what's below. */
+.admin-message {
+  min-height: 1lh;
+}
+.admin-fields {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+/* The marker is the word-free +/– sign, since `display: flex` drops the browser's triangle. */
+.admin-section summary::before {
+  content: '+';
+  inline-size: 1.5ch;
+}
+.admin-section[open] > summary::before {
+  content: '–';
+}
