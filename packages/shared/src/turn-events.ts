@@ -2,7 +2,23 @@
 // `done`. Every payload is already the player projection: no DM text, monster HP or hidden place.
 import type { PlayerEvent, PlayerGame } from './projection.js';
 
-export type TurnChoice = { text: string; icon: string };
+/** The icon a DM choice carries (§7.5 `end_turn`); the UI maps each to one bundled icon. */
+export const CHOICE_ICONS = [
+  'sneak',
+  'talk',
+  'fight',
+  'look',
+  'run',
+  'help',
+  'magic',
+  'item',
+  'shop',
+  'rest',
+  'other',
+] as const;
+export type ChoiceIcon = (typeof CHOICE_ICONS)[number];
+
+export type TurnChoice = { text: string; icon: ChoiceIcon };
 
 /** One tool call as the 🔧 panel shows it (§9.2): its name, the arguments players may see, the result. */
 export type TraceToolCall = {

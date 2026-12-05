@@ -1,0 +1,301 @@
+/* Design system component styles (docs/design/DESIGN.md "Components"), ported from
+   docs/design/mocks-src/mock.css. Values come from tokens.css only. */
+
+.icon {
+  display: inline-block;
+  width: 1.25em;
+  height: 1.25em;
+  flex: none;
+  vertical-align: -0.25em;
+}
+
+/* ── Button ── */
+.btn {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap-min);
+  min-width: var(--tap-min);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-control);
+  border: 2px solid var(--color-border-strong);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-base);
+  line-height: var(--leading-tight);
+  text-align: left;
+  cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.btn:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.btn:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.btn-primary {
+  justify-content: center;
+  min-height: var(--tap-lg);
+  border-color: transparent;
+  font-weight: var(--weight-bold);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  box-shadow: 0 3px 0 rgb(0 0 0 / 0.45);
+}
+.btn-xl {
+  min-height: var(--tap-xl);
+  font-size: var(--text-lg);
+}
+.btn-sm {
+  min-height: var(--tap-min);
+  font-size: var(--text-sm);
+  padding: var(--space-2) var(--space-3);
+}
+.btn-icon {
+  flex-direction: column;
+  justify-content: center;
+  gap: 0;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  padding: 0;
+  font-size: var(--text-lg);
+  flex: none;
+}
+.btn-icon .icon {
+  /* fixed so the 48×48 header buttons hold their icon and caption at 150% text */
+  width: 24px;
+  height: 24px;
+}
+.btn-icon small {
+  font-size: var(--text-xs);
+  line-height: 1;
+}
+.btn-try {
+  border: 2px dashed var(--insp-accent);
+  background: var(--insp-bg);
+  color: var(--insp-text);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+.btn-try:focus-visible {
+  outline-color: var(--insp-accent);
+}
+.btn-icon[aria-pressed='true'] {
+  border-color: var(--color-accent);
+  box-shadow: inset 0 0 0 1px var(--color-accent);
+}
+.btn[aria-pressed='true']:not(.btn-icon) {
+  border-color: var(--color-accent);
+  box-shadow: inset 0 0 0 1px var(--color-accent);
+  font-weight: var(--weight-bold);
+}
+.spinner {
+  width: 1.25em;
+  height: 1.25em;
+  flex: none;
+  border-radius: 50%;
+  border: 3px solid currentColor;
+  border-right-color: transparent;
+  animation: spin 800ms linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.segmented {
+  display: flex;
+  gap: var(--space-2);
+}
+.segmented > .btn {
+  flex: 1;
+  justify-content: center;
+}
+
+/* ── Panel, ornament ── */
+.panel {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  padding: var(--space-4);
+}
+.panel-accent {
+  border: 2px solid var(--color-rule);
+}
+.ornament {
+  color: var(--color-rule);
+  text-align: center;
+  font-size: var(--text-sm);
+  letter-spacing: 2px;
+}
+.ornament::before {
+  content: var(--ornament);
+}
+
+/* ── Event chips: wax seals (I-2) ── */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  border-radius: var(--radius-chip);
+  padding: 3px var(--space-3) 3px var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  line-height: 1.3;
+  box-shadow:
+    inset 0 0 0 2px rgb(255 255 255 / 0.14),
+    0 2px 0 rgb(0 0 0 / 0.4);
+  animation: chip-press var(--dur-press) var(--ease-press);
+}
+.chip .seal {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgb(0 0 0 / 0.22);
+}
+.chip .seal .icon {
+  width: 16px;
+  height: 16px;
+}
+.chip-tv {
+  font-size: var(--text-tv-body);
+  padding: 6px var(--space-5) 6px 6px;
+}
+.chip-tv .seal {
+  width: 40px;
+  height: 40px;
+}
+.chip-tv .seal .icon {
+  width: 26px;
+  height: 26px;
+}
+@keyframes chip-press {
+  from {
+    transform: scale(1.25);
+    opacity: 0;
+  }
+}
+.chip-hp {
+  background: var(--chip-hp-bg);
+  color: var(--chip-hp-fg);
+}
+.chip-gold {
+  background: var(--chip-gold-bg);
+  color: var(--chip-gold-fg);
+}
+.chip-gold .seal {
+  background: rgb(255 255 255 / 0.35);
+}
+.chip-dice {
+  background: var(--chip-dice-bg);
+  color: var(--chip-dice-fg);
+}
+.chip-token {
+  background: var(--chip-token-bg);
+  color: var(--chip-token-fg);
+}
+.chip-item {
+  background: var(--chip-item-bg);
+  color: var(--chip-item-fg);
+}
+.chip-map {
+  background: var(--chip-map-bg);
+  color: var(--chip-map-fg);
+}
+.chip-reject {
+  background: var(--chip-reject-bg);
+  color: var(--chip-reject-fg);
+}
+
+/* ── Die (dice skin) ── */
+.die {
+  width: var(--die-size);
+  height: var(--die-size);
+  flex: none;
+}
+.die .face {
+  fill: var(--die-face);
+  stroke: var(--die-edge);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+.die .facet {
+  fill: none;
+  stroke: var(--die-edge);
+  stroke-width: 1.4;
+  opacity: 0.6;
+}
+.die text {
+  fill: var(--die-num);
+  font-family: var(--font-body);
+  font-weight: var(--weight-bold);
+  font-size: 17px;
+  text-anchor: middle;
+}
+
+/* ── HP bar ── */
+.hp-row {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.hp {
+  display: block;
+  width: 86px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--color-hp-track);
+  overflow: hidden;
+}
+.hp > i {
+  display: block;
+  height: 100%;
+  background: var(--color-hp);
+  border-radius: 4px;
+}
+.hp-tv {
+  font-size: var(--text-tv-body);
+}
+.hp-tv .hp {
+  height: 12px;
+  width: 160px;
+}
+
+/* ── Portrait ── */
+.portrait {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  border-radius: 50%;
+  background: var(--color-surface-sunken);
+  box-shadow: inset 0 0 0 2px var(--color-rule);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn {
+    transition: none;
+  }
+  .btn:active:not(:disabled) {
+    transform: none;
+  }
+  .chip {
+    animation: none;
+  }
+  .spinner {
+    animation: none;
+    border-right-color: currentColor;
+    opacity: 0.6;
+  }
+}

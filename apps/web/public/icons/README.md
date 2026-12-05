@@ -1,0 +1,45 @@
+# Icons
+
+Noto Emoji SVGs (Google, Apache License 2.0, see `LICENSE`), copied unchanged from
+`googlefonts/noto-emoji` at commit `41e31b110b4eb929dffb410264694a06205b7ad7` (`svg/emoji_u<codepoint>.svg`),
+the last commit whose repository license is Apache-2.0. Renamed to the names `<Icon name>` uses
+(`apps/web/src/components/icon.tsx`).
+
+| File         | Emoji | Codepoint |
+| ------------ | ----- | --------- |
+| heart        | ❤️    | 2764      |
+| coin         | 🪙    | 1fa99     |
+| star         | ⭐    | 2b50      |
+| game-die     | 🎲    | 1f3b2     |
+| backpack     | 🎒    | 1f392     |
+| map          | 🗺️    | 1f5fa     |
+| raised-hand  | ✋    | 270b      |
+| speaker      | 🔊    | 1f50a     |
+| muted        | 🔇    | 1f507     |
+| repeat       | 🔁    | 1f501     |
+| wrench       | 🔧    | 1f527     |
+| book         | 📖    | 1f4d6     |
+| mic          | 🎤    | 1f3a4     |
+| scroll       | 📜    | 1f4dc     |
+| mage         | 🧙    | 1f9d9     |
+| swords       | ⚔️    | 2694      |
+| flashlight   | 🔦    | 1f526     |
+| eyes         | 👀    | 1f440     |
+| zzz          | 💤    | 1f4a4     |
+| writing-hand | ✍️    | 270d      |
+| check        | ✅    | 2705      |
+| lock         | 🔒    | 1f512     |
+| test-tube    | 🧪    | 1f9ea     |
+| shield       | 🛡️    | 1f6e1     |
+| footprints   | 👣    | 1f463     |
+| speech       | 💬    | 1f4ac     |
+| magnifier    | 🔍    | 1f50d     |
+| runner       | 🏃    | 1f3c3     |
+| handshake    | 🤝    | 1f91d     |
+| sparkles     | ✨    | 2728      |
+| cart         | 🛒    | 1f6d2     |
+| camping      | 🏕️    | 1f3d5     |
+| bulb         | 💡    | 1f4a1     |
+| bow          | 🏹    | 1f3f9     |
+| crystal-ball | 🔮    | 1f52e     |
+| telescope    | 🔭    | 1f52d     |

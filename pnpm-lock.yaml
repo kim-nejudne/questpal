@@ -272,6 +272,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@questpal/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       next:
         specifier: 16.5.0
         version: 16.5.0(@babel/core@7.29.17(supports-color@7.2.0))(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)

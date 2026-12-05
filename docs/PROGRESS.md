@@ -32,8 +32,33 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 - [ ] F16: after the first real demo turn (once F19+ exist), run `select purpose, model, input_tokens, cache_write_tokens, cache_read_tokens, output_tokens, cost_usd, ttft_ms, stop_reason, error from llm_calls order by created_at desc limit 5;` in Neon, and `select status, amount_usd from spend_ledger order by created_at desc limit 5;` · `cache_read_tokens` > 0 from the second turn on, `settled` ledger rows whose amounts equal `cost_usd`, no `error`, and no row `amount_usd` far above its cost (a warning `over its worst case` in the logs means the estimate needs a bigger margin)
 - [ ] F17: create a private ntfy topic (a long random name), subscribe to it in the ntfy phone app, set `NTFY_TOPIC=<topic>` in `/opt/questpal/.env` and restart the API · `docker logs <api container> 2>&1 | grep Alerts` shows `Alerts go to ntfy`; once F37 exists, switching the demo on in `/admin` buzzes your phone with `QuestPal kill switch: demo_enabled on`. Then, in Neon, `select count(*) from drizzle.__drizzle_migrations;` is 3 and `alerts_sent` exists
 - [ ] F19: read `EXAMPLES` and `sessionBlock` in `apps/api/src/dm/context.ts`, and the new last sentence of "Player input" in `packages/prompts/dm-core.md` (v2) · the three example DM replies sound like the voice you want for ages 6–8, 9–10 and 11–12, and the demo/family mode notes match how strikes and parent flags should work
+- [ ] F24: run `pnpm dev`, open `http://<your machine's LAN IP>:3000/dev/components` on a real phone (iPhone Safari and an Android Chrome if you have one), switch Fantasy/Pirates and 100/125/150% · icons are the Noto set (not the phone's emoji), chips read well, the Pirata One title looks right, nothing scrolls sideways at 150%, and the text size survives a reload. Also confirm the Noto Emoji licensing choice in DECISIONS 47 (SVGs from the last Apache-2.0 commit, `41e31b1`)
 
 <!-- entries below, newest first -->
+
+## F24 — Design system components (2026-12-05)
+**What changed:**
+- `apps/web/src/components/`: `Button` (variant secondary/primary/try/icon, size md/sm/xl, `loading`; an icon button without `aria-label` fails to compile and throws), `Panel` (+ `accent`) and `Ornament`, `EventChip` (hp, gold, token, item, dice, move, map, reject; `tv`; `chipText`), `Die` (SVG d20), `HpBar` (always "HP x/y"), `Portrait` (36–80), `Icon` + `ICON_NAMES` + `CHOICE_ICON`, `TextSizeControl`. Styles in `src/styles/components.css` (ported from `mock.css`, tokens only, reduced motion honored)
+- Icons: 36 Noto Emoji SVGs plus the Apache-2.0 LICENSE and a codepoint table in `apps/web/public/icons/`, credited in the README
+- Skins: Pirata One via next/font (`preload: false`), named only under `[data-skin='pirates']`; body background is the skin's `--pattern-bg`. Text size: `lib/text-scale.ts` (`questpal:text-scale` in localStorage → `--text-scale` on `<html>`), applied before paint by a constant head script
+- `/dev/components` (404 when `VERCEL_ENV=production`) shows every component in both skins with a skin toggle and the text-size control
+- `CHOICE_ICONS`/`ChoiceIcon` moved to `@questpal/shared` (the api's `end_turn` schema uses it); `TurnChoice.icon` is now `ChoiceIcon`. ESLint bans `dangerouslySetInnerHTML` in `apps/web` (the head script is the one marked exception)
+- Tests: `components.test.tsx` (18): number-carrying chips render icon + word + number, discovery/reject/move chips, chip text escaped, chips need their number and icon buttons their `aria-label` at the type level and at runtime, loading keeps the label, HP number, every icon file exists, text scale parse/apply/head script. `page.test.tsx` (2): the production 404. Playtest `components` (also in CI): both skins at 390×844 screenshotted, no horizontal scroll at 100% and 150%, Pirata One loaded only after switching to pirates, icons load, 48 px targets, icon buttons labeled and not overflowing at 150%, the size survives a reload
+**Decisions:** DECISIONS 47 covers:
+- the icon source, the license pin and the choice-icon art
+- the chip wording and which chips carry no number
+- the Button API
+- how Pirata One loads only under its skin
+- the text-size key and head script
+- the ported mock literals
+- the text ornament
+- the dev page's gate
+**New dependencies:** `@questpal/shared` (workspace link, no external package) in `apps/web`, so the web types its choice-icon map against the DM's enum
+**Notes for next session:**
+- F25 (`/demo/play`): build only from these components. A choice is `CHOICE_ICON[choice.icon]`, and a `tool_event` maps to `EventChip` props. Put the hero name only when it isn't the viewer's hero. Set `data-skin` from the campaign's skin; the dev page shows how
+- The skins' own SVG sets (archetype portraits, map markers, ornament) don't exist yet: `Portrait` takes a Noto stand-in and the ornament is the `--ornament` text
+- Review: spec-checker, engine/spend, kid-safety and UI all passed with fixes, all applied: a pressed look for icon toggles, a spinner the size of the icon, TV chip and HP bar plus disabled states on the sheet, the lint ban, a test for the production 404, `TurnChoice.icon` typed. Left as is: previews show `/dev/components` (static, no data), and a zero amount renders "+0"
+**How to try it:** `pnpm dev`, then http://localhost:3000/dev/components at 390×844 (devtools) and on a phone; `pnpm exec vitest run apps/web`; `pnpm build && pnpm start` then `pnpm playtest components`
 
 ## F23 — Demo turns over SSE (2026-12-05)
 **What changed:**

@@ -44,6 +44,7 @@ jobs:
           pnpm build
           pnpm start > "$RUNNER_TEMP/start.log" 2>&1 &
           pnpm playtest smoke || { cat "$RUNNER_TEMP/start.log"; exit 1; }
+          pnpm playtest components || { cat "$RUNNER_TEMP/start.log"; exit 1; }
       - name: playtest screenshots
         if: failure()
         uses: actions/upload-artifact@v7

@@ -2,26 +2,14 @@
 // becomes one engine command; `end_turn` is terminal and only validated (spec §7.4).
 import type Anthropic from '@anthropic-ai/sdk';
 import { MEMORY_KINDS, type Command, type MemoryKind } from '@questpal/rules';
-import { Stat } from '@questpal/shared';
+import { CHOICE_ICONS, Stat } from '@questpal/shared';
 import { z } from 'zod';
 
 const Id = z.string().min(1).max(64);
 const Ids = z.array(Id).max(8);
 const FreeText = z.string().min(1).max(200); // DM notes (reasons, sources); never shown to players
 
-export const ChoiceIcon = z.enum([
-  'sneak',
-  'talk',
-  'fight',
-  'look',
-  'run',
-  'help',
-  'magic',
-  'item',
-  'shop',
-  'rest',
-  'other',
-]);
+export const ChoiceIcon = z.enum(CHOICE_ICONS);
 export type ChoiceIcon = z.infer<typeof ChoiceIcon>;
 
 const CheckInput = z.strictObject({

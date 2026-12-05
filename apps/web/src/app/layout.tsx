@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
-import { Atkinson_Hyperlegible_Next, Fraunces, JetBrains_Mono } from 'next/font/google';
+import { Atkinson_Hyperlegible_Next, Fraunces, JetBrains_Mono, Pirata_One } from 'next/font/google';
 import type { ReactNode } from 'react';
+import { TEXT_SCALE_SCRIPT } from '../lib/text-scale';
 import './globals.css';
 
 const body = Atkinson_Hyperlegible_Next({
@@ -15,6 +16,14 @@ const fraunces = Fraunces({
   weight: ['600'],
   display: 'swap',
   variable: '--font-next-fraunces',
+});
+// Pirates skin only: not preloaded, and only [data-skin='pirates'] uses it (globals.css).
+const pirata = Pirata_One({
+  subsets: ['latin'],
+  weight: '400',
+  display: 'swap',
+  variable: '--font-next-pirata',
+  preload: false,
 });
 // Inspector only, so it is not preloaded.
 const mono = JetBrains_Mono({
@@ -37,8 +46,15 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html
       lang="en"
       data-skin="fantasy"
-      className={`${body.variable} ${fraunces.variable} ${mono.variable}`}
+      className={`${body.variable} ${fraunces.variable} ${pirata.variable} ${mono.variable}`}
+      // The head script below sets --text-scale on <html> before React hydrates.
+      suppressHydrationWarning
     >
+      <head>
+        {/* The one allowed use: a constant with no input (lib/text-scale.ts), not model text. */}
+        {/* eslint-disable-next-line no-restricted-syntax */}
+        <script dangerouslySetInnerHTML={{ __html: TEXT_SCALE_SCRIPT }} />
+      </head>
       <body>{children}</body>
     </html>
   );

@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import '../styles/tokens.css';
+@import '../styles/components.css';
 
 /* Spacing: p-6 is --space-6 (the 4 px grid). Tokens stay CSS variables, so a skin switch is one data-skin change (tokens.md, "Tailwind mapping"). */
 @theme inline {
@@ -72,9 +73,13 @@
 [data-skin='fantasy'] {
   --font-display: var(--font-next-fraunces), Georgia, serif;
 }
+/* The browser fetches a face only when text uses it, so Pirata One loads only under this skin. */
+[data-skin='pirates'] {
+  --font-display: var(--font-next-pirata), Georgia, serif;
+}
 
 body {
-  background: var(--color-bg);
+  background: var(--pattern-bg);
   color: var(--color-text);
   font-family: var(--font-body);
   font-size: var(--text-base);

@@ -29,6 +29,16 @@ export default tseslint.config(
     files: [web],
     languageOptions: { globals: globals.browser },
     settings: { next: { rootDir: 'apps/web' } },
+    rules: {
+      // Model text renders as text nodes only (CLAUDE.md "Only checked text reaches kids").
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']",
+          message: 'Render text as children; never inject HTML.',
+        },
+      ],
+    },
   },
   {
     rules: {

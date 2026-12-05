@@ -74,3 +74,5 @@ then re-point `IMAGE_TAG` as above. nginx's vhost (`deploy/nginx/questpal.conf`)
 ## License
 
 Code: MIT. Dragonfall Keep and hand-written content: CC BY-NC 4.0, credited to Kim.
+
+Icons: [Noto Emoji](https://github.com/googlefonts/noto-emoji) by Google, Apache License 2.0 (`apps/web/public/icons/LICENSE`).

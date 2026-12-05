@@ -62,15 +62,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 ## M5 — Demo UI
 
-- [ ] F24 Design system components
-  - Spec: 4. Screens (4.8 Look); 2. Users (2.3 Devices)
-  - Depends: F01
-  - Done when:
-    - Components per `docs/design/DESIGN.md`: Button (primary, xl, icon, sm, try), Panel, Ornament, EventChip (7 types + move), Die (SVG d20), HpBar, Portrait, Icon (bundled Noto Emoji SVG subset for the listed icons and the `ChoiceIcon` set; license file included)
-    - Skins switch with `data-skin` (fantasy and pirates token blocks); Pirata One loads only with the pirates skin
-    - Text size 100/125/150% per device in `localStorage` sets `--text-scale`
-    - A dev-only `/dev/components` page shows every component and state in both skins
-  - Tests: `components.test.tsx` — chips always render icon + word + number; icon buttons need `aria-label` (type-level and runtime); playtest `components` screenshots both skins at 390×844 with no horizontal scroll
+- [x] F24 Design system components
 
 - [ ] F25 Landing page
   - Spec: 4. Screens (4.1 Screen list); 9. Public demo (9.5 Kill switch and fallback)

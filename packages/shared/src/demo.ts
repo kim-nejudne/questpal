@@ -4,6 +4,7 @@ import { z } from 'zod';
 import type { AgeGroupId } from './age-groups.js';
 import { ArchetypeId } from './campaign.js';
 import type { PlayerGame } from './projection.js';
+import type { TurnChoice } from './turn-events.js';
 
 /**
  * Campaign slugs a visitor may start, chosen by explicit slug (DECISIONS 41). `test-oneshot` is
@@ -41,7 +42,7 @@ export type TranscriptTurn = {
   round: number;
   actions: { heroId: string; text: string }[];
   narration: string;
-  choices: { text: string; icon: string }[];
+  choices: TurnChoice[];
 };
 
 /** `POST /api/demo/sessions` and `GET /api/demo/session`. A pending roll is in `state.checks`. */
