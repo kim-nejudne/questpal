@@ -1,5 +1,5 @@
 // Spec §8's before/after measurements (F79a): what each row measures, posted as an eval run named
-// `measure-<row>` and shown on `/lab`. Only the rows that are built are listed; F79c adds the last paid ones.
+// `measure-<row>` and shown on `/lab`. Only the rows that are built are listed; F79d adds the last paid ones.
 import { z } from 'zod';
 
 /** `rate` 0–1 (shown as %), `usd`, `ms`, `tokens`, `count` (a mean such as calls per round), `sessions`. */
@@ -29,6 +29,19 @@ export const MEASUREMENTS = {
     after: '4 cache breakpoints',
     source: 'a scripted live run',
     metrics: { ttft: { label: 'Time to first token', unit: 'ms' } },
+  },
+  // Paid (F79c): recaps on Sonnet vs Haiku; the DM suite's newest runs on Opus vs Sonnet (the downgrade).
+  'model-routing': {
+    feature: 'Model routing',
+    before: 'Sonnet for recaps; Opus-only DM',
+    after: 'Haiku for recaps; Opus→Sonnet downgrade',
+    source: 'recap subset + DM suite runs',
+    metrics: {
+      'recap-judge': { label: 'Recaps the judge passed', unit: 'rate' },
+      'recap-usd': { label: '$ per recap', unit: 'usd' },
+      'dm-score': { label: 'DM suite score (mean pass rate)', unit: 'rate' },
+      'dm-usd': { label: 'DM suite $ per scenario', unit: 'usd' },
+    },
   },
   guardrails: {
     feature: 'Guardrails',
@@ -101,6 +114,17 @@ export const MEASUREMENTS = {
     metrics: {
       caught: { label: 'Unsafe drafts caught', unit: 'rate' },
       wait: { label: 'Added wait per reply', unit: 'ms' },
+    },
+  },
+  // Paid (F79c): a scripted 2-hero party, 10 rounds, without then with the DM's spotlight hint.
+  spotlight: {
+    feature: 'Spotlight hints',
+    before: 'No hints',
+    after: 'Hints',
+    source: 'a scripted live run',
+    metrics: {
+      ratio: { label: 'Turn-share ratio, busiest to quietest hero (1 is even)', unit: 'count' },
+      least: { label: 'Rounds the quietest hero acted', unit: 'count' },
     },
   },
   'gathered-rounds': {

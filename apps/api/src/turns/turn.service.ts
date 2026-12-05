@@ -52,11 +52,12 @@ export type TurnOptions = (
   | { mode: Extract<PlayMode, 'demo'>; /** The guest session's id, for the per-session cap. */ sessionId: string } // prettier-ignore
   | { mode: Extract<PlayMode, 'family'>; sessionId?: undefined }
   /**
-   * An eval run (F40): the demo's turn, every call in the testing category on this model; `without`
-   * leaves out the session block or the cache breakpoints for §8's before runs (F79b).
+   * An eval run (F40): a demo (or, for §8's spotlight hints, a family) turn, every call in the
+   * testing category on this model; `without` leaves out the session block or the cache
+   * breakpoints for §8's before runs (F79b). Only `evals/` sets `eval`; never build it from a request.
    */
   | {
-      mode: Extract<PlayMode, 'demo'>;
+      mode: PlayMode;
       sessionId?: undefined;
       eval: { model: ModelId; without?: 'session-block' | 'cache' };
     }

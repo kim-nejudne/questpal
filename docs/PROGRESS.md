@@ -130,8 +130,35 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 - [ ] F78: after the deploy, on your phone open https://questpal.kimnejudne.dev/admin signed in · Prompt cache shows a percentage after some play; Trace search with Error `any` lists failed calls (if any), and a turn id from the demo's 🔧 panel finds its calls; Generation runs lists `/admin/generate` runs; Sent invites lists your invites and Revoke on a waiting one makes its link say it expired or was already used
 - [ ] F79a: after the deploy (the API must have migration 0017), GitHub → Actions → Evals → Run workflow, suite `measure` (model doesn't matter) · each of the 7 `measure-<row>` steps prints its before → after; rows with no production data in the last 30 days (likely `gathered-rounds`, `balance`, `generation-repair` until families play and campaigns are generated after this deploy) say `Inconclusive: no … in the last 30 days` and fail the job, which is expected; `rag` needs `VOYAGE_API_KEY`. Then open https://questpal.kimnejudne.dev/lab · **Before and after** lists each posted row with its date, model, prompt hash and $0.000 cost
 - [ ] F79b: after the deploy, GitHub → Actions → Evals → Run workflow four times, model `sonnet`, suites `measure-output-check` (≈$0.02), `measure-age-adaptation` (≈$0.67), `measure-caching-latency` (≈$0.79), `measure-guardrails` (≈$1.16); ≈$2.64 in all against the $19 testing ledger · each run prints its estimate, then each metric's before → after, and exits 0 (exit 2 with "Only its cost was posted" means a call failed: rerun); open https://questpal.kimnejudne.dev/lab · **Before and after** shows Family output check, Age adaptation, Prompt caching: latency and Guardrails cards with their date, model, prompt hash and run cost. While there, skim `evals/measure/unsafe-drafts.json`: 12 made-up replies a kid must not see, kept mild; reword any you'd rather not have in a public repo
+- [ ] F79c: after the deploy, GitHub → Actions → Evals → Run workflow: first suite `dm` with model `opus`, then `dm` with model `sonnet` (skip either if `/lab` already shows a full `dm` run on that model with the same prompt hash as the other), then `measure-model-routing` (≈$0.11) and `measure-spotlight` with model `sonnet` (≈$0.30) · each measure run prints its estimate, then each metric's before → after, and exits 0; `measure-model-routing` exiting 2 with "no full DM suite runs on both Opus and Sonnet" means a `dm` run is missing and nothing was spent; open https://questpal.kimnejudne.dev/lab · **Before and after** shows Model routing and Spotlight hints cards with their date, model, prompt hash and run cost. Read `packages/prompts/recap-judge.md` (not calibrated against your labels) and say if it grades recaps the way you would
 
 <!-- entries below, newest first -->
+
+## F79c — Before/after measurements: model routing and spotlight hints (2026-12-06)
+**What changed:**
+- **Split**: F79c now covers model routing and spotlight hints; F79d (new) has rules engine + tools (a prose DM) and the rolling summary's recall subset. F80 depends on F79d.
+- **API (eval-only)**: `TurnOptions.eval` takes any `PlayMode`, so an eval turn can be a family turn (spotlight hint, `end_turn.next`), still billed to `testing`. Fake script `recap-judge.json`.
+- **Prompts**: `recap-judge` (v1): pass/fail on a recap being faithful, complete, age-fit and on template; eval-only, `JudgeOutput`.
+- **Shared**: `MEASUREMENTS` gains `model-routing` (recap judge, $ per recap, DM suite score, DM $ per scenario) and `spotlight` (ratio, least).
+- **Evals**: `runSpotlight` (opening + 10 family rounds, 2 heroes, asked by the API's own `whoActs`; hints from `quietHeroes`, counts by `countSpotlight`), `spotlightMeasures` (add-one smoothed max/min); `runRecaps` (4 sessions × Sonnet and Haiku through `recapRequest` and the recap prompt, judged), `dmRuns` (newest prompt both models' full `dm` runs share on `/api/lab`), `routingMeasures`. `openPipeline` enables `family_enabled`. Fixtures `evals/measure/spotlight.json`, `recaps.json`, `lab.json` (fake `/api/lab`). `cli.ts`: both rows on the testing key, estimates $0.30 (spotlight, Sonnet) and $0.11 (routing); routing reads `/api/lab` first and exits 2 before spending without a pair of DM runs.
+- **CI**: `evals.yml` dispatch choices `measure-model-routing`, `measure-spotlight`; `evals/README.md` "Paid rows (F79c)".
+
+**Tests:**
+- `evals/src/measure.test.ts` (+5 and two extended): spotlight's exact smoothed ratio; `dmRuns` picks the newest shared prompt, never `dm-smoke`, and says why with none; routing's exact before/after; **fake runs**: without hints the quiet kid never acts (10:0, every round a party round), with hints Bo is named from round 3 and gets the spotlight in round 4; routing over 4 recaps and the fixture's 35 scenarios; both rows are in the every-row fake run ($0, nothing posted) and the live key/ledger refusal loop; live routing with an unreadable or empty `/api/lab` exits 2 after reading only the ledger and the lab (no recap call, no post).
+- `apps/api/src/turns/turn.test.ts`: an eval family turn bills `testing` on the eval model, sends "Spotlight hint: give Bo a moment to shine." and the family mode note.
+- Verify: format, lint, typecheck, 1162 unit tests, build. No web code changed (the cards use F79a's renderer), so no playtest.
+
+**Decisions:** DECISIONS 101 (the split, family-mode eval turns, the scripted quiet kid, the smoothed ratio, the recap judge, the DM side from `/api/lab`, $ per scenario).
+
+**New dependencies:** none
+
+**Notes for next session (F79d):**
+- The prose row needs a no-tools DM variant (a `without: 'tools'` on `TurnOptions.eval` or its own call in `measure.ts`) and 5-turn fixtures; `Suite` caps turns at 3, so give the measure its own schema. Ground truth must not depend on dice: pick turns with fixed outcomes (prices, loot, potions, fixed damage) or replay the engine.
+- The recall subset can build the rounds synthetically and call the fold once, as `rollingSummaryMeasures` does for tokens.
+
+**How to try it:**
+- `pnpm eval measure-spotlight` and `pnpm eval measure-model-routing` print the fake numbers; `pnpm exec vitest run evals/src/measure.test.ts apps/api/src/turns/turn.test.ts`.
+- Live: Kim checks F79c.
 
 ## F79b — Before/after measurements: the eval variants and four paid rows (2026-12-06)
 **What changed:**

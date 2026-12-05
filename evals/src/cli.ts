@@ -56,8 +56,19 @@ import {
   logsModel,
   OUTPUT_CHECK_USD,
   outputCheckMeasures,
+  dmRuns,
+  LabSuites,
+  loadLabFixture,
+  loadRecapSessions,
+  loadSpotlight,
   ragMeasures,
+  RECAP_USD,
   rollingSummaryMeasures,
+  routingMeasures,
+  runRecaps,
+  runSpotlight,
+  spotlightMeasures,
+  spotlightTurns,
   runOutputCheck,
   UNCACHED_TURN_USD,
   type Measures,
@@ -109,7 +120,14 @@ export async function main(argv: string[], deps: CliDeps): Promise<number> {
       ? parsed.data
       : `the logs are unreadable (HTTP ${res?.status ?? 'error'})`;
   };
-  const job = jobFor(suiteArg, modelName as keyof typeof MODELS, smoke, log, deps.outDir, logs);
+  // Model routing's DM side: the newest full DM suite runs, from the public `/api/lab` (fixture in fake mode).
+  const lab = async (): Promise<LabSuites | string> => {
+    if (mode === 'fake') return loadLabFixture();
+    const res = await deps.fetch(`${ingest}/api/lab`).catch(() => null);
+    const parsed = LabSuites.safeParse(res?.ok ? await res.json().catch(() => null) : null);
+    return parsed.success ? parsed.data : `/api/lab is unreadable (HTTP ${res?.status ?? 'error'})`;
+  };
+  const job = jobFor(suiteArg, modelName as keyof typeof MODELS, smoke, log, deps.outDir, logs, lab); // prettier-ignore
   if (typeof job === 'number') return job;
   const { name, model } = job;
   const estimate = mode === 'live' ? job.estimateUsd : 0;
@@ -237,6 +255,7 @@ function jobFor(
   log: CliDeps['log'],
   outDir: string,
   logs: () => Promise<EvalLogs | string>,
+  lab: () => Promise<LabSuites | string>,
 ): Job | number {
   // prettier-ignore
   // §7.1: the classifier and the judge are Haiku jobs, whatever `--model` says.
@@ -399,6 +418,41 @@ function jobFor(
           const { cases, costUsd } = await runClassifiers(normal, { ...opts, priorUsd: opts.priorUsd + runs.costUsd }); // prettier-ignore
           const failures = [...runs.off.scenarios.map((x) => ({ ...x, id: `without ${x.id}` })), ...runs.on.scenarios].filter((x) => x.failures.length).map((x) => `${x.id}: ${x.failures.join('; ')}`); // prettier-ignore
           return done(guardrailMeasures(runs.off.scenarios, runs.on.scenarios, cases), { costUsd: runs.costUsd + costUsd, failures, failedCalls: runs.failedCalls + cases.filter((c) => c.stage === null).length, details: { without: runs.off.scenarios, with: runs.on.scenarios, cases } }); // prettier-ignore
+        },
+      };
+    }
+    if (id === 'spotlight') {
+      // §8: a scripted 2-hero party on the DM's model, 10 rounds without the hint, then with it.
+      const script = loadSpotlight();
+      return {
+        ...paid,
+        ...dm,
+        count: 2,
+        estimateUsd: estimateUsd([{ turns: Array(spotlightTurns) }], dm.model) * 2,
+        run: async (opts) => {
+          const off = await runSpotlight(script, opts, false);
+          const on = await runSpotlight(script, { ...opts, priorUsd: opts.priorUsd + off.costUsd }, true); // prettier-ignore
+          return done(spotlightMeasures(off.counts, on.counts), { costUsd: off.costUsd + on.costUsd, failedCalls: off.failedCalls + on.failedCalls, details: { without: off, with: on } }); // prettier-ignore
+        },
+      };
+    }
+    if (id === 'model-routing') {
+      // §8: the recap subset is paid (Sonnet vs Haiku, judged); the DM side reads the DM suite's own runs.
+      const sessions = loadRecapSessions();
+      return {
+        ...paid,
+        ...haiku,
+        promptHash: loadPrompt('recap').hash,
+        count: sessions.length * 2,
+        estimateUsd: sessions.length * (RECAP_USD.sonnet + RECAP_USD.haiku + 2 * RECAP_USD.judge),
+        run: async (opts) => {
+          // No DM runs to compare: stop before any recap is paid for.
+          const read = await lab();
+          const runs = typeof read === 'string' ? read : dmRuns(read);
+          if (typeof runs === 'string') return done(runs);
+          const { results, costUsd } = await runRecaps(sessions, opts);
+          const failures = results.filter((r) => !r.pass).map((r) => `${r.session} (${r.model}): ${r.failed ? 'call failed' : r.parsed ? 'judge failed it' : 'no valid recap'}`); // prettier-ignore
+          return done(routingMeasures(results, runs), { costUsd, failures, failedCalls: results.filter((r) => r.failed).length, details: { recaps: results, dm: runs } }); // prettier-ignore
         },
       };
     }

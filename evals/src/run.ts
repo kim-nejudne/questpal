@@ -50,7 +50,7 @@ const fill = (v: unknown, vars: Record<string, string>): unknown =>
 
 /** A fresh in-memory database with the API's spend ledger and `LlmService`, every call billed to `testing`. */
 export async function openPipeline(opts: Pick<RunOptions, 'mode' | 'key' | 'priorUsd'>) {
-  const database = await openPglite('memory', ['demo_enabled']);
+  const database = await openPglite('memory', ['demo_enabled', 'family_enabled']);
   const db = database.db;
   const now = () => new Date();
   const alerts = new AlertService({}, db, now);

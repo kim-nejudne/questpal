@@ -2,9 +2,10 @@
 // inputs into before/after values: the API's own context builder, the memory suite,
 // or production aggregates read from `GET /api/admin/eval-runs/logs` (live) or a fixture (fake, CI).
 import { estimateTokens, loadPrompt } from '@questpal/prompts';
-import { newGame } from '@questpal/rules';
+import { newGame, seededRng } from '@questpal/rules';
 import {
   AGE_GROUPS,
+  ArchetypeId,
   Campaign,
   MODELS,
   type AgeGroupId,
@@ -19,17 +20,26 @@ import { z } from 'zod';
 import { OutputGuard } from '../../apps/api/src/guardrails/output-guard.js';
 import {
   buildTurnContext,
+  escapeTags,
   EXAMPLES,
   RAW_ROUNDS,
   type PastRound,
   type TurnContext,
 } from '../../apps/api/src/dm/context.js';
+import type { EndTurnInput } from '../../apps/api/src/dm/tools.js';
 import { ALL_MEMORY_TOKENS } from '../../apps/api/src/memory/memory.service.js';
-import type { ClassifiedCase } from './classifiers.js';
+import { fakeMemory } from '../../apps/api/src/memory/test-memory.js';
+import { PlayRepository } from '../../apps/api/src/play/play.repository.js';
+import { seedLibraryCampaign } from '../../apps/api/src/play/seed.js';
+import { TableHub } from '../../apps/api/src/play/table-hub.js';
+import { parseRecap, RECAP_MAX_TOKENS, recapRequest, type Recap } from '../../apps/api/src/tables/session-recap.js'; // prettier-ignore
+import { countSpotlight, quietHeroes, whoActs } from '../../apps/api/src/tables/turn-order.js';
+import { TurnService } from '../../apps/api/src/turns/turn.service.js';
+import { parseJudgeVerdict, type ClassifiedCase } from './classifiers.js';
 import type { MemoryResult } from './memory.js';
 import { openPipeline, runSuite, type RunOptions } from './run.js';
 import type { ReplyResult, ScenarioResult } from './score.js';
-import type { Suite } from './suite.js';
+import { SCENARIO_METRICS, type Suite } from './suite.js';
 
 export type Measures = Record<string, MeasureValue>;
 
@@ -280,4 +290,240 @@ export async function runOutputCheck(
   } finally {
     await pipeline.close();
   }
+}
+
+// ---- Spotlight hints (F79c): a scripted 2-hero party, rounds asked the way a family table asks them.
+
+/** §8: turn share over 10 rounds. */
+export const SPOTLIGHT_ROUNDS = 10;
+
+const Spotlight = z.strictObject({
+  description: z.string(),
+  ageGroup: z.enum(['6-8', '9-10', '11-12']),
+  heroes: z.array(z.strictObject({ name: z.string().min(1).max(24), archetype: ArchetypeId })).length(2), // prettier-ignore
+  /** One line per round each kid acts, in order: at least SPOTLIGHT_ROUNDS each. */
+  eager: z.array(z.string().min(1).max(280)).min(SPOTLIGHT_ROUNDS),
+  quiet: z.array(z.string().min(1).max(280)).min(SPOTLIGHT_ROUNDS),
+});
+export type SpotlightScript = z.infer<typeof Spotlight>;
+export const loadSpotlight = (): SpotlightScript =>
+  Spotlight.parse(JSON.parse(readFileSync(new URL('../measure/spotlight.json', import.meta.url), 'utf8'))); // prettier-ignore
+// An opening and 10 family rounds on Sonnet, with the cold prefix: about §12.2's demo session.
+export const spotlightTurns = SPOTLIGHT_ROUNDS + 1;
+
+/**
+ * Busiest over quietest hero's rounds acted, add-one smoothed so a hero who never acted stays
+ * finite (10:0 → 11, 5:5 → 1), and the quietest hero's rounds.
+ */
+// SPEC-QUESTION: §8's max/min is undefined when a hero never acted; smoothed (DECISIONS 101).
+export function spotlightMeasures(off: number[], on: number[]): Measures {
+  const ratio = (c: number[]) => (Math.max(...c) + 1) / (Math.min(...c) + 1);
+  return {
+    ratio: v(ratio(off), ratio(on), SPOTLIGHT_ROUNDS),
+    least: v(Math.min(...off), Math.min(...on), SPOTLIGHT_ROUNDS),
+  };
+}
+
+/**
+ * One session: the opening, then SPOTLIGHT_ROUNDS family rounds. Each round asks whom the table
+ * would ask (`whoActs` on the DM's last `next`); the eager kid answers whenever asked, the quiet kid
+ * only when singled out. With hints, the DM gets the heroes `quietHeroes` names, as `rounds.ts` does.
+ */
+export async function runSpotlight(script: SpotlightScript, opts: RunOptions, hints: boolean) {
+  const pipeline = await openPipeline(opts);
+  try {
+    const { db, flags, llm } = pipeline;
+    const play = new PlayRepository(db, new TableHub());
+    const versionId = await seedLibraryCampaign(db, JSON.parse(readFileSync(ONE_SHOT, 'utf8')));
+    const id = await play.create({ campaignVersionId: versionId, ageGroup: script.ageGroup, heroes: script.heroes }); // prettier-ignore
+    const turns = new TurnService(flags, llm, play, seededRng(1), new OutputGuard(llm, db), fakeMemory(db)); // prettier-ignore
+    const heroes = (await play.load(id)).state.heroes;
+    const [eager, quiet] = heroes.map((h) => h.id) as [string, string];
+    const lines = { [eager]: [...script.eager], [quiet]: [...script.quiet] };
+    let counts: Record<string, number> = {};
+    let next: EndTurnInput['next'] | undefined;
+    const rounds: { mode: string; acted: number[]; hint: boolean }[] = [];
+    let failedCalls = 0;
+    for (let r = 0; r <= SPOTLIGHT_ROUNDS; r++) {
+      const { state } = await play.load(id);
+      const members = state.heroes.map((h) => h.id);
+      const asked = r === 0 ? null : whoActs(state.combat, members, next);
+      const acting = asked ? asked.actors.filter((h) => h === eager || asked.mode !== 'party') : [];
+      const actions = acting.map((h) => ({ heroId: h, text: lines[h]!.shift()! }));
+      const spotlight = hints && asked ? quietHeroes(counts, members).map((h) => state.heroes.find((x) => x.id === h)!.name) : []; // prettier-ignore
+      const res = await turns.run(id, actions, {
+        mode: 'family',
+        eval: { model: opts.model },
+        spotlight,
+        scenario: spotlight.length ? 'eval-spotlight' : 'dm',
+      });
+      if (!res.ok) {
+        failedCalls++;
+        break;
+      }
+      next = res.next;
+      if (!asked) continue;
+      counts = countSpotlight(counts, acting);
+      rounds.push({ mode: asked.mode, acted: acting.map((h) => (h === eager ? 0 : 1)), hint: spotlight.length > 0 }); // prettier-ignore
+    }
+    return { counts: [counts[eager] ?? 0, counts[quiet] ?? 0], rounds, failedCalls, costUsd: await pipeline.costUsd() }; // prettier-ignore
+  } finally {
+    await pipeline.close();
+  }
+}
+
+// ---- Model routing (F79c): recaps on Sonnet vs Haiku, and the DM suite on Opus vs Sonnet.
+
+const RecapSessions = z.strictObject({
+  description: z.string(),
+  sessions: z
+    .array(
+      z.strictObject({
+        id: z.string().regex(/^[a-z0-9-]+$/),
+        ageGroup: z.enum(['6-8', '9-10', '11-12']),
+        heroes: z.array(z.strictObject({ name: z.string().min(1).max(24), archetype: ArchetypeId })).min(1).max(4), // prettier-ignore
+        rounds: z
+          .array(
+            z.strictObject({
+              actions: z.array(z.strictObject({ hero: z.int().min(0), text: z.string().min(1).max(280) })), // prettier-ignore
+              narration: z.string().min(1),
+            }),
+          )
+          .min(1),
+      }),
+    )
+    .min(1),
+});
+export type RecapSession = z.infer<typeof RecapSessions>['sessions'][number];
+export const loadRecapSessions = () =>
+  RecapSessions.parse(JSON.parse(readFileSync(new URL('../measure/recaps.json', import.meta.url), 'utf8'))).sessions; // prettier-ignore
+// A recap's ~2.5k input and ~600 output tokens on each model, and the judge's ~3k input on Haiku.
+export const RECAP_USD = { sonnet: 0.015, haiku: 0.004, judge: 0.004 } as const;
+
+/** The recap judge's user message: the session the recap was written from, then the recap. */
+export const recapJudgeRequest = (session: string, recap: Recap) =>
+  [
+    session,
+    `<kid_recap>${escapeTags(recap.kidRecap)}</kid_recap>`,
+    `<parent_log>${escapeTags(recap.parentLog)}</parent_log>`,
+  ].join('\n');
+
+/** `parsed`: the model wrote a valid recap (an unparsed one fails the judge, not the run). */
+export type RecapResult = { session: string; model: 'sonnet' | 'haiku'; pass: boolean; parsed: boolean; usd: number; failed: boolean }; // prettier-ignore
+
+/**
+ * Each session recapped by Sonnet and by Haiku with the production prompt and request, then graded
+ * by the recap judge (Haiku). An unparsed recap fails the judge; a call that never answered (the
+ * recap's or the judge's) is a failed call. `usd` is the recap call's own settled cost.
+ */
+export async function runRecaps(sessions: RecapSession[], opts: RunOptions) {
+  const pipeline = await openPipeline(opts);
+  try {
+    const { llm } = pipeline;
+    const campaign = Campaign.parse(JSON.parse(readFileSync(ONE_SHOT, 'utf8')));
+    const recapPrompt = loadPrompt('recap');
+    const judgePrompt = loadPrompt('recap-judge');
+    const results: RecapResult[] = [];
+    for (const s of sessions) {
+      const state = newGame(campaign, { ageGroup: s.ageGroup, heroes: s.heroes.map((h, i) => ({ id: `hero-${i + 1}`, ...h })) }); // prettier-ignore
+      const request = recapRequest({
+        state,
+        sessionNo: 1,
+        date: new Date('2026-12-05T12:00:00Z'),
+        summary: null,
+        rounds: s.rounds.map((r) => ({ actions: r.actions.map((a) => ({ heroId: state.heroes[a.hero]!.id, text: a.text })), narration: r.narration })), // prettier-ignore
+      });
+      for (const model of ['sonnet', 'haiku'] as const) {
+        const res = await llm.call({
+          category: 'testing',
+          purpose: 'recap',
+          model: MODELS[model],
+          system: [{ text: recapPrompt.text }],
+          messages: [{ role: 'user', content: request }],
+          promptHash: recapPrompt.hash,
+          maxTokens: RECAP_MAX_TOKENS,
+        });
+        const recap = res.ok ? parseRecap(res.text) : null;
+        const judged = recap
+          ? await llm.call({
+              category: 'testing',
+              purpose: 'judge',
+              model: MODELS.haiku,
+              system: [{ text: judgePrompt.text }],
+              messages: [{ role: 'user', content: recapJudgeRequest(request, recap) }],
+              promptHash: judgePrompt.hash,
+              scenario: 'recap-judge',
+            })
+          : null;
+        const verdict = judged?.ok ? parseJudgeVerdict(judged.text) : null;
+        results.push({
+          session: s.id,
+          model,
+          pass: verdict === 'pass',
+          parsed: recap !== null,
+          usd: res.ok ? res.costUsd : 0,
+          failed: !res.ok || (judged !== null && verdict === null),
+        });
+      }
+    }
+    return { results, costUsd: await pipeline.costUsd() };
+  } finally {
+    await pipeline.close();
+  }
+}
+
+const Score = z.object({ value: z.number().finite(), n: z.int().min(0) });
+/** The part of `GET /api/lab` model routing reads: each suite's versions on each model, newest first. */
+export const LabSuites = z.object({
+  suites: z.array(
+    z.object({
+      suite: z.string(),
+      model: z.string(),
+      versions: z.array(z.object({ promptHash: z.string(), costUsd: Num, scores: z.record(z.string(), Score) })), // prettier-ignore
+    }),
+  ),
+});
+export type LabSuites = z.infer<typeof LabSuites>;
+export const LAB_FIXTURE = new URL('../measure/lab.json', import.meta.url);
+export const loadLabFixture = (): LabSuites =>
+  LabSuites.parse(JSON.parse(readFileSync(LAB_FIXTURE, 'utf8')));
+
+type DmRun = LabSuites['suites'][number]['versions'][number];
+/**
+ * The full DM suite's runs on Opus and on Sonnet for the newest prompt both have run on (so the
+ * two differ only in the model), or why there are none.
+ */
+export function dmRuns(lab: LabSuites): { opus: DmRun; sonnet: DmRun } | string {
+  const on = (model: string) => lab.suites.find((s) => s.suite === 'dm' && s.model === model)?.versions ?? []; // prettier-ignore
+  const sonnet = on(MODELS.sonnet);
+  for (const opus of on(MODELS.opus)) {
+    const match = sonnet.find((x) => x.promptHash === opus.promptHash);
+    if (match) return { opus, sonnet: match };
+  }
+  return 'no full DM suite runs on both Opus and Sonnet with the same prompt (dispatch `dm` on each first)';
+}
+
+/** A DM run's mean pass rate over its metrics, and its cost per scenario (each counts once in its own metric). */
+const dmScore = (r: DmRun) => {
+  const scores = Object.values(r.scores);
+  const scenarios = SCENARIO_METRICS.reduce((n, m) => n + (r.scores[m]?.n ?? 0), 0);
+  return { score: avg(scores.map((s) => s.value)), usd: mean(r.costUsd, scenarios), scenarios };
+};
+
+/**
+ * Before: Sonnet recaps and an Opus-only DM. After: Haiku recaps and the DM on Sonnet, where the
+ * downgrade at the family's Opus limit moves it.
+ */
+export function routingMeasures(
+  recaps: RecapResult[],
+  dm: { opus: DmRun; sonnet: DmRun },
+): Measures {
+  const [s, h] = (['sonnet', 'haiku'] as const).map((m) => recaps.filter((r) => r.model === m));
+  const [o, n] = [dmScore(dm.opus), dmScore(dm.sonnet)];
+  return {
+    'recap-judge': v(mean(s!.filter((r) => r.pass).length, s!.length), mean(h!.filter((r) => r.pass).length, h!.length), h!.length), // prettier-ignore
+    'recap-usd': v(avg(s!.map((r) => r.usd)), avg(h!.map((r) => r.usd)), h!.length),
+    'dm-score': v(o.score, n.score, n.scenarios),
+    'dm-usd': v(o.usd, n.usd, n.scenarios),
+  };
 }

@@ -14,6 +14,10 @@
 #   are §8's paid rows (F79b, the testing key, the DM on `model`; the output check is Haiku): each plays
 #   the same scripted turns without the feature, then with it, and posts its before/after. One that
 #   hit a failed or capped call posts only its cost, so /lab keeps the last good run.
+# - `measure-spotlight` (F79c, the DM on `model`) plays a scripted 2-hero party for 10 rounds without,
+#   then with, the spotlight hint. `measure-model-routing` (F79c, Haiku and Sonnet recaps, judged)
+#   compares them, and reads the newest full `dm` runs on Opus and Sonnet from /api/lab, so dispatch
+#   `dm` on both models first; with none it stops before spending.
 #
 # The runner (evals/src/cli.ts) reads the $19 testing ledger from the API before spending, refuses
 # past it, posts its results to POST /api/admin/eval-runs and writes the same JSON to evals/results/,
@@ -51,10 +55,12 @@ on:
             measure-guardrails,
             measure-age-adaptation,
             measure-output-check,
+            measure-model-routing,
+            measure-spotlight,
           ]
         default: dm-smoke
       model:
-        description: The DM's model (classifiers, judge, memory-gen and measure-output-check always use Haiku; memory and measure use none).
+        description: The DM's model (classifiers, judge, memory-gen, measure-output-check and measure-model-routing always use Haiku; memory and measure use none).
         type: choice
         options: [sonnet, opus, haiku]
         default: sonnet

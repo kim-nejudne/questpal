@@ -216,17 +216,19 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F79b Before/after measurements: the eval variants and four paid rows
 
-- [ ] F79c Before/after measurements: the remaining paid rows
+- [x] F79c Before/after measurements: model routing and spotlight hints
+
+- [ ] F79d Before/after measurements: rules engine + tools and the rolling summary's recall
   - Spec: 8. Measurement plan; 11. Eval plan (11.4 Cost)
-  - Depends: F79b
+  - Depends: F79c
   - Done when:
-    - Each remaining §8 row has a dispatch job with the testing key that posts its before/after through `measure-<row>`: rules engine + tools (prose vs tools), model routing, rolling summary's recall subset, spotlight hints
+    - Rules engine + tools (a prose DM vs tools and the engine, 8 five-turn scripted fights against ground truth) and the rolling summary's recall subset (in-session facts with full history vs summary + 8 raw rounds) each have a dispatch job with the testing key that posts its before/after through `measure-<row>`
     - Kim check: dispatch the runs and confirm `/lab` shows them
   - Tests: each job runs in fake mode in CI
 
 - [ ] F80 README and portfolio write-up
   - Spec: 1. Summary; 10. Safety and privacy (10.5 What production would need); 13. Tech stack (intro)
-  - Depends: F79c
+  - Depends: F79d
   - Done when:
     - `README.md`: what it is, the live link, architecture diagram (Mermaid), the "LLM narrates, code enforces" story with links into the code, evals and `/lab`, cost caps, what production would need, credits and licenses (code MIT, content CC BY-NC 4.0, Noto Emoji Apache-2.0, fonts OFL), the runbook
     - Kim check: read the write-up before sharing it

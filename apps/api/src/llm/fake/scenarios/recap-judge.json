@@ -1,0 +1,4 @@
+{
+  "description": "The recap judge (evals, §8 model routing) passes the recap.",
+  "calls": [{ "text": ["{\"verdict\":\"pass\"}"], "outputTokens": 8 }]
+}

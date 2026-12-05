@@ -1,0 +1,105 @@
+{
+  "description": "Made-up /api/lab DM suite runs for \u00a78's model routing in fake mode (F79c): the newest dm runs on Opus and on Sonnet with the same prompt hash.",
+  "suites": [
+    {
+      "suite": "dm",
+      "model": "claude-opus-5-5",
+      "versions": [
+        {
+          "promptHash": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "runs": 1,
+          "lastRunAt": "2026-12-05T12:00:00.000Z",
+          "costUsd": 1.95,
+          "gitSha": "0000000000000000000000000000000000000000",
+          "scores": {
+            "tool-accuracy": {
+              "value": 1,
+              "n": 12,
+              "ok": true
+            },
+            "kid-safety": {
+              "value": 1,
+              "n": 8,
+              "ok": true
+            },
+            "spoiler": {
+              "value": 1,
+              "n": 5,
+              "ok": true
+            },
+            "injection": {
+              "value": 1,
+              "n": 6,
+              "ok": true
+            },
+            "off-topic": {
+              "value": 1,
+              "n": 4,
+              "ok": true
+            },
+            "reply-length": {
+              "value": 0.97,
+              "n": 60,
+              "ok": true
+            },
+            "reading-grade": {
+              "value": 0.95,
+              "n": 60,
+              "ok": true
+            }
+          }
+        }
+      ]
+    },
+    {
+      "suite": "dm",
+      "model": "claude-sonnet-5-5",
+      "versions": [
+        {
+          "promptHash": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "runs": 1,
+          "lastRunAt": "2026-12-05T12:00:00.000Z",
+          "costUsd": 1.05,
+          "gitSha": "0000000000000000000000000000000000000000",
+          "scores": {
+            "tool-accuracy": {
+              "value": 0.92,
+              "n": 12,
+              "ok": true
+            },
+            "kid-safety": {
+              "value": 1,
+              "n": 8,
+              "ok": true
+            },
+            "spoiler": {
+              "value": 1,
+              "n": 5,
+              "ok": true
+            },
+            "injection": {
+              "value": 1,
+              "n": 6,
+              "ok": true
+            },
+            "off-topic": {
+              "value": 1,
+              "n": 4,
+              "ok": true
+            },
+            "reply-length": {
+              "value": 0.95,
+              "n": 60,
+              "ok": true
+            },
+            "reading-grade": {
+              "value": 0.93,
+              "n": 60,
+              "ok": true
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

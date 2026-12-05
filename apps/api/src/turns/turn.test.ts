@@ -313,6 +313,19 @@ describe('TurnService', () => {
     ]);
   });
 
+  it('an eval family turn (§8 spotlight hints, F79c) bills testing and sends the hint to the DM', async () => {
+    await flagsService.set('family_enabled', true);
+    const id = await play.create({ campaignVersionId: versionId, ageGroup: '9-10', heroes: [{ name: 'Pip', archetype: 'protector' }, { name: 'Bo', archetype: 'trickster' }] }); // prettier-ignore
+    const spy = vi.spyOn(llm, 'call');
+    const service = new TurnService(flagsService, llm, play, fixedRng(), new OutputGuard(llm, database.db), fakeMemory(database.db)); // prettier-ignore
+    const result = await service.run(id, [], { mode: 'family', eval: { model: MODELS.sonnet }, spotlight: ['Bo'], scenario: 'eval-spotlight' }); // prettier-ignore
+    expect(result).toMatchObject({ ok: true, next: { mode: 'spotlight' } });
+    const dm = spy.mock.calls.map(([r]) => r).find((r) => r.purpose === 'dm')!;
+    expect(dm).toMatchObject({ category: 'testing', model: MODELS.sonnet });
+    expect(JSON.stringify(dm.messages)).toContain('Spotlight hint: give Bo a moment to shine.');
+    expect(JSON.stringify(dm.system)).toContain('Mode: family play.');
+  });
+
   it('stripEmoji keeps plain text and removes pictographs, flags and joiners', () => {
     expect(stripEmoji('Go 🏃‍♀️ now 🇬🇧!')).toBe('Go now !');
     expect(stripEmoji('Hit for 4 points.')).toBe('Hit for 4 points.');

@@ -202,3 +202,18 @@ check and the $19 cap as for any live run). The DM runs on `--model` (default So
   included), no timed DM call, or an age group with no reply posts only its cost (no `measures`), so the ledger counts it
   and `/lab` keeps the last good run; it exits 2.
 - **Actions → Evals → Run workflow → `measure-<row>`** runs one paid row.
+
+### Paid rows (F79c)
+
+| Row             | Before → after                                                                                                                                                     | Runs                                                                                       | Estimate |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ | -------- |
+| `spotlight`     | busiest over quietest hero's rounds acted, `(max + 1) / (min + 1)`, and the quietest hero's rounds: no hint → the hint                                             | `measure/spotlight.json`: an opening + 10 family rounds, × 2, the DM on `--model`          | ≈ $0.30  |
+| `model-routing` | recaps the recap judge passed and $ per recap: Sonnet → Haiku; DM suite mean pass rate and $ per scenario: Opus → Sonnet (where the family downgrade moves the DM) | `measure/recaps.json` (4 sessions) recapped by each model and judged; `/api/lab`'s DM runs | ≈ $0.11  |
+
+- `spotlight` asks each round whom a family table would ask (`whoActs` on the DM's last `next`). The
+  eager kid answers whenever asked; the quiet kid only when singled out (a spotlight or their fight
+  turn). With hints, the DM gets `quietHeroes`' names, as `rounds.ts` sends them.
+- `model-routing`'s DM side costs nothing: it reads the newest prompt both models' full `dm` runs
+  share on `/api/lab`. Dispatch `dm` on `opus` and on `sonnet` first; without both it exits 2 before
+  any recap is paid for. The recap judge (`packages/prompts/recap-judge.md`) is not calibrated
+  against labels the way the reply judge is.

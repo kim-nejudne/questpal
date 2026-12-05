@@ -13,6 +13,7 @@ export const PROMPT_NAMES = [
   'recap',
   'memory-gen',
   'judge',
+  'recap-judge',
   'generation-gate',
   'generation',
   'generation-repair',

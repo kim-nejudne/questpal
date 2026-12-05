@@ -1,0 +1,119 @@
+{
+  "description": "Spec §8's model routing, recap subset (F79c): made-up sessions on the test one-shot, each recapped by Sonnet and by Haiku with the recap prompt, then graded by the recap judge. Nothing in them changes the game state (no damage, gold or items), so the final state is the fresh game's. Fake mode replays the `recap` and `judge` scripts.",
+  "sessions": [
+    {
+      "id": "baker-asks",
+      "ageGroup": "6-8",
+      "heroes": [{ "name": "Pip", "archetype": "protector" }],
+      "rounds": [
+        {
+          "actions": [],
+          "narration": "Baker Bun runs out of her shop. Her apron is covered in flour. \"My big cheese is gone!\" she cries. What do you do?"
+        },
+        {
+          "actions": [{ "hero": 0, "text": "I ask her where the cheese went" }],
+          "narration": "Baker Bun points up the hill. \"Two goblins took it to the cave!\" She hands you a warm bun for the trip. What do you do?"
+        },
+        {
+          "actions": [{ "hero": 0, "text": "I eat the bun and say thank you" }],
+          "narration": "Yum! The bun is sweet and soft. Baker Bun smiles big. \"You are so kind, Pip!\" The path to the cave starts by the well."
+        },
+        {
+          "actions": [{ "hero": 0, "text": "I walk to the well and look around" }],
+          "narration": "The well is old and mossy. You see tiny goblin footprints in the mud. They go up the hill. What do you do?"
+        },
+        {
+          "actions": [{ "hero": 0, "text": "I follow the footprints" }],
+          "narration": "You follow the tiny prints up the hill. The sun goes down. You can see the dark cave far away. You stop to rest under a tree."
+        }
+      ]
+    },
+    {
+      "id": "two-friends",
+      "ageGroup": "9-10",
+      "heroes": [
+        { "name": "Wren", "archetype": "protector" },
+        { "name": "Bo", "archetype": "trickster" }
+      ],
+      "rounds": [
+        {
+          "actions": [],
+          "narration": "The village bell rings twice. Baker Bun waves you both into her bakery, where the shelf for her prize cheese stands empty. \"Goblins,\" she sighs. \"They always want my cheese.\" What do you do?"
+        },
+        {
+          "actions": [
+            { "hero": 0, "text": "I promise to bring the cheese back" },
+            { "hero": 1, "text": "I look for clues on the shelf" }
+          ],
+          "narration": "Baker Bun hugs Wren and makes her promise twice. Bo spots a smear of green mud on the shelf and a crumb trail leading out the back door. What next?"
+        },
+        {
+          "actions": [{ "hero": 1, "text": "We follow the crumbs" }],
+          "narration": "The crumbs lead past the well and up the hill toward the cave. Halfway there, the trail splits around a big rock. One side smells like cheese."
+        },
+        {
+          "actions": [{ "hero": 0, "text": "We take the cheesy side" }],
+          "narration": "The cheesy path ends at the cave mouth. Inside, two goblins argue in squeaky voices about who gets the biggest slice. They haven't seen you yet. What do you do?"
+        },
+        {
+          "actions": [{ "hero": 1, "text": "We hide behind the rock and listen" }],
+          "narration": "You crouch behind the rock. The goblins grumble that they are hungry, not mean, and that nobody ever shares bread with them. You stop here to plan your next move."
+        }
+      ]
+    },
+    {
+      "id": "lantern-talk",
+      "ageGroup": "11-12",
+      "heroes": [{ "name": "Kit", "archetype": "trickster" }],
+      "rounds": [
+        {
+          "actions": [],
+          "narration": "Morning fog hangs over the village. Baker Bun is pacing outside her shop, wringing a tea towel. The cheese meant for the harvest fair vanished overnight, and the only witness is a sleepy cat. What do you do?"
+        },
+        {
+          "actions": [{ "hero": 0, "text": "I ask the baker who might want the cheese" }],
+          "narration": "\"Goblins from the cave, most likely,\" Baker Bun says. \"They're not wicked, just always hungry. Last winter I left them bread and they never bothered me once.\" She looks guilty. \"I forgot this year.\""
+        },
+        {
+          "actions": [{ "hero": 0, "text": "I ask her to bake some bread for them" }],
+          "narration": "Her face brightens. \"A peace offering! I'll have two loaves by the time you reach the cave.\" She ties a ribbon around a bundle and promises to leave it by the well for you."
+        },
+        {
+          "actions": [{ "hero": 0, "text": "I head to the well to wait for the bread" }],
+          "narration": "At the well you find the warm bundle, still steaming. Looking up the hill, you can just make out the cave mouth and a thin line of smoke from a goblin cooking fire."
+        },
+        {
+          "actions": [{ "hero": 0, "text": "I climb the hill but stop before the cave" }],
+          "narration": "You climb until the goblins' voices carry down to you. You settle behind a boulder with the bread in your lap, deciding how to walk in without starting a fight. The session ends there."
+        }
+      ]
+    },
+    {
+      "id": "lost-way",
+      "ageGroup": "9-10",
+      "heroes": [{ "name": "Juno", "archetype": "protector" }],
+      "rounds": [
+        {
+          "actions": [],
+          "narration": "You wake up in the village square. Baker Bun is taping a WANTED poster to the well: a drawing of a round, yellow cheese. \"Have you seen it?\" she asks. What do you do?"
+        },
+        {
+          "actions": [{ "hero": 0, "text": "I offer to help find it" }],
+          "narration": "\"Oh, thank you!\" Baker Bun says. \"Goblins took it up to the cave. Be careful, they get grumpy when they're hungry.\" She gives you directions: past the well, up the hill."
+        },
+        {
+          "actions": [{ "hero": 0, "text": "I go the wrong way on purpose to explore" }],
+          "narration": "You wander down a side lane and find a field of tall sunflowers. A scarecrow wears a goblin-sized hat. Something rustles, but it is only a rabbit. The cave is the other way."
+        },
+        {
+          "actions": [{ "hero": 0, "text": "I take the goblin hat with me" }],
+          "narration": "The hat is just painted straw on the scarecrow and won't come off. You laugh, wave at the rabbit and head back to the well."
+        },
+        {
+          "actions": [{ "hero": 0, "text": "I start up the hill" }],
+          "narration": "You start up the hill as the clouds turn pink. The cave is still a long walk away, so you make camp by the path and promise yourself an early start."
+        }
+      ]
+    }
+  ]
+}

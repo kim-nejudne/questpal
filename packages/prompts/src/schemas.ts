@@ -148,4 +148,5 @@ export const OUTPUT_SCHEMAS = {
   recap: RecapOutput,
   'memory-gen': MemoryGenOutput,
   judge: JudgeOutput,
+  'recap-judge': JudgeOutput,
 } as const;

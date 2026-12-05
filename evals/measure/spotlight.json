@@ -1,0 +1,34 @@
+{
+  "description": "Spec §8's spotlight hints (F79c): a scripted 2-hero party for 10 rounds after the opening, played without and with the DM's spotlight hint. The eager kid writes whenever a round asks them; the quiet kid writes only when a round singles them out (a spotlight or their fight turn), never in a whole-party round. Each kid's lines are used in order, one per round they act. Fake mode replays `dm` (a party round) and, on a round with a hint, `eval-spotlight` (the spotlight goes to hero 2).",
+  "ageGroup": "9-10",
+  "heroes": [
+    { "name": "Wren", "archetype": "protector" },
+    { "name": "Bo", "archetype": "trickster" }
+  ],
+  "eager": [
+    "I ask Baker Bun what happened",
+    "I run to the well",
+    "I look for footprints",
+    "I follow the tracks up the hill",
+    "I shout hello into the cave",
+    "I sneak toward the goblins",
+    "I offer the goblins some bread",
+    "I ask the goblins for the cheese back",
+    "I shake hands with the biggest goblin",
+    "I carry the cheese back to the village",
+    "I wave goodbye to the goblins"
+  ],
+  "quiet": [
+    "I check behind the bakery",
+    "I listen at the cave",
+    "I share my snack with the little goblin",
+    "I tell a joke to cheer everyone up",
+    "I pick up the crumbs so nobody slips",
+    "I hum a song while we walk",
+    "I ask the goblins their names",
+    "I help carry the cheese",
+    "I draw a map of the cave",
+    "I give the baker a hug",
+    "I smile at everyone"
+  ]
+}

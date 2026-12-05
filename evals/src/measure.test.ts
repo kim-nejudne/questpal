@@ -8,6 +8,7 @@ import {
   ageMeasures,
   balanceMeasures,
   cachingMeasures,
+  dmRuns,
   guardrailMeasures,
   latencyMeasures,
   outputCheckMeasures,
@@ -16,7 +17,11 @@ import {
   ragMeasures,
   rollingSummaryMeasures,
   roundsMeasures,
+  routingMeasures,
+  spotlightMeasures,
   streamingMeasures,
+  type LabSuites,
+  type RecapResult,
 } from './measure.js';
 import type { MemoryResult } from './memory.js';
 import { runSuite } from './run.js';
@@ -172,6 +177,52 @@ describe('§8 measures from paid runs (F79b)', () => {
   });
 });
 
+describe('§8 measures from paid runs (F79c)', () => {
+  it('spotlight hints: busiest over quietest hero, add-one smoothed so a hero who never acted stays finite', () => {
+    expect(spotlightMeasures([10, 0], [6, 4])).toEqual({
+      ratio: { before: 11, after: 7 / 5, n: 10 },
+      least: { before: 0, after: 4, n: 10 },
+    });
+    expect(spotlightMeasures([5, 5], [5, 5]).ratio).toEqual({ before: 1, after: 1, n: 10 });
+  });
+
+  const run = (hash: string, costUsd: number, value: number) => ({
+    promptHash: hash,
+    costUsd,
+    // 4 scenarios (tool accuracy and injection count once each); reply length is over replies.
+    scores: { 'tool-accuracy': { value, n: 3 }, injection: { value: 1, n: 1 }, 'reply-length': { value: 1, n: 9 } }, // prettier-ignore
+  });
+  const lab = (opus: ReturnType<typeof run>[], sonnet: ReturnType<typeof run>[]): LabSuites => ({
+    suites: [
+      { suite: 'dm-smoke', model: MODELS.opus, versions: [run('s', 9, 0)] },
+      { suite: 'dm', model: MODELS.opus, versions: opus },
+      { suite: 'dm', model: MODELS.sonnet, versions: sonnet },
+    ],
+  });
+
+  it('model routing: the DM runs compared are the newest prompt both Opus and Sonnet ran on, never the smoke subset', () => {
+    const picked = dmRuns(lab([run('new', 2, 1), run('old', 2, 1)], [run('old', 1, 0.5)]));
+    expect(picked).toMatchObject({ opus: { promptHash: 'old' }, sonnet: { promptHash: 'old' } });
+    expect(dmRuns(lab([run('new', 2, 1)], [run('old', 1, 1)]))).toMatch(/no full DM suite runs/);
+    expect(dmRuns({ suites: [] })).toMatch(/no full DM suite runs/);
+  });
+
+  it("model routing: Sonnet's recaps and the Opus DM before, Haiku's recaps and the Sonnet DM after", () => {
+    const recaps: RecapResult[] = [
+      { session: 'a', model: 'sonnet', pass: true, parsed: true, usd: 0.02, failed: false },
+      { session: 'b', model: 'sonnet', pass: true, parsed: true, usd: 0.01, failed: false },
+      { session: 'a', model: 'haiku', pass: true, parsed: true, usd: 0.004, failed: false },
+      { session: 'b', model: 'haiku', pass: false, parsed: true, usd: 0.002, failed: false },
+    ];
+    const m = routingMeasures(recaps, { opus: run('h', 2, 1), sonnet: run('h', 1, 0.5) });
+    expect(m['recap-judge']).toEqual({ before: 1, after: 0.5, n: 2 });
+    expect(m['recap-usd']!.before).toBeCloseTo(0.015, 10);
+    expect(m['recap-usd']!.after).toBeCloseTo(0.003, 10);
+    expect(m['dm-score']).toEqual({ before: 1, after: 2.5 / 3, n: 4 });
+    expect(m['dm-usd']).toEqual({ before: 0.5, after: 0.25, n: 4 });
+  });
+});
+
 describe('pnpm eval measure-<row>', () => {
   it(
     'every row, paid ones too, runs in fake mode on fixtures for $0, posts nothing, and writes its before/after',
@@ -243,7 +294,15 @@ describe('pnpm eval measure-<row>', () => {
   );
 
   it('a paid row live needs the testing key, reads the ledger first and is refused past the $19 cap', async () => {
-    for (const row of ['caching-latency', 'guardrails', 'age-adaptation', 'output-check']) {
+    for (const row of [
+      'caching-latency',
+      'guardrails',
+      'age-adaptation',
+      'output-check',
+      'model-routing',
+      'spotlight',
+    ]) {
+      // prettier-ignore
       const d = deps(INGEST);
       expect(await main([`measure-${row}`, '--mode', 'live'], d)).toBe(2);
       expect(d.lines.join('\n')).toContain('Live mode needs ANTHROPIC_API_KEY_TESTING');
@@ -281,8 +340,30 @@ describe('pnpm eval measure-<row>', () => {
       expect(Object.values(age.measures!).map((m) => m.n)).toEqual([6, 6, 6, 6, 6, 6]);
       const latency = await read('caching-latency');
       expect(latency.measures!.ttft!.n).toBeGreaterThanOrEqual(3);
+      // Without hints the quiet kid, who only answers when singled out, never acts; with them the
+      // hint names Bo from round 3 (2 rounds behind) and the DM hands Bo the spotlight.
+      type Round = { mode: string; acted: number[]; hint: boolean };
+      const spot = (await read('spotlight')) as unknown as { without: { rounds: Round[]; counts: number[] }; with: { rounds: Round[]; counts: number[] } }; // prettier-ignore
+      expect(spot.without.counts).toEqual([10, 0]);
+      expect(spot.without.rounds.every((r) => r.mode === 'party' && !r.hint)).toBe(true);
+      expect(spot.with.rounds.map((r) => r.hint).indexOf(true)).toBe(2);
+      expect(spot.with.rounds[3]).toEqual({ mode: 'spotlight', acted: [1], hint: true });
+      expect(spot.with.counts[1]).toBeGreaterThan(0);
+      // 4 sessions × Sonnet and Haiku recaps, judged; the DM side is the lab fixture's 35 scenarios.
+      const routing = await read('model-routing');
+      expect(routing).toMatchObject({ model: MODELS.haiku, measures: { 'recap-judge': { before: 1, after: 1, n: 4 }, 'dm-score': { n: 35 } } }); // prettier-ignore
     },
   );
+
+  it('live model routing with no DM suite runs to compare: inconclusive (exit 2) before any recap is paid for', async () => {
+    for (const labRes of [new Response('', { status: 500 }), Response.json({ suites: [] })]) {
+      const fetch = vi.fn(async (url: string) => (url.endsWith('/ledger') ? Response.json({ spentUsd: 0, capUsd: 19 }) : labRes.clone())) as unknown as typeof globalThis.fetch; // prettier-ignore
+      const d = deps({ ...INGEST, ANTHROPIC_API_KEY_TESTING: 'test-anthropic-key' }, fetch);
+      expect(await main(['measure-model-routing', '--mode', 'live'], d)).toBe(2);
+      expect(vi.mocked(fetch).mock.calls.map(([url]) => url)).toEqual(['http://ingest.invalid/api/admin/eval-runs/ledger', 'http://ingest.invalid/api/lab']); // prettier-ignore
+      expect(d.lines.join('\n')).toMatch(/Inconclusive: .*Nothing posted/);
+    }
+  });
 
   it('live without the ingest settings, an unknown row or --smoke: exit 2', async () => {
     const d = deps();
