@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { Module, type DynamicModule } from '@nestjs/common';
+import { ScheduleModule } from '@nestjs/schedule';
 import { AdminModule } from './admin/admin.module.js';
 import { AlertsModule } from './alerts/alerts.module.js';
 import { AuthModule } from './auth/auth.module.js';
@@ -15,6 +16,7 @@ import { FlagsModule } from './flags/flags.module.js';
 import { HealthController } from './health.controller.js';
 import { LlmModule } from './llm/llm.module.js';
 import { PlayModule } from './play/play.module.js';
+import { RetentionModule } from './retention/retention.service.js';
 import type { LlmConfig } from './llm/llm.service.js';
 import { SpendModule } from './spend/spend.module.js';
 import { TurnsModule } from './turns/turns.module.js';
@@ -56,6 +58,8 @@ export class AppModule {
         DemoModule.forRoot(cookieSecret, turnstileSecret, demo.limits),
         AuthModule.forRoot(auth),
         AdminModule,
+        ScheduleModule.forRoot(),
+        RetentionModule,
       ],
     };
   }

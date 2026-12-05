@@ -102,13 +102,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F38 Fallback replay and outage handling
 
-- [ ] F39 Privacy page and retention
-  - Spec: 9. Public demo (9.6 Guest data); 10. Safety and privacy (10.4 Data handling)
-  - Depends: F32
-  - Done when:
-    - `/privacy` (short, plain words: what the demo stores, IP as a salted daily hash, 30-day deletion, no third-party trackers, Anthropic and Voyage as processors, speech recognition vendors, the Noto Emoji and content licenses)
-    - `@nestjs/schedule` jobs, hourly at most: delete guest transcripts after 30 days keeping `daily_rollups`, rotate `ip_salts`, roll up the day
-  - Tests: `retention.test.ts` — a 31-day-old session's text is gone and its rollup stays; only today's salt remains
+- [x] F39 Privacy page and retention
 
 ## M7 — Evals
 
@@ -473,3 +467,4 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 - Drop a check's `target` from the pre-roll player projection (`checks`, `check_requested`) so a curious kid can't read it in devtools; the roll card already hides it until the result (DECISIONS 51)
 - Demo end card: a Haiku recap of the story (§7.12's demo recap) once F34's output check exists, instead of the engine-built one (DECISIONS 53)
 - 🔧 panel chip jumps (F35): tag each `tool_event` with its call's index in the turn, so a chip maps to its exact call rather than the nth call of the same tool (DECISIONS 57)
+- Retention job alert (F39): an ntfy alert after a few consecutive failed hourly runs, since a job failing silently keeps guest text past the 30 days `/privacy` promises (DECISIONS 61)

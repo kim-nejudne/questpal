@@ -68,8 +68,34 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 - [ ] F38 (A10): after the demo is live, play one session to its end on your phone at https://questpal.kimnejudne.dev/demo without typing anything you wouldn't publish; within 24 h open `/admin` → Demo replays → Export on that session, then copy the downloaded file over `apps/web/public/replays/demo.json`, run `pnpm format`, `pnpm exec vitest run apps/web/src/lib/replay.test.ts` and `pnpm build`, and commit it · before committing, read every `said` line and every narration in the file: it is public on the landing clip and `/demo/paused`. The tests pass, and the landing clip shows the first 12 s of your session
 - [ ] F38: on `/admin` turn Demo OFF, then open https://questpal.kimnejudne.dev/demo/paused on your phone · "The dragon is napping", "The demo is resting. It will be back soon!", the recorded story, 🔧 opens its traces, and a tapped chip highlights its tool row; turn Demo back ON
 - [ ] F38 (outage, only if one happens): when every demo call fails for 10 minutes, an ntfy alert "QuestPal kill switch: demo_enabled off" says "every demo LLM call failed for 10 minutes" and `/admin` shows Demo OFF · once Anthropic's status page is green, turn Demo back ON in `/admin`
+- [ ] F39: read https://questpal.kimnejudne.dev/privacy on your phone · every sentence is true of how you run QuestPal (what the demo stores, 30 days, the hosts, the licenses "Code: MIT. Dragonfall Keep and hand-written adventures: CC BY-NC 4.0, by Kim."); if you add the Backblaze B2 copy of the backups, add B2 to the page (DECISIONS 61)
+- [ ] F39: an hour or more after the deploy, in the Neon SQL editor run `select * from daily_rollups order by day desc limit 5; select day from ip_salts;` · a row for today (UTC) exists for each category with calls (once the demo has traffic), and `ip_salts` holds at most today's day; if not, check `docker compose logs app | grep Retention` on the droplet
 
 <!-- entries below, newest first -->
+
+## F39 — Privacy page and retention (2026-12-05)
+**What changed:**
+- `apps/api/src/retention/retention.service.ts`: `RetentionService` with a `@nestjs/schedule` `EVERY_HOUR` cron, wired in `AppModule` (`ScheduleModule.forRoot()`, `RetentionModule`). Each run, in order:
+  - **Roll up**: re-counts the last 7 UTC days into `daily_rollups` (upsert): calls, tokens, cost per category; demo sessions, completions (as `/admin` counts them) and guest flags on the demo row. Older days are never re-counted, so deleting their sessions can't lower them.
+  - **Delete**: guest sessions created over 30 days ago, cascading to the playthrough (and rolling summary), game state, events, heroes, turns and safety flags. Demo `llm_calls` older than 29 days lose `tool_calls` but keep their numbers.
+  - **Rotate**: deletes every `ip_salts` row but today's (UTC). `DemoLimits` still creates today's lazily.
+  - A failed run logs only the error's name; the next hour retries.
+- `/privacy` (`apps/web/src/app/privacy/`, static, account layout plus `privacy.css`) covers: what the demo stores, IP as a daily-salted hash, 30-day deletion (and backups within 7 days after), the two cookies, no ads/analytics/trackers, Turnstile, browser-only preferences, family retention, processors (Anthropic, Voyage AI, Neon, Vercel, DigitalOcean), speech recognition vendors (Google for Chrome, Apple for Safari), and the licenses (MIT, CC BY-NC 4.0 by Kim, Noto Emoji Apache-2.0). The landing and hero pick already linked it.
+- Tests: `retention.test.ts` (2):
+  - **A 31-day-old session's text is gone** (session, playthrough, turn, heroes, events, game state, flag, the call's `tool_calls`), **its rollup stays** with the counts taken while it existed, a 28-day-old session is untouched, and **only today's salt remains**.
+  - Rolling up twice gives the same rows; spend rolls up per category.
+- Playtest `privacy` (added to CI) at 390×844 and 1280×800: reached from the landing footer, every heading, the promised facts, 48 px links, no horizontal scroll, no console errors, Back to QuestPal. `landing`, `demo-start` and `smoke` still pass. By hand: the built API registers one cron job `0 0-23/1 * * *` once it listens.
+
+**Decisions:** DECISIONS 61: the 7-day re-count window, what the delete covers (and that `spend_ledger.session_id` stays), `tool_calls` cleared a day early, the lazy salt plus hourly rotation, no lock, the page's extra contents, and B2 left off the page because the backups are on the droplet only (§10.4 names B2).
+
+**New dependencies:** `@nestjs/schedule` 12.0.4 (API). The Done-when names it for the hourly jobs; it is Nest's own cron module (uses `cron`).
+
+**Notes for next session:**
+- Review: spec-checker asked for the paperwork (done). UI: inline links were stretched by the account link rule and the lists had no bullets; links now stand on their own lines, lists have discs, styles are scoped to `.privacy-page`. Kid-safety: B2 was claimed but doesn't exist (removed), backups outlive the 30 days (now said), "shortly after midnight", localStorage mentioned, `tool_calls` cleared a day early, the test covers heroes, events and game state. Not changed: the h1 keeps the account screens' body font; no failure alert (Backlog).
+- The voice paragraph states §10.4's policy for family voice input, which isn't built yet; the feature that builds it must keep the page true.
+- Family data retention (parent deletes) is a later feature; this job touches guest data only.
+
+**How to try it:** `pnpm exec vitest run apps/api/src/retention`. `pnpm build && pnpm start`, open http://localhost:3000/privacy (or the landing's Privacy link), and `pnpm playtest privacy` (screenshots in `.playtest/privacy/`).
 
 ## F38 — Fallback replay and outage handling (2026-12-05)
 **What changed:**
