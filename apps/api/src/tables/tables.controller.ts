@@ -25,6 +25,9 @@ import {
   projectEvent,
   projectGame,
   SeatAction,
+  SeatDevice,
+  SeatRoll,
+  type DemoRollResult,
   type EngineEvent,
   type JoinedSeat,
   type JoinView,
@@ -47,7 +50,8 @@ import { zodDto } from '../http/zod-body.pipe.js';
 import { PlayRepository } from '../play/play.repository.js';
 import { TableHub } from '../play/table-hub.js';
 import { RoundService } from './rounds.js';
-import { TablesService } from './tables.js';
+import { SeatActions } from './seat-actions.js';
+import { TablesService, type SeatSession } from './tables.js';
 
 export const SEAT_COOKIE = 'qp_seat';
 /** The two stream routes, the only ones answered with CORS headers (to WEB_ORIGIN). */
@@ -58,6 +62,8 @@ class OpenTableBody extends zodDto(OpenTable) {}
 class JoinLookupBody extends zodDto(JoinLookup) {}
 class JoinSeatBody extends zodDto(JoinSeat) {}
 class SeatActionBody extends zodDto(SeatAction) {}
+class SeatRollBody extends zodDto(SeatRoll) {}
+class SeatDeviceBody extends zodDto(SeatDevice) {}
 
 type Request = IncomingMessage & { ip?: string; path: string };
 type CookieResponse = { cookie(name: string, value: string, options: object): void };
@@ -270,6 +276,7 @@ export class JoinController {
     @Inject(TableStreams) private readonly streams: TableStreams,
     @Inject(AUTH) private readonly auth: Auth,
     @Inject(RoundService) private readonly rounds: RoundService,
+    @Inject(SeatActions) private readonly actions: SeatActions,
   ) {}
 
   @Post('join/preview')
@@ -317,10 +324,32 @@ export class JoinController {
   @Post('seat/action')
   @HttpCode(204)
   async act(@Body() body: SeatActionBody, @Req() req: Request): Promise<void> {
+    await this.rounds.act(await this.mySeat(req), body);
+  }
+
+  /**
+   * The seat's 🎲 for the DM's check, or the token reroll (F63): the engine's numbers, or 409 when no
+   * round is open, real dice disagree with the kid's setting, or the engine refuses.
+   */
+  @Post('seat/roll')
+  @HttpCode(200)
+  async roll(@Body() body: SeatRollBody, @Req() req: Request): Promise<DemoRollResult> {
+    return this.actions.roll(await this.mySeat(req), body);
+  }
+
+  /** 🧪 potion, ⭐ token or 🛡️ Shield Up (F63): 204, or 409 off the hero's turn or when refused. */
+  @Post('seat/device')
+  @HttpCode(204)
+  async device(@Body() body: SeatDeviceBody, @Req() req: Request): Promise<void> {
+    await this.actions.device(await this.mySeat(req), body);
+  }
+
+  /** A device POST's seat: same origin, and the seat cookie (the hero is never in the body). */
+  private async mySeat(req: Request): Promise<SeatSession> {
     refuseCrossOrigin(req, this.auth);
     const seat = await this.tables.seatOf(cookieValue(req, SEAT_COOKIE));
     if (!seat) throw new UnauthorizedException({ error: 'no_seat' });
-    await this.rounds.act(seat, body);
+    return seat;
   }
 
   /** A seat's stream: public rows and its own hero's (`hero:<id>`), never another hero's. */

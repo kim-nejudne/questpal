@@ -90,7 +90,7 @@ function fakeApi(origin: string) {
     });
     await page.route('**/api/seat', (r) =>
       mine !== null && taken.has(mine)
-        ? r.fulfill({ json: { tableId: TABLE.id, seatNo: mine, heroId: null, title: TABLE.title, themeId: 'fantasy', status: 'lobby', mic: false, seats: seats() } }) // prettier-ignore
+        ? r.fulfill({ json: { tableId: TABLE.id, seatNo: mine, heroId: null, title: TABLE.title, themeId: 'fantasy', status: 'lobby', mic: false, realDice: false, seats: seats() } }) // prettier-ignore
         : r.fulfill({ status: 401, json: { error: 'no_seat' } }),
     );
     await page.route('**/api/seat/stream', (r) =>

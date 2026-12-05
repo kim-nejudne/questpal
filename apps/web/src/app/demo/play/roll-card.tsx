@@ -10,6 +10,7 @@ import type { EventChipProps } from '../../../components/event-chip';
 import { Icon } from '../../../components/icon';
 import { Panel } from '../../../components/panel';
 import { rollChip, STAT } from './chips';
+import './roll-card.css';
 
 /** The tumble's minimum and when "Rolling…" shows (`--dur-roll-min`, `--dur-roll-wait`). */
 export const ROLL_MIN_MS = 700;
@@ -48,6 +49,8 @@ export function rollLine(result: DemoRollResult): string {
 
 type RollCardProps = {
   ui: RollUi;
+  /** The card's id (focus target); `/seat` draws it in two tabs. */
+  id?: string;
   reducedMotion: boolean;
   onRoll: () => void;
   onReroll: () => void;
@@ -55,7 +58,14 @@ type RollCardProps = {
   onDone: () => void;
 };
 
-export function RollCard({ ui, reducedMotion, onRoll, onReroll, onDone }: RollCardProps) {
+export function RollCard({
+  ui,
+  id = CARD_ID,
+  reducedMotion,
+  onRoll,
+  onReroll,
+  onDone,
+}: RollCardProps) {
   const [slow, setSlow] = useState(false);
   const { rolling, result, offer } = ui;
 
@@ -79,9 +89,8 @@ export function RollCard({ ui, reducedMotion, onRoll, onReroll, onDone }: RollCa
   const landed = !rolling && result;
   // The Roll button unmounts as the result lands; keep a keyboard user's focus in the card.
   useEffect(() => {
-    if (landed && document.activeElement === document.body)
-      document.getElementById(CARD_ID)?.focus();
-  }, [landed]);
+    if (landed && document.activeElement === document.body) document.getElementById(id)?.focus();
+  }, [landed, id]);
   const natural = landed ? result.check?.natural : null;
   // Advantage: both dice, the lower one grayed (the second when they tie).
   const faces: { value: number | '?'; low?: boolean }[] = landed
@@ -97,7 +106,7 @@ export function RollCard({ ui, reducedMotion, onRoll, onReroll, onDone }: RollCa
 
   return (
     <Panel
-      id={CARD_ID}
+      id={id}
       tabIndex={-1}
       accent
       className="roll-card"

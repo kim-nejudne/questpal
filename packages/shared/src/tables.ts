@@ -46,6 +46,22 @@ export const SeatAction = z
   .refine((a) => !a.ready || a.text.trim().length > 0, { message: 'ready needs text' });
 export type SeatAction = z.infer<typeof SeatAction>;
 
+/**
+ * `POST /api/seat/roll` (F63): the seat's hero rolls for the DM's check, or `reroll` spends a Hero
+ * Token on the last failed one. `d20` is the number a kid rolled on real dice: required when the
+ * kid's parent turned real dice on, refused otherwise. Answered with the demo's `DemoRollResult`.
+ */
+export const SeatRoll = z.strictObject({
+  reroll: z.literal(true).optional(),
+  d20: z.int().min(1).max(20).optional(),
+});
+export type SeatRoll = z.infer<typeof SeatRoll>;
+
+/** `POST /api/seat/device` (F63): the device actions that skip the DM (§4.6), on the hero's turn. */
+export const SEAT_DEVICE_ACTIONS = ['potion', 'token', 'shield'] as const;
+export const SeatDevice = z.strictObject({ action: z.enum(SEAT_DEVICE_ACTIONS) });
+export type SeatDevice = z.infer<typeof SeatDevice>;
+
 export const OpenTable = z.strictObject({ playthroughId: z.uuid() });
 export type OpenTable = z.infer<typeof OpenTable>;
 
@@ -92,6 +108,8 @@ export type SeatInfo = {
   themeId: string;
   status: TableStatus;
   mic: boolean;
+  /** The kid's parent turned real dice on: the device asks for the number rolled (F63). */
+  realDice: boolean;
   seats: SeatView[];
 };
 

@@ -89,7 +89,14 @@ export type PlayerCampaign = {
     stats: Record<Stat, number>;
     hp: number;
     defense: number;
-    moves: { id: string; name: string; usage: MoveIn['usage']; description: string }[];
+    // `effect` is the move's public mechanic (the Handbook's fixed archetype rules), so a device knows Shield Up.
+    moves: {
+      id: string;
+      name: string;
+      usage: MoveIn['usage'];
+      effect: string;
+      description: string;
+    }[];
     startingGear: string[];
     startingGold: number;
   }[];
@@ -158,7 +165,7 @@ export function projectGame(s: ProjectableState): PlayerGame {
       stats: { ...a.stats },
       hp: a.hp,
       defense: a.defense,
-      moves: a.moves.map((m) => ({ id: m.id, name: m.name, usage: m.usage, description: m.public.description })), // prettier-ignore
+      moves: a.moves.map((m) => ({ id: m.id, name: m.name, usage: m.usage, effect: m.effect.type, description: m.public.description })), // prettier-ignore
       startingGear: [...a.startingGear],
       startingGold: a.startingGold,
     })),

@@ -485,6 +485,15 @@ describe('tables, seats and device streams', () => {
       expect((await act(wrenSeat, { text: '  ', ready: true })).status).toBe(400);
       expect((await act(wrenSeat, { text: 'hi', ready: false, heroId: ash })).status).toBe(400);
       expect((await act(wrenSeat, { text: 'hi', ready: false }, { origin: 'https://evil.example' })).status).toBe(403); // prettier-ignore
+      // F63's device actions: the same cookie, body and origin checks.
+      expect((await request('seat/roll', { body: {}, cookie: '' })).status).toBe(401);
+      expect((await request('seat/roll', { body: { d20: 21 }, cookie: wrenSeat })).status).toBe(
+        400,
+      );
+      expect((await request('seat/device', { body: { action: 'fly' }, cookie: wrenSeat })).status).toBe(400); // prettier-ignore
+      expect((await request('seat/device', { body: { action: 'potion', heroId: ash }, cookie: wrenSeat })).status).toBe(400); // prettier-ignore
+      expect((await request('seat/device', { body: { action: 'potion' }, cookie: wrenSeat, headers: { origin: 'https://evil.example' } })).status).toBe(403); // prettier-ignore
+      expect((await request('seat/roll', { body: {}, cookie: wrenSeat })).status).toBe(409); // no check asked
 
       expect((await act(wrenSeat, { text: 'I talk to the troll fake:dm=family-fallback', ready: true })).status).toBe(204); // prettier-ignore
       await tv.until(() => {

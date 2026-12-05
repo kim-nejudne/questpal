@@ -1,21 +1,27 @@
 // The player device's view (spec §4.6, F60): the seat's own stream, reduced by the TV's `tvAfter`
 // (the same messages, already projected for this seat's hero), plus the DM's suggestions for the
 // open round. Pure, so the screen only draws it.
-import { CHOICE_ICONS, type PlayerHero, type RoundMode, type SeatInfo, type TableStreamEvent, type TurnChoice } from '@questpal/shared'; // prettier-ignore
+import { CHOICE_ICONS, type PlayerGame, type PlayerHero, type RoundMode, type SeatInfo, type TableStreamEvent, type TurnChoice } from '@questpal/shared'; // prettier-ignore
 import { orderNames, turnOf, tvAfter, tvStart, type Tv } from './tv';
 
 export type Seat = Tv & {
   /** The newest reply's suggestion buttons (≤3); gone once the round goes to the DM. */
   choices: TurnChoice[];
+  /** Every checked reply the seat has seen, oldest first: the Story so far tab (F63). */
+  story: string[];
 };
 
-export const seatStart = (info: SeatInfo): Seat => ({ ...tvStart(info), choices: [] });
+/** Plenty for a 12-hour session's Story so far; older replies drop off first. */
+const KEEP_STORY = 200;
+
+export const seatStart = (info: SeatInfo): Seat => ({ ...tvStart(info), choices: [], story: [] });
 
 export function seatAfter(s: Seat, msg: TableStreamEvent): Seat {
   const next = tvAfter(s, msg);
   const choices =
     msg.type === 'reply' ? usable(msg.choices) : next.writing || next.ended ? [] : s.choices;
-  return { ...next, choices };
+  const story = msg.type === 'reply' ? [...s.story, msg.text].slice(-KEEP_STORY) : s.story;
+  return { ...next, choices, story };
 }
 
 /** The stream is our API's, but a malformed choice is dropped, never a crashed seat. */
@@ -85,4 +91,75 @@ export function thinkingLine(names: string[]): string {
   if (!names.length) return '';
   const who = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`; // prettier-ignore
   return `${who} ${names.length === 1 ? 'is' : 'are'} thinking`;
+}
+
+/** A move on the My hero tab and the action row (F63), from the hero's uses and the public campaign. */
+export type MoveRow = {
+  id: string;
+  name: string;
+  /** "any time", "once per rest", "2 per fight". */
+  when: string;
+  /** Uses left (pips), or null for an any-time move. */
+  left: number | null;
+  max: number;
+  /** Shield Up (`autoMiss`): a device action, not words for the DM. */
+  shield: boolean;
+};
+
+const PER = { any: '', 'per-rest': 'rest', 'per-fight': 'fight' } as const;
+
+export function movesOf(game: PlayerGame | null, hero: PlayerHero | null): MoveRow[] {
+  if (!game || !hero) return [];
+  const specs = game.campaign.archetypes.find((a) => a.archetype === hero.archetype)?.moves ?? [];
+  return hero.moves.flatMap((m) => {
+    const spec = specs.find((x) => x.id === m.id);
+    if (!spec) return [];
+    const any = m.usage === 'any';
+    const when = any ? 'any time' : `${m.max === 1 ? 'once' : m.max} per ${PER[m.usage]}`;
+    const left = any ? null : Math.max(0, m.max - m.used);
+    return [{ id: m.id, name: spec.name, when, left, max: m.max, shield: spec.effect === 'autoMiss' }]; // prettier-ignore
+  });
+}
+
+/** The hero's gear by name (potions counted apart, as the mock's gear line has them). */
+export function gearOf(game: PlayerGame | null, hero: PlayerHero | null) {
+  const items = (hero?.items ?? []).map((id) => game?.campaign.items.find((i) => i.id === id));
+  return {
+    names: items.flatMap((i) => (i && i.kind !== 'potion' ? [i.name] : [])),
+    potions: items.filter((i) => i?.kind === 'potion').length,
+  };
+}
+
+/** "I use <move>" added to the draft (§4.6: the DM resolves it with `use_move`), within 280. */
+export function withMove(draft: string, move: string, max: number): string {
+  const line = `I use ${move}.`;
+  const t = draft.trim();
+  return (t ? `${t}${/[.!?]$/.test(t) ? '' : '.'} ${line}` : line).slice(0, max);
+}
+
+/** The Story so far tab's quest log: the chapter's goal, where the party is, what it has found. */
+export function questOf(game: PlayerGame | null) {
+  if (!game) return null;
+  const c = game.campaign;
+  const chapter = c.chapters.find((ch) => ch.id === game.chapterId) ?? null;
+  return {
+    chapter: chapter && { number: chapter.number, title: chapter.title, goal: chapter.goalHint },
+    place: c.locations.find((l) => l.id === game.locationId)?.name ?? null,
+    clues: c.clues.map((k) => k.text),
+    people: c.npcs.map((n) => ({ name: n.name, short: n.short })),
+  };
+}
+
+/**
+ * The roll the device asks for: the DM's check for this hero not rolled yet. `offer` is the token
+ * reroll of a failed check, from the engine's `canReroll` and the hero's tokens, never a guess.
+ */
+export function rollAsk(game: PlayerGame | null, heroId: string | null) {
+  const me = game?.heroes.find((h) => h.id === heroId);
+  if (!game || !me) return null;
+  const check = game.checks[me.id];
+  return {
+    check: check && !check.rolled ? { stat: check.stat, bonus: me.stats[check.stat], advantage: check.advantage } : null, // prettier-ignore
+    canReroll: me.tokens > 0 && game.canReroll.includes(me.id),
+  };
 }

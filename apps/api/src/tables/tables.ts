@@ -300,13 +300,7 @@ export class TablesService {
       .innerJoin(campaigns, eq(campaigns.id, campaignVersions.campaignId))
       .where(eq(tables.id, seat.tableId));
     if (!row) return null;
-    const [kid] = seat.heroId
-      ? await this.db
-          .select({ mic: kidProfiles.micEnabled })
-          .from(heroes)
-          .innerJoin(kidProfiles, eq(kidProfiles.id, heroes.kidProfileId))
-          .where(and(eq(heroes.id, seat.heroId), eq(heroes.playthroughId, row.t.playthroughId)))
-      : [];
+    const kid = await this.kidSettings(seat);
     return {
       tableId: row.t.id,
       seatNo: seat.seatNo,
@@ -314,9 +308,25 @@ export class TablesService {
       title: row.title,
       themeId: row.themeId,
       status: row.t.status,
-      mic: kid?.mic ?? false,
+      ...kid,
       seats: await seatsOf(this.db, row.t),
     };
+  }
+
+  /**
+   * The seat's kid's play settings (mic, real dice; §10.4), off without a hero or a kid profile.
+   * The hero comes from the seat token and must be of the seat's table's playthrough.
+   */
+  async kidSettings(seat: SeatSession): Promise<{ mic: boolean; realDice: boolean }> {
+    const [kid] = seat.heroId
+      ? await this.db
+          .select({ mic: kidProfiles.micEnabled, realDice: kidProfiles.realDice })
+          .from(heroes)
+          .innerJoin(kidProfiles, eq(kidProfiles.id, heroes.kidProfileId))
+          .innerJoin(tables, eq(tables.playthroughId, heroes.playthroughId))
+          .where(and(eq(heroes.id, seat.heroId), eq(tables.id, seat.tableId)))
+      : [];
+    return { mic: kid?.mic ?? false, realDice: kid?.realDice ?? false };
   }
 
   /** Whether the seat still exists (a parent may have removed it), and its table's state. */

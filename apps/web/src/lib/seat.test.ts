@@ -1,6 +1,7 @@
-import type { PlayerGame, SeatInfo, TableStreamEvent } from '@questpal/shared';
+import { projectGame, type Campaign, type PlayerGame, type ProjectableState, type SeatInfo, type TableStreamEvent } from '@questpal/shared'; // prettier-ignore
+import dragonfall from '@questpal/shared/fixtures/dragonfall-keep.json' with { type: 'json' };
 import { describe, expect, it } from 'vitest';
-import { askOf, myHero, orderPills, seatAfter, seatStart, thinkingLine, type Seat } from './seat';
+import { askOf, gearOf, movesOf, myHero, orderPills, questOf, rollAsk, seatAfter, seatStart, thinkingLine, withMove, type Seat } from './seat'; // prettier-ignore
 
 const info: SeatInfo = {
   tableId: 't1',
@@ -10,6 +11,7 @@ const info: SeatInfo = {
   themeId: 'fantasy',
   status: 'playing',
   mic: true,
+  realDice: false,
   seats: [1, 2, 3].map((n) => ({ seatNo: n, heroId: `h${n}`, name: null, archetype: null, taken: n < 3 })), // prettier-ignore
 };
 const game = {
@@ -123,5 +125,100 @@ describe('the seat in a fight (F62)', () => {
   it('a spotlight asks only its heroes', () => {
     const lit = run([round({ h1: 'waiting', h2: 'thinking', h3: 'waiting' }, 'spotlight')], s);
     expect(askOf(lit, 'h1')).toMatchObject({ mode: 'spotlight', mine: false, asked: ['Bramble'], next: false }); // prettier-ignore
+  });
+});
+
+/** Dragonfall Keep mid-chapter 1, everything found, Wren the protector hurt and out of one move. */
+function keep(): PlayerGame {
+  const campaign = dragonfall as unknown as Campaign;
+  const all = <K extends 'locations' | 'clues' | 'npcs' | 'items'>(k: K) => campaign[k].map((x) => x.id); // prettier-ignore
+  const state: ProjectableState = {
+    campaign,
+    chapterId: 'ch1',
+    locationId: 'oakhollow',
+    round: 3,
+    finished: false,
+    heroes: [
+      {
+        id: 'h1', name: 'Wren', archetype: 'protector', stats: { strong: 3, quick: 1, clever: 0 },
+        hp: 9, hpMax: 12, defense: 13, gold: 5, tokens: 1, level: 1, levelUps: 0,
+        items: ['sword', 'shield', 'potion', 'potion'],
+        moves: [
+          { id: 'mighty-swing', usage: 'per-rest', used: 1, max: 1 },
+          { id: 'shield-up', usage: 'per-fight', used: 0, max: 1 },
+        ],
+      }, // prettier-ignore
+    ],
+    pendingChecks: { h1: { checkId: 'c1', stat: 'strong', difficulty: 'normal', target: 12, advantage: false, rollId: null } }, // prettier-ignore
+    lastFailed: {},
+    combat: null,
+    discovered: { location: all('locations'), clue: all('clues'), npc: all('npcs'), item: all('items') }, // prettier-ignore
+  };
+  return projectGame(state);
+}
+
+/** Every string under a `dmOnly` key in the campaign. */
+function dmOnlyTexts(v: unknown, under = false): string[] {
+  if (typeof v === 'string') return under ? [v] : [];
+  if (Array.isArray(v)) return v.flatMap((x) => dmOnlyTexts(x, under));
+  if (v && typeof v === 'object')
+    return Object.entries(v).flatMap(([k, x]) => dmOnlyTexts(x, under || k === 'dmOnly'));
+  return [];
+}
+
+describe('the hero, gear, rolls and quest log (F63)', () => {
+  const game = keep();
+  const hero = game.heroes[0]!;
+
+  it('lists moves with what is left, and knows Shield Up from its public effect', () => {
+    expect(movesOf(game, hero)).toEqual([
+      { id: 'mighty-swing', name: expect.any(String), when: 'once per rest', left: 0, max: 1, shield: false }, // prettier-ignore
+      {
+        id: 'shield-up',
+        name: 'Shield Up!',
+        when: 'once per fight',
+        left: 1,
+        max: 1,
+        shield: true,
+      },
+    ]);
+    expect(movesOf(null, hero)).toEqual([]);
+  });
+
+  it('names the gear and counts potions apart', () => {
+    expect(gearOf(game, hero)).toEqual({ names: ['Sword', 'Shield'], potions: 2 });
+  });
+
+  it('adds “I use <move>” to the draft, within the limit', () => {
+    expect(withMove('', 'Animal Friend: Shadow', 280)).toBe('I use Animal Friend: Shadow.');
+    expect(withMove('I jump', 'Sneaky', 280)).toBe('I jump. I use Sneaky.');
+    expect(withMove('I jump!', 'Sneaky', 280)).toBe('I jump! I use Sneaky.');
+    expect(withMove('x'.repeat(279), 'Sneaky', 280)).toHaveLength(280);
+  });
+
+  it('asks for the DM’s check without its target, and offers a reroll only from the engine', () => {
+    expect(rollAsk(game, 'h1')).toEqual({ check: { stat: 'strong', bonus: 3, advantage: false }, canReroll: false }); // prettier-ignore
+    expect(JSON.stringify(rollAsk(game, 'h1'))).not.toContain('12');
+    expect(rollAsk({ ...game, checks: {}, canReroll: ['h1'] }, 'h1')).toEqual({ check: null, canReroll: true }); // prettier-ignore
+    expect(rollAsk(game, 'nobody')).toBeNull();
+  });
+
+  it('the projected tabs hold no dmOnly text', () => {
+    const secrets = dmOnlyTexts(dragonfall).filter((t) => t.includes(' ')); // prose, not ids
+    expect(secrets.length).toBeGreaterThan(10);
+    const shown = JSON.stringify([questOf(game), movesOf(game, hero), gearOf(game, hero), game]);
+    for (const t of secrets) expect(shown).not.toContain(t);
+    const quest = questOf(game)!;
+    expect(quest.chapter).toMatchObject({ number: 1 });
+    expect(quest.place).toBeTruthy();
+    expect(quest.clues.length).toBeGreaterThan(0);
+  });
+
+  it('keeps the whole story, not only the last three replies', () => {
+    const s = run(
+      Array.from({ length: 5 }, (_, i) => ({ type: 'reply', text: `Part ${i}` }) as const),
+    );
+    expect(s.story).toEqual(['Part 0', 'Part 1', 'Part 2', 'Part 3', 'Part 4']);
+    expect(s.replies).toHaveLength(3);
   });
 });

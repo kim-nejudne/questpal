@@ -100,6 +100,30 @@ export class RoundService implements OnModuleDestroy {
   }
 
   /**
+   * The playthrough when a round is open (not the DM writing) with this standing, seated hero in it
+   * (F63's rolls); with `asked`, only when the round asks them (their turn, for device actions).
+   */
+  playing(tableId: string, heroId: string, asked = false): string | null {
+    const r = this.rounds.get(tableId);
+    if (r?.phase !== 'open') return null;
+    return (asked ? r.actors : r.heroes).includes(heroId) ? r.playthroughId : null;
+  }
+
+  /**
+   * After a device action: a potion drunk in a fight ends the hero's turn in the engine, so the open
+   * round moves on to whoever the fight asks now. Drafts are kept (un-ready), as between rounds.
+   */
+  async refresh(tableId: string): Promise<void> {
+    const r = this.rounds.get(tableId);
+    if (r?.phase !== 'open' || r.mode !== 'combat') return;
+    const { members, combat } = await this.members(r.playthroughId, tableId);
+    if (this.rounds.get(tableId) !== r) return;
+    const now = whoActs(combat, members, undefined);
+    if (now.mode === r.mode && now.actors.join() === r.actors.join()) return;
+    await this.open(tableId, r.playthroughId, undefined, r.drafts, r);
+  }
+
+  /**
    * Starts play when it can (a device's stream opened, a seat was taken): a playthrough that has
    * had turns gets a round; a new one gets the DM's opening scene once every hero has a seat.
    * Never throws: a failure leaves the table as it was, for the next wake.
@@ -161,8 +185,11 @@ export class RoundService implements OnModuleDestroy {
     playthroughId: string,
     next?: EndTurnInput['next'],
     kept: Map<string, Draft> = new Map(),
+    /** Replace only this round: it may have gone to the DM (or timed out) meanwhile. */
+    only?: Open,
   ): Promise<void> {
     const { members: heroes, combat } = await this.members(playthroughId, tableId);
+    if (only && this.rounds.get(tableId) !== only) return;
     const drafts = new Map(
       [...kept].filter(([id, d]) => heroes.includes(id) && d.text).map(([id, d]) => [id, { text: d.text, ready: false }]), // prettier-ignore
     );

@@ -3,6 +3,7 @@ import { InputGuard } from '../guardrails/input-guard.js';
 import { PlayModule } from '../play/play.module.js';
 import { TurnsModule } from '../turns/turns.module.js';
 import { realTimer, ROUND_TIMER, RoundService } from './rounds.js';
+import { SeatActions } from './seat-actions.js';
 import { FamilyTablesController, JoinController, TableStreams } from './tables.controller.js';
 import { JoinLimits, TablesService } from './tables.js';
 
@@ -14,6 +15,7 @@ import { JoinLimits, TablesService } from './tables.js';
     JoinLimits,
     TableStreams,
     RoundService,
+    SeatActions,
     InputGuard,
     { provide: ROUND_TIMER, useValue: realTimer },
   ],

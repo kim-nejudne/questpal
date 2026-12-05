@@ -367,7 +367,110 @@
   color: var(--color-text-muted);
 }
 
+/* F63: the roll card, the real-dice picker and the action row (mock `seat.html` locked). */
+.seat-turn > .roll-card,
+.seat-dice-roll {
+  flex: none;
+}
+.seat-picks {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: var(--space-2);
+}
+.btn.seat-pick {
+  min-height: var(--tap-min);
+  padding: 0;
+  justify-content: center;
+  font-weight: var(--weight-bold);
+}
+.seat-acts {
+  flex: none;
+  display: grid;
+  /* Three across on a phone; fewer when 150% text needs the room. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.5em), 1fr));
+  gap: var(--space-2);
+}
+.seat-acts-2 {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9em), 1fr));
+}
+.seat-acts .btn {
+  justify-content: center;
+  font-size: var(--text-sm);
+  padding: var(--space-2);
+  min-width: 0;
+}
+.seat-moves,
+.seat-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.seat-moves li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--color-border);
+}
+.seat-moves li:first-child {
+  border-top: none;
+}
+.seat-muted {
+  color: var(--color-text-muted);
+}
+.seat-uses {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.seat-pip {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-left: var(--space-1);
+  border-radius: 50%;
+  border: 2px solid var(--color-rule);
+  vertical-align: middle;
+}
+.seat-pip-on {
+  background: var(--color-rule);
+}
+.seat-gear-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  font-weight: var(--weight-bold);
+}
+.seat-sub {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-base);
+}
+.seat-list li + li {
+  margin-top: var(--space-2);
+}
+.seat-tablet-only {
+  display: none;
+}
+/* The live region stays mounted (so a refusal is announced) but takes no room while empty. */
+.seat-act-note:empty {
+  position: absolute;
+}
+.btn.seat-pick[aria-pressed='true'] {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  border-color: transparent;
+}
+
 @media (min-width: 700px) {
+  /* The Turn column holds the roll on a tablet; the Dice panel points to it. */
+  .seat-dice-roll {
+    display: none;
+  }
+  .seat-tablet-only {
+    display: block;
+  }
   .seat {
     padding: var(--space-6);
     gap: var(--space-4);

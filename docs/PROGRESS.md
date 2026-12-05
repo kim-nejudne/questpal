@@ -101,8 +101,73 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 - [ ] F60: after the deploy, in `/family` turn the mic on for one kid (read the one-time notice). Open a table on a laptop (F59 check) and, once that kid's hero has a seat (F64; until then a hero-less seat has no mic), join from the kid's phone or tablet (say which: iPhone Safari, Android Chrome, iPad). On `/seat` tap **Tap to talk**, allow the mic, and have the kid say "I sneak behind the goblin and grab his keys" · the words appear in the box as they speak and can be fixed by typing; the halo pulses while listening; tapping again stops; a denied mic shows "The mic is blocked. Ask a grown-up to allow it, or type instead."; a kid with the mic off sees no mic, only "Type what you do…". Note the browser and whether Chrome's `chrome://on-device-internals` (or Settings → Accessibility → Live Caption language) shows English installed, which makes recognition run on the device (DECISIONS 80)
 - [ ] F61: needs heroes at a table, so try it once F64 lands (a library start has no heroes until then), with family play switched on in `/admin`. Open a table on the TV laptop (F59 check) and join two phones to the two hero seats · the TV types out the DM's opening scene and reads it aloud, then the 60 s ring starts and both phones show "The DM asks everyone: What do you do?" with the seconds left. On phone A type "I open the gate" and tap **I'm ready!** · within a second the TV's waiting row shows 1 of 2 ready and phone B shows "Wren is ready"-style thinking line without A's words. On phone B type something and tap Ready · the TV shows the quill ("The DM is writing…"), both drafts clear, and a few seconds later the reply types out on the TV and is spoken **only after** it appears (nothing is spoken or shown before), with up to 3 suggestion buttons on the phones. Next round, type on phone A only and don't tap Ready · after 60 s the DM answers using A's words. In `/admin` LLM calls for that turn · one `dm` call per round (plus the output check and one classifier per draft). Leave both phones untouched for 2 minutes · no new `dm` calls appear (the ring just restarts)
 - [ ] F62: needs heroes at a table, so try it once F64 lands, with family play on in `/admin`. Open a table on the TV laptop (F59 check), join two phones (A, B) to two hero seats, and play until the DM starts a fight (say "we attack the goblins!") · the TV's waiting row turns into a gold "⚔️ <hero>'s turn!" banner with "Order: … → Goblin", that hero's card lifts with a gold border, the other cards and the dashed goblin cards fade, and the goblins show a word (💪 Fine / 🩹 Scratched / 😵 Wobbly / 🏃 Ready to run), never an HP number. On the phone whose turn it isn't · the "⚔️ <hero>'s turn" card with "You're next!" (or "Watch the fight") and the order pills, a small mic, and a greyed "🔒 Send on your turn"; type a move there · it stays in the box when the other hero's turn goes to the DM. When the turn comes to that phone · "Your turn!" pops up for about 1.5 s and an Android phone buzzes briefly (iPhones don't vibrate from the web), then **Send my move** sends the move you typed while waiting. From the couch, check the faded cards' "⏳ Next" / "👀 Watching" lines are still readable. Outside a fight, when the DM turns to one hero ("Wren, what do you do?"), the TV may show "🔦 Spotlight: Wren" with the others "👀 Listening", and only Wren's phone can send. After ~10 rounds where one kid answers every time and the other rarely, the DM should start inviting the quiet kid in (the spotlight hint)
+- [ ] F63: needs heroes at a table, so try it once F64 lands, with family play on in `/admin`. In `/family/kids/<id>` turn **Real dice** on for one kid (A) and leave it off for the other (B); open a table on the TV laptop and join both phones to their heroes. When the DM asks A for a roll · A's Turn tab shows "Roll your d20 and tap the number you got" and twenty number buttons, no on-screen die; roll a real d20, tap the number · the card shows "<n> + <bonus> <Stat> = <total> · Need <target> · Success!/…", and the TV's Last roll card matches your number. On B's phone the same request shows the 🎲 **Roll d20 + <Stat>** button and a tumbling die. On B's My hero tab · stat tiles, HP bar, Defense, the moves with gold pips for uses left ("once per rest"), the gear line and "🧪 Potions 1". Start a fight and hurt B ("a rock falls on me!"): on A's turn B's 🧪 Potion / ⭐ Token / move buttons are greyed with "Potions and tokens unlock on your turn or when the DM asks."; on B's turn tap 🧪 Potion · B's HP goes up on the phone and the TV, the potion is gone, and the turn moves to the next hero without the DM writing. Tap a move button (e.g. "Mighty Swing") · "I use Mighty Swing." appears in the draft. The Protector's 🛡️ Shield Up! button shows only in a fight. Story tab · the chapter, its goal, where you are, the clues and people found and every DM reply so far, with no DM secrets. Try 150% text on a 390-px-wide phone and on a tablet (on a tablet the roll card stays in the left column)
 
 <!-- entries below, newest first -->
+
+## F63 — Device actions and player tabs (2026-12-06)
+**What changed:**
+- **API**: new `apps/api/src/tables/seat-actions.ts` (`SeatActions`). Seat cookie, same-origin, strict Zod, and the hero always comes from the seat token.
+  - `POST /api/seat/roll {reroll?, d20? 1–20}` returns the engine's numbers (`DemoRollResult`). It needs an open round with the hero in it; otherwise 409 `not_in_round`.
+  - `POST /api/seat/device {action: potion|token|shield}` returns 204. It needs the round to ask the hero; otherwise 409 `not_your_turn`. The actions are `drink_potion`, `spend_token` (advantage) and `arm_shield_up`.
+  - One action per hero at a time (`action_in_flight`). The round is checked again right before the engine call.
+  - A potion drunk in a fight ends the hero's turn in the engine, so `RoundService.refresh` reopens the round for whoever is next. It keeps the drafts and only replaces the round if it is still open. A refresh failure is logged, and the potion still counts.
+  - The demo's roll/reroll code moved to `apps/api/src/play/dice.ts`; the demo and the seats both use it.
+  - **Real dice**: `realD20` substitutes the kid's number for the server's d20 (other dice stay the server's). The number is required when the kid's `real_dice` is on and refused when it is off (`real_dice_on` / `real_dice_off`).
+  - `TablesService.kidSettings` (mic + real dice, scoped to the seat's table). `SeatInfo.realDice`.
+- **Shared**: `SeatRoll`, `SeatDevice`, `SEAT_DEVICE_ACTIONS`. The projection's archetype moves gain `effect`: the mechanic's type only, e.g. `autoMiss`, so the device can tell which move is Shield Up in any theme.
+- **Web** (`apps/web/src/app/seat/seat-actions.tsx`, `seat-screen.tsx`, `lib/seat.ts`):
+  - **Turn tab**: while the DM waits for a roll, the roll card sits above the draft. It is the demo's `RollCard`, now with its own `roll-card.css` and an `id` prop. With real dice it is a 1–20 picker: tap a number, then **I rolled n**.
+  - **Action row**: 🧪 Potion / ⭐ Token / 🛡️ Shield Up! (in a fight only) and the hero's other moves. A move button adds "I use <move>." to the draft. On a locked device everything is disabled, with "🔒 Potions, tokens and moves unlock on your turn."
+  - **Dice tab**: the same card on a phone (on a tablet the Turn column has it and the panel points there), how this kid rolls, and the last roll.
+  - **My hero**: moves with use pips ("once per rest", "any time"), gear and potions, Drink potion / Spend a token ("(none left)", and the unlock note when locked), text size.
+  - **Story so far**: the quest log (chapter and goal, where you are, clues, people met) and every checked reply (`Seat.story`, up to 200).
+  - The engine's kid-safe refusal sentences are shown in a live region that takes no room while empty.
+- **Tests**:
+  - `seat-actions.test.ts` (5, PGlite + fake LLM):
+    - **A potion only on the hero's own turn**: Ash's is refused. Wren's Shield Up! arms and doesn't end the turn. Wren's potion heals, uses the potion, and moves the round to Ash.
+    - A token gives advantage and the 🎲 rolls two dice and resolves; one roll per check.
+    - **Real dice**: the kid's 17 becomes the d20. No number is refused when the setting is on; a number is refused when it is off.
+    - A knocked-out hero is out of the round.
+    - Nothing goes through while the DM writes.
+  - `tables.test.ts` (+6 lines): 401 without a seat, 400 for bad bodies or a hero id in the body, 403 cross-origin, 409 with no check.
+  - `seat.test.ts` (+6):
+    - moves, use pips and Shield Up from `effect`; gear; "I use <move>"; the roll ask without its target;
+    - **the projected tabs hold no `dmOnly` text** (every `dmOnly` prose string of Dragonfall Keep, against `questOf`/`movesOf`/`gearOf` and the projected game);
+    - the whole story is kept.
+  - `projection.test.ts`: the moves' exact key set now includes `effect`, and `effect` is a string.
+- **Playtest `seat-actions`** (in CI; the real Dragonfall Keep projection, route-mocked API):
+  - Phone 390×844, locked on Bramble's turn: every action disabled and nothing sent; My hero's pips, gear and lock note; no dmOnly text.
+  - **On Wren's turn the potion sends exactly once.** The new state shows Potions 0 and HP 12/12.
+  - A move fills the draft. The on-screen 🎲 sends no number and shows "9 + 3 Strong = 12 · Need 12 · Success!".
+  - Story so far has the story, chapter and clue, with no dmOnly text on any tab. 150% fits.
+  - **Real dice**: 20 buttons, no on-screen die, a tap only picks, and **I rolled 14** sends `{d20: 14}`.
+  - Tablet: one roll card on screen; moves on the right.
+  - `seat`, `combat`, `demo-roll`, `join` and `table` still pass.
+
+**Decisions:** DECISIONS 83 covers:
+- the routes;
+- which actions need an open round and which need the hero's turn;
+- a potion ending a fight turn;
+- how real dice reach the engine and stay honest, and the tap-then-confirm picker;
+- `effect` in the projection;
+- moves as draft text, disabled when locked;
+- where the roll card lives;
+- the tabs' contents;
+- the level-up choice left for F65.
+
+**New dependencies:** none
+
+**Notes for next session:**
+- **F64** seats heroes. Everything here needs seated heroes, so the live Kim check waits for it.
+- **F65** adds `choose_level_up` on the device. `DEVICE_COMMANDS` already has it; add an action to `SeatDevice`, or a route of its own, and gate it like the potion.
+- The roll card shows only for the DM's checks, as in the demo. An attack roll in a fight still waits for the DM's `resolve_attack` flow, as in the demo.
+- Reviews: spec, engine/spend, kid-safety and UI. No Must-fix beyond the paperwork.
+  - Should-fix applied: re-check the round inside the action guard; a refresh failure can't turn a drunk potion into a 500; `refresh` doesn't replace a round that went to the DM meanwhile; a test for "nothing while the DM writes"; the lock note under the locked row; the roll card above the draft (the picker was hidden behind the sticky Ready); real-dice tap-then-confirm; the empty note takes no room; "(none left)".
+  - Not applied: an `action_in_flight` test (one `Set`, covered by reading); passing the loaded state through to save the demo's double `play.load` per roll; a test that every engine refusal sentence is kid-safe (they are fixed strings in `REJECTIONS`); the roll card's literal durations and the tablet segment wrap (both older, in the Backlog).
+- Playtests ran on `pnpm build` + `next start` with the already-running API on port 3001, as before.
+
+**How to try it:** `pnpm exec vitest run apps/api/src/tables apps/web/src/lib/seat.test.ts packages/rules/src/projection.test.ts`; `pnpm build`, start the API and `next start`, then `PLAYTEST_URL=http://localhost:3000 pnpm playtest seat-actions` (screenshots in `.playtest/seat-actions/`). Live: Kim check F63 (after F64).
 
 ## F62 — Combat order and spotlight (2026-12-06)
 **What changed:**

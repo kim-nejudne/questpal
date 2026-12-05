@@ -180,7 +180,9 @@ describe('projectGame on Dragonfall Keep', () => {
       fallen.combat.monsters.map(() => 'defeated'),
     );
     const moves = projectGame(fighting).campaign.archetypes.flatMap((a) => a.moves);
-    for (const m of moves) expect(Object.keys(m).sort()).toEqual(['description', 'id', 'name', 'usage']); // prettier-ignore
+    // `effect` is only the mechanic's type (F63: the device's Shield Up), never its numbers.
+    for (const m of moves) expect(Object.keys(m).sort()).toEqual(['description', 'effect', 'id', 'name', 'usage']); // prettier-ignore
+    for (const m of moves) expect(typeof m.effect).toBe('string');
   });
 
   it('hides the DM levers and monster numbers in every event a player gets', () => {

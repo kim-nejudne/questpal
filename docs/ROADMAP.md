@@ -170,12 +170,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F62 Combat order and spotlight
 
-- [ ] F63 Device actions and player tabs
-  - Spec: 4. Screens (4.6 Play, 4.8 Look); 7. AI engineering (7.5 Tool definitions)
-  - Depends: F62
-  - Done when:
-    - Dice tab: on-screen roll card or the real-dice picker (kid setting); My hero tab: stat tiles, HP, defense, moves with use pips, gear, text size; Story so far tab: the player-safe story and quest log; device actions (potion, token, Shield Up) on your turn; move buttons add "I use <move>" to the draft; the combat-locked layout from `seat.html?state=locked`
-  - Tests: playtest `seat-actions` — potion only on own turn; real-dice picker sends the chosen number; projected tabs hold no `dmOnly` text
+- [x] F63 Device actions and player tabs
 
 ## M11 — Full campaign play
 
@@ -371,3 +366,5 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 - Admin generation (F49): label a `validate` step whose problems a later repair fixed as "Found problems, repaired" instead of "Failed", and a one-line meaning for each failure code on the failure card
 - Family PIN (F54): a "Forgot PIN" reset that asks for the parent's account password (today a forgotten PIN can only be cleared in the database by Kim)
 - Demo hero names (F22): accept the curly `’` that phone keyboards type for `'`, as kid nicknames now do (`StartDemoSession.name` refuses "O’Neil" today)
+- Roll card motion (F63 UI review): the tumble, burst and wobble durations in `roll-card.css` (0.35 s, 0.9 s, 0.6 s, carried over from `play.css`) as `--dur-*` tokens zeroed under reduced motion like `--dur-roll-min`
+- Seat tablet segments (F60/F63 UI review): keep "Story so far" on one line in the 820 px segmented control (equal-width columns that fit their labels)

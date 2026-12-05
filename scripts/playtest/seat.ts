@@ -26,6 +26,7 @@ export const INFO: SeatInfo = {
   themeId: 'fantasy',
   status: 'lobby',
   mic: true,
+  realDice: false,
   seats: HEROES.map((h, i) => ({ seatNo: i + 1, heroId: h.id, name: h.name, archetype: h.archetype as 'protector', taken: i === 0 })), // prettier-ignore
 };
 const hero = (h: (typeof HEROES)[number]) => ({ ...h, stats: { strong: 0, quick: 3, clever: 1 }, defense: 13, moves: [], items: [], gold: 5, level: 1, levelUps: 0 }); // prettier-ignore

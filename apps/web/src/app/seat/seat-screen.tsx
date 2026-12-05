@@ -25,12 +25,13 @@ import { Portrait } from '../../components/portrait';
 import { TextSizeControl } from '../../components/text-size-control';
 import { seatStreamUrl } from '../../lib/join';
 import { listen, useListen } from '../../lib/listen';
-import { askOf, myHero, orderPills, seatAfter, seatStart, thinkingLine, type Seat } from '../../lib/seat'; // prettier-ignore
+import { askOf, gearOf, movesOf, myHero, orderPills, questOf, seatAfter, seatStart, thinkingLine, withMove, type Seat } from '../../lib/seat'; // prettier-ignore
 import { secondsLeft } from '../../lib/tv';
 import { useNow } from '../../lib/use-now';
 import { ARCHETYPE, portraitOf } from '../demo/archetypes';
 import { STAT } from '../demo/play/chips';
 import { useSkin } from '../demo/skin';
+import { ActNote, ActionRow, RollArea, useSeatActions, type SeatActs } from './seat-actions';
 
 type Load = { state: 'loading' | 'gone' | 'error' } | { state: 'ready'; info: SeatInfo };
 
@@ -140,6 +141,9 @@ function SeatDevice({ info, onGone }: { info: SeatInfo; onGone: () => void }) {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps -- one stream per seat
 
   const hero = myHero(s, info.heroId);
+  const ask = askOf(s, info.heroId);
+  const acts = useSeatActions(s.game, info.heroId, info.realDice, ask.kind === 'asking');
+  const mine = ask.kind === 'asking' && ask.mine;
   const arch = hero
     ? (s.game?.campaign.archetypes.find((a) => a.archetype === hero.archetype)?.themedName ?? ARCHETYPE[hero.archetype]) // prettier-ignore
     : null;
@@ -186,7 +190,7 @@ function SeatDevice({ info, onGone }: { info: SeatInfo; onGone: () => void }) {
           className={tab === 'turn' ? 'seat-turn seat-on' : 'seat-turn'}
           aria-label="Your turn"
         >
-          <Turn info={info} s={s} heroName={hero?.name} />
+          <Turn info={info} s={s} heroName={hero?.name} acts={acts} />
         </section>
         <section
           className={tab === 'turn' ? 'seat-side' : 'seat-side seat-on'}
@@ -207,8 +211,8 @@ function SeatDevice({ info, onGone }: { info: SeatInfo; onGone: () => void }) {
               </button>
             ))}
           </div>
-          {side === 'dice' && <DicePanel s={s} />}
-          {side === 'hero' && <HeroPanel s={s} heroId={info.heroId} />}
+          {side === 'dice' && <DicePanel s={s} acts={acts} realDice={info.realDice} />}
+          {side === 'hero' && <HeroPanel s={s} heroId={info.heroId} acts={acts} mine={mine} />}
           {side === 'story' && <StoryPanel s={s} />}
         </section>
       </div>
@@ -258,8 +262,20 @@ async function sendAction(text: string, ready: boolean, signal: AbortSignal): Pr
 }
 
 /** The Turn tab: what the DM asks, the mic, the draft, suggestions and "I'm ready!". */
-function Turn({ info, s, heroName }: { info: SeatInfo; s: Seat; heroName?: string }) {
+function Turn({
+  info,
+  s,
+  heroName,
+  acts,
+}: {
+  info: SeatInfo;
+  s: Seat;
+  heroName?: string;
+  acts: SeatActs;
+}) {
+  // prettier-ignore
   const ask = askOf(s, info.heroId);
+  const hero = myHero(s, info.heroId);
   const now = useNow();
   const mic = useListen(info.mic);
   // Never `listen()` for a kid without the mic (see useListen).
@@ -486,6 +502,8 @@ function Turn({ info, s, heroName }: { info: SeatInfo; s: Seat; heroName?: strin
             </ul>
           )}
         </Panel>
+        <RollArea acts={acts} id="seat-roll-turn" />
+        <ActNote acts={acts} />
         <p className="seat-note">
           <Icon name="memo" /> Plan your move while you wait
         </p>
@@ -495,6 +513,10 @@ function Turn({ info, s, heroName }: { info: SeatInfo; s: Seat; heroName?: strin
         </div>
         {micProblem}
         <div className="seat-spacer" />
+        <ActionRow game={s.game} hero={hero} mine={false} acts={acts} onMove={() => {}} />
+        <p className="seat-note">
+          <Icon name="lock" /> Potions, tokens and moves unlock on your turn.
+        </p>
         <div className="seat-ready">
           <Button variant="primary" size="xl" icon="lock" disabled>
             Send on your turn
@@ -530,11 +552,13 @@ function Turn({ info, s, heroName }: { info: SeatInfo; s: Seat; heroName?: strin
         </small>
       </Panel>
 
+      {asking && <RollArea acts={acts} id="seat-roll-turn" />}
       {micButton}
       {micProblem}
       {draftBox}
 
       {asking &&
+        !acts.card &&
         s.choices.map((c) => (
           <Button
             key={c.text}
@@ -546,6 +570,16 @@ function Turn({ info, s, heroName }: { info: SeatInfo; s: Seat; heroName?: strin
           </Button>
         ))}
 
+      {asking && (
+        <ActionRow
+          game={s.game}
+          hero={hero}
+          mine={ask.mine}
+          acts={acts}
+          onMove={(name) => edit(withMove(draft, name, DEMO_TEXT_MAX))}
+        />
+      )}
+      {asking && <ActNote acts={acts} />}
       <div className="seat-spacer" />
       {asking && (
         // Sticky, so the main action stays on screen when the Turn tab scrolls (150% text).
@@ -586,24 +620,55 @@ function Turn({ info, s, heroName }: { info: SeatInfo; s: Seat; heroName?: strin
   );
 }
 
-function DicePanel({ s }: { s: Seat }) {
+function DicePanel({ s, acts, realDice }: { s: Seat; acts: SeatActs; realDice: boolean }) {
   return (
-    <Panel className="seat-card">
-      <h2>
-        <Icon name="game-die" /> Dice
-      </h2>
-      <p>No roll right now. When the DM asks for one, it shows up here.</p>
-      {s.lastRoll && (
-        <p>
-          Last roll: <b>{s.lastRoll.line}</b> · {s.lastRoll.detail}
-        </p>
+    <>
+      {acts.card && (
+        // On a tablet the Turn column, always in view, holds the roll (one card, not two).
+        <div className="seat-dice-roll">
+          <RollArea acts={acts} id="seat-roll-dice" />
+        </div>
       )}
-    </Panel>
+      <Panel className="seat-card">
+        <h2>
+          <Icon name="game-die" /> Dice
+        </h2>
+        {acts.card ? (
+          <p className="seat-tablet-only">The DM asks for a roll: roll in the Turn column.</p>
+        ) : (
+          <p>No roll right now. When the DM asks for one, it shows up here.</p>
+        )}
+        <p>
+          {realDice
+            ? 'You roll real dice: roll your d20 on the table, then tap the number you got.'
+            : 'Tap Roll and the dice roll on the screen.'}
+        </p>
+        {s.lastRoll && (
+          <p>
+            Last roll: <b>{s.lastRoll.line}</b> · {s.lastRoll.detail}
+          </p>
+        )}
+      </Panel>
+      <ActNote acts={acts} />
+    </>
   );
 }
 
-function HeroPanel({ s, heroId }: { s: Seat; heroId: string | null }) {
+function HeroPanel({
+  s,
+  heroId,
+  acts,
+  mine,
+}: {
+  s: Seat;
+  heroId: string | null;
+  acts: SeatActs;
+  mine: boolean;
+}) {
+  // prettier-ignore
   const hero = myHero(s, heroId);
+  const moves = movesOf(s.game, hero);
+  const gear = gearOf(s.game, hero);
   return (
     <>
       <Panel className="seat-card">
@@ -631,6 +696,77 @@ function HeroPanel({ s, heroId }: { s: Seat; heroId: string | null }) {
           <p>Your hero arrives when the adventure starts.</p>
         )}
       </Panel>
+      {hero && moves.length > 0 && (
+        <Panel className="seat-card">
+          <h2>Moves</h2>
+          <ul className="seat-moves">
+            {moves.map((m) => (
+              <li key={m.id}>
+                <span>
+                  <Icon name={m.shield ? 'shield' : 'sparkles'} /> <b>{m.name}</b>{' '}
+                  <span className="seat-muted">· {m.when}</span>
+                </span>
+                {m.left !== null && (
+                  <span className="seat-uses">
+                    {m.left} left
+                    <span aria-hidden="true">
+                      {Array.from({ length: m.max }, (_, i) => (
+                        <i key={i} className={i < m.left! ? 'seat-pip seat-pip-on' : 'seat-pip'} />
+                      ))}
+                    </span>
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
+      {hero && (
+        <Panel className="seat-card">
+          <h2>Gear</h2>
+          {gear.names.length > 0 && <p>{gear.names.join(' · ')}</p>}
+          <p className="seat-gear-counts">
+            <span>
+              <Icon name="test-tube" /> Potions {gear.potions}
+            </span>
+            <span>
+              <Icon name="coin" /> Gold {hero.gold}
+            </span>
+            <span>
+              <Icon name="star" /> Tokens {hero.tokens}
+            </span>
+          </p>
+        </Panel>
+      )}
+      {hero && (gear.potions > 0 || hero.tokens > 0) && (
+        <>
+          <div className="seat-acts seat-acts-2">
+            <Button
+              icon="test-tube"
+              disabled={!mine || !gear.potions || !!acts.busy}
+              loading={acts.busy === 'potion'}
+              onClick={() => void acts.act('potion')}
+            >
+              Drink potion{gear.potions ? '' : ' (none left)'}
+            </Button>
+            <Button
+              icon="star"
+              disabled={!mine || !hero.tokens || !!acts.busy}
+              loading={acts.busy === 'token'}
+              onClick={() => void acts.act('token')}
+            >
+              Spend a token{hero.tokens ? '' : ' (none left)'}
+            </Button>
+          </div>
+          {mine ? (
+            <ActNote acts={acts} />
+          ) : (
+            <p className="seat-note">
+              <Icon name="lock" /> Potions and tokens unlock on your turn or when the DM asks.
+            </p>
+          )}
+        </>
+      )}
       <Panel className="seat-card">
         <h2>Text size</h2>
         <TextSizeControl />
@@ -639,17 +775,61 @@ function HeroPanel({ s, heroId }: { s: Seat; heroId: string | null }) {
   );
 }
 
+/** Story so far: every checked reply, and the quest log, all from the player projection. */
 function StoryPanel({ s }: { s: Seat }) {
+  const quest = questOf(s.game);
   return (
-    <Panel className="seat-card seat-story">
-      <h2>
-        <Icon name="scroll" /> Story so far
-      </h2>
-      {s.replies.length ? (
-        s.replies.map((r) => <p key={r.id}>{r.text}</p>)
-      ) : (
-        <p>The story starts on the table screen.</p>
+    <>
+      {quest?.chapter && (
+        <Panel className="seat-card">
+          <h2>
+            <Icon name="map" /> Quest
+          </h2>
+          <p>
+            <b>
+              Chapter {quest.chapter.number}: {quest.chapter.title}
+            </b>
+          </p>
+          <p>{quest.chapter.goal}</p>
+          {quest.place && <p>Now: {quest.place}</p>}
+          {quest.clues.length > 0 && (
+            <>
+              <h3 className="seat-sub">
+                <Icon name="magnifier" /> Clues
+              </h3>
+              <ul className="seat-list">
+                {quest.clues.map((c) => (
+                  <li key={c}>{c}</li>
+                ))}
+              </ul>
+            </>
+          )}
+          {quest.people.length > 0 && (
+            <>
+              <h3 className="seat-sub">
+                <Icon name="speech" /> People you met
+              </h3>
+              <ul className="seat-list">
+                {quest.people.map((n) => (
+                  <li key={n.name}>
+                    <b>{n.name}</b>: {n.short}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </Panel>
       )}
-    </Panel>
+      <Panel className="seat-card seat-story">
+        <h2>
+          <Icon name="scroll" /> Story so far
+        </h2>
+        {s.story.length ? (
+          s.story.map((text, i) => <p key={i}>{text}</p>)
+        ) : (
+          <p>The story starts on the table screen.</p>
+        )}
+      </Panel>
+    </>
   );
 }
