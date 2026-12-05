@@ -68,14 +68,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F26 Theme and hero pick
 
-- [ ] F27 Demo play screen
-  - Spec: 4. Screens (4.8 Look); 9. Public demo (9.1 Experience); 4. Screens (4.2 Visitor)
-  - Depends: F26, F23
-  - Done when:
-    - `/demo/play` matches `docs/design/mocks-src/demo-play.html` (default and streaming): one-line header (title, 📖 reading level with text size, 🔊, 🔧), narration panel with streamed words fading in, gold caret, inline chips where tool results land, the sheet bar with a 2 s glow on changed values, suggestion buttons with choice icons, the "🔧 Try" chip after turn 3, text input with the 280 counter and Send
-    - Auto-follow unless scrolled up, then "↓ New story"; `aria-live` announces whole replies only; refresh restores the session
-    - The end of the adventure goes to `/demo/end`
-  - Tests: playtest `demo-play` — a full fake one-shot at 390×844: chips appear, gold glows, refresh mid-story restores it; `story.test.tsx` — the live region gets whole replies only
+- [x] F27 Demo play screen
 
 - [ ] F28 Roll card and dice
   - Spec: 4. Screens (4.8 Look); 4. Screens (4.2 Visitor)
@@ -532,3 +525,6 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 - Premium text-to-speech voices; translations
 - PR previews and blocking eval gates on pull requests, if the build moves to PRs
 - Item effects beyond potions in the rules engine (Lucky Coin's reroll per session, Cloak of Shadows' advantage on sneaking): §7.5 has no item-use tool or device action yet (DECISIONS 34)
+- `/demo/play` restore with chips: store or rebuild each turn's public events (split at `round_begun`) in `DemoSessionView.transcript`, so a refresh shows the chips too (DECISIONS 50)
+- `/demo/play` sheet bar ▾: the full hero sheet (stats, moves with use pips, gear) as a sheet over the story (DESIGN.md "Sheet bar")
+- Chips for level-ups and chapter ends in the demo (DESIGN.md has no chip type for them yet)

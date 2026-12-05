@@ -69,6 +69,8 @@ export type TranscriptTurn = {
 export type DemoSessionView = {
   heroId: string; // the visitor's hero; the other one is the AI companion
   companionId: string;
+  /** The reading level picked at the start, for the 📖 button. */
+  ageGroup: AgeGroupId;
   state: PlayerGame;
   transcript: TranscriptTurn[];
   turnInFlight: boolean;

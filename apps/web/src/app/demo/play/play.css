@@ -1,0 +1,317 @@
+/* `/demo/play` solo layout (DESIGN.md "/demo/play", mock demo-play.html). Tokens, plus the px
+   values DESIGN.md or the mock name (520 column, 56 fade, 52 input, 6 header gap). */
+.play-page {
+  height: 100dvh;
+  max-width: 520px;
+  margin-inline: auto;
+  padding: var(--space-4);
+  /* Normally nothing scrolls but the story; if the story hits its floor (150% text on a small
+     phone with every control showing), the page scrolls instead of the story vanishing. */
+  overflow-y: auto;
+}
+.play {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.play-status {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ── Header: one line, title then three 48 px icon buttons ── */
+.play-header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+.play-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: var(--font-display-weight);
+  font-size: calc(var(--text-xl) * var(--font-display-scale));
+  line-height: var(--leading-tight);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.play-header .btn-icon {
+  flex-direction: column;
+  gap: 0;
+  line-height: 1;
+}
+.play-header .btn-icon small {
+  /* The mock's 12 px, unscaled, so "11–12" still fits the fixed 48 px button at 150% text. */
+  font-size: 12px;
+  font-weight: var(--weight-bold);
+  margin-top: 2px;
+}
+.play-menu {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  right: 0;
+  left: 0;
+  z-index: 2;
+  box-shadow: var(--shadow-sheet);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  flex: none;
+}
+.play-menu p {
+  margin: 0;
+}
+
+/* ── Narration panel: scrolls inside, content bottom-aligned, top 56 px fades out ── */
+.story-wrap {
+  position: relative;
+  flex: 1;
+  /* The story never shrinks below about four lines. */
+  min-height: calc(var(--tap-xl) * 2.5);
+  display: flex;
+}
+.story {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 56px);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 56px);
+}
+.story:focus-visible {
+  /* Inside the box: the top fade mask would hide an outer ring. */
+  outline: 3px solid var(--color-focus);
+  outline-offset: -3px;
+}
+/* margin-top: auto, not justify-content: flex-end, so the top stays reachable by scrolling. */
+.story-flow {
+  margin-top: auto;
+  padding-top: 56px;
+}
+.story p {
+  margin: 0 0 var(--space-3);
+  line-height: var(--leading-narration);
+  overflow-wrap: anywhere;
+}
+.story-turn.old p:not(.said) {
+  color: var(--color-text-muted);
+}
+.story .ornament {
+  margin: var(--space-1) 0 var(--space-3);
+}
+.said {
+  max-width: 80%;
+  width: fit-content;
+  margin: 0 0 var(--space-3) auto;
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card) var(--radius-card) 4px var(--radius-card);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-sm);
+}
+.story p.said {
+  line-height: var(--leading-body);
+}
+.story-waiting {
+  color: var(--color-text-muted);
+}
+.story .chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 var(--space-3);
+}
+.caret {
+  display: inline-block;
+  width: 3px;
+  height: 1.1em;
+  background: var(--color-rule);
+  vertical-align: -3px;
+  margin-left: 2px;
+  border-radius: 2px;
+}
+.word {
+  animation: word-in var(--dur-word) var(--ease-out);
+}
+@keyframes word-in {
+  from {
+    opacity: 0;
+  }
+}
+.story-new {
+  position: absolute;
+  bottom: var(--space-3);
+  left: 50%;
+  transform: translateX(-50%);
+  box-shadow: var(--shadow-raise);
+}
+
+/* ── Sheet bar ── */
+.sheet {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap; /* at 150% text on a 360 px phone the values move to a second line */
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-2);
+  min-height: var(--tap-lg);
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  box-shadow: var(--shadow-raise);
+}
+.sheet-who {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.sheet-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sheet-value {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.15;
+}
+.sheet-value b {
+  font-size: var(--text-sm);
+  white-space: nowrap;
+  padding: 0 4px;
+}
+.sheet-value small {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+/* HP: "❤️ HP 9/12" over its bar. */
+.sheet-hp {
+  display: grid;
+  grid-template-columns: auto auto;
+  column-gap: 4px;
+  row-gap: 4px;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  white-space: nowrap;
+}
+.sheet-hp .hp {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-width: 64px;
+}
+/* A value a chip changed glows in the chip's color for --dur-glow (I-2). */
+.glow-hp {
+  --glow-bg: var(--chip-hp-bg);
+  --glow-fg: var(--chip-hp-fg);
+}
+.glow-gold {
+  --glow-bg: var(--chip-gold-bg);
+  --glow-fg: var(--chip-gold-fg);
+}
+.glow-token {
+  --glow-bg: var(--chip-token-bg);
+  --glow-fg: var(--chip-token-fg);
+}
+.glow-hp,
+.glow-gold,
+.glow-token {
+  border-radius: 6px;
+  animation: sheet-glow var(--dur-glow) linear;
+}
+@keyframes sheet-glow {
+  0%,
+  85% {
+    background: var(--glow-bg);
+    color: var(--glow-fg);
+  }
+}
+
+/* ── Controls ── */
+.play-controls {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.play-controls:empty {
+  display: none;
+}
+.play-error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+.play-error p,
+.play-roll-result {
+  margin: 0;
+}
+
+/* ── Text input row ── */
+.play-input {
+  flex: none;
+  display: flex;
+  gap: var(--space-2);
+}
+.play-field {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+}
+.play-field .field {
+  flex: 1;
+  min-width: 0;
+  padding-right: calc(var(--space-3) + 7ch);
+}
+.play-count {
+  position: absolute;
+  right: var(--space-3);
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  pointer-events: none;
+}
+/* --color-hp, not --chip-hp-bg, for contrast (DECISIONS 49). */
+.play-count-full {
+  color: var(--color-hp);
+}
+.btn.play-send {
+  width: 52px;
+  height: 52px;
+  flex: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .word {
+    animation: none;
+  }
+}

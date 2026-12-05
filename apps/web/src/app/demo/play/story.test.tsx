@@ -1,0 +1,68 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import { Story, wholeSentences, type StoryTurn } from './story';
+
+const opening: StoryTurn = { parts: [{ text: 'The bell rings in the village.' }] };
+const streaming: StoryTurn = {
+  said: 'Wren: I peek through the gate.',
+  parts: [{ text: 'The gate creaks open. A goblin' }],
+};
+const done: StoryTurn = {
+  ...streaming,
+  parts: [
+    { text: 'The gate creaks open. ' },
+    { chips: [{ type: 'gold', amount: 5 }] },
+    { text: 'A goblin snorts awake.' },
+  ],
+};
+
+/** The text of the `aria-live` region. */
+function announced(turns: StoryTurn[], live: StoryTurn | null): string {
+  const html = renderToStaticMarkup(
+    <Story turns={turns} live={live} waitingText="The DM is writing…" reducedMotion={false} />,
+  );
+  const m = /<p class="sr-only" aria-live="polite"[^>]*>([\s\S]*?)<\/p>/.exec(html);
+  if (!m) throw new Error('no live region');
+  return m[1]!;
+}
+
+describe('Story', () => {
+  it('announces whole replies only: a streaming reply never reaches the live region', () => {
+    expect(announced([opening], streaming)).toBe('The bell rings in the village.');
+    expect(announced([opening], { ...streaming, parts: [] })).toBe('The bell rings in the village.'); // prettier-ignore
+  });
+
+  it('announces the reply once it is done, whole', () => {
+    expect(announced([opening, done], null)).toBe('The gate creaks open. A goblin snorts awake.');
+  });
+
+  it('renders the chips inline where they landed, the said bubble and the caret while streaming', () => {
+    const html = renderToStaticMarkup(
+      <Story turns={[opening]} live={done} waitingText="" reducedMotion={false} />,
+    );
+    const gate = html.indexOf('creaks');
+    const chip = html.indexOf('Gold +5');
+    const goblin = html.indexOf('snorts');
+    expect(gate).toBeLessThan(chip);
+    expect(chip).toBeLessThan(goblin);
+    expect(html).toContain('<p class="said">Wren: I peek through the gate.</p>');
+    expect(html).toContain('class="caret"');
+    expect(html).toContain('story-turn old'); // the opening is muted under the new turn
+  });
+
+  it('renders model text as text, never markup', () => {
+    const html = renderToStaticMarkup(
+      <Story turns={[{ parts: [{ text: '<b>hi</b>' }] }]} live={null} waitingText="" reducedMotion={false} />, // prettier-ignore
+    );
+    expect(html).not.toContain('<b>');
+    expect(html).toContain('&lt;b&gt;hi&lt;/b&gt;');
+  });
+});
+
+describe('wholeSentences (reduced motion)', () => {
+  it('keeps finished sentences and holds back the one still streaming', () => {
+    expect(wholeSentences('The gate creaks open. A gob')).toBe('The gate creaks open.');
+    expect(wholeSentences('“Who goes there?” he squeaks')).toBe('“Who goes there?”');
+    expect(wholeSentences('A gob')).toBe('');
+  });
+});

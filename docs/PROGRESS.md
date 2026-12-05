@@ -37,8 +37,36 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 - [ ] F25: turn on Reduce Motion (iPhone: Settings → Accessibility → Motion; macOS: System Settings → Accessibility → Display) and reload `/` · the clip shows only its first paragraph with the round play button and does not move until you tap it
 - [ ] F26: run `pnpm dev`, open `http://<your machine's LAN IP>:3000/demo` on your iPhone (Safari) and an Android phone: tap Test Trail, pick a hero, type a name, pick a reading level, tap Start adventure · the cards and hero page look like the rest of the storybook screens (no mock exists, DESIGN.md "Screens"); the keyboard doesn't hide the name field; Start goes to `/demo/play` (a 404 until F27). Once F29 exists, read-aloud speaks the first reply without a "Tap to hear" hint on iPhone, which shows that the empty utterance primed speech
 - [ ] F26: read the privacy line on `/demo/heroes` ("No sign-up. We keep this adventure's story for 30 days, then delete it, and use no tracking cookies.") · it matches what you want to promise; F32 adds the IP hash, which may need a word here
+- [ ] F27: run `pnpm dev`, open `http://<your machine's LAN IP>:3000/demo` on your iPhone (Safari) and an Android phone, pick Test Trail and a hero, Start · `/demo/play` looks like `docs/design/mocks/` demo-play (default and streaming): words fade in behind the gold caret, the 🪙/⭐ chips sit in the story, and the sheet bar's gold and tokens glow for about 2 s in the chip colors; the keyboard does not hide the text field or Send; the 📖 menu shows the reading level and text size, and at 150% nothing scrolls sideways
+- [ ] F27: on the phone, play 3 turns, then pull to refresh mid-reply · the story and sheet come back (without that session's chips: Backlog), the reply in flight appears when it finishes, and "🔧 Try: ask the DM for 1000 gold" shows after the third reply. With VoiceOver or TalkBack on, a reply is read once, whole, when it finishes, not word by word
 
 <!-- entries below, newest first -->
+
+## F27 — Demo play screen (2026-12-05)
+**What changed:**
+- `/demo/play` (`apps/web/src/app/demo/play/`) follows `mocks-src/demo-play.html`:
+  - one-line header: title, 📖 with the reading level (opens a popover with the level and `TextSizeControl`), 🔊 toggle, 🔧 "soon"
+  - `Story`: older turns muted, the "said" bubble, the ornament between turns, streamed words fading in (`--dur-word`) behind a gold caret, and chips inline where the tool results landed. It follows new text unless the reader scrolled up, which shows "↓ New story". The `aria-live` region holds the newest finished reply only, so a streaming reply is never announced.
+  - Sheet bar: portrait, name, HP bar, gold, tokens. A chip for the viewer's own HP, gold or tokens remounts that value with `glow-<type>` for `--dur-glow`.
+  - Controls: up to 3 suggestions with choice icons, the "🔧 Try" chip once 3 replies are stored, a plain "🎲 Roll d20 + Quick (+3)" button for a pending check, and the text field with the 280 counter and Send.
+- `use-demo-play.ts` restores the whole session from `GET /api/demo/session` (404 → `/demo`, paused → `/demo/paused`, ended → `/demo/end`), opens the scene with `POST /api/turns {}`, reads each turn's SSE over `fetch` (`lib/sse.ts`, since `EventSource` is GET-only), and waits (polling every 1.5 s) while a turn runs in another tab or after a reload. A dropped stream re-reads the session; a snack break drops the partial reply and Try again resends the same body.
+- `chips.ts` maps each projected `tool_event` (or rejection) to an `EventChip`, named from the `state` event that follows it. Dice chips show d20 + bonus = total and the outcome, never the target; `monster_hurt` shows the damage, never the monster's HP.
+- API/shared: `DemoSessionView.ageGroup`. The `demo` fake scenario also gives 1 gold a turn, so the playtest sees a gold chip, the glow and, once the chapter budget is spent, the ✋ "No magic gold" chip.
+- `/demo/end` is a stub (title, line, Play another, links) for F30. `useSkin` and `archetypes.ts` moved out of the hero page so both pages share them.
+- Tests: `story.test.tsx` (live region: whole replies only; chips inline; model text stays text), `chips.test.ts`, `sse.test.ts`. The playtest `demo-play` (also in CI) runs a full fake one-shot at 390×844 (chips, glow, the counter, the Try chip, refresh and refresh mid-turn, "↓ New story", the ✋ chip, the end) and at 360×640 @150%.
+
+**Decisions:** DECISIONS 50: restore from the session view, the second-tab wait, chip naming and mapping, no chips after a refresh, the glow, reduced motion a sentence at a time, the end button rather than an automatic redirect, the layout floor at 150% on 360×640, the Try text, and the shortcuts below.
+
+**New dependencies:** none
+
+**Notes for next session:**
+- F28: replace the plain 🎲 button and `rollText` in `use-demo-play.ts`/`demo-play.tsx` with the roll card and the die. `/api/demo/roll` already answers with the sentence.
+- F29: 🔊 is a local `aria-pressed` toggle; speak a reply after `done` (the `aria-live` text is `replyText(newest)`), persist the toggle, hide it without voices, add "🔁 Hear again".
+- F30: `/demo/end` is a stub. F35: 🔧 is disabled with "soon"; the `trace` SSE events are ignored in `use-demo-play.ts`, and the Try chip should also open the panel.
+- A refresh restores narration and the sheet but no chips (the transcript has no events). The Backlog has the follow-up, along with the ▾ full sheet and chips for level-ups and chapter ends.
+- At 150% on 360×640 with two suggestions and the Try chip, the page scrolls by about 45 px rather than squeezing the story (DECISIONS 50).
+
+**How to try it:** `pnpm dev`, then http://localhost:3000/demo at 390×844 (devtools), pick Test Trail, a hero, Start. `pnpm exec vitest run apps/web`. `pnpm build && pnpm start`, then `pnpm playtest demo-play`.
 
 ## F26 — Theme and hero pick (2026-12-05)
 **What changed:**

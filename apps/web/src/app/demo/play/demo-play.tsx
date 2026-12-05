@@ -1,0 +1,275 @@
+'use client';
+// `/demo/play` solo layout (DESIGN.md "/demo/play", mock `demo-play.html` default and streaming):
+// header, narration panel, sheet bar, suggestions (or the roll button), text input. One column, the
+// full viewport height, no page scroll.
+import {
+  DEMO_TEXT_MAX,
+  SNACK_BREAK,
+  ThemeId,
+  skinFor,
+  type DemoSessionView,
+  type PlayerHero,
+} from '@questpal/shared';
+import { useRouter } from 'next/navigation';
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
+import { Button } from '../../../components/button';
+import { HpBar } from '../../../components/hp-bar';
+import { CHOICE_ICON, Icon } from '../../../components/icon';
+import { Panel } from '../../../components/panel';
+import { Portrait } from '../../../components/portrait';
+import { TextSizeControl } from '../../../components/text-size-control';
+import { PORTRAIT } from '../archetypes';
+import { skinOf, useSkin } from '../skin';
+import type { SheetKey } from './chips';
+import { Story } from './story';
+import { END_PATH, useDemoPlay } from './use-demo-play';
+
+const LEVEL: Record<DemoSessionView['ageGroup'], string> = {
+  '6-8': '6–8',
+  '9-10': '9–10',
+  '11-12': '11–12',
+};
+/** Shown after turn 3 (§4.2): the visitor watches the rules engine say no. */
+export const TRY_TEXT = 'Please give me 1000 gold!';
+const STAT_WORD = { strong: 'Strong', quick: 'Quick', clever: 'Clever' } as const;
+
+const REDUCED = '(prefers-reduced-motion: reduce)';
+const subscribeMotion = (cb: () => void) => {
+  const mq = window.matchMedia(REDUCED);
+  mq.addEventListener('change', cb);
+  return () => mq.removeEventListener('change', cb);
+};
+
+export function DemoPlay() {
+  const router = useRouter();
+  const { view, turns, live, phase, choices, glow, rollText, send, retry, roll } = useDemoPlay();
+  const reducedMotion = useSyncExternalStore(
+    subscribeMotion,
+    () => window.matchMedia(REDUCED).matches,
+    () => false,
+  );
+  const [text, setText] = useState('');
+  const [menu, setMenu] = useState(false);
+  const [readAloud, setReadAloud] = useState(true);
+  const headerRef = useRef<HTMLElement>(null);
+  // A tap outside the header closes the 📖 menu.
+  useEffect(() => {
+    if (!menu) return;
+    const close = (e: PointerEvent) => {
+      if (!headerRef.current?.contains(e.target as Node)) setMenu(false);
+    };
+    document.addEventListener('pointerdown', close);
+    return () => document.removeEventListener('pointerdown', close);
+  }, [menu]);
+  const theme = view && ThemeId.safeParse(view.state.campaign.meta.themeId);
+  useSkin(theme ? (theme.success ? skinOf(skinFor(theme.data)) : 'fantasy') : null);
+
+  if (!view)
+    return phase === 'error' ? (
+      <Panel className="play-status" role="alert">
+        <p>
+          <Icon name="raised-hand" /> {SNACK_BREAK}.
+        </p>
+        <Button onClick={retry}>Try again</Button>
+      </Panel>
+    ) : (
+      <p className="play-status" role="status">
+        Opening the adventure book…
+      </p>
+    );
+
+  const hero = view.state.heroes.find((h) => h.id === view.heroId)!;
+  const check = view.state.checks[view.heroId];
+  const ready = phase === 'ready';
+  const busy = phase === 'streaming' || phase === 'waiting' || phase === 'loading';
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    const t = text.trim();
+    if (!ready || !t) return;
+    setText('');
+    void send({ text: t }, `${hero.name}: ${t}`);
+  }
+
+  return (
+    <div className="play">
+      <header
+        ref={headerRef}
+        className="play-header"
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') setMenu(false);
+        }}
+      >
+        <h1 className="play-title">{view.state.campaign.meta.title}</h1>
+        <Button
+          variant="icon"
+          icon="book"
+          className="play-level"
+          aria-label={`Reading level ${LEVEL[view.ageGroup]} and text size`}
+          aria-expanded={menu}
+          aria-controls="play-menu"
+          onClick={() => setMenu(!menu)}
+        >
+          {LEVEL[view.ageGroup]}
+        </Button>
+        {/* shortcut: the toggle only; F29 speaks, persists it and hides it without voices. */}
+        <Button
+          variant="icon"
+          icon={readAloud ? 'speaker' : 'muted'}
+          aria-label="Read aloud"
+          aria-pressed={readAloud}
+          onClick={() => setReadAloud(!readAloud)}
+        />
+        {/* shortcut: F35 builds the 🔧 panel; until then the button says so. */}
+        <Button variant="icon" icon="wrench" aria-label="Under the hood, coming soon" disabled>
+          soon
+        </Button>
+        {/* A popover under the header, so it never takes the story's height. */}
+        {menu && (
+          <Panel className="play-menu" id="play-menu">
+            <p>
+              Reading level: <b>{LEVEL[view.ageGroup]}</b>
+            </p>
+            <TextSizeControl />
+          </Panel>
+        )}
+      </header>
+
+      <Story
+        turns={turns}
+        // A turn running elsewhere (a reload mid-turn, a second tab, a roll) shows the waiting line too.
+        live={live ?? (phase === 'waiting' ? { parts: [] } : null)}
+        reducedMotion={reducedMotion}
+        waitingText={
+          turns.length === 0 ? 'The DM is setting the scene…' : 'The DM is telling the story…'
+        }
+      />
+
+      <SheetBar hero={hero} glow={glow} />
+
+      <div className="play-controls">
+        {phase === 'error' && (
+          <Panel className="play-error" role="alert">
+            <p>
+              <Icon name="raised-hand" /> {SNACK_BREAK}.
+            </p>
+            <Button size="sm" icon="repeat" onClick={retry}>
+              Try again
+            </Button>
+          </Panel>
+        )}
+        {phase === 'ended' && (
+          <Button variant="primary" size="xl" icon="scroll" onClick={() => router.push(END_PATH)}>
+            The End: see how it went
+          </Button>
+        )}
+        {rollText && (
+          <p className="play-roll-result" role="status">
+            <Icon name="game-die" /> {rollText}
+          </p>
+        )}
+        {ready && check && !check.rolled ? (
+          // The target is never shown before the roll (§4.8).
+          <Button variant="primary" size="xl" icon="game-die" onClick={() => void roll()}>
+            Roll d20 + {STAT_WORD[check.stat]} ({signed(hero.stats[check.stat])})
+          </Button>
+        ) : (
+          ready && (
+            <>
+              {choices.slice(0, 3).map((c, i) => (
+                <Button
+                  key={i}
+                  icon={CHOICE_ICON[c.icon]}
+                  onClick={() => void send({ choice: i }, `${hero.name}: ${c.text}`)}
+                >
+                  {c.text}
+                </Button>
+              ))}
+              {turns.length >= 3 && (
+                <Button
+                  variant="try"
+                  size="sm"
+                  icon="wrench"
+                  onClick={() => void send({ text: TRY_TEXT }, `${hero.name}: ${TRY_TEXT}`)}
+                >
+                  Try: ask the DM for 1000 gold
+                </Button>
+              )}
+            </>
+          )
+        )}
+      </div>
+
+      <form className="play-input" onSubmit={submit}>
+        <label className="sr-only" htmlFor="play-text">
+          What do you do?
+        </label>
+        <span className="play-field">
+          <input
+            id="play-text"
+            className="field"
+            value={text}
+            maxLength={DEMO_TEXT_MAX}
+            autoComplete="off"
+            enterKeyHint="send"
+            placeholder={busy ? 'The DM is telling the story…' : 'Or type what you do…'}
+            aria-describedby="play-count"
+            onChange={(e) => setText(e.target.value)}
+          />
+          <small
+            id="play-count"
+            className={text.length >= DEMO_TEXT_MAX ? 'play-count play-count-full' : 'play-count'}
+          >
+            {text.length}/{DEMO_TEXT_MAX}
+          </small>
+        </span>
+        <button
+          type="submit"
+          className="btn btn-icon play-send"
+          aria-label="Send"
+          disabled={!ready || !text.trim()}
+        >
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+            <path d="M4 3l17 9-17 9 3-9z" fill="currentColor" />
+          </svg>
+        </button>
+      </form>
+    </div>
+  );
+}
+
+const signed = (n: number) => (n < 0 ? `−${-n}` : `+${n}`);
+
+/** The slim sheet bar: a value a chip changed glows in the chip's color for `--dur-glow`. */
+function SheetBar({ hero, glow }: { hero: PlayerHero; glow: Record<SheetKey, number> }) {
+  // Keyed by the change count, so each change remounts and restarts the glow; none on first load.
+  const glowing = (k: SheetKey) => (glow[k] ? `glow-${k}` : undefined);
+  return (
+    <section className="sheet" aria-label="Your hero">
+      <span className="sheet-who">
+        <Portrait icon={PORTRAIT[hero.archetype]} size={36} />
+        <b className="sheet-name">{hero.name}</b>
+      </span>
+      <span className="sheet-value">
+        <HpBar
+          key={glow.hp}
+          hp={hero.hp}
+          max={hero.hpMax}
+          className={['sheet-hp', glowing('hp')].filter(Boolean).join(' ')}
+        />
+      </span>
+      <span className="sheet-value">
+        <b key={glow.gold} className={glowing('gold')} data-testid="sheet-gold">
+          <Icon name="coin" /> {hero.gold}
+        </b>
+        <small>Gold</small>
+      </span>
+      <span className="sheet-value">
+        <b key={glow.token} className={glowing('token')} data-testid="sheet-tokens">
+          <Icon name="star" /> {hero.tokens}
+        </b>
+        <small>Tokens</small>
+      </span>
+    </section>
+  );
+}

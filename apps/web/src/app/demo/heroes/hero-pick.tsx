@@ -9,11 +9,12 @@ import {
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Button } from '../../../components/button';
-import { Icon, type IconName } from '../../../components/icon';
+import { Icon } from '../../../components/icon';
 import { Panel } from '../../../components/panel';
 import { Portrait } from '../../../components/portrait';
 import { demoApi, fieldRejected, isPaused, PAUSED_PATH } from '../../../lib/demo-api';
-import { skinOf } from '../skin';
+import { ARCHETYPE, PORTRAIT } from '../archetypes';
+import { skinOf, useSkin } from '../skin';
 import { useOneShots } from '../use-one-shots';
 
 type AgeGroup = StartDemoSession['ageGroup'];
@@ -22,19 +23,6 @@ const LEVELS: { id: AgeGroup; label: string }[] = [
   { id: '9-10', label: '9–10' },
   { id: '11-12', label: '11–12' },
 ];
-// Noto stand-ins until each skin's archetype portraits exist (DESIGN.md "Icons", DECISIONS 47).
-const PORTRAIT: Record<ArchetypeId, IconName> = {
-  protector: 'shield',
-  sharpshooter: 'bow',
-  trickster: 'telescope',
-  brain: 'crystal-ball',
-};
-const ARCHETYPE: Record<ArchetypeId, string> = {
-  protector: 'Protector',
-  sharpshooter: 'Sharpshooter',
-  trickster: 'Trickster',
-  brain: 'Brain',
-};
 const signed = (n: number) => (n < 0 ? `−${-n}` : `+${n}`);
 const NAME_RULE = 'Use letters, spaces, apostrophes and hyphens only.';
 
@@ -58,18 +46,8 @@ export function HeroPick({ oneShotId }: { oneShotId: string }) {
   useEffect(() => {
     if (oneShots.state === 'ready' && !card) router.replace('/demo');
   }, [oneShots.state, card, router]);
-  // The page wears the adventure's skin while it is open.
   const skin = card && skinOf(card.skin);
-  useEffect(() => {
-    if (!skin) return;
-    const root = document.documentElement;
-    const before = root.dataset.skin;
-    root.dataset.skin = skin;
-    return () => {
-      if (before) root.dataset.skin = before;
-      else delete root.dataset.skin;
-    };
-  }, [skin]);
+  useSkin(skin);
 
   if (oneShots.state === 'error')
     return (

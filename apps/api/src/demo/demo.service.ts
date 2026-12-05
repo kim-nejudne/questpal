@@ -168,6 +168,7 @@ export class DemoService {
     return {
       heroId: party.find((h) => !h.isCompanion)!.id,
       companionId: party.find((h) => h.isCompanion)!.id,
+      ageGroup: p.ageGroup,
       state: projectGame(state),
       transcript: rows.map((r) => ({
         round: r.round,
@@ -331,6 +332,7 @@ export class DemoService {
         id: playthroughs.id,
         status: guestSessions.status,
         turnsUsed: guestSessions.turnsUsed,
+        ageGroup: guestSessions.ageGroup,
         heroId: heroes.id,
       })
       .from(playthroughs)

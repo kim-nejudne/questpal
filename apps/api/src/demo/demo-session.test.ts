@@ -83,6 +83,7 @@ describe('demo sessions', () => {
     expect(companion).toMatchObject({ name: 'Wizard', archetype: 'brain' });
     expect(view.transcript).toEqual([]);
     expect(view.turnInFlight).toBe(false);
+    expect(view.ageGroup).toBe('9-10'); // the 📖 button shows the picked reading level
     expect(view.state.checks).toEqual({});
     // The player projection: no DM-only text or monster HP numbers.
     expect(JSON.stringify(view)).not.toMatch(/dmOnly|"hp":\d+,"hpMax":\d+,"status"/);

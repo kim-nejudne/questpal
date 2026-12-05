@@ -1,5 +1,5 @@
 {
-  "description": "A demo turn (fake mode's /api/turns): a short scene, a Hero Token for bravery, then end_turn with two choices.",
+  "description": "A demo turn (fake mode's /api/turns): a short scene, a coin and a Hero Token for bravery, then end_turn with two choices. The coin comes out of the chapter's gold budget, so once that is spent the engine rejects it (a ✋ chip).",
   "calls": [
     {
       "text": [
@@ -8,6 +8,10 @@
         "What do you do?"
       ],
       "toolCalls": [
+        {
+          "name": "change_gold",
+          "input": { "heroId": "{{hero0}}", "delta": 1, "reason": "a shiny coin by the stone" }
+        },
         { "name": "award_token", "input": { "heroId": "{{hero0}}", "reason": "brave" } },
         {
           "name": "end_turn",
