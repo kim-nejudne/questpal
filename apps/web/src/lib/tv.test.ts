@@ -1,0 +1,122 @@
+import type { PlayerGame, TableStreamEvent, TableView } from '@questpal/shared';
+import { describe, expect, it } from 'vitest';
+import { roundLine, secondsLeft, tvAfter, tvStart, type Tv } from './tv';
+
+const table: TableView = {
+  id: 't1',
+  playthroughId: 'p1',
+  title: 'Dragonfall Keep',
+  code: 'KQXT',
+  joinToken: 'A'.repeat(22),
+  status: 'lobby',
+  sessionNo: 1,
+  lobbyUntil: '2026-12-05T19:00:00.000Z',
+  seats: [1, 2].map((n) => ({ seatNo: n, heroId: `h${n}`, name: n === 1 ? 'Wren' : 'Bramble', archetype: 'protector', taken: false })), // prettier-ignore
+};
+
+const game = {
+  campaign: {
+    monsters: [{ id: 'goblin', name: 'Goblin archer', description: '' }],
+    archetypes: [],
+    items: [],
+    locations: [],
+    npcs: [],
+  },
+  heroes: [
+    { id: 'h1', name: 'Wren' },
+    { id: 'h2', name: 'Bramble' },
+  ],
+  combat: { monsters: [{ id: 'm1', monsterId: 'goblin', status: 'active', condition: 'Fine' }] },
+} as unknown as PlayerGame;
+
+const ev = (event: Record<string, unknown>): TableStreamEvent => ({
+  type: 'tool_event',
+  event: event as { type: string },
+});
+const run = (msgs: TableStreamEvent[], tv: Tv = tvStart(table)) => msgs.reduce(tvAfter, tv);
+
+describe('the TV from its stream', () => {
+  it('starts from the table: its seats, no story, nothing pending', () => {
+    const tv = tvStart(table);
+    expect(tv).toMatchObject({ seats: table.seats, replies: [], writing: false, round: null, lastRoll: null, ended: false }); // prettier-ignore
+  });
+
+  it('seats and the join notice come from the table’s rows', () => {
+    const tv = run([ev({ type: 'seat_joined', seatNo: 2, heroId: 'h2', name: 'Bramble' })]);
+    expect(tv.seats.map((s) => s.taken)).toEqual([false, true]);
+    expect(tv.notice).toBe('Someone joined Seat 2: Bramble');
+  });
+
+  it('writing, then a checked reply with the chips of the events before it, newest three kept', () => {
+    const tv = run([
+      { type: 'state', state: game },
+      { type: 'writing' },
+      ev({ type: 'damaged', heroId: 'h2', amount: 2, hp: 10 }),
+      ev({ type: 'round_started', round: 2 }),
+    ]);
+    expect(tv.writing).toBe(true);
+    const after = tvAfter(tv, { type: 'reply', text: 'Ouch! Bramble trips.' });
+    expect(after.writing).toBe(false);
+    expect(after.pending).toEqual([]);
+    // The TV is nobody's hero, so every chip names its hero (I-2).
+    expect(after.replies).toEqual([{ id: 1, text: 'Ouch! Bramble trips.', chips: [{ type: 'hp', amount: -2, hero: 'Bramble' }] }]); // prettier-ignore
+    const more = run(
+      ['A.', 'B.', 'C.'].map((text) => ({ type: 'reply', text }) as const),
+      after,
+    );
+    expect(more.replies.map((r) => [r.id, r.text])).toEqual([
+      [2, 'A.'],
+      [3, 'B.'],
+      [4, 'C.'],
+    ]);
+  });
+
+  it('a reply before any game state has no chips', () => {
+    const tv = run([ev({ type: 'gold_changed', heroId: 'h1', delta: 5, gold: 5 }), { type: 'reply', text: 'Hi.' }]); // prettier-ignore
+    expect(tv.replies).toEqual([{ id: 1, text: 'Hi.', chips: [] }]);
+  });
+
+  it('the last roll: a hero’s check, a hero’s attack, a monster’s attack; an unrolled one is skipped', () => {
+    const check = run([
+      { type: 'state', state: game },
+      ev({ type: 'check_resolved', heroId: 'h1', stat: 'quick', d20: 14, total: 17, target: 10, success: true }), // prettier-ignore
+    ]);
+    expect(check.lastRoll).toEqual({ die: 14, line: 'Wren: 14 + 3 Quick = 17', detail: 'Needed 10 · Success!' }); // prettier-ignore
+    const attack = tvAfter(check, ev({ type: 'attack_resolved', heroId: 'h2', stat: 'strong', d20: 5, total: 7, hit: false })); // prettier-ignore
+    expect(attack.lastRoll).toEqual({ die: 5, line: 'Bramble: 5 + 2 Strong = 7', detail: 'Miss!' });
+    const monster = tvAfter(attack, ev({ type: 'monster_attacked', monsterId: 'm1', heroId: 'h2', total: 9, target: 13, hit: false })); // prettier-ignore
+    expect(monster.lastRoll).toEqual({ die: 9, line: 'Goblin archer: 9', detail: 'Needed 13 to hit Bramble · Miss!' }); // prettier-ignore
+    const auto = tvAfter(monster, ev({ type: 'check_resolved', heroId: 'h1', stat: 'quick', d20: null, total: null, target: 10, success: true })); // prettier-ignore
+    expect(auto.lastRoll).toBe(monster.lastRoll);
+  });
+
+  it('the round: who it waits for, how many are ready; writing closes it', () => {
+    const tv = run([
+      { type: 'state', state: game },
+      {
+        type: 'round',
+        endsAt: '2026-12-05T18:01:00.000Z',
+        heroes: { h1: 'ready', h2: 'thinking' },
+      },
+    ]);
+    expect(roundLine(tv)).toEqual({ waiting: ['Bramble'], ready: 1, total: 2 });
+    expect(tvAfter(tv, { type: 'writing' }).round).toBeNull();
+    expect(roundLine(tvStart(table))).toBeNull();
+  });
+
+  it('the session’s end stops the round and the quill', () => {
+    const tv = run([{ type: 'writing' }, ev({ type: 'table_ended' })]);
+    expect(tv).toMatchObject({ ended: true, writing: false, round: null });
+  });
+});
+
+describe('the 60 s ring', () => {
+  it('counts whole seconds down to 0 and never above 60', () => {
+    const now = Date.parse('2026-12-05T18:00:00.000Z');
+    expect(secondsLeft('2026-12-05T18:00:42.000Z', now)).toBe(42);
+    expect(secondsLeft('2026-12-05T18:00:41.200Z', now)).toBe(42);
+    expect(secondsLeft('2026-12-05T17:59:00.000Z', now)).toBe(0);
+    expect(secondsLeft('2026-12-05T18:05:00.000Z', now)).toBe(60);
+    expect(secondsLeft('nonsense', now)).toBe(0);
+  });
+});

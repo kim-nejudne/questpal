@@ -1,23 +1,454 @@
-/* The interim table lobby (F57): the code in gold-bordered tiles, as DESIGN.md's join card. */
-.table-code {
-  margin: 0;
-  display: flex;
-  gap: var(--space-2);
+/* `/table/:id`, the TV (DESIGN.md "/table/:id TV table", mock `mocks-src/table.html`): rows header /
+   main / waiting row / party strip filling the viewport, the page never scrolls at 1920×1080. Text
+   sizes scale with the table's text size (`--text-scale`); the story panel clips its oldest lines
+   under the top fade, so 150% never overflows. Below 1000 px wide (a phone or a portrait tablet) it
+   becomes one scrolling column. */
+.tv {
+  height: 100dvh;
+  padding: 36px var(--space-12) var(--space-10);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+  overflow: hidden;
 }
-.table-code > span {
+.tv h2,
+.tv h3,
+.tv p {
+  margin: 0;
+}
+.tv-muted {
+  color: var(--color-text-muted);
+  font-weight: var(--weight-regular);
+}
+.tv-ok {
+  color: var(--color-ok);
+}
+
+/* Header: display title, chapter, then the 64 px read-aloud buttons. */
+.tv-top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+}
+.tv-top h1 {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-display);
+  font-weight: var(--font-display-weight);
+  font-size: calc(var(--text-tv-heading) * var(--font-display-scale));
+  line-height: var(--leading-tight);
+}
+.tv-chapter {
+  flex: 1;
+  min-width: 10ch; /* with large text the title shortens first, the chapter stays readable */
+  /* Up to two lines when large text crowds the header. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  line-height: var(--leading-tight);
+  margin-left: var(--space-5);
+  font-size: var(--text-tv-body);
+  color: var(--color-text-muted);
+}
+.tv-link {
+  font-size: var(--text-xl);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+.btn.tv-btn {
+  min-height: var(--tap-xl);
+  padding: 0 var(--space-6);
+  border-radius: var(--radius-card);
+  font-size: var(--text-tv-body);
+  white-space: nowrap;
+  flex: none;
+}
+
+/* Main: the story panel and the 600 px side column. */
+.tv-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 600px;
+  gap: 28px;
+  min-height: 0;
+}
+.tv-story {
+  padding: var(--space-8) 44px;
+  font-size: var(--text-tv-narration);
+  line-height: var(--leading-narration);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: var(--space-5);
+}
+/* Older lines fade out under the top edge once there is a story (never over the lobby's QR). */
+.tv-story.tv-fade {
+  mask-image: linear-gradient(to bottom, transparent 0, black 90px);
+}
+.tv-story .ornament {
+  font-size: var(--text-xl);
+}
+.tv-old {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  font-size: var(--text-tv-body);
+  color: var(--color-text-muted);
+}
+.tv-reply {
+  white-space: pre-line; /* the reply's blank lines are its paragraphs */
+}
+.tv-reveal {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.tv-reveal:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+/* The sentence read-aloud is in, where the browser reports speech boundaries. */
+.tv-spoken {
+  text-decoration: underline 3px var(--color-rule);
+  text-underline-offset: 8px;
+}
+.tv-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.tv-writing {
+  font-size: var(--text-tv-body);
+  color: var(--color-rule);
+}
+.tv-end {
+  font-size: var(--text-tv-narration);
+  text-align: center;
+  margin: 0;
+}
+
+.tv-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-height: 0;
+}
+.tv-side > * {
+  flex: none;
+}
+.tv-side > .tv-map {
+  flex: 1 1 0;
+}
+.tv-card {
+  padding: var(--space-5) var(--space-6);
+}
+.tv-label {
+  font-size: var(--text-xl);
+  color: var(--color-text-muted);
+  font-weight: var(--weight-bold);
+  margin-bottom: var(--space-2) !important;
+}
+/* Only the map gives way when the text is large: the roll and the join card keep their size, and at
+   150% the map placeholder steps aside (browsers without style queries squeeze it instead). */
+.tv-map {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+@container style(--text-scale: 1.5) {
+  .tv-map {
+    display: none;
+  }
+}
+.tv-place {
+  flex: 1;
   display: grid;
   place-items: center;
-  /* DESIGN.md's 64×76 tiles, growing with the text size. */
-  min-width: 64px;
-  min-height: 76px;
-  padding: var(--space-2);
-  border: 2px solid var(--color-rule);
-  border-radius: var(--radius-control);
-  background: var(--color-surface-raised);
-  font-size: var(--text-xl);
+  text-align: center;
+  font-size: var(--text-tv-body);
   font-weight: var(--weight-bold);
 }
-.table-notice {
+.tv-dice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+}
+.tv-dice > div {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.tv-dice b {
+  font-size: calc(30px * var(--text-scale));
+}
+.tv-dice .tv-muted {
+  font-size: var(--text-xl);
+}
+.tv-dice .tv-label {
+  margin: 0 !important;
+}
+
+/* Join card: dark modules on the light text color, as the mock. */
+.tv-join {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  padding: var(--space-5) var(--space-6);
+}
+.tv-join h2 {
+  font-size: var(--text-tv-body);
+  font-weight: var(--weight-bold);
+}
+.tv-join .tv-muted {
+  font-size: var(--text-lg);
+}
+.tv-qr {
+  width: 132px;
+  height: 132px;
+  flex: none;
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--color-text);
+  fill: var(--color-bg);
+}
+.tv-code {
+  display: flex;
+  gap: 10px;
+  margin: var(--space-2) 0 !important;
+}
+.tv-code > span {
+  display: grid;
+  place-items: center;
+  min-width: 64px;
+  min-height: 76px;
+  padding: 0 var(--space-2);
+  font-size: 48px; /* already TV-sized; the tiles stay 64×76 at every text size */
+  font-weight: var(--weight-bold);
+  background: var(--color-surface-sunken);
+  border: 2px solid var(--color-rule);
+  border-radius: 10px;
+}
+/* The lobby's join card fills the story panel. */
+.tv-join-big {
+  margin: auto;
+  gap: var(--space-12);
+  padding: 0;
+}
+.tv-join-big .tv-qr {
+  width: min(360px, 40dvh);
+  height: min(360px, 40dvh);
+  padding: var(--space-5);
+}
+.tv-join-big h2 {
+  font-size: var(--text-tv-heading);
+}
+
+/* Waiting row: the 76 px ring with its seconds, "Waiting for: …". */
+.tv-wait {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  min-height: 76px;
+  font-size: calc(32px * var(--text-scale));
+  font-weight: var(--weight-bold);
+}
+.tv-wait .tv-muted {
+  font-size: var(--text-tv-body);
+}
+.tv-ring {
+  width: 76px;
+  height: 76px;
+  flex: none;
+}
+.tv-ring circle {
+  fill: none;
+  stroke-width: 8;
+}
+.tv-ring-track {
+  stroke: var(--color-hp-track);
+}
+.tv-ring-fill {
+  stroke: var(--color-rule);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 1s linear;
+}
+.tv-ring text {
+  fill: var(--color-text);
+  font-size: 24px; /* the ring's own units: big enough from the couch, inside the 76 px ring */
+  font-weight: var(--weight-bold);
+  text-anchor: middle;
+  font-family: var(--font-body);
+}
+
+/* Party strip: hero cards (portrait 80), open seats dashed. */
+.tv-strip {
+  display: flex;
+  gap: var(--space-4);
+  align-items: flex-end;
   margin: 0;
-  min-height: 1lh; /* the line is there before the first join, so nothing below moves */
+  padding: 0;
+  list-style: none;
+}
+.tv-hero {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  padding: 18px var(--space-5);
+  background: var(--color-surface-raised);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-card);
+}
+.tv-hero .portrait {
+  box-shadow: inset 0 0 0 3px var(--color-rule);
+}
+.tv-hero-text {
+  min-width: 0;
+}
+.tv-hero h3 {
+  font-size: calc(30px * var(--text-scale));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tv-arch {
+  color: var(--color-text-muted);
+  font-weight: var(--weight-regular);
+}
+.tv-hpline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  margin: var(--space-1) 0 !important;
+  font-size: var(--text-tv-body);
+  font-weight: var(--weight-bold);
+}
+.tv-hpline .hp {
+  width: 64px;
+}
+.tv-state {
+  min-height: 1lh; /* an empty state line keeps every card the same height */
+  font-size: var(--text-tv-body);
+  font-weight: var(--weight-bold);
+}
+.tv-open {
+  flex: 0.7;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: 116px;
+  text-align: center;
+  border-style: dashed;
+  color: var(--color-text-muted);
+  font-size: var(--text-xl);
+}
+.tv-open b {
+  color: var(--color-text);
+}
+
+/* Settings: a modal over the TV. */
+.tv-settings {
+  width: min(560px, calc(100vw - 2 * var(--space-4)));
+  color: var(--color-text);
+  padding: var(--space-6);
+}
+.tv-settings::backdrop {
+  background: var(--scrim);
+}
+.tv-settings h2 {
+  font-size: var(--text-xl);
+  margin-bottom: var(--space-4);
+}
+.tv-settings h3 {
+  font-size: var(--text-base);
+  margin: var(--space-5) 0 var(--space-2);
+}
+.tv-seat-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.tv-seat-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.tv-settings-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-6);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tv-ring-fill {
+    transition: none;
+  }
+}
+
+/* A phone or a portrait tablet: one scrolling column (the TV layout is for landscape screens). */
+@media (max-width: 999px) {
+  .tv {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+    padding: var(--space-4);
+    gap: var(--space-4);
+  }
+  .tv-top {
+    flex-wrap: wrap;
+  }
+  .tv-top h1 {
+    flex-basis: 100%;
+    white-space: normal;
+  }
+  .tv-chapter {
+    flex-basis: 100%;
+    margin-left: 0;
+    white-space: normal;
+  }
+  .tv-main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tv-story {
+    min-height: 50dvh;
+    padding: var(--space-5);
+  }
+  .tv-join,
+  .tv-join-big {
+    flex-wrap: wrap;
+    gap: var(--space-4);
+  }
+  .tv-code > span {
+    min-width: 48px;
+    min-height: 60px;
+  }
+  .tv-wait {
+    flex-wrap: wrap;
+  }
+  .tv-strip {
+    flex-direction: column;
+    align-items: stretch;
+  }
 }

@@ -26,7 +26,8 @@ const config: AuthConfig = { secret: 'test-better-auth-secret-at-least-32-chars'
 const PASSWORD = 'correct horse battery';
 const sha256 = (v: string) => createHash('sha256').update(v).digest('hex');
 
-type Frame = { id: number; data: TableStreamEvent };
+// Today the server sends only log rows; the TV's other messages come from the round loop (F61).
+type Frame = { id: number; data: Extract<TableStreamEvent, { type: 'tool_event' }> };
 
 describe('tables, seats and device streams', () => {
   let database: Database;

@@ -1,5 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BLOCKED_MS, pickVoice, READ_ALOUD_KEY, ReadAloud, sentences, SPEECH_RATE } from './speech';
+import {
+  BLOCKED_MS,
+  pickVoice,
+  READ_ALOUD_KEY,
+  ReadAloud,
+  sentenceRanges,
+  sentences,
+  SPEECH_RATE,
+} from './speech';
 
 class FakeUtterance {
   rate = 1;
@@ -8,6 +16,7 @@ class FakeUtterance {
   onstart: (() => void) | null = null;
   onend: (() => void) | null = null;
   onerror: ((e: { error: string }) => void) | null = null;
+  onboundary: (() => void) | null = null;
   constructor(readonly text: string) {}
 }
 
@@ -186,6 +195,40 @@ describe('read-aloud', () => {
     expect(f.heard).toEqual(['Hi.']);
   });
 
+  it('the spoken sentence follows boundary events and clears when speech ends or stops', () => {
+    const f = fakeSynth();
+    const ra = make(f);
+    ra.pass('One. Two. Three.');
+    const [one, two, three] = f.queue;
+    one!.onstart?.();
+    expect(ra.ui.spoken).toBeNull(); // no boundary yet: this voice reports none, so no underline
+    one!.onboundary?.();
+    expect(ra.ui.spoken).toBe(0);
+    one!.onend?.();
+    two!.onstart?.();
+    two!.onboundary?.();
+    expect(ra.ui.spoken).toBe(1);
+    two!.onend?.();
+    three!.onboundary?.();
+    three!.onend?.();
+    expect(ra.ui.spoken).toBeNull();
+    ra.pass('Again. And.');
+    f.queue[0]!.onboundary?.();
+    expect(ra.ui.spoken).toBe(0);
+    ra.stop();
+    expect(ra.ui.spoken).toBeNull();
+    two!.onboundary?.(); // a cancelled utterance's late event changes nothing
+    expect(ra.ui.spoken).toBeNull();
+  });
+
+  it('setOn follows the family’s table setting and keeps it', () => {
+    const store = memStore();
+    const ra = make(fakeSynth(), store);
+    ra.setOn(false);
+    expect(ra.ui.on).toBe(false);
+    expect(store.m.get(READ_ALOUD_KEY)).toBe('0');
+  });
+
   it('no voices or no speechSynthesis: unavailable, and nothing throws', () => {
     const f = fakeSynth([]);
     const ra = make(f);
@@ -211,6 +254,14 @@ describe('voices and sentences', () => {
   it('splits on sentence ends and keeps a trailing fragment', () => {
     expect(sentences('Wow! Is it “real?” Yes… then')).toEqual(['Wow!', 'Is it “real?”', 'Yes…', 'then']); // prettier-ignore
     expect(sentences('  ')).toEqual([]);
+  });
+
+  it('sentence ranges cover the whole text, one per spoken sentence, in order', () => {
+    const text = 'A goblin snorts.  “Who goes there?” he squeaks!\n\nWhat now';
+    const ranges = sentenceRanges(text);
+    expect(ranges.map(([a, b]) => text.slice(a, b).trim())).toEqual(sentences(text));
+    expect(ranges.map(([a, b]) => text.slice(a, b)).join('')).toBe(text);
+    expect(sentenceRanges('')).toEqual([]);
   });
 });
 

@@ -1,7 +1,7 @@
 // Tables, seats and joins (spec §4.5 join security, §7.13 streams, F57; DECISIONS 77).
 import { z } from 'zod';
 import type { ArchetypeId } from './campaign.js';
-import type { PlayerEvent } from './projection.js';
+import type { PlayerEvent, PlayerGame } from './projection.js';
 
 /** The typed code's letters: no I, L or O (and no digits, so no 0 or 1) to misread. */
 export const JOIN_CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ';
@@ -65,11 +65,23 @@ export type TableView = {
 
 export type JoinedSeat = { tableId: string; seatNo: number; heroId: string | null };
 
+/** A hero's part in the gathered round, for the TV's hero cards (§4.8 TV cues). */
+export type RoundHeroState = 'waiting' | 'thinking' | 'ready';
+
 /**
- * One row of a table session's event log as a device's stream sends it (§7.13); the row's id is the
- * SSE id, for Last-Event-ID replay. Already the player projection for that device.
+ * One message of a table session's stream (§7.13). `tool_event`: one row of the session's event log,
+ * already this device's projection; the row's id is the SSE id, for Last-Event-ID replay. The rest
+ * are what the TV draws (F59, DECISIONS 79), sent by the round loop (F61) and hero creation (F64):
+ * `state` the projected game now; `writing` a round went to the DM; `reply` a DM reply, sent only
+ * after it passed the output check (§7.10), so the TV may reveal and speak it; `round` who the open
+ * round waits for, until `endsAt` (60 s after it opened).
  */
-export type TableStreamEvent = { type: 'tool_event'; event: PlayerEvent };
+export type TableStreamEvent =
+  | { type: 'tool_event'; event: PlayerEvent }
+  | { type: 'state'; state: PlayerGame }
+  | { type: 'writing' }
+  | { type: 'reply'; text: string }
+  | { type: 'round'; endsAt: string; heroes: Record<string, RoundHeroState> };
 
 /** `/join/<code>#<token>`, the QR's link. */
 export const joinPath = (code: string, token: string): string => `/join/${code}#${token}`;

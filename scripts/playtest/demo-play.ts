@@ -19,12 +19,12 @@ export async function startSession(page: Page): Promise<void> {
   assert.equal(status, 201, 'session started');
 }
 
-export type FakeSpeech = { noVoices?: boolean; block?: boolean; holdMs?: number };
+export type FakeSpeech = { noVoices?: boolean; block?: boolean; holdMs?: number; boundaries?: boolean }; // prettier-ignore
 
 /**
  * Replaces `speechSynthesis` on every page of the context (headless Chromium has no voices): an
  * English voice, `window.__speech.spoken` records each utterance handed over, each one "speaks" for
- * `holdMs`. `block` refuses like iOS without a tap (`not-allowed`); `noVoices` has no voices.
+ * `holdMs`; with `boundaries` it reports a word boundary as it starts. `block` refuses like iOS without a tap (`not-allowed`); `noVoices` has no voices.
  */
 export async function fakeSpeech(page: Page, opts: FakeSpeech = {}): Promise<void> {
   await page.context().addInitScript((o: FakeSpeech) => {
@@ -61,6 +61,7 @@ export async function fakeSpeech(page: Page, opts: FakeSpeech = {}): Promise<voi
       fake.speaking = !!u;
       if (!u) return;
       u.onstart?.({} as SpeechSynthesisEvent);
+      if (o.boundaries) u.onboundary?.({} as SpeechSynthesisEvent);
       timer = setTimeout(() => {
         u.onend?.({} as SpeechSynthesisEvent);
         next();
@@ -75,6 +76,7 @@ export async function fakeSpeech(page: Page, opts: FakeSpeech = {}): Promise<voi
       onstart: ((e: unknown) => void) | null = null;
       onend: ((e: unknown) => void) | null = null;
       onerror: ((e: unknown) => void) | null = null;
+      onboundary: ((e: unknown) => void) | null = null;
       constructor(public text = '') {}
     } as unknown as typeof SpeechSynthesisUtterance;
     (window as unknown as { __speech: typeof s }).__speech = s;

@@ -162,13 +162,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F58 Join screen
 
-- [ ] F59 TV table screen
-  - Spec: 4. Screens (4.6 Play, 4.8 Look); 2. Users (2.3 Devices)
-  - Depends: F58
-  - Done when:
-    - `/table/:id` matches `docs/design/mocks-src/table.html` (explore) at 1920×1080 with no page scroll: header with read-aloud and Hear again, narration panel with the "DM is writing…" quill then a 40 cps typewriter and the spoken sentence underlined where boundary events fire, chapter map panel (placeholder until F66), last roll, join card in the lobby, waiting row with the 60 s ring, party strip with hero states; tap reveals the rest
-    - Kim check: open the table on a laptop on HDMI (or a cast Chrome tab) and read it from the couch
-  - Tests: playtest `table` — 1920×1080 screenshot, no overflow at 150% text size; typewriter disabled under reduced motion
+- [x] F59 TV table screen
 
 - [ ] F60 Player device screen
   - Spec: 4. Screens (4.1 Screen list, 4.6 Play, 4.8 Look); 10. Safety and privacy (10.4 Data handling)
@@ -184,6 +178,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
   - Done when:
     - Each device records an action; when everyone taps Ready or after 60 s, one DM call resolves the round; the family flow generates, checks, then reveals (1 regeneration, then a fallback line and a flag); read-aloud on the table after the reveal
   - Tests: `rounds.test.ts` — one DM call per round with 3 devices; the 60 s timer fires with an injected clock; a failing check regenerates once then falls back
+  - Note (F59, DECISIONS 79): the TV draws the table stream's `state`, `writing`, `reply` (only after the output check) and `round {endsAt, heroes}` messages (`TableStreamEvent`); this feature sends them, passes `tableId` to `PlayRepository.apply`, and decides whether they are log rows with ids (a reload then replays the story and re-speaks the newest reply) or live-only; `state` must be `projectGame` output and `reply` must follow a passed check, with a test that the table stream never carries an unprojected state or an unchecked reply (the TV trusts both)
 
 - [ ] F62 Combat order and spotlight
   - Spec: 4. Screens (4.6 Play, 4.8 Look); 8. Measurement plan

@@ -1,0 +1,458 @@
+'use client';
+// `/table/:id`, the TV table screen (spec §4.6, §4.8, F59; mock `mocks-src/table.html`, explore).
+// Opening it makes or resumes the table session (F57); the table's stream (straight to the API host)
+// drives everything else through `tvAfter`. The screen shows only what the stream and the table
+// carry: engine state through the projection, checked replies only.
+import {
+  skinFor,
+  type FamilyView,
+  type PlayerGame,
+  type PlayerHero,
+  type RoundHeroState,
+  type SeatView,
+  type TableStreamEvent,
+  type TableView,
+  type ThemeId,
+} from '@questpal/shared';
+import Link from 'next/link';
+import { useEffect, useReducer, useRef, useState } from 'react';
+import { Button } from '../../../components/button';
+import { Die } from '../../../components/die';
+import { HpBar } from '../../../components/hp-bar';
+import { Icon, type IconName } from '../../../components/icon';
+import { Panel } from '../../../components/panel';
+import { Portrait } from '../../../components/portrait';
+import { TextSizeControl } from '../../../components/text-size-control';
+import { familyApi } from '../../../lib/family-api';
+import { readAloud, useReadAloud } from '../../../lib/speech';
+import { tableStreamUrl } from '../../../lib/table';
+import { roundLine, secondsLeft, tvAfter, tvStart, type Tv } from '../../../lib/tv';
+import { portraitOf } from '../../demo/archetypes';
+import { useSkin } from '../../demo/skin';
+import { NotReady } from '../../family/family-panel';
+import { JoinCard } from './join-card';
+import { TvStory } from './tv-story';
+
+type Load =
+  | { state: 'loading' | 'signed-out' | 'no-family' | 'error' }
+  | { state: 'missing' }
+  | { state: 'ready'; table: TableView };
+
+async function openTable(playthroughId: string): Promise<Load> {
+  const r = await familyApi('/tables', { playthroughId }).catch(() => null);
+  if (r?.status === 401) return { state: 'signed-out' };
+  if (r?.status === 403) return { state: 'no-family' };
+  if (r?.status === 404 || r?.status === 400) return { state: 'missing' };
+  if (r?.status !== 201) return { state: 'error' };
+  return { state: 'ready', table: r.body as TableView };
+}
+
+export function TableScreen({ playthroughId }: { playthroughId: string }) {
+  const [load, setLoad] = useState<Load>({ state: 'loading' });
+  const retry = async () => setLoad(await openTable(playthroughId));
+
+  useEffect(() => {
+    void openTable(playthroughId).then(setLoad);
+  }, [playthroughId]);
+
+  if (load.state === 'ready') return <TvScreen table={load.table} />;
+  return (
+    <main className="account-page family-page">
+      <h1>Table</h1>
+      {load.state === 'missing' ? (
+        <Panel className="account-done">
+          <p>
+            This playthrough isn’t open for your family. Start or continue one from the library.
+          </p>
+          <Link className="btn btn-primary" href="/family/library">
+            Family library
+          </Link>
+        </Panel>
+      ) : (
+        <NotReady load={load} retry={retry} />
+      )}
+    </main>
+  );
+}
+
+/** A clock for the ring and the code's 30 minutes, ticking each second. */
+function useNow(): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  return now;
+}
+
+const STATE: Record<RoundHeroState, { icon: IconName; word: string; ok?: true }> = {
+  waiting: { icon: 'zzz', word: 'Waiting' },
+  thinking: { icon: 'writing-hand', word: 'Thinking…' },
+  ready: { icon: 'check', word: 'Ready', ok: true },
+};
+
+function TvScreen({ table }: { table: TableView }) {
+  const [tv, dispatch] = useReducer(tvAfter, table, tvStart);
+  const [link, setLink] = useState<'connecting' | 'live' | 'reconnecting'>('connecting');
+  const speech = useReadAloud();
+  const now = useNow();
+  const settings = useRef<HTMLDialogElement>(null);
+  const game = tv.game;
+  useSkin(game ? skinFor(game.campaign.meta.themeId as ThemeId) : null);
+
+  useEffect(() => {
+    const source = new EventSource(
+      tableStreamUrl(process.env.NEXT_PUBLIC_API_ORIGIN ?? '', table.id),
+      { withCredentials: true },
+    );
+    source.onopen = () => setLink('live');
+    source.onerror = () => setLink('reconnecting');
+    source.onmessage = (m: MessageEvent<string>) => {
+      let msg: TableStreamEvent;
+      try {
+        msg = JSON.parse(m.data) as TableStreamEvent;
+      } catch {
+        return; // a broken frame is skipped, never a crashed table
+      }
+      dispatch(msg);
+    };
+    return () => source.close();
+  }, [table.id]);
+
+  // Read-aloud is the family's table setting (D31); the 🔊 toggle here changes it. Nothing is
+  // spoken before it is known, so a family that turned it off never hears a word.
+  const [setting, setSetting] = useState(false);
+  useEffect(() => {
+    void familyApi('')
+      .then((r) => {
+        if (r.status === 200) readAloud().setOn((r.body as FamilyView).settings.tableReadAloud);
+      })
+      .catch(() => {})
+      .finally(() => setSetting(true));
+  }, []);
+  const toggleSpeech = () => {
+    const ra = readAloud();
+    ra.toggle();
+    void familyApi('/settings', { tableReadAloud: ra.ui.on }, 'PATCH').catch(() => {});
+  };
+
+  // Each checked reply is spoken once it arrives (only checked replies reach the table's stream).
+  const newest = tv.replies.at(-1);
+  useEffect(() => {
+    if (newest && setting) readAloud().pass(newest.text);
+  }, [newest, setting]);
+
+  const chapter = game?.campaign.chapters.find((c) => c.id === game.chapterId);
+  const open = !tv.ended && tv.seats.some((s) => !s.taken);
+  const lobby = !tv.replies.length && !tv.writing;
+  const speaker = speech.on && !speech.blocked;
+
+  return (
+    <div className="tv">
+      <header className="tv-top">
+        <h1>{table.title}</h1>
+        <span className="tv-chapter">
+          {chapter ? `Chapter ${chapter.number} · ${chapter.title}` : `Session ${table.sessionNo}`}
+        </span>
+        {/* Only a problem is worth the couch's attention: nothing while live or after the end. */}
+        <span className="tv-link" role="status">
+          {tv.ended || link === 'live'
+            ? ''
+            : link === 'connecting'
+              ? '○ Connecting…'
+              : '○ Reconnecting…'}
+        </span>
+        {speech.available && speech.blocked && (
+          // The browser wants a tap before it talks; this tap is it.
+          <Button className="tv-btn" icon="point-up" onClick={() => readAloud().hearAgain()}>
+            Tap to hear the DM
+          </Button>
+        )}
+        {/* Hidden without voices: the table is then text only (§9.1a). */}
+        {speech.available && (
+          <Button
+            className="tv-btn"
+            icon={speaker ? 'speaker' : 'muted'}
+            aria-pressed={speaker}
+            onClick={toggleSpeech}
+          >
+            {speaker ? 'Reading aloud' : 'Read aloud off'}
+            {speech.speaking && (
+              <span className="waves" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+              </span>
+            )}
+          </Button>
+        )}
+        {speech.available && speech.replay && (
+          <Button className="tv-btn" icon="repeat" onClick={() => readAloud().hearAgain()}>
+            Hear again
+          </Button>
+        )}
+        <Button className="tv-btn" onClick={() => settings.current?.showModal()}>
+          Settings
+        </Button>
+      </header>
+
+      <div className="tv-main">
+        <TvStory
+          replies={tv.replies}
+          writing={tv.writing}
+          spoken={speech.spoken}
+          ended={tv.ended}
+          empty={
+            open ? (
+              <JoinCard table={table} now={now} big />
+            ) : (
+              <p className="tv-end">Everyone is here! The adventure starts soon.</p>
+            )
+          }
+        />
+        <aside className="tv-side">
+          <MapCard game={game} />
+          <Panel as="section" className="tv-card tv-dice" aria-labelledby="tv-roll">
+            <Die value={tv.lastRoll?.die ?? '?'} size={120} />
+            <div>
+              <h2 id="tv-roll" className="tv-label">
+                <Icon name="game-die" /> Last roll
+              </h2>
+              {tv.lastRoll ? (
+                <>
+                  <b>{tv.lastRoll.line}</b>
+                  <span className="tv-muted">{tv.lastRoll.detail}</span>
+                </>
+              ) : (
+                <span className="tv-muted">No rolls yet</span>
+              )}
+            </div>
+          </Panel>
+          {open && !lobby && <JoinCard table={table} now={now} />}
+        </aside>
+      </div>
+
+      <WaitingRow tv={tv} now={now} lobby={lobby} />
+
+      <ul className="tv-strip" aria-label="Party">
+        {tv.seats.map((s) => (
+          <SeatCard key={s.seatNo} seat={s} tv={tv} />
+        ))}
+        {/* Heroes without a seat (the solo player's companion) are at the table too. */}
+        {game?.heroes
+          .filter((h) => !tv.seats.some((s) => s.heroId === h.id))
+          .map((h) => (
+            <HeroCard key={h.id} hero={h} game={game} state={tv.round?.heroes[h.id]} />
+          ))}
+      </ul>
+
+      <Settings
+        ref={settings}
+        table={table}
+        seats={tv.seats}
+        onRemoved={(seatNo) =>
+          dispatch({ type: 'tool_event', event: { type: 'seat_removed', seatNo } })
+        }
+      />
+    </div>
+  );
+}
+
+function MapCard({ game }: { game: PlayerGame | null }) {
+  const place = game?.campaign.locations.find((l) => l.id === game.locationId);
+  return (
+    <Panel as="section" className="tv-card tv-map" aria-labelledby="tv-map">
+      <h2 id="tv-map" className="tv-label">
+        <Icon name="map" /> Chapter map
+      </h2>
+      {/* The drawn map with fog of war is F66; until then, where the party is. */}
+      <p className="tv-place">
+        {place ? (
+          <>
+            <Icon name="footprints" /> {place.name}
+          </>
+        ) : (
+          <span className="tv-muted">The map appears when the adventure starts.</span>
+        )}
+      </p>
+    </Panel>
+  );
+}
+
+const RING = 2 * Math.PI * 32;
+
+function WaitingRow({ tv, now, lobby }: { tv: Tv; now: number; lobby: boolean }) {
+  const line = roundLine(tv);
+  if (line && tv.round) {
+    const left = secondsLeft(tv.round.endsAt, now);
+    return (
+      <div className="tv-wait" role="status">
+        <svg className="tv-ring" viewBox="0 0 76 76" aria-hidden="true">
+          <circle cx="38" cy="38" r="32" className="tv-ring-track" />
+          <circle
+            cx="38"
+            cy="38"
+            r="32"
+            className="tv-ring-fill"
+            strokeDasharray={RING}
+            strokeDashoffset={RING * (1 - left / 60)}
+            transform="rotate(-90 38 38)"
+          />
+          <text x="38" y="45">
+            {left} s
+          </text>
+        </svg>
+        {line.waiting.length ? `Waiting for: ${line.waiting.join(', ')}` : 'Everyone is ready!'}
+        <span className="tv-muted">
+          · {line.ready} of {line.total} ready
+        </span>
+      </div>
+    );
+  }
+  const joined = tv.seats.filter((s) => s.taken).length;
+  if (!lobby && !tv.notice) return <div className="tv-wait" role="status" />;
+  return (
+    <div className="tv-wait" role="status">
+      <Icon name="mobile-phone" />
+      {tv.notice ?? 'Waiting for players…'}
+      {lobby && (
+        <span className="tv-muted">
+          · {joined} of {tv.seats.length} joined
+        </span>
+      )}
+    </div>
+  );
+}
+
+function SeatCard({ seat, tv }: { seat: SeatView; tv: Tv }) {
+  const hero = tv.game?.heroes.find((h) => h.id === seat.heroId);
+  if (hero && tv.game)
+    return <HeroCard hero={hero} game={tv.game} state={tv.round?.heroes[hero.id]} taken={seat.taken} />; // prettier-ignore
+  if (!seat.taken)
+    return (
+      <li className="tv-hero tv-open">
+        <b>＋ Seat {seat.seatNo} is open</b>
+        {!tv.ended && <span>Scan the QR to join</span>}
+      </li>
+    );
+  return (
+    <li className="tv-hero">
+      <Portrait icon="mobile-phone" size={80} />
+      <div className="tv-hero-text">
+        <h3>{seat.name ?? `Seat ${seat.seatNo}`}</h3>
+        <p className="tv-state tv-ok">
+          <Icon name="check" /> Joined
+        </p>
+      </div>
+    </li>
+  );
+}
+
+function HeroCard({
+  hero,
+  game,
+  state,
+  taken,
+}: {
+  hero: PlayerHero;
+  game: PlayerGame;
+  state?: RoundHeroState;
+  taken?: boolean;
+}) {
+  const skin = skinFor(game.campaign.meta.themeId as ThemeId);
+  const arch = game.campaign.archetypes.find((a) => a.archetype === hero.archetype)?.themedName;
+  const s = state && STATE[state];
+  return (
+    <li className="tv-hero">
+      <Portrait icon={portraitOf(hero.archetype, skin)} size={80} />
+      <div className="tv-hero-text">
+        <h3>
+          {hero.name} {arch && <span className="tv-arch">· {arch}</span>}
+        </h3>
+        <p className="tv-hpline">
+          <HpBar hp={hero.hp} max={hero.hpMax} tv />
+          <span>
+            <Icon name="star" /> {hero.tokens}
+          </span>
+        </p>
+        <p className={s?.ok ? 'tv-state tv-ok' : 'tv-state'}>
+          {s ? (
+            <>
+              <Icon name={s.icon} /> {s.word}
+            </>
+          ) : taken === false ? (
+            '＋ Open · scan to join'
+          ) : null}
+        </p>
+      </div>
+    </li>
+  );
+}
+
+type SettingsProps = {
+  ref: React.Ref<HTMLDialogElement>;
+  table: TableView;
+  seats: SeatView[];
+  onRemoved: (seatNo: number) => void;
+};
+
+/** The table's settings (§4.8): text size, and the parent's seat removal (F57). */
+function Settings({ ref, table, seats, onRemoved }: SettingsProps) {
+  const [removing, setRemoving] = useState<number | null>(null);
+  const [failed, setFailed] = useState('');
+
+  async function remove(seatNo: number) {
+    setFailed('');
+    setRemoving(seatNo);
+    const r = await fetch(`/api/family/tables/${table.id}/seats/${seatNo}`, { method: 'DELETE' }).catch(() => null); // prettier-ignore
+    setRemoving(null);
+    // 404: already free (removed from another screen, or the session ended).
+    if (r?.status !== 204 && r?.status !== 404) return setFailed('Couldn’t remove that seat. Try again.'); // prettier-ignore
+    onRemoved(seatNo);
+  }
+
+  const taken = seats.filter((s) => s.taken);
+  return (
+    <dialog ref={ref} className="panel tv-settings" aria-labelledby="tv-settings">
+      <h2 id="tv-settings">Table settings</h2>
+      <h3>Text size</h3>
+      <TextSizeControl />
+      <h3>Seats</h3>
+      {taken.length ? (
+        <ul className="tv-seat-list">
+          {taken.map((s) => {
+            const label = `Seat ${s.seatNo}${s.name ? `: ${s.name}` : ''}`;
+            return (
+              <li key={s.seatNo}>
+                <span>{label}</span>
+                <Button
+                  onClick={() => void remove(s.seatNo)}
+                  loading={removing === s.seatNo}
+                  disabled={removing !== null}
+                  aria-label={`Remove ${label}`}
+                >
+                  Remove
+                </Button>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p className="tv-muted">Nobody has joined yet.</p>
+      )}
+      {failed && (
+        <p className="account-error" role="alert">
+          {failed}
+        </p>
+      )}
+      <form method="dialog" className="tv-settings-actions">
+        <Link className="btn" href="/family/library">
+          Back to the library
+        </Link>
+        <button className="btn btn-primary" type="submit">
+          Done
+        </button>
+      </form>
+    </dialog>
+  );
+}

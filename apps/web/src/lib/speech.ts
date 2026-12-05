@@ -20,6 +20,12 @@ export type SpeechUi = {
   speaking: boolean;
   /** There is a checked reply for 🔁 Hear again. */
   replay: boolean;
+  /**
+   * Which sentence of the newest reply (`sentences()` index) is being spoken, once the browser
+   * reports a boundary in it; null otherwise (and always with voices that report none). The TV
+   * underlines it (§4.8).
+   */
+  spoken: number | null;
 };
 
 type Synth = Pick<
@@ -38,9 +44,20 @@ export function pickVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice 
   );
 }
 
+const SENTENCE = /[^.!?…]+(?:[.!?…]+["”’)]*|$)/g;
+
+/**
+ * Each sentence's `[start, end)` in `text`, back to back so together they cover all of it (the
+ * spaces after a sentence belong to it): what the TV underlines while that sentence is spoken.
+ */
+export function sentenceRanges(text: string): [number, number][] {
+  const starts = [...text.matchAll(SENTENCE)].filter((m) => m[0].trim()).map((m) => m.index);
+  return starts.map((s, i) => [i === 0 ? 0 : s, starts[i + 1] ?? text.length]);
+}
+
 /** One utterance per sentence: desktop Chrome cuts a single utterance off after about 15 s. */
 export const sentences = (text: string): string[] =>
-  (text.match(/[^.!?…]+(?:[.!?…]+["”’)]*|$)/g) ?? []).map((s) => s.trim()).filter(Boolean);
+  sentenceRanges(text).map(([a, b]) => text.slice(a, b).trim());
 
 export class ReadAloud {
   ui: SpeechUi;
@@ -62,7 +79,7 @@ export class ReadAloud {
     } catch {
       // Storage blocked: on by default.
     }
-    this.ui = { available: this.hasVoices(), on, blocked: false, speaking: false, replay: false };
+    this.ui = { available: this.hasVoices(), on, blocked: false, speaking: false, replay: false, spoken: null }; // prettier-ignore
     // Chrome loads its voices after the page; the toggle appears when they arrive.
     synth?.addEventListener('voiceschanged', () => this.set({ available: this.hasVoices() }));
   }
@@ -120,7 +137,7 @@ export class ReadAloud {
     this.gen++;
     clearTimeout(this.timer);
     this.synth?.cancel();
-    this.set({ speaking: false });
+    this.set({ speaking: false, spoken: null });
   }
 
   private say(text: string): void {
@@ -150,13 +167,20 @@ export class ReadAloud {
         clearTimeout(this.timer);
         this.set({ speaking: true, blocked: false });
       };
+      u.onboundary = () => {
+        if (mine()) this.set({ spoken: i });
+      };
       u.onend = () => {
-        if (mine() && i === parts.length - 1) this.set({ speaking: false });
+        if (mine() && i === parts.length - 1) this.set({ speaking: false, spoken: null });
       };
       u.onerror = (e) => {
         if (!mine()) return;
         clearTimeout(this.timer);
-        this.set({ speaking: false, ...(e.error === 'not-allowed' && { blocked: true }) });
+        this.set({
+          speaking: false,
+          spoken: null,
+          ...(e.error === 'not-allowed' && { blocked: true }),
+        });
       };
       synth.speak(u);
     });
@@ -169,7 +193,9 @@ export class ReadAloud {
     return (this.synth?.getVoices().length ?? 0) > 0;
   }
 
-  private setOn(on: boolean): void {
+  /** The family's table setting (D31), or the visitor's 🔊/🔇: kept on this device too. */
+  setOn(on: boolean): void {
+    if (!on) this.stop();
     try {
       this.store?.setItem(READ_ALOUD_KEY, on ? '1' : '0');
     } catch {
@@ -204,7 +230,7 @@ export function readAloud(): ReadAloud {
   return shared;
 }
 
-const SILENT: SpeechUi = { available: false, on: true, blocked: false, speaking: false, replay: false }; // prettier-ignore
+const SILENT: SpeechUi = { available: false, on: true, blocked: false, speaking: false, replay: false, spoken: null }; // prettier-ignore
 const noSubscribe = () => () => {};
 
 /** The toggle's state; leaving the page (unmount) stops speech. */

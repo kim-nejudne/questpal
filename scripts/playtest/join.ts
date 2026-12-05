@@ -136,7 +136,8 @@ export default async function join(h: Harness): Promise<void> {
 
   // The table sees phone A.
   await tv.getByRole('status').filter({ hasText: 'Someone joined Seat 3' }).waitFor();
-  await tv.getByRole('button', { name: 'Remove Seat 3' }).waitFor();
+  const party = tv.getByRole('list', { name: 'Party' }).getByRole('listitem');
+  await party.filter({ hasText: 'Seat 3' }).filter({ hasText: 'Joined' }).waitFor();
 
   // Phone B (a small phone) types the code; seat 2 goes to someone else while it picks.
   const b = (await h.openRole('phone-b', 'small', '/join')).page;
@@ -162,11 +163,12 @@ export default async function join(h: Harness): Promise<void> {
   const seatsA = a.getByRole('region', { name: 'At the table' });
   await seatsA.getByRole('listitem').filter({ hasText: 'Seat 1' }).filter({ hasText: 'Joined' }).waitFor(); // prettier-ignore
   await seatsA.getByRole('listitem').filter({ hasText: 'Seat 3 (you)' }).waitFor();
-  await tv.getByRole('button', { name: 'Remove Seat 1' }).waitFor();
+  await party.filter({ hasText: 'Seat 1' }).filter({ hasText: 'Joined' }).waitFor();
   await layout(a, 390, '/join joined');
   await h.screenshot('join-joined');
 
   // The table frees seat 3: phone A's seat stream is refused and it offers the code again.
+  await tv.getByRole('button', { name: 'Settings' }).click();
   await tv.getByRole('button', { name: 'Remove Seat 3' }).click();
   await a.getByText('This phone isn’t at the table any more.').waitFor({ timeout: 10_000 });
   await a.getByLabel('The code on the table screen').waitFor();

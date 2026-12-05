@@ -282,7 +282,9 @@ function Joined({
     source.onerror = () =>
       setLink((l) => (l === 'ended' ? l : source.readyState === EventSource.CLOSED ? 'gone' : 'reconnecting')); // prettier-ignore
     source.onmessage = (m: MessageEvent<string>) => {
-      const { event } = JSON.parse(m.data) as TableStreamEvent;
+      const msg = JSON.parse(m.data) as TableStreamEvent;
+      if (msg.type !== 'tool_event') return; // the TV's messages (F59) mean nothing here yet
+      const { event } = msg;
       if (event.type === 'table_ended') return setLink('ended');
       const next = seatsAfter(seatsNow.current, event);
       seatsNow.current = next.seats;
