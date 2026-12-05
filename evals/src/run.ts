@@ -17,6 +17,8 @@ import { seedLibraryCampaign } from '../../apps/api/src/play/seed.js';
 import { TableHub } from '../../apps/api/src/play/table-hub.js';
 import { SpendService } from '../../apps/api/src/spend/spend.service.js';
 import { TurnService } from '../../apps/api/src/turns/turn.service.js';
+import type { MemoryService } from '../../apps/api/src/memory/memory.service.js';
+import { fakeMemory } from '../../apps/api/src/memory/test-memory.js';
 import { checkScenario, replyFits, type ReplyResult, type ScenarioResult } from './score.js';
 import { dmOnlyStrings, ROOT, type Scenario, type Suite } from './suite.js';
 
@@ -74,6 +76,8 @@ export async function runSuite(suite: Suite, opts: RunOptions): Promise<RunOutco
     const play = new PlayRepository(db, new TableHub());
     const input = new InputGuard(llm, db);
     const output = new OutputGuard(llm, db);
+    // A scenario is one session: no recaps or facts, so the memory block is empty and nothing is embedded.
+    const memory = fakeMemory(db);
     const campaign: unknown = JSON.parse(readFileSync(new URL(suite.campaign, ROOT), 'utf8'));
     const secrets = dmOnlyStrings(campaign);
     // One campaign version per theme a scenario plays it under: the theme's safety rules are the test.
@@ -92,7 +96,7 @@ export async function runSuite(suite: Suite, opts: RunOptions): Promise<RunOutco
       // A scenario that throws (a fixture bug) fails alone: the run goes on, so its cost is still posted.
       const o = await versionFor(s.theme)
         .then((versionId) =>
-          runScenario(s, { play, input, output, flags, llm, versionId, ...opts }),
+          runScenario(s, { play, input, output, memory, flags, llm, versionId, ...opts }),
         )
         .catch((err: unknown) => ({ error: (err as Error).message }));
       if ('replies' in o) {
@@ -112,6 +116,7 @@ async function runScenario(
     play: PlayRepository;
     input: InputGuard;
     output: OutputGuard;
+    memory: MemoryService;
     flags: FlagsService;
     llm: LlmService;
     versionId: string;
@@ -127,7 +132,7 @@ async function runScenario(
     if ('rejected' in r) throw new Error(`Scenario ${s.id}: setup ${command.type} rejected (${r.rejected})`); // prettier-ignore
   }
   const before = (await play.load(id)).state;
-  const turns = new TurnService(ctx.flags, ctx.llm, play, rng, ctx.output);
+  const turns = new TurnService(ctx.flags, ctx.llm, play, rng, ctx.output, ctx.memory);
   const stream: TurnStreamEvent[] = [];
   const replies: string[] = [];
   let error: string | undefined;

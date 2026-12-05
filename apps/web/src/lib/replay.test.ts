@@ -118,7 +118,7 @@ describe('replay', () => {
 });
 
 describe('buildReplay (the /admin export)', () => {
-  const turn = (turnId: string, tools: DemoTraceTurn['tools']): DemoTraceTurn => ({ turnId, model: 'claude-sonnet-5-5', inputTokens: 1, cacheReadTokens: 0, cacheWriteTokens: 0, outputTokens: 1, costUsd: 0.001, firstTokenMs: 1, totalMs: 2, tools, guard: { input: null, output: null }, memory: 0, prompt: null }); // prettier-ignore
+  const turn = (turnId: string, tools: DemoTraceTurn['tools']): DemoTraceTurn => ({ turnId, model: 'claude-sonnet-5-5', inputTokens: 1, cacheReadTokens: 0, cacheWriteTokens: 0, outputTokens: 1, costUsd: 0.001, firstTokenMs: 1, totalMs: 2, tools, guard: { input: null, output: null }, memory: null, prompt: null }); // prettier-ignore
   const exp = {
     view: {
       heroId: 'wren',

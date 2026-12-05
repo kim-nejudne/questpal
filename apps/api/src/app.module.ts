@@ -19,6 +19,8 @@ import { GenerationModule } from './generation/generation.module.js';
 import { LabModule } from './lab/lab.module.js';
 import { HealthController } from './health.controller.js';
 import { LlmModule } from './llm/llm.module.js';
+import type { EmbeddingConfig } from './memory/embedding.service.js';
+import { MemoryModule } from './memory/memory.module.js';
 import { PlayModule } from './play/play.module.js';
 import { RetentionModule } from './retention/retention.service.js';
 import type { LlmConfig } from './llm/llm.service.js';
@@ -46,6 +48,8 @@ export class AppModule {
     },
     // Unset: the eval ingest refuses every request.
     evalIngestToken?: string,
+    // Tests and dev: the fake hash embedding (§13.1).
+    embeddings: EmbeddingConfig = { mode: 'fake' },
   ): DynamicModule {
     // Fake mode (dev, tests, CI) passes Turnstile with Cloudflare's test secret; live mode without a
     // secret is "not configured" and the demo stays paused (DECISIONS 54).
@@ -60,6 +64,7 @@ export class AppModule {
         FlagsModule,
         SpendModule,
         LlmModule.forRoot(llm),
+        MemoryModule.forRoot(embeddings),
         PlayModule,
         TurnsModule,
         DemoModule.forRoot(cookieSecret, turnstileSecret, demo.limits),

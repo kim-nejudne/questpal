@@ -27,6 +27,7 @@ import { FlagsService } from '../flags/flags.service.js';
 import { OutputGuard } from '../guardrails/output-guard.js';
 import { CLOSING_SCENE, FAMILY_FALLBACK, RETRACT_CHOICES, RETRACT_TEXT } from '../guardrails/redirects.js'; // prettier-ignore
 import { LlmService, type LlmTrace, type ToolCall } from '../llm/llm.service.js';
+import { memoryQuery, MemoryService } from '../memory/memory.service.js';
 import { PlayRepository } from '../play/play.repository.js';
 import type { CapName } from '../spend/spend.service.js';
 import { foldRequest, parseSummary, roundsToFold } from './summary.js';
@@ -111,6 +112,7 @@ export class TurnService {
     @Inject(PlayRepository) private readonly play: PlayRepository,
     @Inject(RNG) private readonly rng: Rng,
     @Inject(OutputGuard) private readonly output: OutputGuard,
+    @Inject(MemoryService) private readonly memory: MemoryService,
   ) {}
 
   /**
@@ -132,10 +134,16 @@ export class TurnService {
     if (state.finished) return { ok: false, reason: 'finished' };
 
     const history = await this.play.history(playthroughId);
+    // §7.8: the memory block, automatic (no LLM call); its fact ids go on every DM call's log row.
+    const memory = await this.memory.forTurn(
+      playthroughId,
+      memoryQuery(state, actions, history.rounds.at(-1)?.narration),
+    );
     const ctx = buildTurnContext({
       state,
       mode: opts.mode,
       strictness: opts.strictness ?? 'standard',
+      memory: memory.lines,
       summary: history.summary,
       rounds: history.rounds,
       actions,
@@ -180,6 +188,7 @@ export class TurnService {
         promptHash: ctx.promptHash,
         sessionId: opts.sessionId,
         turnId,
+        retrievedFactIds: memory.factIds,
         scenario: opts.scenario ?? 'dm',
         fakeVars,
         onText: (chunk) => {
@@ -335,6 +344,7 @@ export class TurnService {
         choices,
         safetyVerdict: opts.safetyVerdict ?? null,
         promptHash: ctx.promptHash,
+        memory: memory.mode,
       },
       // The checked reply (or our line) as the table's log row: only now may devices show and speak it.
       opts.tableId ? { tableId: opts.tableId, text, choices } : undefined,

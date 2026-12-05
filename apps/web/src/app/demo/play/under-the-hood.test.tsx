@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { Story, type StoryTurn } from './story';
-import { argSummary, kilo, modelName, ms, usd } from './under-the-hood';
+import { argSummary, kilo, memoryText, modelName, ms, usd } from './under-the-hood';
 
 describe('🔧 panel numbers', () => {
   it('formats tokens, times, cost and model names like the mock', () => {
@@ -14,6 +14,13 @@ describe('🔧 panel numbers', () => {
     expect(usd(0.0002)).toBe('<$0.001');
     expect(usd(0)).toBe('$0.000');
     expect(modelName('claude-sonnet-5-5')).toBe('sonnet-5.5');
+  });
+
+  it("shows the memory block's RAG mode and the retrieved fact ids (§7.8)", () => {
+    expect(memoryText({ mode: 'all', tokens: 3100, facts: 1, total: 1, factIds: ['0a1b2c3d-0000'] })).toBe('all memory, 3.1k tokens · 1 fact · 0a1b2c3d'); // prettier-ignore
+    expect(memoryText({ mode: 'all', tokens: 0, facts: 0, total: 0, factIds: [] })).toBe('all memory, 0 tokens · 0 facts'); // prettier-ignore
+    expect(memoryText({ mode: 'top', tokens: 900, facts: 8, total: 41, factIds: ['aaaaaaaa-1', 'bbbbbbbb-2'] })).toBe('top 8 of 41 facts · aaaaaaaa bbbbbbbb'); // prettier-ignore
+    expect(memoryText(null)).toBe('not recorded');
   });
 
   it('collapses args to their values, with hero ids as names', () => {

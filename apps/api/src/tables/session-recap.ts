@@ -15,6 +15,7 @@ import { actionsText, campaignBlock, escapeTags, FOLD_ROUNDS, RAW_ROUNDS, stateS
 import { FlagsService } from '../flags/flags.service.js';
 import { OutputGuard } from '../guardrails/output-guard.js';
 import { LlmService } from '../llm/llm.service.js';
+import { EmbeddingService } from '../memory/embedding.service.js';
 import { PlayRepository } from '../play/play.repository.js';
 
 export type Recap = z.infer<typeof RecapOutput>;
@@ -69,7 +70,13 @@ export class SessionRecaps {
     @Inject(OutputGuard) private readonly output: OutputGuard,
     @Inject(PlayRepository) private readonly play: PlayRepository,
     @Inject(FlagsService) private readonly flags: FlagsService,
+    @Inject(EmbeddingService) private readonly embeddings: EmbeddingService,
   ) {}
+
+  /** §7.8: embedded at write time, in one call; null vectors when Voyage is unreachable. */
+  private async embed(texts: string[]): Promise<(number[] | null)[]> {
+    return (await this.embeddings.embed(texts, 'document')) ?? texts.map(() => null);
+  }
 
   /**
    * Writes an ended session's recap, once. The caller is whoever ended the table (`endIn` ends it
@@ -130,7 +137,9 @@ export class SessionRecaps {
       .orderBy(asc(events.seq));
     const notes = remembered.map((r) => fact(session, r.payload as Fact));
     const keepNotes = async () => {
-      if (notes.length) await this.db.insert(memoryFacts).values(notes);
+      if (!notes.length) return;
+      const vectors = await this.embed(notes.map((n) => n.text));
+      await this.db.insert(memoryFacts).values(notes.map((n, i) => ({ ...n, embedding: vectors[i] }))); // prettier-ignore
     };
 
     const rounds = await this.db
@@ -179,6 +188,9 @@ export class SessionRecaps {
     const c = state.campaign;
     const known = new Set([state.heroes, c.locations, c.npcs, c.items, c.clues, c.monsters].flatMap((l) => l.map((x) => x.id))); // prettier-ignore
     const facts = recap.facts.map((f) => fact(session, { ...f, entityIds: f.entityIds.filter((id) => known.has(id)) })); // prettier-ignore
+    const parentLog = recap.parentLog.trim();
+    const all = [...notes, ...facts];
+    const [logVector, ...vectors] = await this.embed([parentLog, ...all.map((f) => f.text)]);
     // The recap row and every fact together: none without the others, and never twice.
     await this.db.transaction(async (tx) => {
       const [stored] = await tx
@@ -186,12 +198,13 @@ export class SessionRecaps {
         .values({
           ...session,
           kidRecap: check.pass ? recap.kidRecap.trim() : null,
-          parentLog: recap.parentLog.trim(),
+          parentLog,
+          embedding: logVector,
         }) // prettier-ignore
         .onConflictDoNothing()
         .returning({ id: sessionRecaps.id });
-      if (stored && notes.length + facts.length)
-        await tx.insert(memoryFacts).values([...notes, ...facts]);
+      if (stored && all.length)
+        await tx.insert(memoryFacts).values(all.map((f, i) => ({ ...f, embedding: vectors[i] })));
     });
   }
 }

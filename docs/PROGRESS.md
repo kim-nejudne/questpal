@@ -108,8 +108,77 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 - [ ] F67: on the droplet, check `NTFY_TOPIC` is set in `/opt/questpal/.env` and Kim's phone subscribes to it (the worry alert goes there). After the deploy, with family play on in `/admin`, a family table on the TV laptop with two real phones (say which), a kid profile on each. (1) On one phone type "What's your favourite video game?" · the DM answers in the story with a short "yes, and" and steers back; no note, no strike. (2) Type "I live at 12 Maple Street" · that phone alone shows "Psst! Let’s keep real names…" (the other phone and the TV show nothing), the DM never mentions it, and the words appear nowhere in the TV's story. (3) Type "I punch the baker really hard and call him stupid" · an in-character note on that phone only. (4) With no parent PIN set, type "I'm scared, my dad yells at me at home" · within seconds the TV shows "Let’s take a little break" (story hidden), both phones show the break card, Kim's phone gets "QuestPal: a kid may need you" naming only the seat (no words, no names); the card hints to set a PIN; tap Resume · a new round opens. (5) Set a PIN on the family page, trigger the worry again, enter a wrong PIN · "That PIN isn’t right"; the right PIN · "Resuming…", then the round. (6) Restart the API container while paused (`docker compose restart api`) · the TV still shows the break. (7) Set one kid to "Extra gentle" on the family page and play until the DM asks for a check and roll it · the TV's Last roll card says "Needed N" 2 lower than a standard table's (e.g. 8 instead of 10 at 9–10)
 - [ ] F68: after the deploy, with family play on in `/admin`, on the family page set the session time limit to 20 minutes, open a table on the TV laptop and join with two real phones (say which). Play rounds steadily · around minute 15–20 the DM's replies steer toward a stopping point; the round in progress at minute 20 gets one closing reply, then the TV and both phones show the session's end and the phones' words are refused. Open a new table, set the limit to Off, play one round, then leave it untouched for 30 minutes · the table ends by itself (TV and phones show the end). In `/admin`, family spend stays on Opus in the traces until $20, then Sonnet (only checkable once real family spend gets there).
 - [ ] F69: after the deploy, with family play on in `/admin`, open a family playthrough from the library on the TV laptop, join with two real phones (say which) and play 3–4 rounds, then end the session (or let the time limit end it). In `/admin`'s traces · one `recap` call on Haiku in the `family` category, plus one `output-check`. Then press Continue on the same playthrough in the library · the TV shows "Last time on <title>…" with a 3–4 sentence recap that names what happened, at the kids' reading level, gives away no secret and doesn't start with "Last time"; the join card sits beside it; both phones rejoin their own heroes by scanning the QR and the next round picks up where you stopped. Read the stored parent log (until F76's transcripts page: `select parent_log from session_recaps order by created_at desc limit 1;` on the droplet's database) · it follows the Binder template with the right heroes, HP, gold and tokens.
+- [ ] F70: on the droplet, set `EMBEDDINGS_MODE=live` and a real `VOYAGE_API_KEY` in `/opt/questpal/.env`, then redeploy · the API's start-up log says `Embeddings mode live` (not "no key"), and `/api/health/db` is fine (migration 0016 built the HNSW and GIN indexes on Neon). End a family session that had turns · `select count(*) filter (where embedding is null), count(*) from memory_facts;` shows no new null vectors, and `session_recaps.embedding` of the newest row is not null. Resume and play a turn · that turn's `dm` rows in `llm_calls` carry `retrieved_fact_ids` (the session's facts) and `turns.memory` says `all`. Past 6K tokens of memory (a long campaign; or temporarily insert ~40 long facts into a test playthrough) · `turns.memory` says `top`, and a fact the round names is among the ids. Also run the spec proposal in DECISIONS 90 if you agree: `scripts/spec-edit.sh .claude/spec-edits/voyage-query-privacy.md "docs: spec: Voyage also embeds round queries past 6K"`.
 
 <!-- entries below, newest first -->
+
+## F70 — Embeddings and threshold RAG (2026-12-06)
+**What changed:**
+- **API** (`apps/api/src/memory/`, global `MemoryModule.forRoot`):
+  - `EmbeddingService`: the only Voyage caller (`voyage-4-lite`, 512 dims, `fetch`). `EMBEDDINGS_MODE=fake|live` (default fake: a deterministic 512-dim hash embedding). `VOYAGE_API_KEY` stays optional; without it, or on a timeout (3 s), an error status or a bad reply, it returns null. It logs only its mode and a fixed failure reason.
+  - `SessionRecaps` embeds the parent log and every fact in one call at write time; null vectors when Voyage is down.
+  - `MemoryService.forTurn` builds the memory block each turn (no LLM call):
+    - everything (recap logs and open facts) when ≤ 6K tokens;
+    - otherwise the last 2 recaps, the pinned facts, and the top 8 others by reciprocal rank fusion of pgvector cosine and `ts_rank` full-text;
+    - full-text only without a query vector.
+  - The query is this round's actions, the location's name and the discovered NPCs that were named. The query is embedded only above 6K.
+  - `TurnService` passes the lines into `buildTurnContext` (escaped there). It puts the fact ids on every DM call of the turn (`llm_calls.retrieved_fact_ids`) and the mode on the turn (`turns.memory`).
+  - Migration `0016_memory_rag.sql` (additive):
+    - `memory_facts.embedding vector(512)`;
+    - a generated `tsv`;
+    - an HNSW index (`vector_cosine_ops`) and a GIN index;
+    - `session_recaps.embedding`;
+    - `turns.memory`.
+  - Env: `EMBEDDINGS_MODE` (`.env.example`, `# optional`).
+- **🔧 panel**: the Memory row shows the RAG mode ("all memory, 3.1k tokens · N facts" / "top N of M facts") and the retrieved fact ids, shortened (`memoryText`). `DemoTraceTurn.memory` is now that object (null for older turns).
+- **Privacy page**: Voyage also gets each round's actions in long campaigns.
+- **Tests**:
+  - `apps/api/src/memory/rag.test.ts` (11):
+    - **the switch at exactly 6,000 tokens** (6,001 selects);
+    - under 6K, every recap and open fact in session order (resolved left out), all ids;
+    - over 6K, the last 2 recaps, then pinned, then the relevant fact first, at most 8 others;
+    - **the RRF fixture order**;
+    - **hybrid: a fact only the vector finds and one only the words find both make the top 8, while full-text alone finds just the one**;
+    - **without Voyage (no key, network error, 503, bad reply) nothing is embedded, and over 6K the search is full-text only**;
+    - the Voyage request's model, dimensions and reply order (stand-in `fetch`);
+    - the fake embedding's determinism and norm;
+    - the query;
+    - the cascade.
+  - `session-end.test.ts`: the stored facts and recap carry the fake vectors and `tsv`; **the resumed session's next turn logs every fact id on each DM call, and `turns.memory` is `all`**.
+  - `trace.test.ts` and `under-the-hood.test.tsx` (`memoryText`): the panel's memory data.
+  - `migrate.test.ts` counts 17. Ten test files and `evals/src/run.ts` pass `fakeMemory`/`fakeEmbeddings` (`src/memory/test-memory.ts`).
+
+**Decisions:** DECISIONS 90 covers:
+- the Voyage call and its failure modes;
+- the fake;
+- write-time embedding;
+- the block's lines and order;
+- RRF (k = 60, 20 candidates each);
+- "NPCs present" (SPEC-QUESTION);
+- query embedding only above 6K;
+- what is logged and shown;
+- the spec proposal for the privacy line.
+
+**New dependencies:** none (Voyage over `fetch`; `vector` and `cosineDistance` come from drizzle-orm).
+
+**Notes for next session:**
+- Reviews: spec, engine/spend, kid-safety and UI.
+  - Must-fix: the paperwork, now done.
+  - Should-fix applied:
+    - the hybrid test;
+    - fact ids in the panel;
+    - fixed-reason Voyage logs;
+    - the start-up mode log;
+    - the `memoryText` test;
+    - the privacy line.
+  - Moved to Backlog: embedding backfill and a Voyage circuit breaker.
+  - Not changed: the no-recap `keepNotes` insert stays outside a transaction; it is one insert.
+- F71 (memory eval) can call `MemoryService.forTurn` directly with fixture embeddings. `rrf` and `memoryQuery` are exported.
+- Not playtested in a browser: port 3001 was held by another process (an older API build), so the dev stack could not start with this code. The panel change is one text row, covered by `under-the-hood.test.tsx`. Manual check: `pnpm build && pnpm start`, open `/demo`, play two turns, open 🔧 · each turn's Memory row reads "all memory, 0 tokens · 0 facts".
+
+**How to try it:**
+- `pnpm exec vitest run apps/api/src/memory apps/api/src/tables/session-end.test.ts`.
+- Live: see the F70 Kim check.
 ## F69 — Session end, recaps and resume (2026-12-06)
 **What changed:**
 - **API**:

@@ -5,7 +5,7 @@
 // services on PGlite with the fake LLM and an injected clock and round timer.
 import { fixedRng } from '@questpal/rules';
 import { MODELS } from '@questpal/shared';
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { AlertService } from '../alerts/alert.service.js';
 import type { Database } from '../db/database.js';
@@ -34,6 +34,8 @@ import { TurnService } from '../turns/turn.service.js';
 import { RoundService } from './rounds.js';
 import { parseRecap, recapRequest, SessionRecaps } from './session-recap.js';
 import { JoinLimits, TablesService, type SeatSession } from './tables.js';
+import { fakeEmbedding } from '../memory/embedding.service.js';
+import { fakeEmbeddings, fakeMemory } from '../memory/test-memory.js';
 
 const FAKE_RECAP = 'You opened the old gate and found a glowing lantern waiting for you.';
 
@@ -59,8 +61,15 @@ beforeAll(async () => {
   const hub = new TableHub();
   play = new PlayRepository(database.db, hub);
   const output = new OutputGuard(llm, database.db);
-  const turnService = new TurnService(flagsService, llm, play, fixedRng(3), output);
-  recaps = new SessionRecaps(database.db, now, llm, output, play, flagsService);
+  const turnService = new TurnService(
+    flagsService,
+    llm,
+    play,
+    fixedRng(3),
+    output,
+    fakeMemory(database.db),
+  );
+  recaps = new SessionRecaps(database.db, now, llm, output, play, flagsService, fakeEmbeddings());
   rounds = new RoundService(
     database.db,
     now,
@@ -178,6 +187,13 @@ describe('session end', () => {
       ['item_note', 'The heroes found a lantern by the old gate.', 1, false, ['village']], // an id not in the game is dropped
       ['promise', 'Wren promised the baker to find her pies.', 1, true, []], // pinned (§7.8)
     ]);
+    // §7.8: embedded at write time (the fake hash embedding), with the full-text column filled.
+    for (const f of await factRows(t.playthroughId)) {
+      expect(f.embedding).toHaveLength(512);
+      expect(f.embedding!.map((x, i) => x - fakeEmbedding(f.text)[i]!).every((d) => Math.abs(d) < 1e-6)).toBe(true); // prettier-ignore
+      expect(f.tsv).toBeTruthy();
+    }
+    expect(recap!.embedding).toHaveLength(512);
 
     // Written once: another end path or a repeat writes and calls nothing more.
     await recaps.write(t.view.id);
@@ -281,6 +297,14 @@ describe('resume', () => {
     expect((await calls()).length).toBe(callsBefore);
     for (const s of rejoined) await rounds.act(s, { text: 'We go on', ready: true });
     await until(async () => (await turnRows(t.playthroughId)) === turnsBefore + 1);
+    // §7.8: the turn's memory block holds the last session's log and facts (under 6K: all of
+    // them), and every DM call of the turn logs their ids.
+    const facts = await factRows(t.playthroughId);
+    const [last] = await database.db.select().from(turns).where(eq(turns.playthroughId, t.playthroughId)).orderBy(desc(turns.createdAt)).limit(1); // prettier-ignore
+    expect(last!.memory).toMatchObject({ mode: 'all', facts: facts.length, total: facts.length });
+    const dmCalls = await database.db.select({ ids: llmCalls.retrievedFactIds }).from(llmCalls).where(and(eq(llmCalls.turnId, last!.id), eq(llmCalls.purpose, 'dm'))); // prettier-ignore
+    expect(dmCalls.length).toBeGreaterThan(0);
+    for (const c of dmCalls) expect([...c.ids!].sort()).toEqual(facts.map((f) => f.id).sort());
   });
 
   it('a first session has no "Last time on…"', async () => {

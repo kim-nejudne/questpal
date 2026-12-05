@@ -32,7 +32,7 @@ export interface TurnContextInput {
   state: GameState;
   mode: PlayMode;
   strictness: Strictness;
-  /** Memory facts for this campaign (RAG, F-later); none yet means the placeholder. */
+  /** The memory block's lines (`MemoryService.forTurn`, §7.8); none yet means the placeholder. */
   memory?: string[];
   /** The ≤400-token rolling summary of the rounds folded so far (F21). */
   summary?: string | null;
@@ -150,7 +150,7 @@ export function sessionBlock(state: GameState, mode: PlayMode, strictness: Stric
   ].join('\n');
 }
 
-/** ⑤ Memory facts (placeholder until RAG) and the rolling summary. Derived from player text, so escaped. */
+/** ⑤ Memory (recaps and facts, §7.8) and the rolling summary. Derived from player text, so escaped. */
 function memoryBlock(memory: string[], summary: string | null): string {
   return [
     '# Memory',

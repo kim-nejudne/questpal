@@ -23,7 +23,12 @@ export async function demoTrace(
   party: Set<string>,
 ): Promise<DemoTraceTurn[]> {
   const rows = await db
-    .select({ id: turns.id, safetyVerdict: turns.safetyVerdict, promptHash: turns.promptHash })
+    .select({
+      id: turns.id,
+      safetyVerdict: turns.safetyVerdict,
+      promptHash: turns.promptHash,
+      memory: turns.memory,
+    }) // prettier-ignore
     .from(turns)
     .where(eq(turns.playthroughId, playthroughId))
     .orderBy(asc(turns.roundNo), asc(turns.createdAt), asc(turns.id));
@@ -77,7 +82,8 @@ export async function demoTrace(
             }
           : null,
       },
-      memory: dm.reduce((n, c) => n + (c.retrievedFactIds?.length ?? 0), 0),
+      // The mode is the turn's; the ids are logged on each of its DM calls (`retrieved_fact_ids`).
+      memory: t.memory && { ...t.memory, factIds: dm[0]?.retrievedFactIds ?? [] },
       prompt: promptOf(t.promptHash),
     };
   });

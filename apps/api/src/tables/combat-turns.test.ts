@@ -24,6 +24,7 @@ import { NOT_YOUR_TURN, RoundService } from './rounds.js';
 import { SessionRecaps } from './session-recap.js';
 import type { SeatSession } from './tables.js';
 import { countSpotlight, quietHeroes, whoActs } from './turn-order.js';
+import { fakeEmbeddings, fakeMemory } from '../memory/test-memory.js';
 
 let database: Database;
 let play: PlayRepository;
@@ -53,7 +54,7 @@ beforeAll(async () => {
   };
   const hub = new TableHub();
   play = new PlayRepository(database.db, hub);
-  const turnService = new TurnService(flagsService, llm, play, fixedRng(3), new OutputGuard(llm, database.db)); // prettier-ignore
+  const turnService = new TurnService(flagsService, llm, play, fixedRng(3), new OutputGuard(llm, database.db), fakeMemory(database.db)); // prettier-ignore
   const recaps = new SessionRecaps(
     database.db,
     now,
@@ -61,6 +62,7 @@ beforeAll(async () => {
     new OutputGuard(llm, database.db),
     play,
     flagsService,
+    fakeEmbeddings(),
   );
   const run = turnService.run.bind(turnService);
   turnService.run = (id, actions, opts) => run(id, actions, scenario ? { ...opts, scenario } : opts); // prettier-ignore

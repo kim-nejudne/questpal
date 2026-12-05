@@ -25,6 +25,7 @@ import { SessionRecaps } from './session-recap.js';
 import { RoundService } from './rounds.js';
 import { NOT_IN_ROUND, SeatActions } from './seat-actions.js';
 import { JoinLimits, TablesService, type SeatSession } from './tables.js';
+import { fakeEmbeddings, fakeMemory } from '../memory/test-memory.js';
 
 let database: Database;
 let play: PlayRepository;
@@ -49,7 +50,7 @@ beforeAll(async () => {
   const llm = new LlmService({ mode: 'fake', keys: {} }, spend, database.db, now, alerts, outage);
   const hub = new TableHub();
   play = new PlayRepository(database.db, hub);
-  const turnService = new TurnService(flagsService, llm, play, fixedRng(3), new OutputGuard(llm, database.db)); // prettier-ignore
+  const turnService = new TurnService(flagsService, llm, play, fixedRng(3), new OutputGuard(llm, database.db), fakeMemory(database.db)); // prettier-ignore
   const recaps = new SessionRecaps(
     database.db,
     now,
@@ -57,6 +58,7 @@ beforeAll(async () => {
     new OutputGuard(llm, database.db),
     play,
     flagsService,
+    fakeEmbeddings(),
   );
   rounds = new RoundService(
     database.db,

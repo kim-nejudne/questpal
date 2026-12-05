@@ -13,6 +13,7 @@ import {
   bigint,
   bigserial,
   boolean,
+  customType,
   date,
   index,
   integer,
@@ -25,8 +26,14 @@ import {
   timestamp,
   uniqueIndex,
   uuid,
+  vector,
 } from 'drizzle-orm/pg-core';
-import { sql } from 'drizzle-orm';
+import { sql, type SQL } from 'drizzle-orm';
+
+const tsvector = customType<{ data: string }>({ dataType: () => 'tsvector' });
+
+/** A turn's memory block (§7.8): everything, or the threshold's selection; for the 🔧 panel. */
+export type MemoryMode = { mode: 'all' | 'top'; tokens: number; facts: number; total: number };
 
 // Kill switches (spec §6, §9.5). Seeded off by the first migration; FlagsService reads them.
 // Kept here, not imported from @questpal/shared, so drizzle-kit loads no workspace package at
@@ -436,6 +443,8 @@ export const turns = pgTable(
     choices: jsonb('choices'),
     safetyVerdict: text('safety_verdict'),
     promptHash: text('prompt_hash'),
+    // The turn's memory block (F70): its RAG mode for the 🔧 panel; the fact ids are on its DM calls.
+    memory: jsonb('memory').$type<MemoryMode>(),
     createdAt: at('created_at').notNull().defaultNow(),
   },
   (t) => [index('turns_playthrough_idx').on(t.playthroughId, t.roundNo)],
@@ -466,7 +475,8 @@ export const safetyFlags = pgTable(
 );
 
 // §4.7/§7.8: one per ended session that had turns, from the Haiku recap call (F69). `kid_recap` is
-// null when it failed its output check: only checked text reaches kids. F70 adds the embedding.
+// null when it failed its output check: only checked text reaches kids. `embedding`: the parent
+// log's (F70), null when Voyage was unreachable at write time.
 export const sessionRecaps = pgTable(
   'session_recaps',
   {
@@ -477,13 +487,15 @@ export const sessionRecaps = pgTable(
     sessionNo: integer('session_no').notNull(),
     kidRecap: text('kid_recap'),
     parentLog: text('parent_log').notNull(),
+    embedding: vector('embedding', { dimensions: 512 }),
     createdAt: at('created_at').notNull().defaultNow(),
   },
   (t) => [unique('session_recaps_session_key').on(t.playthroughId, t.sessionNo)],
 );
 
 // §7.8: atomic facts for later sessions, from the recap call and the DM's `remember` (F69). DM-side
-// text: never sent to players. Pinned: open promises and unfinished business. F70 adds embedding and tsv.
+// text: never sent to players. Pinned: open promises and unfinished business. F70: `embedding` (null
+// when Voyage was unreachable at write time) and `tsv` for the hybrid search.
 export const memoryFacts = pgTable(
   'memory_facts',
   {
@@ -497,9 +509,17 @@ export const memoryFacts = pgTable(
     sessionNo: integer('session_no').notNull(),
     pinned: boolean('pinned').notNull().default(false),
     resolvedAt: at('resolved_at'),
+    embedding: vector('embedding', { dimensions: 512 }),
+    tsv: tsvector('tsv').generatedAlwaysAs(
+      (): SQL => sql`to_tsvector('english', ${memoryFacts.text})`,
+    ),
     createdAt: at('created_at').notNull().defaultNow(),
   },
-  (t) => [index('memory_facts_playthrough_idx').on(t.playthroughId)],
+  (t) => [
+    index('memory_facts_playthrough_idx').on(t.playthroughId),
+    index('memory_facts_embedding_idx').using('hnsw', t.embedding.op('vector_cosine_ops')),
+    index('memory_facts_tsv_idx').using('gin', t.tsv),
+  ],
 );
 
 // Better Auth's tables (spec §6; apps/api/src/auth). Keys are Better Auth's field names; ids are its

@@ -188,12 +188,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F69 Session end, recaps and resume
 
-- [ ] F70 Embeddings and threshold RAG
-  - Spec: 7. AI engineering (7.8 RAG design); 13. Tech stack (13.1 Fakes and paid runs)
-  - Depends: F69
-  - Done when:
-    - `EmbeddingService` (`voyage-4-lite`, 512 dims, `VOYAGE_API_KEY` optional, fake hash embedding in tests) embeds facts and recaps at write time; HNSW and GIN indexes; memory block: everything when ≤6K tokens, else last 2 recaps + pinned + top 8 by hybrid search (cosine + `tsvector`, reciprocal rank fusion); Postgres full-text only when Voyage is unreachable; retrieved IDs logged and shown in the 🔧 panel
-  - Tests: `rag.test.ts` — threshold switch at 6K; fusion order on a fixture; fallback without Voyage
+- [x] F70 Embeddings and threshold RAG
 
 - [ ] F71 Memory eval suite
   - Spec: 11. Eval plan (11.1 Suites); 8. Measurement plan
@@ -346,3 +341,4 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 - TV big die on reload (F65): a replay marker on the table stream (e.g. a `live` event after the replayed rows) so a page load doesn't show the newest roll's center die again (DECISIONS 85)
 - Read "Last time on…" aloud (F69): speak the stored (checked) kid recap once on the TV before the session's first reply, when the table's read-aloud is on.
 - Recap backfill (F69): at start-up, write the recap of any ended table with turns and no `session_recaps` row (a crash between the end and the recap loses it today), and detach the recap from the End request if its wait is ever felt.
+- Embedding backfill and a Voyage circuit breaker (F70): facts written while Voyage was down keep a null vector (full-text only); embed them later, and skip Voyage for ~60 s after a failure so an outage doesn't add the 3 s timeout to every turn above 6K memory (DECISIONS 90)

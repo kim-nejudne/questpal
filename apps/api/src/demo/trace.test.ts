@@ -83,7 +83,8 @@ describe('GET /api/demo/trace', () => {
     expect(t.costUsd).toBeGreaterThan(0);
     const core = loadPrompt('dm-core');
     expect(t.prompt).toEqual({ name: 'dm-core', version: core.version, hash: core.hash });
-    expect(t.memory).toBe(0);
+    // A demo is one session: nothing remembered yet, so the whole (empty) memory goes in.
+    expect(t.memory).toEqual({ mode: 'all', tokens: 0, facts: 0, total: 0, factIds: [] });
   });
 
   it('typed text carries the classifier verdict, a blocked one only a strike; the cost is the ledger', async () => {

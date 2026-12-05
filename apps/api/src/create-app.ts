@@ -6,6 +6,7 @@ import type { AlertConfig } from './alerts/alert.service.js';
 import type { AuthConfig } from './auth/auth.js';
 import type { Database } from './db/database.js';
 import type { LlmConfig } from './llm/llm.service.js';
+import type { EmbeddingConfig } from './memory/embedding.service.js';
 import { ZodBodyPipe } from './http/zod-body.pipe.js';
 import { TABLE_STREAM_PATH } from './tables/tables.controller.js';
 
@@ -20,6 +21,7 @@ export async function createApp(
     demo?: DemoConfig;
     auth?: AuthConfig;
     evalIngestToken?: string;
+    embeddings?: EmbeddingConfig;
   } = {},
 ): Promise<NestExpressApplication> {
   const app = await NestFactory.create<NestExpressApplication>(
@@ -31,6 +33,7 @@ export async function createApp(
       options.demo,
       options.auth,
       options.evalIngestToken,
+      options.embeddings,
     ),
     options,
   );

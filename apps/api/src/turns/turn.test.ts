@@ -16,6 +16,7 @@ import { TableHub } from '../play/table-hub.js';
 import { seedTestOneShot } from '../play/seed.js';
 import { SpendService } from '../spend/spend.service.js';
 import { MAX_CALLS, stripEmoji, TurnService } from './turn.service.js';
+import { fakeMemory } from '../memory/test-memory.js';
 
 let database: Database;
 let play: PlayRepository;
@@ -57,6 +58,7 @@ async function turn(id: string, scenario: string, text: string | null, ...dice: 
     play,
     fixedRng(...dice),
     new OutputGuard(llm, database.db),
+    fakeMemory(database.db),
   );
   const { state } = await play.load(id);
   const actions = text === null ? [] : [{ heroId: state.heroes[0]!.id, text }];
@@ -272,6 +274,7 @@ describe('TurnService', () => {
       play,
       fixedRng(),
       new OutputGuard(llm, database.db),
+      fakeMemory(database.db),
     );
     const result = await service.run(id, [], {
       mode: 'family',
@@ -296,7 +299,7 @@ describe('TurnService', () => {
 
   it('an eval turn bills every call to the testing category on the eval model (F40)', async () => {
     const id = await start();
-    const service = new TurnService(flagsService, llm, play, fixedRng(), new OutputGuard(llm, database.db)); // prettier-ignore
+    const service = new TurnService(flagsService, llm, play, fixedRng(), new OutputGuard(llm, database.db), fakeMemory(database.db)); // prettier-ignore
     const result = await service.run(id, [], { mode: 'demo', eval: { model: MODELS.opus }, scenario: 'trail-1' }); // prettier-ignore
     expect(result).toMatchObject({ ok: true });
     const calls = await database.db

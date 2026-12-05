@@ -125,8 +125,18 @@ export type DemoTraceTurn = {
     input: string | null;
     output: { verdict: string; category: string | null; model: string; ms: number | null } | null;
   };
-  /** Memory facts retrieved for the turn (none until RAG). */
-  memory: number;
+  /**
+   * The turn's memory block (§7.8, §9.2): `all` holds every recap and fact (`tokens` of them), `top`
+   * the threshold's selection (`facts` of `total`); `factIds`: the facts in the block, as logged on
+   * the turn's DM calls. Null for a turn stored before F70.
+   */
+  memory: {
+    mode: 'all' | 'top';
+    tokens: number;
+    facts: number;
+    total: number;
+    factIds: string[];
+  } | null;
   prompt: { name: string; version: number; hash: string } | null;
 };
 

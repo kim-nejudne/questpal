@@ -30,6 +30,8 @@ const schema = z.object({
   ANTHROPIC_API_KEY_DEMO: optional,
   ANTHROPIC_API_KEY_FAMILY: optional,
   ANTHROPIC_API_KEY_RESERVE: optional,
+  // fake: a deterministic hash embedding (dev, tests, CI); live: Voyage, full-text only without a key.
+  EMBEDDINGS_MODE: z.enum(['fake', 'live'], 'must be fake or live').default('fake'),
   VOYAGE_API_KEY: optional,
   TURNSTILE_SECRET_KEY: optional,
   NTFY_TOPIC: optional,

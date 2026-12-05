@@ -24,6 +24,18 @@ export const modelName = (m: string) =>
   m.replace(/^claude-/, '').replace(/-(\d+)-(\d+)$/, '-$1.$2');
 const inTokens = (t: DemoTraceTurn) => t.inputTokens + t.cacheReadTokens + t.cacheWriteTokens;
 const rejections = (t: DemoTraceTurn) => t.tools.filter((c) => !c.ok).length;
+const facts = (n: number) => `${n} ${n === 1 ? 'fact' : 'facts'}`;
+/**
+ * §7.8's RAG mode, as §3 words it ("all memory, 3.1k tokens" or "top 8 of 41 facts"), then the
+ * retrieved fact ids, shortened.
+ */
+export const memoryText = (m: DemoTraceTurn['memory']) =>
+  !m
+    ? 'not recorded'
+    : (m.mode === 'all'
+        ? `all memory, ${kilo(m.tokens)} tokens · ${facts(m.facts)}`
+        : `top ${m.facts} of ${facts(m.total)}`) +
+      (m.factIds.length ? ` · ${m.factIds.map((id) => id.slice(0, 8)).join(' ')}` : '');
 
 /** The collapsed args: values only, heroes first, ids as names (`{ Wren, 1000 }`). */
 export function argSummary(args: Record<string, unknown>, names: Record<string, string>): string {
@@ -285,9 +297,7 @@ function TurnCard({
           )}
         </dd>
         <dt className="label">Memory</dt>
-        <dd className="uth-muted">
-          all memory · {t.memory} {t.memory === 1 ? 'fact' : 'facts'} retrieved
-        </dd>
+        <dd className="uth-muted">{memoryText(t.memory)}</dd>
         <dt className="label">Prompt</dt>
         <dd>
           {t.prompt ? (

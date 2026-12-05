@@ -16,6 +16,7 @@ import { seedTestOneShot } from '../play/seed.js';
 import { SpendService } from '../spend/spend.service.js';
 import { foldRequest, parseSummary, roundsToFold } from './summary.js';
 import { TurnService } from './turn.service.js';
+import { fakeMemory } from '../memory/test-memory.js';
 
 const FAKE_SUMMARY =
   'The heroes crossed the stream, found a lantern by the gate and agreed to explore the tunnel together.';
@@ -77,7 +78,14 @@ describe('rolling summary in the turn loop', () => {
     const flags = new FlagsService(database.db, clock, alerts);
     await flags.set('demo_enabled', true);
     play = new PlayRepository(database.db, new TableHub());
-    service = new TurnService(flags, llm, play, fixedRng(), new OutputGuard(llm, database.db));
+    service = new TurnService(
+      flags,
+      llm,
+      play,
+      fixedRng(),
+      new OutputGuard(llm, database.db),
+      fakeMemory(database.db),
+    );
     versionId = await seedTestOneShot(database.db);
   });
   afterAll(() => database.close());

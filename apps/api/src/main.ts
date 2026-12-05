@@ -29,6 +29,7 @@ const app = await createApp(db, {
   cookieSecret: env.COOKIE_SECRET,
   auth: { secret: env.BETTER_AUTH_SECRET, webOrigin: env.WEB_ORIGIN },
   evalIngestToken: env.EVAL_INGEST_TOKEN,
+  embeddings: { mode: env.EMBEDDINGS_MODE, apiKey: env.VOYAGE_API_KEY },
   demo: {
     turnstileSecret: env.TURNSTILE_SECRET_KEY,
     limits:

@@ -64,7 +64,8 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong>Voyage AI</strong> turns short story facts from family games into search
-            vectors, so the Dungeon Master remembers them.
+            vectors, so the Dungeon Master remembers them. In long campaigns, each round&apos;s
+            actions go to it too, to find the facts that matter.
           </li>
           <li>
             <strong>Neon</strong> hosts the database. <strong>Vercel</strong> serves the web pages,
