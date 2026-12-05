@@ -1,5 +1,6 @@
 // Tables, seats and joins (spec §4.5 join security, §7.13 streams, F57; DECISIONS 77).
 import { z } from 'zod';
+import type { ArchetypeId } from './campaign.js';
 import type { PlayerEvent } from './projection.js';
 
 /** The typed code's letters: no I, L or O (and no digits, so no 0 or 1) to misread. */
@@ -39,6 +40,8 @@ export type SeatView = {
   seatNo: number;
   heroId: string | null;
   name: string | null;
+  /** The seat's hero's archetype, for the join screen's portrait (F58); null before heroes exist. */
+  archetype: ArchetypeId | null;
   taken: boolean;
 };
 

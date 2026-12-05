@@ -187,7 +187,7 @@ describe('tables, seats and device streams', () => {
     expect(t.code).not.toMatch(/[ILO01]/);
     expect(Buffer.from(t.joinToken, 'base64url')).toHaveLength(16);
     expect(t).toMatchObject({ title: 'Test Trail', status: 'lobby', sessionNo: 1 });
-    expect(t.seats).toEqual([1, 2, 3, 4].map((n) => ({ seatNo: n, heroId: null, name: null, taken: false }))); // prettier-ignore
+    expect(t.seats).toEqual([1, 2, 3, 4].map((n) => ({ seatNo: n, heroId: null, name: null, archetype: null, taken: false }))); // prettier-ignore
     const [row] = await database.db.select().from(tables).where(eq(tables.id, t.id));
     expect(row!.joinTokenHash).toBe(sha256(t.joinToken));
     expect(JSON.stringify(row)).not.toContain(t.joinToken);
@@ -265,7 +265,7 @@ describe('tables, seats and device streams', () => {
     const me = await parent('private@example.com');
     const id = await withHeroes(me.familyId);
     const t = await openTable(me.cookie, id);
-    expect(t.seats.map((s) => [s.seatNo, s.name, s.taken])).toEqual([[1, 'Wren', false], [2, 'Ash', false]]); // prettier-ignore
+    expect(t.seats.map((s) => [s.seatNo, s.name, s.archetype, s.taken])).toEqual([[1, 'Wren', 'protector', false], [2, 'Ash', 'sharpshooter', false]]); // prettier-ignore
     const [wren, ash] = t.seats.map((s) => s.heroId!);
     const seatCookie = async (seatNo: number) => cookieOf(await join({ code: t.code, seatNo }));
     const wrenSeat = await seatCookie(1);

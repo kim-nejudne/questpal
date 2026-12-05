@@ -18,7 +18,13 @@ const TABLE: TableView = {
   status: 'lobby',
   sessionNo: 1,
   lobbyUntil: '2026-12-05T19:00:00.000Z',
-  seats: [1, 2, 3, 4].map((n) => ({ seatNo: n, heroId: null, name: null, taken: false })),
+  seats: [1, 2, 3, 4].map((n) => ({
+    seatNo: n,
+    heroId: null,
+    name: null,
+    archetype: null,
+    taken: false,
+  })),
 };
 
 async function fakeTable(page: Page) {

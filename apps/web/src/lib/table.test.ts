@@ -2,7 +2,7 @@ import type { SeatView } from '@questpal/shared';
 import { describe, expect, it } from 'vitest';
 import { seatsAfter } from './table';
 
-const seats: SeatView[] = [1, 2, 3].map((n) => ({ seatNo: n, heroId: null, name: null, taken: false })); // prettier-ignore
+const seats: SeatView[] = [1, 2, 3].map((n) => ({ seatNo: n, heroId: null, name: null, archetype: null, taken: false })); // prettier-ignore
 const join = (seatNo: number, name: string | null = null) => ({ type: 'seat_joined', seatNo, heroId: null, name }); // prettier-ignore
 
 describe('table seats from the stream', () => {

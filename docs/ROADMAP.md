@@ -160,12 +160,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F57 Tables, seats and device streams
 
-- [ ] F58 Join screen
-  - Spec: 4. Screens (4.5 Create heroes and start play)
-  - Depends: F57, F24
-  - Done when:
-    - `/join/:code` (and the QR's `#token` form): table title, empty seats to pick, a friendly message and a code field for wrong or expired codes; the table shows "📱 Someone joined Seat 3: Wren"
-  - Tests: playtest `join` — two browser contexts (table and phone) join and see each other
+- [x] F58 Join screen
 
 - [ ] F59 TV table screen
   - Spec: 4. Screens (4.6 Play, 4.8 Look); 2. Users (2.3 Devices)

@@ -14,6 +14,7 @@ import {
   LOBBY_MINUTES,
   MAX_SEATS,
   TABLE_SESSION_HOURS,
+  type ArchetypeId,
   type JoinedSeat,
   type JoinLookup,
   type JoinSeat,
@@ -357,14 +358,15 @@ async function seatsOf(q: Db | Tx, t: TableRow): Promise<SeatView[]> {
         .where(and(eq(heroes.playthroughId, t.playthroughId), eq(heroes.isCompanion, true)))
     ).map((h) => h.id),
   );
-  const party = ((snap?.state as { heroes?: { id: string; name: string }[] } | undefined)?.heroes ?? []).filter((h) => !companions.has(h.id)); // prettier-ignore
+  type Hero = { id: string; name: string; archetype: ArchetypeId };
+  const party = ((snap?.state as { heroes?: Hero[] } | undefined)?.heroes ?? []).filter((h) => !companions.has(h.id)); // prettier-ignore
   const taken = new Set(
     (await q.select({ n: seats.seatNo }).from(seats).where(eq(seats.tableId, t.id))).map(
       (s) => s.n,
     ),
   );
   const slots = party.length
-    ? party.map((h, i) => ({ seatNo: i + 1, heroId: h.id, name: h.name }))
-    : Array.from({ length: MAX_SEATS }, (_, i) => ({ seatNo: i + 1, heroId: null, name: null }));
+    ? party.map((h, i) => ({ seatNo: i + 1, heroId: h.id, name: h.name, archetype: h.archetype }))
+    : Array.from({ length: MAX_SEATS }, (_, i) => ({ seatNo: i + 1, heroId: null, name: null, archetype: null })); // prettier-ignore
   return slots.map((s) => ({ ...s, taken: taken.has(s.seatNo) }));
 }
