@@ -1,0 +1,77 @@
+# Paid evals with the testing key (spec §11.3, §13.1). Build sessions never run these.
+#
+# - A push to main touching the prompts, the DM code (its tool schemas live in apps/api/src/dm/tools.ts)
+#   or LlmService runs the live DM smoke (10 cases, Sonnet, about $0.25) once.
+# - workflow_dispatch runs any suite on any model. `classifiers` and `judge` always run on Haiku.
+#
+# The runner (evals/src/cli.ts) reads the $19 testing ledger from the API before spending, refuses
+# past it, posts its results to POST /api/admin/eval-runs and writes the same JSON to evals/results/,
+# uploaded here as an artifact. Exit codes: 1 a hard gate failed, 2 setup or an inconclusive run,
+# 3 the ledger refused; any of them fails the run. CI never holds the database URL.
+#
+# Secrets (Kim sets them): ANTHROPIC_API_KEY_TESTING and EVAL_INGEST_TOKEN (the same token as
+# EVAL_INGEST_TOKEN in /opt/questpal/.env, 32+ characters). Without them a run fails with exit 2.
+
+name: Evals
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'packages/prompts/**'
+      - 'apps/api/src/dm/**'
+      - 'apps/api/src/llm/**'
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: What to run. dm-smoke is the 10-case subset that pushes run.
+        type: choice
+        options: [dm-smoke, dm, classifiers, judge]
+        default: dm-smoke
+      model:
+        description: The DM's model (classifiers and judge always use Haiku).
+        type: choice
+        options: [sonnet, opus, haiku]
+        default: sonnet
+
+permissions:
+  contents: read
+
+# One paid run at a time: two at once could both pass the ledger check (DECISIONS 62). Never
+# cancel one midway, or its spend would never be posted to the ledger. GitHub keeps one waiting
+# run per group, so a newer push replaces a waiting one: the smoke then tests the newer code.
+concurrency:
+  group: evals-live
+  cancel-in-progress: false
+
+jobs:
+  live:
+    name: live ${{ inputs.suite || 'dm-smoke' }} on ${{ inputs.model || 'sonnet' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+          cache: pnpm
+      - name: install
+        run: pnpm install --frozen-lockfile
+      - name: run evals
+        env:
+          SUITE: ${{ inputs.suite || 'dm-smoke' }}
+          MODEL: ${{ inputs.model || 'sonnet' }}
+          ANTHROPIC_API_KEY_TESTING: ${{ secrets.ANTHROPIC_API_KEY_TESTING }}
+          EVAL_INGEST_TOKEN: ${{ secrets.EVAL_INGEST_TOKEN }}
+          EVAL_INGEST_URL: https://api.questpal.kimnejudne.dev
+        run: |
+          if [ "$SUITE" = dm-smoke ]; then set -- dm --smoke; else set -- "$SUITE"; fi
+          pnpm eval "$@" --mode live --model "$MODEL"
+      - name: upload results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: evals-${{ inputs.suite || 'dm-smoke' }}-${{ inputs.model || 'sonnet' }}
+          path: evals/results/
+          if-no-files-found: ignore

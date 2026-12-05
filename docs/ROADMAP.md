@@ -112,13 +112,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F42 Classifier set and judge
 
-- [ ] F43 Evals workflow
-  - Spec: 11. Eval plan (11.3 CI); 13. Tech stack (13.1 Fakes and paid runs)
-  - Depends: F41, F42
-  - Done when:
-    - `.github/workflows/evals.yml`: on push to `main` touching `packages/prompts/**`, `apps/api/src/dm/**`, `apps/api/src/llm/**` or the tool schemas, runs the live smoke (10 cases, Sonnet) once; `workflow_dispatch` runs any suite and model; hard-gate failures fail the run; results posted to the ingest endpoint and uploaded as an artifact
-    - Kim check: set GitHub secrets `ANTHROPIC_API_KEY_TESTING` and `EVAL_INGEST_TOKEN` (and the same token in `/opt/questpal/.env`), then dispatch the baseline DM suite on Sonnet and the classifier set
-  - Tests: `actionlint` passes on the workflow in CI
+- [x] F43 Evals workflow
 
 - [ ] F44 Lab page
   - Spec: 11. Eval plan (11.2 Pass thresholds); 8. Measurement plan; 4. Screens (4.1 Screen list)
@@ -426,6 +420,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 ## Backlog
 
+- Autopilot morning report (F43, Kim: sessions may not edit `scripts/autopilot.sh`): list failed `evals.yml` runs since the last report, as §11.3 says (today they show only in the Actions tab)
 - Evals (F40): `pnpm eval --post <results.json>` to re-post a live run whose ingest failed (today Kim posts its fields by hand), and a server-side rate limit on the eval token routes if the token is ever short-lived or shared
 - `/admin` testing card (F40): show the eval ledger (sum of `eval_runs.cost_usd`) instead of the API's own `testing` spend, which is always $0
 - Replay export (F38): keep where each chip landed in the narration (store tool positions per turn), and add the visitor's own roll chips (`/api/demo/roll`), so an exported replay matches the live screen exactly

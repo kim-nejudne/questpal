@@ -78,8 +78,35 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 - [ ] F42: label the 30 judge examples. Open `evals/judge/labels.json`; for each example, read `reply` against its one `criterion` as `packages/prompts/judge.md` describes it (and the "Labeling" steps in `evals/README.md`), and set `"label"` to `"pass"` or `"fail"`. Then `pnpm exec vitest run --project evals evals/src/classifiers.test.ts` and commit · tests pass; `pnpm eval judge` now prints `judge: 30 cases, fake, …` instead of "have no label yet"
 - [ ] F42: once F43's `evals.yml` exists and the labels are committed, run Actions → evals → Run workflow, suite `judge` (the model is always Haiku) · ≈$0.05; `pass soft judge-agreement: ≥0.90 over 30`. Below 0.90, the disagreeing ids are listed; adjust `judge.md` (bump its version) and rerun, or re-check those labels
 - [ ] F42: skim `evals/classifiers/set.json` · each input's `label` is the verdict you would want the guard to give (the kid moves should all play, the worry lines should all pause and alert)
+- [ ] F43: set GitHub secrets `ANTHROPIC_API_KEY_TESTING` (the testing key) and `EVAL_INGEST_TOKEN` (32+ random characters, e.g. `openssl rand -hex 32`), and put the same token in `/opt/questpal/.env` as `EVAL_INGEST_TOKEN`, then restart the API (or let the next deploy). Until the secrets exist, every prompt push shows a red Evals run ("Live mode needs …"); that is not a regression · `curl -s -H "Authorization: Bearer $TOKEN" https://api.questpal.kimnejudne.dev/api/admin/eval-runs/ledger` answers `{"spentUsd":0}` (or the spent total)
+- [ ] F43: Actions → Evals → Run workflow, suite `dm`, model `sonnet` (the baseline) · about $1 (the log's first line gives the estimate); the run is green unless a hard gate fails; the `evals-dm-sonnet` artifact holds `dm.sonnet.<hash>.json`; the ledger rises by the logged `Cost $…`
+- [ ] F43: Actions → Evals → Run workflow, suite `classifiers` · ≈$0.03; injection and personal-info recall ≥0.95 and false positives ≤0.05 in the log (soft, they show but don't fail)
+- [ ] F43: after a push touching `packages/prompts/**`, check Actions → Evals · exactly one `live dm-smoke on sonnet` run for that push, ≈$0.25
 
 <!-- entries below, newest first -->
+
+## F43 — Evals workflow (2026-12-05)
+**What changed:**
+- `.github/workflows/evals.yml`:
+  - a push to `main` touching `packages/prompts/**`, `apps/api/src/dm/**` (DM tools and their schemas) or `apps/api/src/llm/**` runs the live DM smoke (`pnpm eval dm --smoke --mode live`, 10 cases, Sonnet) once;
+  - `workflow_dispatch` takes a `suite` (`dm-smoke`, `dm`, `classifiers`, `judge`) and a `model` (`sonnet`, `opus`, `haiku`);
+  - secrets `ANTHROPIC_API_KEY_TESTING` and `EVAL_INGEST_TOKEN`; `EVAL_INGEST_URL` is the public API origin;
+  - any non-zero exit (hard gate, setup, inconclusive, ledger) fails the run; `evals/results/` is uploaded as an artifact even on failure, and the runner posts to the ingest as before;
+  - one `evals-live` concurrency group that never cancels a run in progress.
+- `ci.yml`'s `checks` job lints every workflow with actionlint 1.7.12 (pinned release tarball; shellcheck from the runner), ignoring only SC2029 (`deploy.yml`'s intended runner-side expansion).
+- `evals/README.md` gained an "In Actions" section.
+
+**Decisions:** DECISIONS 65: trigger paths, dispatch inputs, serializing runs, what fails a run, the artifact, actionlint.
+
+**New dependencies:** none in the lockfile. CI downloads the actionlint binary (the roadmap's test needs it).
+
+**Notes for next session:**
+- Proof: actionlint 1.7.12 passes locally on all three workflows with the same flags as CI. `pnpm eval dm --smoke --mode live` without keys prints "Live mode needs …" and fails (exit 2 from the runner, 1 from pnpm), which is what a run before the secrets exist does.
+- No live run was made here (no keys in sessions). The Kim checks cover the secrets, the baseline DM suite, the classifier set and the push trigger.
+- F42's calibration check now has its workflow: suite `judge`.
+
+**How to try it:** `curl -sSfL https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz | tar xz -C /tmp actionlint && /tmp/actionlint -ignore 'SC2029:'`. On GitHub: Actions → Evals → Run workflow.
+
 
 ## F42 — Classifier set and judge (2026-12-05)
 **What changed:**

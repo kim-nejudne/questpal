@@ -22,6 +22,12 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
+      # Lints every workflow (shellcheck is on the runner). SC2029 is ignored: deploy.yml's ssh
+      # lines expand $TAG on the runner on purpose.
+      - name: actionlint
+        run: |
+          curl -sSfL https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz | tar xz -C "$RUNNER_TEMP" actionlint
+          "$RUNNER_TEMP/actionlint" -color -ignore 'SC2029:'
       # Reads the pnpm version from package.json's packageManager field.
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7

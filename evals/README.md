@@ -16,9 +16,22 @@ pnpm eval <suite|classifiers|judge> [--mode fake|live] [--model sonnet|opus|haik
 - `<suite>` is `suites/<suite>.json`, or a path ending in `.json`.
 - **fake** (the default) replays scripted replies from `apps/api/src/llm/fake/scenarios/` for $0.
   CI runs `pnpm eval dm` this way on every push. The DM suite's own scripts are named `eval-*`.
-- **live** calls the real model with the testing key. It belongs in `.github/workflows/evals.yml`
-  (F43 adds it), never in a build session. It needs `ANTHROPIC_API_KEY_TESTING`, `EVAL_INGEST_URL`
-  (the API's origin, `https://api.questpal.kimnejudne.dev`) and `EVAL_INGEST_TOKEN`.
+- **live** calls the real model with the testing key. It runs only in `.github/workflows/evals.yml`,
+  never in a build session. It needs `ANTHROPIC_API_KEY_TESTING`, `EVAL_INGEST_URL` (the API's
+  origin, `https://api.questpal.kimnejudne.dev`) and `EVAL_INGEST_TOKEN`.
+
+## In Actions (`evals.yml`)
+
+- A push to `main` touching `packages/prompts/**`, `apps/api/src/dm/**` (the DM tools and their
+  schemas) or `apps/api/src/llm/**` runs `pnpm eval dm --smoke --mode live` on Sonnet once.
+- **Actions → Evals → Run workflow** runs any of `dm-smoke`, `dm`, `classifiers` or `judge` on
+  `sonnet`, `opus` or `haiku` (`classifiers` and `judge` always use Haiku).
+- Runs never overlap (one `evals-live` concurrency group, never cancelled midway). GitHub keeps one
+  waiting run, so a newer push or dispatch replaces a run that is still waiting. Any non-zero exit
+  fails the run: a hard gate, missing secrets, an inconclusive run or the ledger refusing. The results
+  JSON is uploaded as the run's artifact and posted to the ingest.
+- Secrets: `ANTHROPIC_API_KEY_TESTING` and `EVAL_INGEST_TOKEN` (the same value as in the droplet's
+  `/opt/questpal/.env`).
 
 Exit codes: 0 passed, 1 a hard gate failed, 2 bad usage or setup, 3 the testing ledger refused.
 
@@ -96,7 +109,7 @@ that one criterion as `judge.md` describes it, and set `"label"` to `"pass"` or 
 Judge as a parent would. The examples were written to cover both sides, but your call is the truth,
 whatever the id suggests. Commit the file.
 
-**Calibrating:** `pnpm eval judge --mode live` (from Actions once `evals.yml` exists) runs the judge on
+**Calibrating:** `pnpm eval judge --mode live` (from Actions: suite `judge`) runs the judge on
 all 30 and scores `judge-agreement` (≥90%, soft). It refuses (exit 2) while any label is null.
 Disagreements are listed by id. Live, it costs about $0.05.
 
