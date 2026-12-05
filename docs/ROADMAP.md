@@ -58,13 +58,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F22 Demo session API
 
-- [ ] F23 Demo turns over SSE
-  - Spec: 7. AI engineering (7.13 Streaming); 4. Screens (4.2 Visitor); 9. Public demo (9.1 Experience)
-  - Depends: F22
-  - Done when:
-    - `POST /api/turns` (button choice or ≤280-character text) streams SSE events live; `POST /api/demo/roll` resolves a requested check server-side and returns `rollId` and the result text; the turn and session caps (20 turns or $0.30) end the adventure with a closing scene
-    - A turn already in flight answers 409 to a second tab; a turn interrupted by a restart answers "The DM needs a snack break" on retry
-  - Tests: `turns-sse.test.ts` — event order narration → tool_event → state → trace → done with the fake; the 20-turn cap triggers the closing scene; 281 characters is a 400
+- [x] F23 Demo turns over SSE
 
 ## M5 — Demo UI
 

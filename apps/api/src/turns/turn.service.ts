@@ -30,6 +30,7 @@ import { DM_TOOL_INPUTS, DM_TOOLS, parseToolCall, type EndTurnInput } from '../d
 import { FlagsService } from '../flags/flags.service.js';
 import { LlmService, type LlmTrace, type ToolCall } from '../llm/llm.service.js';
 import { PlayRepository } from '../play/play.repository.js';
+import type { CapName } from '../spend/spend.service.js';
 import { foldRequest, parseSummary, roundsToFold } from './summary.js';
 
 export const RNG = Symbol('RNG');
@@ -78,6 +79,11 @@ export type TurnOptions = (
 ) & {
   strictness?: Strictness;
   tableId?: string;
+  /**
+   * The demo's last turn (20 turns or the $0.30 cap, §4.2 step 5): one call, only `end_turn`, a
+   * closing scene and no choices.
+   */
+  closing?: boolean;
   /** Fake mode: the scenario to replay; defaults to `dm`. */
   scenario?: string;
   /**
@@ -96,8 +102,11 @@ export type TurnResult =
       choices: TurnChoice[];
       next: EndTurnInput['next'];
       calls: number;
+      /** The adventure is over: the last chapter, or a closing turn. */
+      ended: boolean;
     }
-  | { ok: false; reason: 'paused' | 'finished' | 'not_configured' | 'capped' | 'error' };
+  | { ok: false; reason: 'paused' | 'finished' | 'not_configured' | 'error' }
+  | { ok: false; reason: 'capped'; cap: CapName };
 
 type ToolOutcome = { ok: true; events: GameEvent[] } | { ok: false; code: string; message: string };
 
@@ -143,6 +152,8 @@ export class TurnService {
       summary: history.summary,
       rounds: history.rounds,
       actions,
+      deviceEvents: await this.play.deviceEvents(playthroughId),
+      closing: opts.closing,
     });
     const turnId = randomUUID();
     const fakeVars = Object.fromEntries(state.heroes.map((h, i) => [`hero${i}`, h.id]));
@@ -167,8 +178,9 @@ export class TurnService {
     let narration = '';
     let endTurn: EndTurnInput | undefined;
     let calls = 0;
-    for (let n = 1; n <= MAX_CALLS; n++) {
-      const last = n === MAX_CALLS;
+    const maxCalls = opts.closing ? 1 : MAX_CALLS;
+    for (let n = 1; n <= maxCalls; n++) {
+      const last = n === maxCalls;
       const res = await this.llm.call({
         category: opts.mode,
         purpose: 'dm',
@@ -189,7 +201,7 @@ export class TurnService {
       });
       if (!res.ok) {
         // Refused or failed before anything was applied: the turn never happened.
-        if (n === 1) return { ok: false, reason: res.reason };
+        if (n === 1) return res.reason === 'capped' ? { ok: false, reason: 'capped', cap: res.cap } : { ok: false, reason: res.reason }; // prettier-ignore
         break; // later: end with what the players already saw
       }
       calls = n;
@@ -237,6 +249,8 @@ export class TurnService {
         });
       }
       await this.llm.annotate(res.id, llmTrace);
+      // The sheet follows each call's tools; the call's cost trace comes after (§7.13's order).
+      emit({ type: 'state', state: projectGame(state) });
       if (demo)
         emit({
           type: 'trace',
@@ -251,7 +265,7 @@ export class TurnService {
           tools: trace,
         });
       if (endTurn || !results.length) break; // ended, or narration with no tools to answer
-      if (n === MAX_CALLS - 1) {
+      if (n === maxCalls - 1) {
         const final = results.at(-1)!;
         final.content = [
           { type: 'text', text: final.content as string },
@@ -266,13 +280,15 @@ export class TurnService {
 
     // A turn that never reached a valid end_turn still ends, with no choices.
     endTurn ??= { choices: [], next: { mode: state.combat ? 'combat' : 'party', heroIds: [] } };
-    if (endTurn.check) await run('end_turn', { type: 'request_check', ...endTurn.check });
+    // A closing scene asks for no roll: nobody could make it once the adventure has ended.
+    if (endTurn.check && !opts.closing)
+      await run('end_turn', { type: 'request_check', ...endTurn.check });
     // A hero's fight turn spent on anything but an attack ends here, unless the DM hands it back
     // to them (to roll, say). Attacks end the turn in the engine (DECISIONS 33).
     if (startedOn && heroOnTurn(state) === startedOn && !endTurn.next.heroIds.includes(startedOn))
       await run('next_turn', { type: 'next_turn' });
 
-    const choices = endTurn.choices.flatMap((c) => {
+    const choices = (opts.closing ? [] : endTurn.choices).flatMap((c) => {
       const text = stripEmoji(c.text).trim();
       return text ? [{ text, icon: c.icon }] : [];
     });
@@ -293,12 +309,13 @@ export class TurnService {
       promptHash: ctx.promptHash,
     });
     emit({ type: 'state', state: projectGame(state) });
-    if (demo) emit({ type: 'done', turnId, choices, next: endTurn.next });
+    const ended = opts.closing || state.finished;
+    if (demo) emit({ type: 'done', turnId, choices, next: endTurn.next, ...(ended && { ended: true as const }) }); // prettier-ignore
     // The turn is stored and sent: a failed fold only leaves the rounds raw until the next turn.
     await this.fold(playthroughId, opts, turnId).catch((e: unknown) =>
       this.logger.warn(`Rolling summary after turn ${turnId} failed: ${(e as Error).name}`),
     );
-    return { ok: true, turnId, narration: text, choices, next: endTurn.next, calls };
+    return { ok: true, turnId, narration: text, choices, next: endTurn.next, calls, ended };
   }
 
   /**

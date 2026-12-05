@@ -35,4 +35,8 @@ export type TurnStreamEvent =
       turnId: string;
       choices: TurnChoice[];
       next: { mode: 'party' | 'spotlight' | 'combat'; heroIds: string[] };
-    };
+      /** The adventure ended with this turn (its last chapter, or a cap's closing scene). */
+      ended?: true;
+    }
+  /** Demo only: the turn could not finish; the UI shows the message with Retry. */
+  | { type: 'error'; error: 'snack_break' | 'paused'; message: string };

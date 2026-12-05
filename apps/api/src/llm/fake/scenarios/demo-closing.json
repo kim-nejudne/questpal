@@ -1,0 +1,35 @@
+{
+  "description": "The demo's closing turn: one call, a closing scene, end_turn with no choices (its stray choice and check are dropped).",
+  "calls": [
+    {
+      "text": [
+        "The sun sets over the village as the heroes walk home together. ",
+        "Everyone cheers. What an adventure! The End."
+      ],
+      "toolCalls": [
+        {
+          "name": "end_turn",
+          "input": {
+            "choices": [
+              {
+                "text": "Keep going",
+                "icon": "run"
+              }
+            ],
+            "next": {
+              "mode": "party",
+              "heroIds": []
+            },
+            "check": {
+              "heroIds": ["{{hero0}}"],
+              "stat": "quick",
+              "difficulty": "normal",
+              "reason": "One more leap"
+            }
+          }
+        }
+      ],
+      "outputTokens": 60
+    }
+  ]
+}

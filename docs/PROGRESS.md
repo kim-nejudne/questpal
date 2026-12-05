@@ -35,6 +35,37 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 
 <!-- entries below, newest first -->
 
+## F23 — Demo turns over SSE (2026-12-05)
+**What changed:**
+- `POST /api/turns` (`DemoTurnsController`, `DemoService.turn`): body `DemoTurn` (`{choice}` an index into the last turn's choices, `{text}` 1–280 trimmed, or `{}` for the opening), the hero from the cookie
+  - SSE frames `id: n` + `data: <TurnStreamEvent>`, `Cache-Control: no-cache`, `X-Accel-Buffering: no`, 25 s heartbeat; the stream opens with the first event, so earlier refusals are JSON (404 `no_session`, 409 `turn_in_flight` / `adventure_over`, 503 `{paused: true}` / `{error: 'snack_break', message}`); a failure after it is a final `{type: 'error'}` event
+  - the 20th DM turn (opening = turn 1), or a turn starting with the session's ledger at ≥ $0.25 (`CLOSING_RESERVE_USD`), is a closing turn: one call, only `end_turn`, a "Final turn" hint, no choices, no check. `done.ended` / `DemoSessionView.ended` mark the end and `guest_sessions.status` becomes `ended`. If the session cap refuses the call, the fixed `CLOSING_SCENE` is stored and streamed
+  - `guest_sessions.turns_used` runs one ahead of the stored turns while a turn runs; ahead with the gate free = a restart cut it off → the next POST answers the snack break once, then Retry plays
+- `POST /api/demo/roll` (`DemoService.roll`, body `{}`): server RNG `roll` for the visitor's hero under the turn gate, then `resolve_check` if a check is pending; returns `{rollId, text, success}` with text from engine numbers only ("You rolled 14 + Quick 2 = 16. Success!"). A fight's attack roll returns just its id
+- `TurnService`: `closing` option; `state` after each call's tool events (order narration → tool_event → state → trace → … → state → done); device events since the newest `begin_round` go to the DM (`PlayRepository.deviceEvents`); `capped` results carry `cap`; result `ended`
+- `SpendService.sessionSpent`; shared: `DemoTurn`, `DemoRoll`, `DemoRollResult`, `SNACK_BREAK`, `DEMO_TURN_CAP`, `DEMO_TEXT_MAX`, the `error` stream event; fake scenarios `demo`, `demo-closing`
+- Tests: `turns-sse.test.ts` (9): SSE order, ids and headers; choice/text/281/`{}`/unknown keys; the 20-turn closing scene (one `end_turn`-only call, stray check dropped, 409 after, a stored-but-unmarked 20th turn also ends); the $0.25 closing and the fixed scene past $0.30; 409 for a second tab; the snack break after a restart, then Retry; a model error is a snack break and not counted; paused 503 and cookie 404s; the roll (text, engine numbers, no DM reason, double tap, no check pending, the DM sees it next turn and only once). `turn.test.ts`: the capped result now carries its cap name
+**Decisions:** DECISIONS 46 covers:
+- the body and its choices
+- the JSON-then-SSE error split
+- the event order
+- the closing turn and its reserve
+- the fixed closing scene
+- the restart marker
+- the roll endpoint and its gate
+- device events
+- that the demo stays unreachable until F32, F33 and F34 land
+**New dependencies:** none
+**Notes for next session:**
+- F24 (the `/demo/play` UI): POST with `fetch` and read the body stream (no `EventSource` for POST); on 409 `turn_in_flight` poll `GET /api/demo/session` (read-only); on `snack_break` show it with Retry; on `done.ended` go to `/demo/end`; on `{paused: true}` go to `/demo/paused`. A pending roll is `state.checks[heroId]` with `rolled: false`
+- F32: rate limits and Turnstile must cover `POST /api/turns` and `POST /api/demo/roll` too
+- F33: visitor text reaches the DM and `turns.actions` unchecked; guard it in `DemoService.turn` before `run()`
+- F34: narration streams live and unchecked; the retraction goes in the same stream
+- SSE `id:` numbers can't be replayed for a POST stream; a dropped demo stream restores via `GET /api/demo/session` (DECISIONS 46)
+- Review: spec-checker, engine/spend and kid-safety all passed with fixes, all applied (the roll holds the gate; a re-read inside the gate plus a 20-stored-turns stop; `ended` written as `done` is sent; no check on a closing turn; a thrown turn resets `turns_used`; the comment order in `spend.service.ts`; the go-public line in DECISIONS 46)
+- No Kim checks: F23 has nothing only a person can check (no UI yet)
+**How to try it:** `pnpm exec vitest run apps/api/src/demo`
+
 ## F22 — Demo session API (2026-12-05)
 **What changed:**
 - `POST /api/demo/sessions` (`apps/api/src/demo/`): body `StartDemoSession` (`packages/shared/src/demo.ts`: `oneShotId`, `archetype`, optional `name` ≤20, `ageGroup`, strict)

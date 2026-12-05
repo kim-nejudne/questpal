@@ -7,6 +7,6 @@ import { RNG, TurnService } from './turn.service.js';
 @Module({
   imports: [PlayModule],
   providers: [TurnService, TurnGate, { provide: RNG, useValue: cryptoRng }],
-  exports: [TurnService, TurnGate],
+  exports: [TurnService, TurnGate, RNG],
 })
 export class TurnsModule {}

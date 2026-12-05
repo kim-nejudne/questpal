@@ -51,4 +51,30 @@ export type DemoSessionView = {
   state: PlayerGame;
   transcript: TranscriptTurn[];
   turnInFlight: boolean;
+  /** The adventure is over (its last chapter, or the 20-turn or $0.30 closing scene): go to `/demo/end`. */
+  ended: boolean;
 };
+
+export const DEMO_TEXT_MAX = 280;
+/** Turns per demo session (§9.3); the 20th DM turn, the opening included, is the closing scene. */
+export const DEMO_TURN_CAP = 20;
+/** What the UI shows, with Retry, when a turn could not run or was cut off (§9.3, N9). */
+export const SNACK_BREAK = 'The DM needs a snack break';
+
+/**
+ * `POST /api/turns`: tap a suggestion (its index in the last turn's choices) or type ≤280
+ * characters. The opening scene is `{}`; after it, one of the two is required.
+ */
+export const DemoTurn = z
+  .strictObject({
+    choice: z.int().min(0).max(9).optional(),
+    text: z.string().trim().min(1).max(DEMO_TEXT_MAX).optional(),
+  })
+  .refine((b) => b.choice === undefined || b.text === undefined, { message: 'choice or text' });
+export type DemoTurn = z.infer<typeof DemoTurn>;
+
+/** `POST /api/demo/roll`: always the visitor's own hero, from the cookie. */
+export const DemoRoll = z.strictObject({});
+
+/** The roll's id and a sentence built from the engine's numbers. */
+export type DemoRollResult = { rollId: string; text: string; success: boolean | null };

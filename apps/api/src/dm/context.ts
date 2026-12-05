@@ -49,6 +49,8 @@ export interface TurnContextInput {
   spotlight?: string[];
   /** The session's time limit is 5 minutes away (§7.12). */
   wrapUp?: boolean;
+  /** This is the last turn the demo allows (§4.2 step 5): close the adventure now. */
+  closing?: boolean;
 }
 
 export type TurnContext = Pick<LlmRequest, 'system' | 'messages' | 'cacheThrough' | 'tools'> & {
@@ -178,6 +180,11 @@ export function buildTurnContext(input: TurnContextInput): TurnContext {
       : []),
     ...(input.wrapUp
       ? ['Time hint: 5 minutes left. Steer toward a good stopping point this turn or next.']
+      : []),
+    ...(input.closing
+      ? [
+          'Final turn: this is the last scene of the adventure. Write a short, warm closing scene that wraps up the story, then call end_turn with no choices.',
+        ]
       : []),
   ].join('\n');
   return {

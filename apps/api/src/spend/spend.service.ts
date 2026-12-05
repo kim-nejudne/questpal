@@ -91,7 +91,13 @@ export class SpendService implements OnApplicationBootstrap, OnModuleDestroy {
     return { ok: false, cap: result.cap };
   }
 
+  /** What a demo session has spent or holds reserved: the sum its per-session cap reads. */
+  async sessionSpent(sessionId: string): Promise<number> {
+    return (await this.spent(this.db, 'demo', this.now(), sessionId)).session;
+  }
+
   /** Spend in a category so far (reserved and settled), by cap period, as the caps count it. */
+
   private async spent(
     q: Pick<Db, 'select'>,
     category: SpendCategory,

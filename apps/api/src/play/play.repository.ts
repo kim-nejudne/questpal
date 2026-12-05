@@ -9,13 +9,14 @@ import {
   newGame,
   type ApplyResult,
   type Command,
+  type GameEvent,
   type GameState,
   type HeroState,
   type NewHero,
   type Rng,
 } from '@questpal/rules';
 import { Campaign, eventVisibility, type AgeGroupId, type ArchetypeId } from '@questpal/shared';
-import { and, asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray, max, sql } from 'drizzle-orm';
 import type { Db } from '../db/database.js';
 import { DB } from '../db/db.module.js';
 import {
@@ -51,6 +52,9 @@ export type StartPlaythrough = {
 /** The two DM-only event types rebuild() replays; everything else in the log is the engine's output. */
 type StartedPayload = { ageGroup: AgeGroupId; heroes: NewHero[] };
 type CommandPayload = { command: Command; dice: number[] };
+
+/** Commands only a player's device sends (§7.5 device actions); the DM's tools never do. */
+const DEVICE_COMMANDS = new Set<Command['type']>(['roll', 'resolve_check', 'spend_token', 'drink_potion', 'arm_shield_up', 'choose_level_up']); // prettier-ignore
 
 /** A player's action as the transcript keeps it. */
 export type TurnAction = { heroId: string; text: string };
@@ -251,6 +255,34 @@ export class PlayRepository {
       .where(and(eq(playthroughs.id, playthroughId), eq(playthroughs.summarizedTurns, from)))
       .returning({ id: playthroughs.id });
     return rows.length === 1;
+  }
+
+  /**
+   * What the players' devices did since the last DM turn began (rolls and their checks), as the
+   * engine recorded them: the events of device commands after the newest `begin_round`.
+   */
+  async deviceEvents(playthroughId: string): Promise<GameEvent[]> {
+    const [last] = await this.db
+      .select({ seq: max(events.seq) })
+      .from(events)
+      .where(
+        and(
+          eq(events.playthroughId, playthroughId),
+          eq(events.type, 'command'),
+          sql`${events.payload}->'command'->>'type' = 'begin_round'`,
+        ),
+      );
+    const rows = await this.db
+      .select({ type: events.type, payload: events.payload })
+      .from(events)
+      .where(and(eq(events.playthroughId, playthroughId), gt(events.seq, last?.seq ?? 0)))
+      .orderBy(asc(events.seq));
+    let device = false;
+    return rows.flatMap((r) => {
+      if (r.type !== 'command') return device ? [r.payload as GameEvent] : [];
+      device = DEVICE_COMMANDS.has((r.payload as CommandPayload).command.type);
+      return [];
+    });
   }
 
   /** One transcript row (spec §6 `turns`). */

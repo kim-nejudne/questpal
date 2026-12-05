@@ -1,16 +1,30 @@
 // Guest demo sessions (spec §4.2, §9.6): one guest session, one playthrough of a demo one-shot with
 // the visitor's hero and an AI companion, restored from the server by the signed cookie.
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+import {
+  ConflictException,
+  HttpException,
+  Inject,
+  Injectable,
+  NotFoundException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
+import type { GameEvent, Rng } from '@questpal/rules';
 import {
   Campaign,
   COMPANION_FOR,
   DEMO_ONE_SHOT_IDS,
+  DEMO_TURN_CAP,
   projectGame,
+  SNACK_BREAK,
+  type DemoRollResult,
   type DemoSessionView,
+  type DemoTurn,
   type StartDemoSession,
   type TurnChoice,
+  type TurnStreamEvent,
 } from '@questpal/shared';
-import { and, asc, desc, eq, gt, isNull } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, isNull } from 'drizzle-orm';
 import { CLOCK, type Clock } from '../clock.js';
 import type { Db } from '../db/database.js';
 import { DB } from '../db/db.module.js';
@@ -23,8 +37,20 @@ import {
   turns,
 } from '../db/schema.js';
 import { PlayRepository, type TurnAction } from '../play/play.repository.js';
+import { CAPS } from '../spend/caps.js';
+import { SpendService } from '../spend/spend.service.js';
 import { TurnGate } from '../turns/turn-gate.js';
+import { RNG, TurnService } from '../turns/turn.service.js';
 import { GUEST_COOKIE_MAX_AGE_MS } from './guest-cookie.js';
+
+/**
+ * Kept back for the closing call: once a session has spent $0.30 minus this, its next turn is the
+ * closing scene. About one worst-case Sonnet call (DECISIONS 46).
+ */
+export const CLOSING_RESERVE_USD = 0.05;
+/** The closing scene when the cap refuses even the closing call: our text, so it needs no check. */
+export const CLOSING_SCENE =
+  'And so the adventure comes to a happy pause. The heroes rest, proud of everything they did together. The End!';
 
 @Injectable()
 export class DemoService {
@@ -33,6 +59,9 @@ export class DemoService {
     @Inject(PlayRepository) private readonly play: PlayRepository,
     @Inject(TurnGate) private readonly gate: TurnGate,
     @Inject(CLOCK) private readonly now: Clock,
+    @Inject(TurnService) private readonly turnService: TurnService,
+    @Inject(RNG) private readonly rng: Rng,
+    @Inject(SpendService) private readonly spend: SpendService,
   ) {}
 
   /**
@@ -84,13 +113,7 @@ export class DemoService {
 
   /** The session's transcript, projected state and whether a turn is running; null if none. */
   async view(guestId: string): Promise<DemoSessionView | null> {
-    // The cookie's max-age is the browser's side; a replayed old cookie is refused here too.
-    const since = new Date(this.now().getTime() - GUEST_COOKIE_MAX_AGE_MS);
-    const [p] = await this.db
-      .select({ id: playthroughs.id })
-      .from(playthroughs)
-      .innerJoin(guestSessions, eq(guestSessions.id, playthroughs.guestSessionId))
-      .where(and(eq(guestSessions.id, guestId), gt(guestSessions.createdAt, since)));
+    const p = await this.find(guestId);
     if (!p) return null;
     const party = await this.db
       .select({ id: heroes.id, isCompanion: heroes.isCompanion })
@@ -119,7 +142,214 @@ export class DemoService {
         choices: (r.choices as TurnChoice[] | null) ?? [],
       })),
       turnInFlight: this.gate.busy(p.id),
+      ended: p.status === 'ended' || state.finished,
     };
+  }
+
+  /**
+   * Plays one turn of the session, streaming it through `emit` (§7.13). Refusals before anything
+   * streamed are thrown as HTTP errors; after that, a failure is an `error` event. The 20th turn, or
+   * the session's spend reaching the closing reserve, is the closing scene (DECISIONS 46).
+   */
+  async turn(
+    guestId: string,
+    body: DemoTurn,
+    emit: (event: TurnStreamEvent) => void,
+  ): Promise<void> {
+    const found = await this.find(guestId);
+    if (!found) throw new NotFoundException({ error: 'no_session' });
+    if (!this.gate.enter(found.id)) throw new ConflictException({ error: 'turn_in_flight' });
+    try {
+      // Read again inside the gate: a turn that just finished may have ended the session.
+      const p = (await this.find(guestId))!;
+      const { state } = await this.play.load(p.id);
+      const stored = await this.storedTurns(p.id);
+      // The turn count also stops a session whose closing turn was stored but not yet marked.
+      if (p.status === 'ended' || state.finished || stored.count >= DEMO_TURN_CAP)
+        throw new ConflictException({ error: 'adventure_over' });
+      // turns_used runs one ahead of the stored turns while a turn runs. Ahead with the gate free:
+      // a restart cut that turn off (§9.3). Say so once; the visitor's Retry plays it.
+      if (p.turnsUsed > stored.count) {
+        await this.setTurnsUsed(guestId, stored.count);
+        throw new ServiceUnavailableException({ error: 'snack_break', message: SNACK_BREAK });
+      }
+      const { heroId } = p;
+      let text = body.text;
+      if (body.choice !== undefined) {
+        text = stored.lastChoices[body.choice]?.text;
+        if (!text) throw new HttpException({ error: 'unknown_choice' }, 400);
+      }
+      if (!text && stored.count > 0) throw new HttpException({ error: 'action_required' }, 400);
+
+      const closing =
+        stored.count + 1 >= DEMO_TURN_CAP ||
+        (await this.spend.sessionSpent(guestId)) >= CAPS.demo.perSession! - CLOSING_RESERVE_USD;
+      await this.setTurnsUsed(guestId, stored.count + 1);
+      let streamed = false;
+      // Counted (and ended) as soon as `done` is sent, before the rolling summary folds, so a
+      // reload right after it already restores `ended`.
+      let counted: Promise<void> | undefined;
+      const out = (e: TurnStreamEvent) => {
+        streamed = true;
+        if (e.type === 'done') {
+          counted = this.setTurnsUsed(guestId, stored.count + 1, e.ended === true);
+          counted.catch(() => {}); // awaited below; this only keeps it from going unhandled
+        }
+        emit(e);
+      };
+      const result = await this.turnService
+        .run(p.id, text ? [{ heroId, text }] : [], {
+          mode: 'demo',
+          sessionId: guestId,
+          closing,
+          scenario: closing ? 'demo-closing' : 'demo',
+          emit: out,
+        })
+        .catch(async (err: unknown) => {
+          // Not a restart: the visitor already gets the error, so don't answer snack break twice.
+          await this.setTurnsUsed(guestId, stored.count);
+          throw err;
+        });
+      if (result.ok) {
+        await (counted ?? this.setTurnsUsed(guestId, stored.count + 1, result.ended));
+        return;
+      }
+      if (result.reason === 'capped' && result.cap === 'session') {
+        // The cap refused even the closing call: the closing scene is ours, not the model's.
+        await this.closeWithoutModel(p.id, text ? [{ heroId, text }] : [], out);
+        await counted;
+        return;
+      }
+      await this.setTurnsUsed(guestId, stored.count);
+      const paused = result.reason !== 'error';
+      if (streamed)
+        emit({
+          type: 'error',
+          error: paused ? 'paused' : 'snack_break',
+          message: paused ? 'The demo is resting right now.' : SNACK_BREAK,
+        });
+      else if (result.reason === 'finished')
+        throw new ConflictException({ error: 'adventure_over' });
+      else if (paused) throw new ServiceUnavailableException({ paused: true });
+      else throw new ServiceUnavailableException({ error: 'snack_break', message: SNACK_BREAK });
+    } finally {
+      this.gate.leave(found.id);
+    }
+  }
+
+  /**
+   * The 🎲 button: rolls for the visitor's hero with the server's dice and, if the DM asked for a
+   * check, resolves it now (§4.2 step 4). An attack roll waits for the DM's `resolve_attack`.
+   */
+  async roll(guestId: string): Promise<DemoRollResult> {
+    const p = await this.find(guestId);
+    if (!p) throw new NotFoundException({ error: 'no_session' });
+    // The gate also keeps a double tap from rolling twice.
+    if (!this.gate.enter(p.id)) throw new ConflictException({ error: 'turn_in_flight' });
+    try {
+      return await this.rollFor(p);
+    } finally {
+      this.gate.leave(p.id);
+    }
+  }
+
+  private async rollFor(p: {
+    id: string;
+    status: string;
+    heroId: string;
+  }): Promise<DemoRollResult> {
+    const { state } = await this.play.load(p.id);
+    if (p.status === 'ended' || state.finished)
+      throw new ConflictException({ error: 'adventure_over' });
+    const check = state.pendingChecks[p.heroId];
+    // Rolled but never resolved (a crash between the two): resolve that roll, never a new one.
+    let rollId = check?.rollId ?? null;
+    let rolled: Extract<GameEvent, { type: 'rolled' }> | undefined;
+    if (!rollId) {
+      const r = await this.play.apply(p.id, { type: 'roll', heroId: p.heroId }, this.rng);
+      if ('rejected' in r) throw new ConflictException({ error: r.rejected, message: r.reason });
+      rolled = r.events.find((e) => e.type === 'rolled');
+      rollId = rolled!.rollId;
+    }
+    if (!check) return { rollId, text: `You rolled ${rolled!.d20}.`, success: null };
+    const r = await this.play.apply(p.id, { type: 'resolve_check', heroId: p.heroId, rollId }, this.rng); // prettier-ignore
+    if ('rejected' in r) throw new ConflictException({ error: r.rejected, message: r.reason });
+    const res = r.events.find((e) => e.type === 'check_resolved')!;
+    if (res.type !== 'check_resolved' || res.d20 === null || res.total === null)
+      throw new Error('resolve_check without a roll');
+    const dice = rolled && rolled.dice.length > 1 ? ` (${rolled.dice.join(' and ')}, keeping the best)` : ''; // prettier-ignore
+    const stat = res.stat[0]!.toUpperCase() + res.stat.slice(1);
+    const bonus = res.total - res.d20;
+    const natural = res.natural === 'amazing' ? ' Amazing roll!' : res.natural === 'silly' ? ' A silly roll!' : ''; // prettier-ignore
+    return {
+      rollId,
+      text: `You rolled ${res.d20}${dice} + ${stat} ${bonus} = ${res.total}. ${res.success ? 'Success!' : 'Not this time.'}${natural}`,
+      success: res.success,
+    };
+  }
+
+  /** The active session (not older than the cookie's 24 h), its playthrough and the visitor's hero. */
+  private async find(guestId: string) {
+    // The cookie's max-age is the browser's side; a replayed old cookie is refused here too.
+    const since = new Date(this.now().getTime() - GUEST_COOKIE_MAX_AGE_MS);
+    const [p] = await this.db
+      .select({
+        id: playthroughs.id,
+        status: guestSessions.status,
+        turnsUsed: guestSessions.turnsUsed,
+        heroId: heroes.id,
+      })
+      .from(playthroughs)
+      .innerJoin(guestSessions, eq(guestSessions.id, playthroughs.guestSessionId))
+      .innerJoin(
+        heroes,
+        and(eq(heroes.playthroughId, playthroughs.id), eq(heroes.isCompanion, false)),
+      )
+      .where(and(eq(guestSessions.id, guestId), gt(guestSessions.createdAt, since)));
+    return p ?? null;
+  }
+
+  private async storedTurns(playthroughId: string) {
+    const [n] = await this.db
+      .select({ n: count() })
+      .from(turns)
+      .where(eq(turns.playthroughId, playthroughId));
+    const [last] = await this.db
+      .select({ choices: turns.choices })
+      .from(turns)
+      .where(eq(turns.playthroughId, playthroughId))
+      .orderBy(desc(turns.roundNo), desc(turns.createdAt), desc(turns.id))
+      .limit(1);
+    return { count: n!.n, lastChoices: (last?.choices as TurnChoice[] | null) ?? [] };
+  }
+
+  private async setTurnsUsed(guestId: string, turnsUsed: number, ended = false): Promise<void> {
+    await this.db
+      .update(guestSessions)
+      .set({ turnsUsed, ...(ended && { status: 'ended' as const }) })
+      .where(eq(guestSessions.id, guestId));
+  }
+
+  /** The fixed closing scene, stored as the session's last turn and streamed like one. */
+  private async closeWithoutModel(
+    playthroughId: string,
+    actions: { heroId: string; text: string }[],
+    emit: (event: TurnStreamEvent) => void,
+  ): Promise<void> {
+    const { state } = await this.play.load(playthroughId);
+    const turnId = randomUUID();
+    await this.play.insertTurn({
+      id: turnId,
+      playthroughId,
+      roundNo: state.round,
+      mode: 'party',
+      actions,
+      narration: CLOSING_SCENE,
+      choices: [],
+    });
+    emit({ type: 'narration', text: CLOSING_SCENE });
+    emit({ type: 'state', state: projectGame(state) });
+    emit({ type: 'done', turnId, choices: [], next: { mode: 'party', heroIds: [] }, ended: true });
   }
 
   /** The newest version of an allowed, approved library one-shot (never chosen by status alone). */

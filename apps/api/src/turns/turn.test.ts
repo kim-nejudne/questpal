@@ -220,7 +220,7 @@ describe('TurnService', () => {
     const id = await start();
     vi.spyOn(llm, 'call').mockResolvedValue({ ok: false, reason: 'capped', cap: 'lifetime' });
     const { result, stream, after } = await turn(id, 'trail-1', null);
-    expect(result).toEqual({ ok: false, reason: 'capped' });
+    expect(result).toEqual({ ok: false, reason: 'capped', cap: 'lifetime' });
     expect(stream).toEqual([]);
     expect(after.round).toBe(0);
     expect(await database.db.select().from(turns).where(eq(turns.playthroughId, id))).toEqual([]);

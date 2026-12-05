@@ -1,0 +1,26 @@
+{
+  "description": "A demo turn (fake mode's /api/turns): a short scene, a Hero Token for bravery, then end_turn with two choices.",
+  "calls": [
+    {
+      "text": [
+        "The path bends past a mossy stone. ",
+        "You hop over a puddle without a splash. That was brave! ",
+        "What do you do?"
+      ],
+      "toolCalls": [
+        { "name": "award_token", "input": { "heroId": "{{hero0}}", "reason": "brave" } },
+        {
+          "name": "end_turn",
+          "input": {
+            "choices": [
+              { "text": "Follow the path", "icon": "run" },
+              { "text": "Look under the stone", "icon": "look" }
+            ],
+            "next": { "mode": "party", "heroIds": [] }
+          }
+        }
+      ],
+      "outputTokens": 120
+    }
+  ]
+}
