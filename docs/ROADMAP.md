@@ -124,12 +124,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F47 Generation: validation and repair
 
-- [ ] F48 Generation: safety review and storage
-  - Spec: 7. AI engineering (7.7 Generation pipeline); 10. Safety and privacy (10.1 Content policy)
-  - Depends: F47
-  - Done when:
-    - L7 Haiku per-section review (verdict, theme fit and age fit 1–5); failing sections get one Opus repair and re-review, else the run fails with reasons; L8 stores a `campaign_versions` row (draft) and the finished `generation_runs` trace
-  - Tests: `review.test.ts` — a seeded unsafe section is repaired once, then fails with its reason
+- [x] F48 Generation: safety review and storage
 
 - [ ] F49 Admin generation screen
   - Spec: 7. AI engineering (7.7 Generation pipeline); 9. Public demo (9.1 Experience)

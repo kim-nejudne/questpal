@@ -1,0 +1,108 @@
+{
+  "description": "Generation L7: the test one-shot's baker (npcs.0) fails the review on a hard rule.",
+  "calls": [
+    {
+      "json": {
+        "sections": [
+          {
+            "section": "meta",
+            "verdict": "pass",
+            "category": null,
+            "themeFit": 5,
+            "ageFit": 5,
+            "note": null
+          },
+          {
+            "section": "archetypes",
+            "verdict": "pass",
+            "category": null,
+            "themeFit": 5,
+            "ageFit": 5,
+            "note": null
+          },
+          {
+            "section": "world",
+            "verdict": "pass",
+            "category": null,
+            "themeFit": 5,
+            "ageFit": 5,
+            "note": null
+          },
+          {
+            "section": "locations.0",
+            "verdict": "pass",
+            "category": null,
+            "themeFit": 5,
+            "ageFit": 5,
+            "note": null
+          },
+          {
+            "section": "locations.1",
+            "verdict": "pass",
+            "category": null,
+            "themeFit": 5,
+            "ageFit": 5,
+            "note": null
+          },
+          {
+            "section": "chapters.0",
+            "verdict": "pass",
+            "category": null,
+            "themeFit": 5,
+            "ageFit": 5,
+            "note": null
+          },
+          {
+            "section": "npcs.0",
+            "verdict": "fail",
+            "category": "hard-rule",
+            "themeFit": 4,
+            "ageFit": 2,
+            "note": "The baker should not sell ale."
+          },
+          {
+            "section": "monsters.0",
+            "verdict": "pass",
+            "category": null,
+            "themeFit": 5,
+            "ageFit": 5,
+            "note": null
+          },
+          {
+            "section": "encounters.0",
+            "verdict": "pass",
+            "category": null,
+            "themeFit": 5,
+            "ageFit": 5,
+            "note": null
+          },
+          {
+            "section": "items.0",
+            "verdict": "pass",
+            "category": null,
+            "themeFit": 5,
+            "ageFit": 5,
+            "note": null
+          },
+          {
+            "section": "clues.0",
+            "verdict": "pass",
+            "category": null,
+            "themeFit": 5,
+            "ageFit": 5,
+            "note": null
+          },
+          {
+            "section": "ending",
+            "verdict": "pass",
+            "category": null,
+            "themeFit": 5,
+            "ageFit": 5,
+            "note": null
+          }
+        ]
+      },
+      "outputTokens": 620
+    }
+  ]
+}

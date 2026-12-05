@@ -1,12 +1,18 @@
-// Campaign generation, spec §7.7 L1–L6 (D22): input gate (Haiku), outline (Opus, structured),
+// Campaign generation, spec §7.7 L1–L8 (D22): input gate (Haiku), outline (Opus, structured),
 // expansion (Opus, structured, cached prefix), then code validation, balance and repair (code fixes,
-// auto-tune, ≤2 Opus JSON Patches). Review and storage (L7–L8) are F48. Every step is traced in
-// `generation_runs.steps`. DECISIONS 68, 69.
+// auto-tune, ≤2 Opus JSON Patches), then the safety and quality review (Haiku, one Opus repair) and
+// storage as a draft version. Every step is traced in `generation_runs.steps`. DECISIONS 68–70.
 import { Inject, Injectable } from '@nestjs/common';
-import { GenerationOutline, GenerationPatch, loadPrompt } from '@questpal/prompts';
+import {
+  GenerationOutline,
+  GenerationPatch,
+  GenerationReview,
+  loadPrompt,
+} from '@questpal/prompts';
 import { autoTune } from '@questpal/rules';
 import {
   Campaign,
+  estimateTokens,
   validateCampaign,
   GenerationInputs,
   MODELS,
@@ -33,6 +39,7 @@ import {
   OUTLINE_MAX_TOKENS,
   outlineMessage,
   PATCH_FORMAT,
+  REVIEW_FORMAT,
   systemBlocks,
 } from './request.js';
 import {
@@ -48,6 +55,13 @@ import {
   traceOp,
   type Problem,
 } from './repair.js';
+import {
+  readReview,
+  REVIEW_MAX_TOKENS,
+  reviewMessage,
+  reviewSections,
+  type ReviewResult,
+} from './review.js';
 
 export interface GenerationOptions {
   /** `reserve`: admin generation of library one-shots ($3 sub-cap); `family`: a family's own. */
@@ -70,8 +84,18 @@ export type GenerationOutcome =
       error: string;
       reasons?: string[];
     }
-  /** Passed L4 (Zod and code checks) and L5 (balance), after any code fixes and repairs. */
-  | { status: 'validated'; runId: string; campaign: Campaign };
+  /**
+   * Passed L4 (Zod and code checks), L5 (balance) and L7 (review), after any fixes and repairs, and
+   * stored (L8) as version 1 of a new draft campaign, awaiting parent or admin approval.
+   */
+  | {
+      status: 'stored';
+      runId: string;
+      campaignId: string;
+      versionId: string;
+      campaign: Campaign;
+      scores: { themeFit: number; ageFit: number };
+    };
 
 const EMPTY = { inputTokens: 0, cacheWriteTokens: 0, cacheReadTokens: 0, outputTokens: 0 };
 
@@ -174,7 +198,160 @@ export class GenerationService {
       { ...e.trace, status: 'ok', ...(!parsed.success && { issues: paths(parsed.error) }) },
       { draft, status: 'expanded' },
     );
-    return this.checkAndRepair(run, draft, inputs, opts);
+    const valid = await this.checkAndRepair(run, draft, inputs, opts);
+    if ('outcome' in valid) return valid.outcome;
+    return this.reviewAndStore(run, valid.campaign, inputs, opts, hash);
+  }
+
+  /**
+   * L7: Haiku reviews every section; failing ones get one Opus patch, which must pass L4–L5 again,
+   * then a second review. L8: what passes is stored as a draft version with the finished trace.
+   */
+  private async reviewAndStore(
+    run: Run,
+    campaign: Campaign,
+    inputs: GenerationInputs,
+    opts: GenerationOptions,
+    inputHash: string,
+  ): Promise<GenerationOutcome> {
+    let review = await this.review(run, campaign, inputs, opts, true);
+    if ('outcome' in review) return review.outcome;
+    if (review.problems.length > 0) {
+      const r = await this.repair(
+        run,
+        campaign,
+        inputs,
+        opts,
+        review.problems,
+        'generation-review-repair',
+      );
+      if ('outcome' in r) return r.outcome;
+      if ('failed' in r) {
+        const reasons = review.problems.map(traceOf);
+        const { error, ...step } = r.failed;
+        return { ...(await run.fail(step, error!)), reasons };
+      }
+      // The rewrite must still be a valid, balanced campaign; only one repair is allowed here (§7.7).
+      const checked = await this.check(run, r.draft);
+      if (!('campaign' in checked)) {
+        const left = checked.problems.map(traceOf);
+        return {
+          ...(await run.fail({ ...checked.trace, issues: left }, 'unrepaired', {
+            draft: checked.draft,
+          })),
+          reasons: left,
+        };
+      }
+      campaign = checked.campaign;
+      review = await this.review(run, campaign, inputs, opts, false);
+      if ('outcome' in review) return review.outcome;
+    }
+    return this.store(run, campaign, opts, inputHash, review.scores);
+  }
+
+  /**
+   * One L7 review. A failing first review is recorded and returned for the repair; a failing second
+   * one (`last`) ends the run with its reasons (`<category> <section>`).
+   */
+  private async review(
+    run: Run,
+    campaign: Campaign,
+    inputs: GenerationInputs,
+    opts: GenerationOptions,
+    first: boolean,
+  ): Promise<{ outcome: GenerationOutcome } | ReviewResult> {
+    const prompt = loadPrompt('generation-review');
+    const r = await this.call(run, 'review', opts, {
+      purpose: 'review',
+      model: MODELS.haiku,
+      system: [{ text: prompt.text }],
+      messages: [{ role: 'user', content: reviewMessage(inputs, campaign) }],
+      format: REVIEW_FORMAT,
+      maxTokens: REVIEW_MAX_TOKENS,
+      promptHash: prompt.hash,
+      scenario: 'generation-review',
+    });
+    if ('outcome' in r) return r;
+    // Fail closed: a reply that doesn't parse or misses a section never passes a campaign.
+    const reply = json(r.result);
+    const parsed = GenerationReview.safeParse(reply.value);
+    const result = parsed.success
+      ? readReview(Object.keys(reviewSections(campaign)), parsed.data)
+      : null;
+    if (!result) {
+      const error = !reply.ok ? reply.error : !parsed.success ? 'schema' : 'incomplete';
+      return { outcome: await run.fail(r.trace, error, { draft: campaign }) };
+    }
+    const issues = result.problems.map(traceOf);
+    const trace: GenerationStep = {
+      ...r.trace,
+      scores: result.scores,
+      ...(issues.length > 0 && { status: 'failed', issues }),
+    };
+    if (issues.length > 0 && !first)
+      return {
+        outcome: {
+          ...(await run.fail(trace, 'unsafe', { draft: campaign })),
+          reasons: issues,
+        },
+      };
+    await run.step(trace, { draft: campaign });
+    return result;
+  }
+
+  /** L8: a new draft campaign with this version, and the run finished and pointing at it. */
+  private async store(
+    run: Run,
+    campaign: Campaign,
+    opts: GenerationOptions,
+    inputHash: string,
+    scores: { themeFit: number; ageFit: number },
+  ): Promise<GenerationOutcome> {
+    const started = performance.now();
+    const ids = await this.db
+      .transaction(async (tx) => {
+        const [c] = await tx
+          .insert(campaigns)
+          .values({
+            familyId: opts.familyId ?? null,
+            title: campaign.meta.title,
+            themeId: campaign.meta.themeId,
+          })
+          .returning({ id: campaigns.id });
+        const [v] = await tx
+          .insert(campaignVersions)
+          .values({
+            campaignId: c!.id,
+            version: campaign.meta.version,
+            json: campaign,
+            tokenCount: estimateTokens(campaign),
+            inputHash,
+          })
+          .returning({ id: campaignVersions.id });
+        await tx
+          .update(generationRuns)
+          .set({
+            status: 'stored',
+            campaignVersionId: v!.id,
+            draft: campaign,
+            finishedAt: this.now(),
+          })
+          .where(eq(generationRuns.id, run.id));
+        return { campaignId: c!.id, versionId: v!.id };
+      })
+      .catch(() => null);
+    // A failed write must still end the run (its spend is already recorded), not leave it running.
+    if (!ids) {
+      const latencyMs = Math.round(performance.now() - started);
+      return run.fail(
+        { step: 'store', status: 'failed', ...EMPTY, costUsd: 0, latencyMs },
+        'store',
+        {
+          draft: campaign,
+        },
+      );
+    }
+    return { status: 'stored', runId: run.id, ...ids, campaign, scores };
   }
 
   /**
@@ -187,48 +364,65 @@ export class GenerationService {
     draft: unknown,
     inputs: GenerationInputs,
     opts: GenerationOptions,
-  ): Promise<GenerationOutcome> {
+  ): Promise<{ campaign: Campaign } | { outcome: GenerationOutcome }> {
     for (let round = 0; ; round++) {
       const checked = await this.check(run, draft);
-      if ('campaign' in checked) {
-        await run.status('validated', { draft: checked.campaign });
-        return { status: 'validated', runId: run.id, campaign: checked.campaign };
-      }
+      if ('campaign' in checked) return checked;
       const { problems, trace } = checked;
       draft = checked.draft; // with its code fixes and tuned numbers, which the repair builds on
       const reasons = problems.map(traceOf);
       if (round === REPAIR_ROUNDS)
         return {
-          ...(await run.fail({ ...trace, issues: reasons }, 'unrepaired', { draft })),
-          reasons,
+          outcome: {
+            ...(await run.fail({ ...trace, issues: reasons }, 'unrepaired', { draft })),
+            reasons,
+          },
         };
       await run.step({ ...trace, status: 'failed', issues: reasons }, { draft });
 
-      const r = await this.call(run, 'repair', opts, {
-        purpose: 'repair',
-        model: MODELS.opus,
-        system: systemBlocks(inputs, 'expansion'),
-        messages: [{ role: 'user', content: repairMessage(inputs, draft, problems) }],
-        format: PATCH_FORMAT,
-        maxTokens: REPAIR_MAX_TOKENS,
-        promptHash: loadPrompt('generation-repair').hash,
-        scenario: 'generation-repair',
-      });
-      if ('outcome' in r) return r.outcome;
+      const r = await this.repair(run, draft, inputs, opts, problems, 'generation-repair');
+      if ('outcome' in r) return r;
       // A patch that doesn't parse or apply leaves the draft as it was: the round is spent.
-      const reply = json(r.result);
-      const patch = GenerationPatch.safeParse(reply.value);
-      const applied = patch.success ? applyPatch(draft, patch.data.ops) : null;
-      const fixes = patch.success ? patch.data.ops.map(traceOp) : undefined;
-      if (!applied?.ok) {
-        const error = !reply.ok ? reply.error : !applied ? 'schema' : applied.error;
-        await run.step({ ...r.trace, status: 'failed', error, ...(fixes && { fixes }) });
-        continue;
-      }
-      // The patch can't set what code owns (§5.2): meta is filled in again.
-      draft = fixMeta(applied.doc, inputs, run.id);
-      await run.step({ ...r.trace, status: 'ok', fixes }, { draft });
+      if ('failed' in r) await run.step(r.failed);
+      else draft = r.draft;
     }
+  }
+
+  /**
+   * One Opus JSON Patch on the draft (L6, and L7's one repair). A patch that applies is recorded and
+   * returns the new draft; one that doesn't parse or apply returns its failed step for the caller.
+   */
+  private async repair(
+    run: Run,
+    draft: unknown,
+    inputs: GenerationInputs,
+    opts: GenerationOptions,
+    problems: Problem[],
+    scenario: string,
+  ): Promise<{ outcome: GenerationOutcome } | { draft: unknown } | { failed: GenerationStep }> {
+    const r = await this.call(run, 'repair', opts, {
+      purpose: 'repair',
+      model: MODELS.opus,
+      system: systemBlocks(inputs, 'expansion'),
+      messages: [{ role: 'user', content: repairMessage(inputs, draft, problems) }],
+      format: PATCH_FORMAT,
+      maxTokens: REPAIR_MAX_TOKENS,
+      promptHash: loadPrompt('generation-repair').hash,
+      scenario,
+    });
+    if ('outcome' in r) return r;
+    const reply = json(r.result);
+    const patch = GenerationPatch.safeParse(reply.value);
+    const applied = patch.success ? applyPatch(draft, patch.data.ops) : null;
+    const fixes = patch.success ? patch.data.ops.map(traceOp) : undefined;
+    if (!applied?.ok) {
+      const error = !reply.ok ? reply.error : !applied ? 'schema' : applied.error;
+      return { failed: { ...r.trace, status: 'failed', error, ...(fixes && { fixes }) } };
+    }
+    // The patch can't set what code owns (§5.2): meta is filled in again.
+    const next = fixMeta(applied.doc, inputs, run.id);
+    await run.step({ ...r.trace, status: 'ok', fixes }, { draft: next });
+    return { draft: next };
   }
 
   /**
@@ -383,16 +577,6 @@ class Run {
       { ...set, status: 'failed', finishedAt: this.now() },
     );
     return { status: 'failed', runId: this.id, step: s.step, error };
-  }
-
-  async status(
-    status: 'validated',
-    set: Partial<typeof generationRuns.$inferInsert>,
-  ): Promise<void> {
-    await this.db
-      .update(generationRuns)
-      .set({ ...set, status, finishedAt: this.now() })
-      .where(eq(generationRuns.id, this.id));
   }
 
   async pause(): Promise<Extract<GenerationOutcome, { status: 'paused' }>> {

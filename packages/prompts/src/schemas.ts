@@ -86,11 +86,32 @@ export const GenerationPatch = z.strictObject({
 });
 export type GenerationPatch = z.infer<typeof GenerationPatch>;
 
+/**
+ * Generation L7 (§7.7, §10.1): Haiku's verdict and theme and age fit (1–5) for each section of the
+ * campaign. `note` goes to the L6-style repair only; code stores the codes, scores and section keys.
+ */
+export const GenerationReview = z.strictObject({
+  sections: z
+    .array(
+      z.strictObject({
+        section: z.string().max(40),
+        verdict: z.enum(['pass', 'fail']),
+        category: z.enum(['hard-rule', 'theme-rule', 'too-scary', 'other']).nullable(),
+        themeFit: z.int().min(1).max(5),
+        ageFit: z.int().min(1).max(5),
+        note: z.string().max(300).nullable(),
+      }),
+    )
+    .max(200),
+});
+export type GenerationReview = z.infer<typeof GenerationReview>;
+
 export const OUTPUT_SCHEMAS = {
   classifier: ClassifierOutput,
   'generation-gate': ClassifierOutput,
   generation: GenerationOutline,
   'generation-repair': GenerationPatch,
+  'generation-review': GenerationReview,
   'output-check': OutputCheckOutput,
   summary: SummaryOutput,
   recap: RecapOutput,

@@ -1,0 +1,17 @@
+{
+  "description": "Generation L7: one repair rewriting the test one-shot's baker (npcs.0) after a failed review.",
+  "calls": [
+    {
+      "json": {
+        "ops": [
+          {
+            "op": "replace",
+            "path": "/npcs/0/public/short",
+            "value": "\"A floury baker with warm buns.\""
+          }
+        ]
+      },
+      "outputTokens": 90
+    }
+  ]
+}

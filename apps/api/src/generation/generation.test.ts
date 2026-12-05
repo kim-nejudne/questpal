@@ -4,7 +4,7 @@ import { count, eq } from 'drizzle-orm';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../create-app.js';
 import type { Database } from '../db/database.js';
-import { campaignVersions, generationRuns, llmCalls } from '../db/schema.js';
+import { campaigns, campaignVersions, generationRuns, llmCalls } from '../db/schema.js';
 import { testDatabase } from '../db/test-db.js';
 import { FlagsService } from '../flags/flags.service.js';
 import { LlmService, type LlmRequest } from '../llm/llm.service.js';
@@ -53,6 +53,7 @@ afterAll(async () => {
 beforeEach(async () => {
   await database.db.delete(llmCalls);
   await database.db.delete(generationRuns);
+  await database.db.delete(campaigns);
   await flags.set('generation_enabled', true);
   await flags.set('family_enabled', true);
   requests = [];
@@ -70,10 +71,10 @@ const runRow = async (id: string) =>
   (await database.db.select().from(generationRuns).where(eq(generationRuns.id, id)))[0]!;
 
 describe('GenerationService (fake LLM)', () => {
-  it('runs L1–L5 into a validated campaign, tracing every step', async () => {
+  it('runs L1–L8 into a stored draft campaign, tracing every step', async () => {
     const r = await service.run(INPUTS, { category: 'reserve' });
-    expect(r.status).toBe('validated');
-    if (r.status !== 'validated') return;
+    expect(r.status).toBe('stored');
+    if (r.status !== 'stored') return;
     expect(r.campaign.meta).toMatchObject({
       id: `gen-${r.runId.slice(0, 8)}`,
       source: 'generated',
@@ -84,11 +85,12 @@ describe('GenerationService (fake LLM)', () => {
       ageRange: { min: 6, max: 8 },
     });
 
-    // Haiku gate, then Opus outline and expansion, all in the reserve and tied to the run.
+    // Haiku gate, Opus outline and expansion, Haiku review, all in the reserve and tied to the run.
     expect(requests.map((q) => [q.purpose, q.model, q.category])).toEqual([
       ['classifier', MODELS.haiku, 'reserve'],
       ['generation', MODELS.opus, 'reserve'],
       ['generation', MODELS.opus, 'reserve'],
+      ['review', MODELS.haiku, 'reserve'],
     ]);
     expect(requests.every((q) => q.generationRunId === r.runId)).toBe(true);
     const [, outline, expansion] = requests;
@@ -106,7 +108,8 @@ describe('GenerationService (fake LLM)', () => {
     expect(message).toContain('<outline>');
 
     const row = await runRow(r.runId);
-    expect(row.status).toBe('validated');
+    expect(row.status).toBe('stored');
+    expect(row.campaignVersionId).toBe(r.versionId);
     expect(row.inputHash).toBe(inputHash(INPUTS));
     expect(row.inputs).toEqual(INPUTS);
     expect(row.outline).toMatchObject({ title: 'The Lost Lantern' });
@@ -120,8 +123,10 @@ describe('GenerationService (fake LLM)', () => {
       ['expansion', 'ok'],
       ['validate', 'ok'],
       ['balance', 'ok'],
+      ['review', 'ok'],
     ]);
-    for (const s of steps.slice(3)) {
+    expect(steps[5]!.scores).toEqual({ themeFit: 5, ageFit: 5 });
+    for (const s of steps.slice(3, 5)) {
       expect(s).toMatchObject({ costUsd: 0, inputTokens: 0, outputTokens: 0 });
       expect(s.llmCallId).toBeUndefined();
     }
@@ -129,8 +134,8 @@ describe('GenerationService (fake LLM)', () => {
       .select()
       .from(llmCalls)
       .where(eq(llmCalls.generationRunId, r.runId));
-    expect(calls).toHaveLength(3);
-    for (const s of steps.slice(0, 3)) {
+    expect(calls).toHaveLength(4);
+    for (const s of [...steps.slice(0, 3), steps[5]!]) {
       const c = calls.find((x) => x.id === s.llmCallId)!;
       expect(s).toMatchObject({
         model: c.model,
@@ -153,8 +158,8 @@ describe('GenerationService (fake LLM)', () => {
   it('skips the gate when there is no free text (buttons only)', async () => {
     const { idea: _, ...buttons } = INPUTS;
     const r = await service.run(buttons, { category: 'reserve' });
-    expect(r.status).toBe('validated');
-    expect(requests.map((q) => q.purpose)).toEqual(['generation', 'generation']);
+    expect(r.status).toBe('stored');
+    expect(requests.map((q) => q.purpose)).toEqual(['generation', 'generation', 'review']);
     const steps = (await runRow((r as { runId: string }).runId)).steps;
     expect(steps[0]).toMatchObject({ step: 'gate', status: 'skipped', costUsd: 0 });
   });
@@ -228,7 +233,7 @@ describe('GenerationService (fake LLM)', () => {
       category: 'family',
       familyId: FAMILY,
     });
-    expect(family.status).toBe('validated');
+    expect(family.status).toBe('stored');
 
     await database.db
       .update(campaignVersions)

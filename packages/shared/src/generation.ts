@@ -29,8 +29,12 @@ export type GenerationInputs = z.infer<typeof GenerationInputs>;
 
 /** One pipeline step's trace in `generation_runs.steps` (§6, §7.11): numbers and codes, no model text. */
 export type GenerationStep = {
-  /** `validate` (L4) and `balance` (L5) are code, $0; `repair` (L6) is an Opus JSON Patch. */
-  step: 'gate' | 'outline' | 'expansion' | 'validate' | 'balance' | 'repair';
+  /**
+   * `validate` (L4) and `balance` (L5) are code, $0; `repair` (L6, and L7's one repair) is an Opus
+   * JSON Patch; `review` (L7) is Haiku's per-section safety and fit review; `store` (L8) appears
+   * only when saving the version failed.
+   */
+  step: 'gate' | 'outline' | 'expansion' | 'validate' | 'balance' | 'repair' | 'review' | 'store';
   status: 'ok' | 'skipped' | 'rejected' | 'failed';
   llmCallId?: string;
   model?: string;
@@ -45,10 +49,12 @@ export type GenerationStep = {
   /** The gate's verdict. */
   verdict?: string;
   /**
-   * Problems found: Zod issue paths after L3, `<code> <path>` after L4–L5 (`dangling-id
-   * encounters.0.monsters.0.monsterId`, `balance encounters.2`). No ids, values or model text.
+   * Problems found: Zod issue paths after L3, `<code> <path>` after L4–L5 and L7 (`dangling-id
+   * encounters.0.monsters.0.monsterId`, `balance encounters.2`, `hard-rule npcs.0`). No ids, values or model text.
    */
   issues?: string[];
   /** What a step changed: code fixes (`monsters.0.hp 12→8`) and patch operations (`replace /x/0`). */
   fixes?: string[];
+  /** L7: theme and age fit (1–5), averaged over the campaign's sections. */
+  scores?: { themeFit: number; ageFit: number };
 };

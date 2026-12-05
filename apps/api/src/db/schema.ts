@@ -433,14 +433,15 @@ export const evalRuns = pgTable(
 // far. `inputs` holds the button choices until the gate passes the free text; a blocked request keeps
 // only its verdict, never its words or their hash (§7.11, §10.1).
 // `family_id` is null for library (admin) runs; the families table adds its foreign key (DECISIONS 41).
-// `running` until a step ends it; `expanded` hands the draft to validation (L4, F47).
+// `running` until a step ends it (`expanded` once L3 wrote a draft); `stored` once L8 saved the
+// campaign version that `campaign_version_id` names.
 export const GENERATION_STATUSES = [
   'running',
   'rejected',
   'paused',
   'failed',
   'expanded',
-  'validated',
+  'stored',
 ] as const;
 export const generationRuns = pgTable(
   'generation_runs',

@@ -11,7 +11,7 @@ import { readFileSync } from 'node:fs';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../create-app.js';
 import type { Database } from '../db/database.js';
-import { generationRuns, llmCalls } from '../db/schema.js';
+import { campaigns, generationRuns, llmCalls } from '../db/schema.js';
 import { testDatabase } from '../db/test-db.js';
 import { FlagsService } from '../flags/flags.service.js';
 import { LlmService, type LlmRequest } from '../llm/llm.service.js';
@@ -163,6 +163,7 @@ describe('GenerationService L4–L6 (fake LLM)', () => {
   beforeEach(async () => {
     await database.db.delete(llmCalls);
     await database.db.delete(generationRuns);
+    await database.db.delete(campaigns);
     const flags = app.get(FlagsService);
     await flags.set('generation_enabled', true);
   });
@@ -190,8 +191,8 @@ describe('GenerationService L4–L6 (fake LLM)', () => {
   it('repairs a draft with a dangling id by a scripted JSON Patch, tracing the patch', async () => {
     script({ 'generation-expand': { text: dangling } });
     const r = await service.run(INPUTS, { category: 'reserve' });
-    expect(r.status).toBe('validated');
-    if (r.status !== 'validated') return;
+    expect(r.status).toBe('stored');
+    if (r.status !== 'stored') return;
     expect(r.campaign.encounters[0]!.monsters[0]!.monsterId).toBe('goblin');
     expect(validateCampaign(r.campaign)).toEqual([]);
 
@@ -201,6 +202,7 @@ describe('GenerationService L4–L6 (fake LLM)', () => {
       'generation',
       'generation',
       'repair',
+      'review',
     ]);
     const [, , expansion, repair] = requests;
     expect(repair).toMatchObject({ model: MODELS.opus, category: 'reserve', format: PATCH_FORMAT });
@@ -210,7 +212,7 @@ describe('GenerationService L4–L6 (fake LLM)', () => {
     expect(message).toContain('"goblin-king"');
 
     const row = await runRow(r.runId);
-    expect(row.status).toBe('validated');
+    expect(row.status).toBe('stored');
     expect(row.draft).toEqual(r.campaign);
     const steps = row.steps as GenerationStep[];
     expect(steps.slice(3).map((s) => [s.step, s.status, s.issues, s.fixes])).toEqual([
@@ -218,6 +220,7 @@ describe('GenerationService L4–L6 (fake LLM)', () => {
       ['repair', 'ok', undefined, ['replace /encounters/0/monsters/0/monsterId']],
       ['validate', 'ok', undefined, undefined],
       ['balance', 'ok', undefined, undefined],
+      ['review', 'ok', undefined, undefined],
     ]);
     const [call] = await database.db
       .select()
@@ -268,8 +271,8 @@ describe('GenerationService L4–L6 (fake LLM)', () => {
       },
     });
     const r = await service.run(INPUTS, { category: 'reserve' });
-    expect(r.status).toBe('validated');
-    if (r.status !== 'validated') return;
+    expect(r.status).toBe('stored');
+    if (r.status !== 'stored') return;
     expect(r.campaign.monsters[0]!.hit).toBeLessThanOrEqual(2);
     expect(requests.map((q) => q.purpose)).not.toContain('repair');
     const steps = (await runRow(r.runId)).steps;
@@ -292,8 +295,8 @@ describe('GenerationService L4–L6 (fake LLM)', () => {
       },
     });
     const r = await service.run(INPUTS, { category: 'reserve' });
-    expect(r.status).toBe('validated');
-    if (r.status !== 'validated') return;
+    expect(r.status).toBe('stored');
+    if (r.status !== 'stored') return;
     expect(r.campaign.monsters[0]!.hp).toBe(4);
     expect(r.campaign.meta.source).toBe('generated');
     const steps = (await runRow(r.runId)).steps;
@@ -314,7 +317,7 @@ describe('GenerationService L4–L6 (fake LLM)', () => {
       },
     });
     const r = await service.run(INPUTS, { category: 'reserve' });
-    expect(r.status).toBe('validated');
+    expect(r.status).toBe('stored');
     const repair = requests.find((q) => q.purpose === 'repair')!;
     expect(repair.messages[0]!.content).toContain('/encounters/0: balance: the heroes win 100%');
     const steps = (await runRow((r as { runId: string }).runId)).steps;
@@ -324,6 +327,7 @@ describe('GenerationService L4–L6 (fake LLM)', () => {
       ['repair', 'ok', undefined],
       ['validate', 'ok', undefined],
       ['balance', 'ok', undefined],
+      ['review', 'ok', undefined],
     ]);
   });
 

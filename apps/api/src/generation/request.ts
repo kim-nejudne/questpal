@@ -1,7 +1,12 @@
 // The generation pipeline's requests (spec §7.7, §7.9). Pure: the inputs in, the model's blocks out.
 // Cache order: format spec + archetypes, then the theme, then the Dragonfall example (L3 only); every
 // input-dependent line goes in the user message, after the cached prefix.
-import { GenerationOutline, GenerationPatch, loadPrompt } from '@questpal/prompts';
+import {
+  GenerationOutline,
+  GenerationPatch,
+  GenerationReview,
+  loadPrompt,
+} from '@questpal/prompts';
 import {
   AGE_GROUPS,
   ARCHETYPES,
@@ -45,6 +50,7 @@ function dragonfallJson(): string {
 export const OUTLINE_FORMAT = outputFormat(GenerationOutline);
 export const CAMPAIGN_FORMAT = outputFormat(Campaign);
 export const PATCH_FORMAT = outputFormat(GenerationPatch);
+export const REVIEW_FORMAT = outputFormat(GenerationReview);
 
 /**
  * Duplicate detection (§4.4, H8): the same choices and the same words, ignoring case, spacing and
