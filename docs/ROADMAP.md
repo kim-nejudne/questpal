@@ -146,12 +146,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F54 Family dashboard, PIN and kid profiles
 
-- [ ] F55 Family library
-  - Spec: 4. Screens (4.4 Pick or generate a campaign); 6. Data model
-  - Depends: F54, F18
-  - Done when:
-    - `/family/library`: campaign cards (library campaigns plus the family's own), filters (theme, length, age), status badges (draft, approved, in progress), Start new playthrough and Continue; a playthrough freezes its campaign version
-  - Tests: `library.test.ts` — only approved campaigns start; a started version is frozen; playtest `library`
+- [x] F55 Family library
 
 - [ ] F56 Dragonfall Keep in the family library
   - Spec: 5. Campaign format (5.3 Dragonfall Keep mapped onto the schema); 9. Public demo (9.1 Experience)
@@ -169,6 +164,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
   - Done when:
     - `tables` and `seats`; opening a playthrough on the table device creates a table with a 4-letter code (no I, L, O, 0, 1) and a 128-bit join token; joins follow the spec's join security (lobby window ≤30 min, empty seats only, 10 attempts per IP per hour, hashed 128-bit seat tokens expiring with the session, parent can remove a seat)
     - Per-device SSE streams straight to the API host with role filtering (table, `hero:<id>`) and `Last-Event-ID` replay; CORS allows only `WEB_ORIGIN`; the seat cookie is scoped to `questpal.kimnejudne.dev`
+  - Note (F55, DECISIONS 76): a family playthrough starts from `/family/library` with no heroes, `game_started` event or snapshot; this feature (or the hero features it hands to) writes them, and serves `/table/<playthroughId>`, where the library's Continue links
   - Tests: `tables.test.ts` — code expiry and attempt limits; a seat never receives another hero's private events; replay from `Last-Event-ID` is gap-free
 
 - [ ] F58 Join screen

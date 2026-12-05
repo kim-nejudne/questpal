@@ -7,6 +7,7 @@ import {
   apply,
   fixedRng,
   newGame,
+  startLocationId,
   type ApplyResult,
   type Command,
   type GameEvent,
@@ -16,7 +17,7 @@ import {
   type Rng,
 } from '@questpal/rules';
 import { Campaign, eventVisibility, type AgeGroupId, type ArchetypeId } from '@questpal/shared';
-import { and, asc, eq, gt, inArray, max, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, inArray, isNull, max, sql } from 'drizzle-orm';
 import type { Db } from '../db/database.js';
 import { DB } from '../db/db.module.js';
 import {
@@ -90,24 +91,8 @@ export class PlayRepository {
    */
   create(input: StartPlaythrough): Promise<string> {
     return this.db.transaction(async (tx) => {
-      // Only an approved campaign from the library or the playthrough's own family can be played.
-      const [owner] = await tx
-        .select({ familyId: campaigns.familyId, status: campaigns.status })
-        .from(campaignVersions)
-        .innerJoin(campaigns, eq(campaigns.id, campaignVersions.campaignId))
-        .where(eq(campaignVersions.id, input.campaignVersionId));
-      if (
-        !owner ||
-        owner.status !== 'approved' ||
-        (owner.familyId !== null && owner.familyId !== input.familyId)
-      )
-        throw new Error('campaign not available');
-      const [version] = await tx
-        .update(campaignVersions)
-        .set({ frozen: true })
-        .where(eq(campaignVersions.id, input.campaignVersionId))
-        .returning({ json: campaignVersions.json });
-      if (!version) throw new Error('unknown campaign version');
+      const version = await freeze(tx, input.campaignVersionId, input.familyId);
+      if (!version) throw new Error('campaign not available');
       const setup: StartedPayload = {
         ageGroup: input.ageGroup,
         heroes: input.heroes.map((h) => ({
@@ -146,6 +131,54 @@ export class PlayRepository {
         .values({ playthroughId, seq: 1, type: 'game_started', payload: setup, visibility: 'dm' });
       await tx.insert(gameState).values({ playthroughId, state: snapshot(state), eventSeq: 1 });
       return playthroughId;
+    });
+  }
+
+  /**
+   * A family starts a playthrough of a campaign's newest version before anyone has a hero (§4.4,
+   * F55): it freezes that version and records the playthrough's starting place. Heroes, the
+   * `game_started` event and the snapshot come when the table fills its seats (§4.5): until then
+   * load() throws for it, and the seating feature must write them. Returns null
+   * when the campaign is not the library's or this family's, or is not approved.
+   */
+  begin(campaignId: string, familyId: string): Promise<string | null> {
+    return this.db.transaction(async (tx) => {
+      const [newest] = await tx
+        .select({ id: campaignVersions.id })
+        .from(campaignVersions)
+        .where(eq(campaignVersions.campaignId, campaignId))
+        .orderBy(desc(campaignVersions.version))
+        .limit(1);
+      if (!newest) return null;
+      const version = await freeze(tx, newest.id, familyId);
+      if (!version) return null;
+      // A start nobody has sat down to yet is reused, so repeated taps don't pile up empty playthroughs.
+      const [unseated] = await tx
+        .select({ id: playthroughs.id })
+        .from(playthroughs)
+        .leftJoin(gameState, eq(gameState.playthroughId, playthroughs.id))
+        .where(
+          and(
+            eq(playthroughs.familyId, familyId),
+            eq(playthroughs.campaignVersionId, newest.id),
+            eq(playthroughs.status, 'active'),
+            isNull(gameState.playthroughId),
+          ),
+        )
+        .limit(1);
+      if (unseated) return unseated.id;
+      const campaign = Campaign.parse(version.json);
+      const first = [...campaign.chapters].sort((a, b) => a.number - b.number)[0]!;
+      const [row] = await tx
+        .insert(playthroughs)
+        .values({
+          campaignVersionId: newest.id,
+          familyId,
+          chapterId: first.id,
+          locationId: startLocationId(campaign),
+        })
+        .returning({ id: playthroughs.id });
+      return row!.id;
     });
   }
 
@@ -317,6 +350,32 @@ export class PlayRepository {
       return state;
     });
   }
+}
+
+/**
+ * Freezes a campaign version for a new playthrough (H7) and returns its JSON, or null when it can't
+ * be played: only an approved campaign from the library or the playthrough's own family can.
+ */
+async function freeze(tx: Tx, versionId: string, familyId: string | undefined) {
+  // FOR SHARE: an archive or approval (FOR UPDATE) waits for this start, or this start for it.
+  const [owner] = await tx
+    .select({ familyId: campaigns.familyId, status: campaigns.status })
+    .from(campaignVersions)
+    .innerJoin(campaigns, eq(campaigns.id, campaignVersions.campaignId))
+    .where(eq(campaignVersions.id, versionId))
+    .for('share');
+  if (
+    !owner ||
+    owner.status !== 'approved' ||
+    (owner.familyId !== null && owner.familyId !== familyId)
+  )
+    return null;
+  const [version] = await tx
+    .update(campaignVersions)
+    .set({ frozen: true })
+    .where(eq(campaignVersions.id, versionId))
+    .returning({ json: campaignVersions.json });
+  return version ?? null;
 }
 
 async function campaignOf(q: Db | Tx, playthroughId: string): Promise<Campaign> {

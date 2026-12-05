@@ -43,7 +43,7 @@ export async function fetchFamily(): Promise<Load> {
 }
 
 /** Loading, signed out, no family and error: the states every family page shares. */
-export function NotReady({ load, retry }: { load: Load; retry: () => void }) {
+export function NotReady({ load, retry }: { load: { state: Load['state'] }; retry: () => void }) {
   if (load.state === 'loading') return <p className="account-help">Loading…</p>;
   if (load.state === 'signed-out')
     return (

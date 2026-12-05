@@ -70,6 +70,7 @@ jobs:
           pnpm playtest admin || { cat "$RUNNER_TEMP/start.log"; exit 1; }
           pnpm playtest invite || { cat "$RUNNER_TEMP/start.log"; exit 1; }
           pnpm playtest family-setup || { cat "$RUNNER_TEMP/start.log"; exit 1; }
+          pnpm playtest library || { cat "$RUNNER_TEMP/start.log"; exit 1; }
           pnpm playtest demo-paused || { cat "$RUNNER_TEMP/start.log"; exit 1; }
           pnpm playtest privacy || { cat "$RUNNER_TEMP/start.log"; exit 1; }
           pnpm playtest skins || { cat "$RUNNER_TEMP/start.log"; exit 1; }

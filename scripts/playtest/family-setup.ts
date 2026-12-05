@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import type { Page, Route } from 'playwright';
 import type { Harness } from './harness.ts';
 
-async function layout(page: Page, width: number, what: string): Promise<void> {
+export async function layout(page: Page, width: number, what: string): Promise<void> {
   const l = await page.evaluate(() => ({
     scrollWidth: document.documentElement.scrollWidth,
     smallTargets: [...document.querySelectorAll('main a, main button, main input, main select')]

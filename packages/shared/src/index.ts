@@ -14,3 +14,4 @@ export * from './admin.js';
 export * from './evals.js';
 export * from './generation.js';
 export * from './family.js';
+export * from './library.js';

@@ -113,7 +113,7 @@ export class FamilyGuard implements CanActivate {
 }
 
 /** The signed-in parent's family id, as FamilyGuard resolved it. */
-const FamilyId = createParamDecorator(
+export const FamilyId = createParamDecorator(
   (_: unknown, ctx: ExecutionContext) =>
     ctx.switchToHttp().getResponse<Response>().locals.familyId as string,
 );
