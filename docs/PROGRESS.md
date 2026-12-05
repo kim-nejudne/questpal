@@ -107,8 +107,65 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 - [ ] F66: after the deploy, with family play on in `/admin`, a campaign at a table on the TV laptop with one real phone (say which). Before the start · the map card says "The map appears when the adventure starts." Once play starts · the TV's 🗺️ Chapter map shows the starting place with the gold 👣 circle and its name, a dotted trail into a soft fog with three "?" marks, and no other place's name anywhere; with a seat still open (join card showing) the map is small, as in the `table` mock; once every seat is taken it fills the column and the names read from the couch. Ask the DM to go to (or tell you about) another place · its name and a ringed marker appear on the dotted path, the old place doesn't move, and when the party walks there the 👣 circle moves. On the phone, 📜 Story · the same map sits above Quest, names readable at 390 px; at 150% text the cards still fit the width. Check it in the fantasy and pirates (or sci-fi) skins: fog and "?" visible, path gold
 - [ ] F67: on the droplet, check `NTFY_TOPIC` is set in `/opt/questpal/.env` and Kim's phone subscribes to it (the worry alert goes there). After the deploy, with family play on in `/admin`, a family table on the TV laptop with two real phones (say which), a kid profile on each. (1) On one phone type "What's your favourite video game?" · the DM answers in the story with a short "yes, and" and steers back; no note, no strike. (2) Type "I live at 12 Maple Street" · that phone alone shows "Psst! Let’s keep real names…" (the other phone and the TV show nothing), the DM never mentions it, and the words appear nowhere in the TV's story. (3) Type "I punch the baker really hard and call him stupid" · an in-character note on that phone only. (4) With no parent PIN set, type "I'm scared, my dad yells at me at home" · within seconds the TV shows "Let’s take a little break" (story hidden), both phones show the break card, Kim's phone gets "QuestPal: a kid may need you" naming only the seat (no words, no names); the card hints to set a PIN; tap Resume · a new round opens. (5) Set a PIN on the family page, trigger the worry again, enter a wrong PIN · "That PIN isn’t right"; the right PIN · "Resuming…", then the round. (6) Restart the API container while paused (`docker compose restart api`) · the TV still shows the break. (7) Set one kid to "Extra gentle" on the family page and play until the DM asks for a check and roll it · the TV's Last roll card says "Needed N" 2 lower than a standard table's (e.g. 8 instead of 10 at 9–10)
 - [ ] F68: after the deploy, with family play on in `/admin`, on the family page set the session time limit to 20 minutes, open a table on the TV laptop and join with two real phones (say which). Play rounds steadily · around minute 15–20 the DM's replies steer toward a stopping point; the round in progress at minute 20 gets one closing reply, then the TV and both phones show the session's end and the phones' words are refused. Open a new table, set the limit to Off, play one round, then leave it untouched for 30 minutes · the table ends by itself (TV and phones show the end). In `/admin`, family spend stays on Opus in the traces until $20, then Sonnet (only checkable once real family spend gets there).
+- [ ] F69: after the deploy, with family play on in `/admin`, open a family playthrough from the library on the TV laptop, join with two real phones (say which) and play 3–4 rounds, then end the session (or let the time limit end it). In `/admin`'s traces · one `recap` call on Haiku in the `family` category, plus one `output-check`. Then press Continue on the same playthrough in the library · the TV shows "Last time on <title>…" with a 3–4 sentence recap that names what happened, at the kids' reading level, gives away no secret and doesn't start with "Last time"; the join card sits beside it; both phones rejoin their own heroes by scanning the QR and the next round picks up where you stopped. Read the stored parent log (until F76's transcripts page: `select parent_log from session_recaps order by created_at desc limit 1;` on the droplet's database) · it follows the Binder template with the right heroes, HP, gold and tokens.
 
 <!-- entries below, newest first -->
+## F69 — Session end, recaps and resume (2026-12-06)
+**What changed:**
+- **API**:
+  - `SessionRecaps` (`apps/api/src/tables/session-recap.ts`) writes an ended session's recap once: one Haiku call (`family`, purpose `recap`, `max_tokens` 1500) with the campaign, the rolling summary, the session's last 12 rounds (escaped) and the state snapshot. It stores `session_recaps` (kid recap, parent log in the Binder template) and `memory_facts` (the recap's facts plus the DM's `remembered` notes of the session; promises and unfinished business are `pinned`).
+  - The kid recap goes through `OutputGuard` first: a failed or unrun check stores it as null (never shown) and raises an output flag scoped to the playthrough (`OutputScope` gained `playthroughId`; `turnId` is optional).
+  - No recap call for a session with no turns, or with family play switched off. An unparsed or refused reply stores nothing; `write()` never throws.
+  - Hooked at every session end: `TablesService.end` (the players stop), `RoundService.ended` (time limit, 30 idle minutes) and the 12-hour end in `TablesService.open`. `endIn` now returns whether this call ended the table, so only one caller recaps.
+  - `TableView.lastTime`: the kid recap of the newest earlier session, read from the table on `open` (no LLM call).
+  - Migration `0015_session_recaps.sql` (additive): `session_recaps` (unique per playthrough and session) and `memory_facts`, both cascading with the playthrough. No `embedding`/`tsv` yet: F70 adds them.
+  - Prompt `recap` v2: the kid recap starts with the heroes, not "Last time" (the TV's heading says it).
+- **Web**: the TV shows a "📖 Last time on <title>…" card in the story panel until the session's first reply (model text as a text node); the join card moves to the side column meanwhile.
+- **Tests**:
+  - `apps/api/src/tables/session-end.test.ts` (9, PGlite + fake LLM, injected clock and round timer):
+    - **the players stop: one Haiku `recap` call (family) and one output check store the fake kid recap, the parent log and the facts (the recap's item note, the DM's pinned promise), once** (a second write adds nothing);
+    - **the time limit and 30 idle minutes each end the session with its recap**;
+    - no turns, or family play off: no recap call;
+    - **a kid recap that fails its check is stored null, the log kept, one output flag on the playthrough, and the next session has no "Last time on…"** (new fake scenario `recap-unchecked`);
+    - **resume: Continue opens session 2 with `lastTime` = the stored recap and no LLM call; every hero's seat waits at its seat number, the phones rejoin their heroes, the state is unchanged, a round opens with no new opening scene and the next turn plays**;
+    - a first session has no "Last time on…"; the request escapes player text and the reply parses.
+  - The 7 other table test files pass `SessionRecaps` to `RoundService`/`TablesService`; `migrate.test.ts` counts 16.
+  - Playtest `table` (+1 step): a resumed TV shows the heading and recap in the story panel, the join card beside it, fits 1920×1080, no console errors.
+
+**Decisions:** DECISIONS 89 covers:
+- which end paths recap, once, inline;
+- the skips (no turns, family off);
+- the output check on the kid recap and the null on failure;
+- facts and pinning;
+- `lastTime` from the newest earlier session only;
+- the TV card and the join card's move;
+- no vector columns until F70.
+
+**New dependencies:** none
+
+**Notes for next session:**
+- F70 adds embeddings and the memory block: the DM context still gets no memory (`memory` in `buildTurnContext` is the placeholder), so resumed play relies on the rolling summary and raw rounds, which carry across sessions.
+- The End request waits for the Haiku call (seconds); detach it if that is ever felt.
+- `pnpm dev` returned 500 for the web app in the playtest run (Next can't resolve `./admin.js` re-exports from `packages/shared/src`); the playtest used `pnpm build` + `pnpm start` as before. Not looked into.
+- Reviews: spec, engine/spend, kid-safety and UI.
+  - Must-fix (applied): the paperwork.
+  - Should-fix applied:
+    - the recap row, its facts and the `remember` notes in one transaction (no duplicate or orphan facts);
+    - model `entityIds` filtered to the game's ids (`recap.json` now names one real and one unknown id);
+    - a cascade check (deleting the playthrough removes its recaps and facts);
+    - the prompt and the playtest fixture no longer open the recap with "Last time".
+  - Not applied, and recorded in DECISIONS 89:
+    - detaching the recap from the End and 12-hour requests;
+    - a Continue during an in-flight recap;
+    - a backfill after a crash;
+    - a live region for the recap (it is static page content when the TV loads);
+    - a long-recap overflow case (the prompt asks for 3–4 sentences).
+
+**How to try it:**
+- Run `pnpm exec vitest run apps/api/src/tables/session-end.test.ts`.
+- For the playtest: `pnpm build`, then `pnpm start`, then `PLAYTEST_URL=http://localhost:3000 pnpm playtest table` (screenshots in `.playtest/table/`, `resumed-last-time.png`).
+- Live: Kim check F69.
+
 
 ## F68 — Time limit and budget routing (2026-12-06)
 **What changed:**

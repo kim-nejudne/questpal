@@ -32,6 +32,7 @@ import { campaigns, campaignVersions, gameState, heroes, kidProfiles, playthroug
 import { SlidingWindow } from '../demo/limits.js';
 import { appendTableEvents, type Tx } from '../play/play.repository.js';
 import { TableHub } from '../play/table-hub.js';
+import { SessionRecaps } from './session-recap.js';
 
 export const NO_TABLE = 'no_table';
 export const SEAT_TAKEN = 'seat_taken';
@@ -89,6 +90,7 @@ export class TablesService {
     @Inject(CLOCK) private readonly now: Clock,
     @Inject(TableHub) private readonly hub: TableHub,
     @Inject(JoinLimits) private readonly limits: JoinLimits,
+    @Inject(SessionRecaps) private readonly recaps: SessionRecaps,
   ) {}
 
   /**
@@ -119,8 +121,7 @@ export class TablesService {
         .from(tables)
         .where(and(eq(tables.playthroughId, playthroughId), ne(tables.status, 'ended')));
       if (t && sessionUntil(t) <= now) {
-        await endIn(tx, t, now);
-        woken.push(t.id);
+        if (await endIn(tx, t, now)) woken.push(t.id);
         t = undefined;
       }
       if (t) {
@@ -159,10 +160,12 @@ export class TablesService {
         sessionNo: t!.sessionNo,
         lobbyUntil: lobbyUntil(t!).toISOString(),
         seats: await seatsOf(tx, t!),
-      } satisfies TableView;
+      };
     });
     for (const id of woken) this.hub.notify(id);
-    return view;
+    // The 12-hour end is a session end too: its recap first, so this session can show it.
+    for (const id of woken) await this.recaps.write(id);
+    return { ...view, lastTime: await this.recaps.lastTime(playthroughId, view.sessionNo) };
   }
 
   /** The table's seats before picking one (F58). Only a failed lookup counts as a join try. */
@@ -245,10 +248,11 @@ export class TablesService {
 
   /** Ends the table session: every seat token expires with it (§4.5). */
   async end(familyId: string, tableId: string): Promise<void> {
-    await this.db.transaction(async (tx) => {
-      await endIn(tx, await familyTable(tx, familyId, tableId), this.now());
-    });
+    const ended = await this.db.transaction(async (tx) =>
+      endIn(tx, await familyTable(tx, familyId, tableId), this.now()),
+    );
     this.hub.notify(tableId);
+    if (ended) await this.recaps.write(tableId); // §4.7 step 1: the players stopped
   }
 
   /** The family's table, for its stream; null for another family's or an unknown one. */
@@ -391,12 +395,12 @@ async function familyTable(tx: Tx, familyId: string, tableId: string): Promise<T
   return row.t;
 }
 
-/** Ends the table's session (once: an ended table is left as it was). */
+/** Ends the table's session (once: an ended table is left as it was); true if this call ended it. */
 export async function endIn(
   tx: Tx,
   t: Pick<TableRow, 'id' | 'playthroughId'>,
   now: Date,
-): Promise<void> {
+): Promise<boolean> {
   // The playthrough's log lock first, the order every turn takes, so an end can't deadlock a turn.
   await tx
     .select({ id: playthroughs.id })
@@ -408,11 +412,12 @@ export async function endIn(
     .set({ status: 'ended', endedAt: now })
     .where(and(eq(tables.id, t.id), ne(tables.status, 'ended')))
     .returning({ id: tables.id });
-  if (!ended.length) return;
+  if (!ended.length) return false;
   await tx.update(seats).set({ expiresAt: now }).where(eq(seats.tableId, t.id));
   await appendTableEvents(tx, t.playthroughId, t.id, [
     { type: 'table_ended', visibility: 'public', payload: {} },
   ]);
+  return true;
 }
 
 /**

@@ -40,6 +40,7 @@ import { TableHub } from '../play/table-hub.js';
 import { TurnGate } from '../turns/turn-gate.js';
 import type { EndTurnInput } from '../dm/tools.js';
 import { TurnService } from '../turns/turn.service.js';
+import { SessionRecaps } from './session-recap.js';
 import { endIn, type SeatSession } from './tables.js';
 import { countSpotlight, quietHeroes, whoActs } from './turn-order.js';
 
@@ -110,6 +111,7 @@ export class RoundService implements OnModuleDestroy {
     @Inject(FlagsService) private readonly flags: FlagsService,
     @Inject(AlertService) private readonly alerts: AlertService,
     @Inject(ROUND_TIMER) private readonly timer: RoundTimer,
+    @Inject(SessionRecaps) private readonly recaps: SessionRecaps,
   ) {}
 
   onModuleDestroy(): void {
@@ -477,11 +479,11 @@ export class RoundService implements OnModuleDestroy {
     if (r?.phase === 'open') r.cancel();
     this.rounds.delete(tableId);
     this.activeAt.delete(tableId);
-    // F69 adds the session's recap call here (§4.7 step 1).
-    await this.db.transaction((tx) =>
+    const mine = await this.db.transaction((tx) =>
       endIn(tx, { id: tableId, playthroughId: t.playthroughId }, now),
     );
     this.hub.notify(tableId);
+    if (mine) await this.recaps.write(tableId); // §4.7 step 1: the time limit or 30 idle minutes
     return true;
   }
 

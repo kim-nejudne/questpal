@@ -50,7 +50,10 @@ export interface OutputScope {
   category: SpendCategory;
   /** The guest session: the per-session cap and its safety flags. */
   sessionId?: string;
-  turnId: string;
+  /** None for a session recap (F69), which has no turn. */
+  turnId?: string;
+  /** A family's flag goes with its playthrough (F67). */
+  playthroughId?: string;
 }
 
 @Injectable()
@@ -92,12 +95,13 @@ export class OutputGuard {
       .insert(safetyFlags)
       .values({
         guestSessionId: scope.sessionId,
+        playthroughId: scope.playthroughId,
         turnId: scope.turnId,
         kind: 'output',
         verdict: v?.category ?? (r.ok ? 'unparsed' : r.reason),
         details: { stage: 'output', ...('id' in r && { llmCallId: r.id }) },
       })
-      .catch((e: unknown) => this.logger.warn(`Output flag for turn ${scope.turnId} failed: ${(e as Error).name}`)); // prettier-ignore
+      .catch((e: unknown) => this.logger.warn(`Output flag for turn ${scope.turnId ?? '(recap)'} failed: ${(e as Error).name}`)); // prettier-ignore
     return { pass: false, category: v?.category ?? null };
   }
 }

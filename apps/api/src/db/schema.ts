@@ -8,7 +8,7 @@ import type {
   Strictness,
   Visibility,
 } from '@questpal/shared';
-import type { MoveState } from '@questpal/rules';
+import type { MemoryKind, MoveState } from '@questpal/rules';
 import {
   bigint,
   bigserial,
@@ -463,6 +463,43 @@ export const safetyFlags = pgTable(
     index('safety_flags_playthrough_idx').on(t.playthroughId),
     index('safety_flags_created_idx').on(t.createdAt),
   ],
+);
+
+// §4.7/§7.8: one per ended session that had turns, from the Haiku recap call (F69). `kid_recap` is
+// null when it failed its output check: only checked text reaches kids. F70 adds the embedding.
+export const sessionRecaps = pgTable(
+  'session_recaps',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    playthroughId: uuid('playthrough_id')
+      .notNull()
+      .references(() => playthroughs.id, fk),
+    sessionNo: integer('session_no').notNull(),
+    kidRecap: text('kid_recap'),
+    parentLog: text('parent_log').notNull(),
+    createdAt: at('created_at').notNull().defaultNow(),
+  },
+  (t) => [unique('session_recaps_session_key').on(t.playthroughId, t.sessionNo)],
+);
+
+// §7.8: atomic facts for later sessions, from the recap call and the DM's `remember` (F69). DM-side
+// text: never sent to players. Pinned: open promises and unfinished business. F70 adds embedding and tsv.
+export const memoryFacts = pgTable(
+  'memory_facts',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    playthroughId: uuid('playthrough_id')
+      .notNull()
+      .references(() => playthroughs.id, fk),
+    kind: text('kind').$type<MemoryKind>().notNull(),
+    text: text('text').notNull(),
+    entityIds: text('entity_ids').array().notNull(),
+    sessionNo: integer('session_no').notNull(),
+    pinned: boolean('pinned').notNull().default(false),
+    resolvedAt: at('resolved_at'),
+    createdAt: at('created_at').notNull().defaultNow(),
+  },
+  (t) => [index('memory_facts_playthrough_idx').on(t.playthroughId)],
 );
 
 // Better Auth's tables (spec §6; apps/api/src/auth). Keys are Better Auth's field names; ids are its

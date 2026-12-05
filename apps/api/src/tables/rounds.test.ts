@@ -21,6 +21,7 @@ import { TableHub } from '../play/table-hub.js';
 import { SpendService } from '../spend/spend.service.js';
 import { TurnGate } from '../turns/turn-gate.js';
 import { TurnService } from '../turns/turn.service.js';
+import { SessionRecaps } from './session-recap.js';
 import { RoundService } from './rounds.js';
 import type { SeatSession } from './tables.js';
 
@@ -45,6 +46,14 @@ beforeAll(async () => {
   const hub = new TableHub();
   play = new PlayRepository(database.db, hub);
   const turnService = new TurnService(flagsService, llm, play, fixedRng(3), new OutputGuard(llm, database.db)); // prettier-ignore
+  const recaps = new SessionRecaps(
+    database.db,
+    now,
+    llm,
+    new OutputGuard(llm, database.db),
+    play,
+    flagsService,
+  );
   rounds = new RoundService(
     database.db,
     now,
@@ -60,6 +69,7 @@ beforeAll(async () => {
       timers.push(t);
       return () => (t.live = false);
     },
+    recaps,
   );
   versionId = await seedTestOneShot(database.db);
 });

@@ -21,6 +21,7 @@ import { SpendService } from '../spend/spend.service.js';
 import { TurnGate } from '../turns/turn-gate.js';
 import { TurnService } from '../turns/turn.service.js';
 import { GAME_STARTED, HAS_HERO, HERO_WORDS, HEROES_UNFINISHED, HeroService, KID_TAKEN, NOT_SOLO } from './heroes.js'; // prettier-ignore
+import { SessionRecaps } from './session-recap.js';
 import { RoundService } from './rounds.js';
 import { JoinLimits, TablesService, type SeatSession } from './tables.js';
 
@@ -43,8 +44,16 @@ beforeAll(async () => {
   const hub = new TableHub();
   play = new PlayRepository(database.db, hub);
   const turnService = new TurnService(flagsService, llm, play, fixedRng(3), new OutputGuard(llm, database.db)); // prettier-ignore
-  rounds = new RoundService(database.db, now, hub, turnService, new TurnGate(), new InputGuard(llm, database.db), flagsService, alerts, () => () => {}); // prettier-ignore
-  tablesService = new TablesService(database.db, now, hub, new JoinLimits(now));
+  const recaps = new SessionRecaps(
+    database.db,
+    now,
+    llm,
+    new OutputGuard(llm, database.db),
+    play,
+    flagsService,
+  );
+  rounds = new RoundService(database.db, now, hub, turnService, new TurnGate(), new InputGuard(llm, database.db), flagsService, alerts, () => () => {}, recaps); // prettier-ignore
+  tablesService = new TablesService(database.db, now, hub, new JoinLimits(now), recaps);
   heroService = new HeroService(database.db, hub, rounds, new InputGuard(llm, database.db));
   const versionId = await seedTestOneShot(database.db);
   const [v] = await database.db.select({ id: campaignVersions.campaignId }).from(campaignVersions).where(eq(campaignVersions.id, versionId)); // prettier-ignore

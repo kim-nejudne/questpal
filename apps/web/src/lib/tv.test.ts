@@ -21,6 +21,7 @@ const table: TableView = {
   status: 'lobby',
   sessionNo: 1,
   lobbyUntil: '2026-12-05T19:00:00.000Z',
+  lastTime: null,
   seats: [1, 2].map((n) => ({ seatNo: n, heroId: `h${n}`, name: n === 1 ? 'Wren' : 'Bramble', archetype: 'protector', taken: false })), // prettier-ignore
 };
 

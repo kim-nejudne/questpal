@@ -33,6 +33,7 @@ import { SpendService } from '../spend/spend.service.js';
 import { TurnGate } from '../turns/turn-gate.js';
 import { TurnService } from '../turns/turn.service.js';
 import { PAUSED, RoundService, type RoundTimer } from './rounds.js';
+import { SessionRecaps } from './session-recap.js';
 import { ownNotes } from './tables.controller.js';
 import type { SeatSession } from './tables.js';
 
@@ -59,8 +60,16 @@ beforeAll(async () => {
   const hub = new TableHub();
   play = new PlayRepository(database.db, hub);
   const turnService = new TurnService(flagsService, llm, play, fixedRng(3), new OutputGuard(llm, database.db)); // prettier-ignore
+  const recaps = new SessionRecaps(
+    database.db,
+    now,
+    llm,
+    new OutputGuard(llm, database.db),
+    play,
+    flagsService,
+  );
   restart = () =>
-    new RoundService(database.db, now, hub, turnService, new TurnGate(), new InputGuard(llm, database.db), flagsService, alerts, timer); // prettier-ignore
+    new RoundService(database.db, now, hub, turnService, new TurnGate(), new InputGuard(llm, database.db), flagsService, alerts, timer, recaps); // prettier-ignore
   rounds = restart();
   versionId = await seedTestOneShot(database.db);
   const [f] = await database.db.insert(families).values({ name: 'Safety family' }).returning();

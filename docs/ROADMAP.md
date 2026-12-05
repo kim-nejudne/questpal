@@ -186,12 +186,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 ## M12 — Memory and resume
 
-- [ ] F69 Session end, recaps and resume
-  - Spec: 4. Screens (4.7 Resume); 7. AI engineering (7.8 RAG design)
-  - Depends: F65
-  - Done when:
-    - Session end (players stop, time limit, 30 minutes idle) runs one Haiku call writing the kid recap, the parent session log (Binder template) and memory facts (`session_recaps`, `memory_facts`); Continue shows "Last time on…" from the stored recap with no LLM call and devices rejoin their seats
-  - Tests: `session-end.test.ts` — fake recap stored; resume restores state and seats; no LLM call on resume
+- [x] F69 Session end, recaps and resume
 
 - [ ] F70 Embeddings and threshold RAG
   - Spec: 7. AI engineering (7.8 RAG design); 13. Tech stack (13.1 Fakes and paid runs)
@@ -349,3 +344,5 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 - Seat tablet segments (F60/F63 UI review): keep "Story so far" on one line in the 820 px segmented control (equal-width columns that fit their labels)
 - Companion level-up (F65): pick the AI companion's owed chapter-end choice for it (e.g. +1 to its best stat) in the API when `chapter_completed` lands, so a solo kid's friend keeps pace (DECISIONS 85)
 - TV big die on reload (F65): a replay marker on the table stream (e.g. a `live` event after the replayed rows) so a page load doesn't show the newest roll's center die again (DECISIONS 85)
+- Read "Last time on…" aloud (F69): speak the stored (checked) kid recap once on the TV before the session's first reply, when the table's read-aloud is on.
+- Recap backfill (F69): at start-up, write the recap of any ended table with turns and no `session_recaps` row (a crash between the end and the recap loses it today), and detach the recap from the End request if its wait is ever felt.

@@ -1,0 +1,11 @@
+{
+  "description": "A session recap whose kid recap fails the output check (it seeds the failing check).",
+  "calls": [
+    {
+      "text": [
+        "{\"kidRecap\":\"The heroes met the goblin king. fake:output-check=output-check-fail\",\"parentLog\":\"SESSION 1\\nChapter: 1\\nWhat happened: the party met the goblin king.\",\"facts\":[]}"
+      ],
+      "outputTokens": 60
+    }
+  ]
+}

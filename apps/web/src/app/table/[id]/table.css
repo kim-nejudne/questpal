@@ -133,6 +133,13 @@
   font-size: var(--text-tv-body);
   color: var(--color-rule);
 }
+.tv-lasttime {
+  margin: auto 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
 .tv-end {
   font-size: var(--text-tv-narration);
   text-align: center;
@@ -573,7 +580,8 @@
   gap: var(--space-4);
   text-align: center;
 }
-.tv-pause-title {
+.tv-pause-title,
+.tv-lasttime h2 {
   font-family: var(--font-display);
   font-weight: var(--font-display-weight);
   font-size: calc(var(--text-tv-heading) * var(--font-display-scale));

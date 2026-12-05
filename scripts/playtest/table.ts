@@ -29,6 +29,7 @@ const TABLE: TableView = {
   status: 'lobby',
   sessionNo: 1,
   lobbyUntil: new Date(Date.now() + 30 * 60_000).toISOString(),
+  lastTime: null,
   seats: HEROES.map((h, i) => ({ seatNo: i + 1, heroId: h.id, name: h.name, archetype: h.archetype as 'protector', taken: false })), // prettier-ignore
 };
 const hero = (h: (typeof HEROES)[number]) => ({ ...h, stats: { strong: 1, quick: 3, clever: 2 }, defense: 11, moves: [], items: [], gold: 5, level: 1, levelUps: 0 }); // prettier-ignore
@@ -62,6 +63,8 @@ export const GAME = {
   discovered: { location: ['gate'], clue: [], npc: [], item: [] },
 };
 const SENTENCE_1 = 'The castle gate creaks open.';
+const LAST_TIME =
+  'Wren and Bramble sneaked past the sleepy goblin guard and found a glowing lantern by the Goblin Gate. Ember the dragon is still snoring somewhere above.';
 const REPLY = `${SENTENCE_1} Warm smoke curls over the wall, and somewhere far above, Ember the dragon snores like a kettle. A goblin guard snorts awake. “Who goes there?” he squeaks, and drops his keys. What do you do, heroes?`; // prettier-ignore
 
 /** One table session as the API would stream it: every message, in order, with its SSE id. */
@@ -242,6 +245,22 @@ export default async function table(h: Harness): Promise<void> {
   await small.page.getByRole('main', { name: 'Story' }).getByLabel('Code K Q X T').waitFor();
   await small.page.waitForFunction(() => document.querySelectorAll('.tv-hero').length >= 3);
   await layout(small.page, 360, '/table at 360');
+
+  // Continue (F69): the next session opens with "Last time on…" in the story panel and the join
+  // card beside it; the recap is the stored text, shown as is.
+  const resumed = await h.openRole('resumed', 'tv', '/');
+  await fakeApi().install(resumed.page);
+  await resumed.page.unroute('**/api/family/tables');
+  await resumed.page.route('**/api/family/tables', (r) => r.fulfill({ status: 201, json: { ...TABLE, sessionNo: 2, lastTime: LAST_TIME } })); // prettier-ignore
+  await resumed.page.goto(`/table/${PLAYTHROUGH}`);
+  const again = resumed.page.getByRole('main', { name: 'Story' });
+  await again.getByRole('heading', { name: 'Last time on Dragonfall Keep…' }).waitFor();
+  await again.getByText(LAST_TIME).waitFor();
+  await resumed.page.locator('.tv-side').getByLabel('Code K Q X T').waitFor();
+  assert.equal(await again.getByRole('img', { name: 'QR code to join' }).count(), 0);
+  await fitsScreen(resumed.page, 'last time');
+  await h.screenshot('last-time');
+  assert.deepEqual(resumed.errors, [], 'no console errors on the resumed TV');
 
   assert.deepEqual(tvRole.errors, [], 'no console errors on the TV');
 

@@ -142,6 +142,8 @@ export type TableView = {
   sessionNo: number;
   lobbyUntil: string;
   seats: SeatView[];
+  /** "Last time on…" (§4.7): the last session's checked kid recap, stored at its end; null if none. */
+  lastTime: string | null;
 };
 
 export type JoinedSeat = { tableId: string; seatNo: number; heroId: string | null };

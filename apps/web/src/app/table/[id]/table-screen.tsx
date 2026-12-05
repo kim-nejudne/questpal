@@ -248,7 +248,9 @@ function TvScreen({ table }: { table: TableView }) {
             spoken={speech.spoken}
             ended={tv.ended}
             empty={
-              open ? (
+              table.lastTime ? (
+                <LastTime title={table.title} text={table.lastTime} />
+              ) : open ? (
                 <JoinCard table={table} now={now} big />
               ) : (
                 <p className="tv-end">Everyone is here! The adventure starts soon.</p>
@@ -290,7 +292,8 @@ function TvScreen({ table }: { table: TableView }) {
               )}
             </div>
           </Panel>
-          {open && !lobby && <JoinCard table={table} now={now} />}
+          {/* The recap holds the story panel, so the join card waits beside it. */}
+          {open && (!lobby || table.lastTime) && <JoinCard table={table} now={now} />}
         </aside>
       </div>
 
@@ -344,6 +347,21 @@ function TvScreen({ table }: { table: TableView }) {
         }
       />
     </div>
+  );
+}
+
+/**
+ * "Last time on…" (§4.7 step 2): the last session's kid recap, stored when it ended and passed by
+ * the output check; no model call. It holds the story panel until this session's first reply.
+ */
+function LastTime({ title, text }: { title: string; text: string }) {
+  return (
+    <section className="tv-lasttime" aria-labelledby="tv-lasttime">
+      <h2 id="tv-lasttime">
+        <Icon name="book" /> Last time on {title}…
+      </h2>
+      <p className="tv-reply">{text}</p>
+    </section>
   );
 }
 
