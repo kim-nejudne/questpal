@@ -3,6 +3,8 @@ import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
   test: {
+    // Each API worker holds PGlite + Nest (~1.2 GB); the default (cores - 1) ran a 16 GB machine out of memory.
+    maxWorkers: 4,
     projects: [
       {
         // Nest needs decorator metadata, which esbuild doesn't emit.
