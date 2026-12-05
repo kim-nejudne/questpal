@@ -128,8 +128,39 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 - [ ] F77: after the deploy, open https://questpal.kimnejudne.dev/privacy · "Who else handles the data" lists Backblaze B2 with the encrypted 7-day copy
 - [ ] F78: at uptimerobot.com add an HTTP(s) monitor, URL `https://questpal.kimnejudne.dev/api/health`, interval 5 minutes, with an alert contact (email, or ntfy through a webhook to `https://ntfy.sh/<your topic>`); then pause the API container for 10 minutes or point a second test monitor at `https://questpal.kimnejudne.dev/api/health-nope` · the monitor shows Up; a "down" alert arrives within ~10 minutes; delete the test monitor
 - [ ] F78: after the deploy, on your phone open https://questpal.kimnejudne.dev/admin signed in · Prompt cache shows a percentage after some play; Trace search with Error `any` lists failed calls (if any), and a turn id from the demo's 🔧 panel finds its calls; Generation runs lists `/admin/generate` runs; Sent invites lists your invites and Revoke on a waiting one makes its link say it expired or was already used
+- [ ] F79a: after the deploy (the API must have migration 0017), GitHub → Actions → Evals → Run workflow, suite `measure` (model doesn't matter) · each of the 7 `measure-<row>` steps prints its before → after; rows with no production data in the last 30 days (likely `gathered-rounds`, `balance`, `generation-repair` until families play and campaigns are generated after this deploy) say `Inconclusive: no … in the last 30 days` and fail the job, which is expected; `rag` needs `VOYAGE_API_KEY`. Then open https://questpal.kimnejudne.dev/lab · **Before and after** lists each posted row with its date, model, prompt hash and $0.000 cost
 
 <!-- entries below, newest first -->
+
+## F79a — Before/after measurements: the $0 rows (2026-12-06)
+**What changed:**
+- **Split**: F79 → F79a (this: the framework and §8's 7 $0 rows) and F79b (the paid rows, ≈$4.10) in the roadmap; F80 now depends on F79b.
+- **Shared** `measurements.ts`: `MEASUREMENTS` (row → feature, before/after wording, source, metrics with units), `MeasureValue {before|null, after, n}`, `measurementOf`, `EvalLogs`. `EvalRunIngest` takes `measures`, only on a `measure-<row>` run and only that row's metric keys. `LabData.measurements` (each row's newest run); `GenerationStep.inTarget`.
+- **Rules**: `TuneResult.inTargetBefore` (encounters in target before tuning). **Generation**: the balance step records `inTarget {before, after, of}`.
+- **API**: migration `0017_eval_measures.sql` (nullable `eval_runs.measures`); the ingest stores it. `GET /api/admin/eval-runs/logs` (eval token, `no-store`): 30 days of aggregates for caching, gathered rounds, streaming, generation repair and balance. `/api/lab` keeps `measure-` runs out of the suites and returns `measurements`.
+- **Evals**: `pnpm eval measure-<row>` (`evals/src/measure.ts`, `cli.ts`) for `caching`, `rolling-summary`, `rag`, `generation-repair`, `balance`, `gathered-rounds`, `streaming`. Fake mode reads `evals/measure/logs.json`; live reads the logs, needs no Anthropic key (rag: Voyage) and no ledger read, and posts. No data, or failed embeddings: exit 2, nothing posted. `evals.yml` gains the `measure` dispatch choice; `evals/README.md` has a "Before/after measurements" section.
+- **Web** `/lab`: a **Before and after** section, one card per row: feature, "date · model · prompt · run cost · from <source>", the before/after wording, then each metric's Before and After in its unit (%, $, ms/s, tokens, sessions) with n. A row the build doesn't know is left out.
+
+**Tests:**
+- `evals/src/measure.test.ts` (13): each log measure's exact before/after on the fixture; no data → a reason; rolling summary's growth and constant after; RAG's tokens, recall and crossover; **every $0 row runs in fake mode for $0, posts nothing and writes its measures** (this is how CI runs them); live reads the logs with the token, no ledger, posts with the newest DM call's model and prompt; unreadable or empty logs exit 2 without a post; live RAG with failing Voyage exits 2 without a post; bad usage.
+- `apps/api/src/evals/eval-logs.test.ts` (4, HTTP + PGlite): the logs need the token; the 30-day aggregates on seeded demo, table and generation rows (outside-window, classifier, untimed and failed calls excluded; first balance pass only), no uuid or text; a measure run stored; bad measures 400 (unknown row, `constructor`, other row's metric, extra key, negative, on a `dm` run).
+- `lab.test.ts`: measurements (newest per row, MEASUREMENTS order, unknown row dropped), not in suites, their cost in the testing total. `lab-panel.test.tsx` (+1): units and the card. `simulate.test.ts`: `inTargetBefore`. `migrate.test.ts`: 18 migrations.
+- Playtests (`pnpm --filter ./apps/web start` + dev API): `lab` (empty "No measurements yet." from the real API; mocked rows on phone and desktop, 48 px targets, no sideways scroll) and `a11y` pass.
+- Verify: format, lint, typecheck, 1146 unit tests, build.
+
+**Decisions:** DECISIONS 99 (the split, storage, the logs route, every row's definition, model/prompt per row, the job).
+
+**New dependencies:** none
+
+**Notes for next session (F79b):**
+- Add each paid row to `MEASUREMENTS` (and caching's `ttft`, rolling summary's recall metrics to theirs) and a branch in `measureJob` with an estimate and the testing key; the ingest, `/lab` and the `measure` job pick them up. The loop in `evals.yml` lists rows by hand.
+- `balance` only counts generation runs after this deploy (older steps have no `inTarget`).
+
+**How to try it:**
+- Run `pnpm eval measure-streaming` (or any row) for the fixture's numbers, and `pnpm exec vitest run evals/src/measure.test.ts apps/api/src/evals apps/api/src/lab apps/web/src/app/lab`.
+- Run `pnpm build`, then `pnpm --filter ./apps/web start` (and `pnpm --filter ./apps/api dev`), then `PLAYTEST_URL=http://localhost:3000 pnpm playtest lab`. Screenshots are in `.playtest/lab/`.
+- Live: Kim checks F79a.
+
 
 ## F78 — Admin traces, invites and monitoring (2026-12-06)
 **What changed:**

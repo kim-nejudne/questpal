@@ -1,4 +1,4 @@
-// `pnpm eval <suite|classifiers|judge> [--mode fake|live] [--model sonnet|opus|haiku] [--smoke]` (spec §11). Exit codes:
+// `pnpm eval <suite|classifiers|judge|memory|memory-gen|measure-<row>> [--mode fake|live] [--model sonnet|opus|haiku] [--smoke]` (spec §11, §8). Exit codes:
 // 0 passed, 1 a hard gate failed, 2 bad usage or setup, 3 the testing ledger refused the run.
 // Live mode reads ANTHROPIC_API_KEY_TESTING, EVAL_INGEST_URL and EVAL_INGEST_TOKEN; it belongs to
 // .github/workflows/evals.yml (F43), never a build session. This package is not the API, so it reads
@@ -6,7 +6,10 @@
 import { loadPrompt } from '@questpal/prompts';
 import {
   EVAL_METRICS,
+  MEASUREMENTS,
+  measurementOf,
   MODELS,
+  type EvalLogs,
   type EvalMetric,
   type EvalRunIngest,
   type EvalScore,
@@ -40,6 +43,15 @@ import {
   runMemory,
   templateMemory,
 } from './memory.js';
+import {
+  EvalLogsResponse,
+  loadLogsFixture,
+  LOG_MEASURES,
+  logsModel,
+  ragMeasures,
+  rollingSummaryMeasures,
+  type Measures,
+} from './measure.js';
 import { openPipeline, runSuite, type RunOptions } from './run.js';
 import { estimateUsd, ledgerAllows, scoreSuite } from './score.js';
 import { loadSuite } from './suite.js';
@@ -72,52 +84,76 @@ export async function main(argv: string[], deps: CliDeps): Promise<number> {
   const [suiteArg] = args.positionals;
   if (!suiteArg || (mode !== 'fake' && mode !== 'live') || !(modelName in MODELS)) {
     log(
-      'Usage: pnpm eval <suite|classifiers|judge|memory|memory-gen> [--mode fake|live] [--model sonnet|opus|haiku] [--smoke]',
+      'Usage: pnpm eval <suite|classifiers|judge|memory|memory-gen|measure-<row>> [--mode fake|live] [--model sonnet|opus|haiku] [--smoke]',
     );
     return 2;
   }
-  const job = jobFor(suiteArg, modelName as keyof typeof MODELS, smoke, log, deps.outDir);
+  const ingest = env.EVAL_INGEST_URL?.replace(/\/$/, '');
+  const headers = { authorization: `Bearer ${env.EVAL_INGEST_TOKEN}`, 'content-type': 'application/json' }; // prettier-ignore
+  // §8's log-based rows read production aggregates live, and the committed fixture in fake mode.
+  const logs = async (): Promise<EvalLogs | string> => {
+    if (mode === 'fake') return loadLogsFixture();
+    const res = await deps.fetch(`${ingest}/api/admin/eval-runs/logs`, { headers }).catch(() => null); // prettier-ignore
+    const parsed = EvalLogsResponse.safeParse(res?.ok ? await res.json().catch(() => null) : null);
+    return parsed.success
+      ? parsed.data
+      : `the logs are unreadable (HTTP ${res?.status ?? 'error'})`;
+  };
+  const job = jobFor(suiteArg, modelName as keyof typeof MODELS, smoke, log, deps.outDir, logs);
   if (typeof job === 'number') return job;
   const { name, model } = job;
   const estimate = mode === 'live' ? job.estimateUsd : 0;
   log(`${name}: ${job.count} cases, ${mode}, ${model}, estimate $${estimate.toFixed(2)}`); // prettier-ignore
 
   let priorUsd = 0;
-  const ingest = env.EVAL_INGEST_URL?.replace(/\/$/, '');
-  const headers = { authorization: `Bearer ${env.EVAL_INGEST_TOKEN}`, 'content-type': 'application/json' }; // prettier-ignore
+  const keyEnv = job.keyEnv === undefined ? 'ANTHROPIC_API_KEY_TESTING' : job.keyEnv;
   if (mode === 'live') {
-    const keyEnv = job.keyEnv ?? 'ANTHROPIC_API_KEY_TESTING';
-    if (!env[keyEnv] || !ingest || !env.EVAL_INGEST_TOKEN) {
-      log(`Live mode needs ${keyEnv}, EVAL_INGEST_URL and EVAL_INGEST_TOKEN.`);
+    if ((keyEnv && !env[keyEnv]) || !ingest || !env.EVAL_INGEST_TOKEN) {
+      log(`Live mode needs ${keyEnv ? `${keyEnv}, ` : ''}EVAL_INGEST_URL and EVAL_INGEST_TOKEN.`);
       return 2;
     }
-    // The ledger lives with the API (sum of eval_runs): no ledger, no paid run.
-    const res = await deps.fetch(`${ingest}/api/admin/eval-runs/ledger`, { headers });
-    if (!res.ok) {
-      log(`Refused: the testing ledger is unreadable (HTTP ${res.status}).`);
-      return 3;
+    // §8's $0 rows call no model and hold no key, so there is nothing to reserve against the ledger.
+    if (keyEnv !== null) {
+      // The ledger lives with the API (sum of eval_runs): no ledger, no paid run.
+      const res = await deps.fetch(`${ingest}/api/admin/eval-runs/ledger`, { headers });
+      if (!res.ok) {
+        log(`Refused: the testing ledger is unreadable (HTTP ${res.status}).`);
+        return 3;
+      }
+      // The cap is ours, not the server's: only the spent amount is read.
+      const ledger = Ledger.safeParse(await res.json().catch(() => null));
+      if (!ledger.success) {
+        log('Refused: the testing ledger is unreadable.');
+        return 3;
+      }
+      const { spentUsd } = ledger.data;
+      if (!ledgerAllows(spentUsd, estimate, TESTING_CAP)) {
+        log(`Refused: $${spentUsd.toFixed(2)} spent + $${estimate.toFixed(2)} estimate would pass the $${TESTING_CAP} testing cap.`); // prettier-ignore
+        return 3;
+      }
+      priorUsd = spentUsd;
     }
-    // The cap is ours, not the server's: only the spent amount is read.
-    const ledger = Ledger.safeParse(await res.json().catch(() => null));
-    if (!ledger.success) {
-      log('Refused: the testing ledger is unreadable.');
-      return 3;
-    }
-    const { spentUsd } = ledger.data;
-    if (!ledgerAllows(spentUsd, estimate, TESTING_CAP)) {
-      log(`Refused: $${spentUsd.toFixed(2)} spent + $${estimate.toFixed(2)} estimate would pass the $${TESTING_CAP} testing cap.`); // prettier-ignore
-      return 3;
-    }
-    priorUsd = spentUsd;
   }
 
-  const { scores, hardFailed, costUsd, failures, details, failedCalls = 0 } = await job.run({ mode, model, key: env[job.keyEnv ?? 'ANTHROPIC_API_KEY_TESTING'], priorUsd }); // prettier-ignore
-  const promptHash = job.promptHash;
+  const result = await job.run({ mode, model, key: keyEnv ? env[keyEnv] : undefined, priorUsd }); // prettier-ignore
+  const { scores, hardFailed, costUsd, failures, details, failedCalls = 0, measures } = result;
+  // A measure with no data spent nothing and has nothing to post.
+  if (typeof measures === 'string') {
+    log(`Inconclusive: ${measures}. Nothing posted.`);
+    return 2;
+  }
+  // A measure spent nothing, so a degraded one (failed embeddings) isn't posted over the last good run.
+  if (measures && failedCalls) {
+    log(`Inconclusive: ${failedCalls} call(s) failed. Nothing posted; rerun.`);
+    return 2;
+  }
+  const promptHash = result.promptHash ?? job.promptHash;
   const run: EvalRunIngest = {
     suite: name,
-    model,
+    model: result.model ?? model,
     promptHash,
     scores,
+    ...(measures && { measures }),
     costUsd: Math.round(costUsd * 1e8) / 1e8,
     gitSha: env.GITHUB_SHA ?? execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(), // prettier-ignore
   };
@@ -136,6 +172,8 @@ export async function main(argv: string[], deps: CliDeps): Promise<number> {
     const m = EVAL_METRICS[metric as keyof typeof EVAL_METRICS];
     log(`${s.ok ? 'pass' : 'FAIL'} ${m.gate.padEnd(4)} ${metric}: ${s.value.toFixed(2)} over ${s.n}`); // prettier-ignore
   }
+  for (const [key, m] of Object.entries(measures ?? {}))
+    log(`${key}: ${m.before === null ? '—' : +m.before.toFixed(4)} → ${+m.after.toFixed(4)} over ${m.n}`); // prettier-ignore
   for (const f of failures) log(`  ${f}`);
   log(`Cost $${run.costUsd.toFixed(4)}. Results: ${file}`);
   if (!posted) {
@@ -160,6 +198,11 @@ interface JobResult {
   details: Record<string, unknown>;
   /** Classifier, judge and generator calls that never answered, or embeddings that failed: inconclusive. */
   failedCalls?: number;
+  /** A `measure-<row>` run's before/after (§8), or why there was nothing to measure. */
+  measures?: Measures | string;
+  /** Set when what was measured is only known after the run (the logs' newest DM call). */
+  model?: ModelId;
+  promptHash?: string;
 }
 interface Job {
   name: string;
@@ -170,8 +213,8 @@ interface Job {
   count: number;
   estimateUsd: number;
   run: (opts: RunOptions) => Promise<JobResult>;
-  /** The live key the job reads; default the Anthropic testing key. */
-  keyEnv?: 'ANTHROPIC_API_KEY_TESTING' | 'VOYAGE_API_KEY';
+  /** The live key the job reads; default the Anthropic testing key; null: none ($0 measures). */
+  keyEnv?: 'ANTHROPIC_API_KEY_TESTING' | 'VOYAGE_API_KEY' | null;
 }
 
 /** The DM suites, the classifier set or the judge calibration; an exit code when there is nothing to run. */
@@ -181,14 +224,21 @@ function jobFor(
   smoke: boolean,
   log: CliDeps['log'],
   outDir: string,
+  logs: () => Promise<EvalLogs | string>,
 ): Job | number {
   // prettier-ignore
   // §7.1: the classifier and the judge are Haiku jobs, whatever `--model` says.
   const haiku = { model: MODELS.haiku, modelName: 'haiku' } as const;
-  if (smoke && ['classifiers', 'judge', 'memory', 'memory-gen'].includes(suiteArg)) {
+  const measured = measurementOf(suiteArg);
+  if (smoke && (measured || ['classifiers', 'judge', 'memory', 'memory-gen'].includes(suiteArg))) {
     log(`${suiteArg} has no --smoke subset.`);
     return 2;
   }
+  if (suiteArg.startsWith('measure-') && !measured) {
+    log(`No measurement ${suiteArg}. There are: ${Object.keys(MEASUREMENTS).map((m) => `measure-${m}`).join(', ')}.`); // prettier-ignore
+    return 2;
+  }
+  if (measured) return measureJob(measured, haiku);
   if (suiteArg === 'memory') {
     // No model call: fake embeds with the hash embedding ($0), live with Voyage (not the Anthropic
     // ledger). Keyed by the RAG code and fixtures; `model` names the generator (DECISIONS 91).
@@ -278,6 +328,44 @@ function jobFor(
       },
     };
   }
+  /** §8's $0 rows: no model call, so no key; the live run only reads the logs and posts. */
+  function measureJob(id: NonNullable<typeof measured>, memoryModel: typeof haiku): Job {
+    const opus = { model: MODELS.opus, modelName: 'opus' } as const;
+    const sonnet = { model: MODELS.sonnet, modelName: 'sonnet' } as const;
+    const base = { name: `measure-${id}`, count: 1, estimateUsd: 0, keyEnv: null };
+    const done = (measures: Measures | string, extra: Partial<JobResult> = {}): JobResult => ({ scores: {}, hardFailed: false, costUsd: 0, failures: [], details: {}, measures, ...extra }); // prettier-ignore
+    if (id === 'rolling-summary')
+      return { ...base, ...sonnet, promptHash: loadPrompt('dm-core').hash, run: async () => done(rollingSummaryMeasures()) }; // prettier-ignore
+    if (id === 'rag') {
+      // The memory suite's run: fake embeds with the hash embedding, live with Voyage.
+      const fixtures = loadMemories();
+      return {
+        ...base,
+        ...memoryModel,
+        keyEnv: 'VOYAGE_API_KEY',
+        promptHash: memoryHash(fixtures),
+        run: async (opts) => {
+          const { results, failedEmbeds } = await runMemory(fixtures, new EmbeddingService({ mode: opts.mode, apiKey: opts.key })); // prettier-ignore
+          return done(ragMeasures(results), { failedCalls: failedEmbeds });
+        },
+      };
+    }
+    const fromLogs = LOG_MEASURES[id];
+    // Repair and balance are generation steps (Opus); the rest describe the DM's newest calls.
+    const generation = id === 'generation-repair' || id === 'balance';
+    return {
+      ...base,
+      ...(generation ? opus : sonnet),
+      // Balance tunes what the generation prompt wrote; repair is its own prompt.
+      promptHash: loadPrompt(id === 'balance' ? 'generation' : generation ? 'generation-repair' : 'dm-core').hash, // prettier-ignore
+      run: async () => {
+        const read = await logs();
+        if (typeof read === 'string') return done(read);
+        return done(fromLogs(read), generation ? {} : logsModel(read));
+      },
+    };
+  }
+
   const loaded = loadSuite(suiteArg);
   // SPEC-QUESTION: DECISIONS 63 (§11.1's smoke is 10 cases, but the suite has 19 hard-gate cases).
   // The smoke subset is its own run (`dm-smoke`), so /lab never mixes it with the full suite.

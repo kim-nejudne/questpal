@@ -27,6 +27,12 @@ export const LAB = {
     { category: 'testing', spentUsd: 2.54, capUsd: 19 },
     { category: 'reserve', spentUsd: 0, capUsd: 3 },
   ],
+  // F79a: §8's before/after rows.
+  measurements: [
+    { id: 'rag', model: 'claude-haiku-5-5', promptHash: 'e'.repeat(64), ranAt: '2026-12-06T09:00:00.000Z', costUsd: 0, gitSha: '0c24524', measures: { 'tokens-5': { before: 1686, after: 1686, n: 20 }, 'tokens-30': { before: 9735, after: 829, n: 20 }, 'recall-30': { before: 1, after: 0.95, n: 20 }, 'tokens-100': { before: 32560, after: 1337, n: 20 }, 'recall-100': { before: 1, after: 0.95, n: 20 }, crossover: { before: null, after: 18, n: 100 } } }, // prettier-ignore
+    { id: 'gathered-rounds', model: 'claude-sonnet-5-5', promptHash: 'f'.repeat(64), ranAt: '2026-12-06T09:01:00.000Z', costUsd: 0, gitSha: '0c24524', measures: { 'calls-per-round': { before: 3.12, after: 1.3, n: 40 } } }, // prettier-ignore
+    { id: 'streaming', model: 'claude-sonnet-5-5', promptHash: 'f'.repeat(64), ranAt: '2026-12-06T09:02:00.000Z', costUsd: 0, gitSha: '0c24524', measures: { wait: { before: 4200, after: 850, n: 300 } } }, // prettier-ignore
+  ],
   cache: { days: 7, calls: 52, hitRate: 0.83 },
 };
 
@@ -61,6 +67,16 @@ async function populated(page: Page, width: number, what: string): Promise<void>
     '3 runs',
     '$2.540 of $19.000',
     '83% cache hit rate',
+    'Before and after',
+    'RAG',
+    '2026-12-06 · haiku-5.5 · prompt eeeeeeee · run cost $0.000 · from memory suite',
+    'Memory tokens at 100 sessions',
+    '32,560 tokens',
+    '18 sessions',
+    'DM calls per round',
+    'Time until the first words',
+    '4.2 s',
+    '850 ms',
   ])
     assert.ok(text.includes(fact), `${what}: shows "${fact}"`);
   assert.equal(await page.locator('.lab-fail').count(), 1, `${what}: one failing score marked`);
@@ -78,6 +94,7 @@ export default async function lab(h: Harness): Promise<void> {
   // The real dev API: no runs yet, the spend totals and no DM calls.
   await phone.page.getByText('No eval runs yet.').waitFor();
   await phone.page.getByText('No DM calls yet').waitFor();
+  await phone.page.getByText('No measurements yet.').waitFor();
   assert.ok((await phone.page.locator('main').innerText()).includes('of $45.000'));
   await layout(phone.page, 390, 'phone empty');
 

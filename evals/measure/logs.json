@@ -1,0 +1,34 @@
+{
+  "note": "A made-up stand-in for GET /api/admin/eval-runs/logs, so fake mode and CI run the log-based measures for $0. Live runs read the API.",
+  "days": 30,
+  "dm": {
+    "model": "claude-sonnet-5-5",
+    "promptHash": null
+  },
+  "caching": {
+    "sessions": 12,
+    "usd": 1.92,
+    "uncachedUsd": 5.4
+  },
+  "rounds": {
+    "rounds": 40,
+    "messages": 96,
+    "dmCalls": 52
+  },
+  "streaming": {
+    "calls": 300,
+    "ttftMs": 850,
+    "totalMs": 4200
+  },
+  "generation": {
+    "runs": 6,
+    "firstTry": 2,
+    "repaired": 5
+  },
+  "balance": {
+    "campaigns": 6,
+    "encounters": 42,
+    "before": 29,
+    "after": 40
+  }
+}

@@ -614,6 +614,7 @@ export class GenerationService {
       ...EMPTY,
       costUsd: 0,
       latencyMs: Math.round(performance.now() - balanceStart),
+      inTarget: { before: tuned.inTargetBefore, after: tuned.report.filter((r) => r.ok).length, of: tuned.report.length }, // prettier-ignore
       ...(tuned.changes.length > 0 && {
         fixes: tuned.changes.map((c) => {
           const i = tuned.campaign.monsters.findIndex((m) => m.id === c.monsterId);

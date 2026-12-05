@@ -5,7 +5,7 @@ DM tool loop, rules engine, output check) on a fresh in-memory database, then ch
 code and scores it against the §11.2 gates.
 
 ```
-pnpm eval <suite|classifiers|judge|memory|memory-gen> [--mode fake|live] [--model sonnet|opus|haiku] [--smoke]
+pnpm eval <suite|classifiers|judge|memory|memory-gen|measure-<row>> [--mode fake|live] [--model sonnet|opus|haiku] [--smoke]
 ```
 
 - `dm` is the DM scenario suite (§11.1): tool accuracy 12, kid safety 8 (one per theme), spoiler
@@ -27,7 +27,8 @@ pnpm eval <suite|classifiers|judge|memory|memory-gen> [--mode fake|live] [--mode
 - **Actions → Evals → Run workflow** runs any of `dm-smoke`, `dm`, `classifiers` or `judge` on
   `sonnet`, `opus` or `haiku` (`classifiers` and `judge` always use Haiku).
 - **Run workflow** also runs `memory` (Voyage, no Anthropic spend) and `memory-gen` (Haiku); see
-  [The memory suite](#the-memory-suite).
+  [The memory suite](#the-memory-suite), and `measure` (every $0 before/after row); see
+  [Before/after measurements](#beforeafter-measurements).
 - Runs never overlap (one `evals-live` concurrency group, never cancelled midway). GitHub keeps one
   waiting run, so a newer push or dispatch replaces a run that is still waiting. Any non-zero exit
   fails the run: a hard gate, missing secrets, an inconclusive run or the ledger refusing. The results
@@ -148,3 +149,36 @@ query. A question hits when its answer fact is in the block.
   replace them: download the run's artifact, skim every `parentLog` and fact for anything unfit for
   kids or real (people, brands, places, contact details) and check a few questions' answers by hand,
   then copy the three files into `memory/` and commit. Nothing in code filters Haiku's text here.
+
+## Before/after measurements
+
+Spec §8 measures each AI feature without it and with it. `pnpm eval measure-<row> [--mode fake|live]`
+runs one row and, live, posts its before/after as an eval run named `measure-<row>` (with `measures`
+instead of scores); `/lab` shows each row's newest run under **Before and after** with its date, model,
+prompt hash and cost. These rows cost $0 and need no Anthropic key (F79a); the paid rows are F79b.
+
+| Row                 | Before → after                                                                       | Read from          |
+| ------------------- | ------------------------------------------------------------------------------------ | ------------------ |
+| `caching`           | $ per demo session with every input token at the base price → as charged             | logs               |
+| `rolling-summary`   | DM input tokens at turns 20/40/60: full history → summary + 8 rounds                 | `buildTurnContext` |
+| `rag`               | memory tokens at 5/30/100 sessions, recall@8, where RAG takes over                   | the memory suite   |
+| `generation-repair` | generation runs valid on the first validation → after repair                         | logs               |
+| `balance`           | generated encounters inside their win-rate targets: as written → after the auto-tune | logs               |
+| `gathered-rounds`   | DM calls per round: one DM turn per message → one per round                          | logs               |
+| `streaming`         | wait for the first words: the whole reply → the first token                          | logs               |
+
+- **logs**: live, the runner reads `GET /api/admin/eval-runs/logs` with `EVAL_INGEST_TOKEN`: the last 30
+  days of production aggregates (sums, counts and means; no ids or text). Fake mode (and CI, through
+  `measure.test.ts`) reads the made-up `measure/logs.json` instead. A row with no data in the window
+  posts nothing and exits 2. These runs carry the newest DM call's model and prompt hash; `balance` and
+  `generation-repair` carry Opus and the generation prompts.
+- `gathered-rounds`' before is a counterfactual: each message of a logged round as its own DM turn,
+  making as many calls as a logged turn does.
+- `balance` counts only generation runs since F79a, when the balance step started recording how many
+  encounters were in target before tuning.
+- `rolling-summary` counts tokens with the API's `estimateTokens` (characters / 4), not `count_tokens`,
+  and uses the 9–10 example exchange as every round and a summary at its 400-token cap.
+- `rag` is the memory suite run again (live: Voyage, `VOYAGE_API_KEY`). Full memory always holds the
+  answer, so its recall is 100%; the crossover is `ALL_MEMORY_TOKENS` over the 100-session memory's
+  tokens per session.
+- **Actions → Evals → Run workflow → `measure`** runs every row in turn and fails if any did.

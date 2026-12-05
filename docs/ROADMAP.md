@@ -212,17 +212,19 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 ## M15 — Results and ship
 
-- [ ] F79 Before/after measurements
+- [x] F79a Before/after measurements: framework and the $0 rows
+
+- [ ] F79b Before/after measurements: the paid rows
   - Spec: 8. Measurement plan; 11. Eval plan (11.4 Cost)
-  - Depends: F71, F62
+  - Depends: F79a
   - Done when:
-    - Every §8 row has a runnable measurement (dispatch job with the testing key, or $0 from logs and simulation) that posts its before/after to the ingest endpoint; `/lab` shows each with date, model, prompt hash and cost
+    - Every remaining §8 row has a dispatch job with the testing key that posts its before/after through F79a's `measure-<row>` path: rules engine + tools (prose vs tools), prompt caching's uncached latency run, model routing, guardrails, age adaptation, rolling summary's recall subset, family output check, spotlight hints
     - Kim check: dispatch the measurement runs (≈$4.10) and confirm `/lab` shows them
-  - Tests: each $0 measurement runs in CI on fixtures
+  - Tests: each job runs in fake mode in CI
 
 - [ ] F80 README and portfolio write-up
   - Spec: 1. Summary; 10. Safety and privacy (10.5 What production would need); 13. Tech stack (intro)
-  - Depends: F79
+  - Depends: F79b
   - Done when:
     - `README.md`: what it is, the live link, architecture diagram (Mermaid), the "LLM narrates, code enforces" story with links into the code, evals and `/lab`, cost caps, what production would need, credits and licenses (code MIT, content CC BY-NC 4.0, Noto Emoji Apache-2.0, fonts OFL), the runbook
     - Kim check: read the write-up before sharing it
@@ -242,6 +244,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 ## Backlog
 
+- `/lab` Before and after (F79a UI review): show the change ("−92%", "no change") next to each pair, so a reader needn't compare two numbers; the meta line could split onto two lines on phones
 - F78: `llm_calls` has no index on `created_at` alone (only `(category, created_at)`), so `/admin`'s cache rate and an unfiltered trace search scan the table once it grows; add `llm_calls_created_idx` (additive) when it does.
 - F78: the error-spike counter is shared by LLM errors and HTTP 5xx with one hour of quiet after an alert, so a second, different spike inside that hour is silent; split counters per source if that bites.
 - F78: trace rows are `·`-joined spans; a `<dl>` per row would read better with a screen reader. Admin dates use the browser locale.

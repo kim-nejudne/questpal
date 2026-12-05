@@ -19,21 +19,24 @@ import {
   EvalRunIngest,
   scoreMetric,
   type EvalLedger,
+  type EvalLogs,
   type EvalMetric,
   type ModelId,
 } from '@questpal/shared';
 import { sql } from 'drizzle-orm';
 import { createHash, timingSafeEqual } from 'node:crypto';
+import { CLOCK, type Clock } from '../clock.js';
 import type { IncomingMessage } from 'node:http';
 import type { Db } from '../db/database.js';
 import { DB } from '../db/db.module.js';
 import { evalRuns } from '../db/schema.js';
 import { zodDto } from '../http/zod-body.pipe.js';
 import { CAPS } from '../spend/caps.js';
+import { evalLogs } from './eval-logs.js';
 
 export const EVAL_INGEST_TOKEN = Symbol('EVAL_INGEST_TOKEN');
 /** The routes AdminGuard leaves to EvalTokenGuard (`i`, as Express matches case-insensitively). */
-export const EVAL_INGEST_PATH = /^\/api\/admin\/eval-runs(\/ledger)?\/?$/i;
+export const EVAL_INGEST_PATH = /^\/api\/admin\/eval-runs(\/ledger|\/logs)?\/?$/i;
 
 const digest = (s: string) => createHash('sha256').update(s).digest();
 
@@ -57,7 +60,10 @@ class EvalRunBody extends zodDto(EvalRunIngest) {}
 @Controller('admin/eval-runs')
 @UseGuards(EvalTokenGuard)
 export class EvalRunsController {
-  constructor(@Inject(DB) private readonly db: Db) {}
+  constructor(
+    @Inject(DB) private readonly db: Db,
+    @Inject(CLOCK) private readonly now: Clock,
+  ) {}
 
   /** Stored whatever it cost: the money is spent, and the ledger must count it. */
   @Post()
@@ -78,6 +84,13 @@ export class EvalRunsController {
       })
       .returning({ id: evalRuns.id });
     return { id: row!.id };
+  }
+
+  /** §8's log-based measurements read production aggregates here (F79a). */
+  @Get('logs')
+  @Header('Cache-Control', 'no-store')
+  logs(): Promise<EvalLogs> {
+    return evalLogs(this.db, this.now());
   }
 
   @Get('ledger')

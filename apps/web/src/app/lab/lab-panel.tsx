@@ -1,6 +1,12 @@
 'use client';
 
-import { EVAL_METRICS, type EvalMetric, type LabData } from '@questpal/shared';
+import {
+  EVAL_METRICS,
+  MEASUREMENTS,
+  type EvalMetric,
+  type LabData,
+  type MeasureUnit,
+} from '@questpal/shared';
 import { useEffect, useState } from 'react';
 import { Button } from '../../components/button';
 import { Icon } from '../../components/icon';
@@ -23,6 +29,16 @@ export function threshold(metric: EvalMetric): string {
   if ('min' in t) return `≥ ${score(metric, t.min)}`;
   if ('max' in t) return `≤ ${score(metric, t.max)}`;
   return 'shown only';
+}
+/** A §8 before/after value in its unit. */
+export function measure(unit: MeasureUnit, v: number | null): string {
+  if (v === null) return '—';
+  if (unit === 'rate') return `${Math.round(v * 1000) / 10}%`;
+  if (unit === 'usd') return usd(v);
+  if (unit === 'ms') return v < 1000 ? `${Math.round(v)} ms` : `${(Math.round(v / 100) / 10).toFixed(1)} s`; // prettier-ignore
+  if (unit === 'tokens') return `${Math.round(v).toLocaleString('en-US')} tokens`;
+  if (unit === 'sessions') return `${v} sessions`;
+  return v.toFixed(1);
 }
 const day = (iso: string) => iso.slice(0, 10);
 const hash = (h: string) => h.slice(0, 8);
@@ -135,6 +151,48 @@ export function LabBody({ data }: { data: LabData }) {
           ))}
         </section>
       )}
+
+      <section className="lab-section" aria-labelledby="lab-measure">
+        <h2 id="lab-measure">Before and after</h2>
+        <p>Each AI feature measured without it and with it, from its newest run.</p>
+        {data.measurements.length === 0 && <p>No measurements yet.</p>}
+        {data.measurements.map((m) => {
+          // The API and the web deploy apart: a row this build doesn't know yet is left out.
+          if (!Object.hasOwn(MEASUREMENTS, m.id)) return null;
+          const row = MEASUREMENTS[m.id];
+          const metrics: Record<string, { label: string; unit: MeasureUnit }> = row.metrics;
+          return (
+            <article key={m.id} className="insp lab-card">
+              <h3>{row.feature}</h3>
+              <p className="lab-meta">
+                {day(m.ranAt)} · {modelName(m.model)} · prompt {hash(m.promptHash)} · run cost{' '}
+                {usd(m.costUsd)} · from {row.source}
+              </p>
+              <p>
+                <span className="label">Before</span> {row.before}
+                <br />
+                <span className="label">After</span> {row.after}
+              </p>
+              <ul className="lab-scores">
+                {Object.entries(m.measures).flatMap(([key, v]) => {
+                  const metric = Object.hasOwn(metrics, key) ? metrics[key] : undefined;
+                  if (!metric) return [];
+                  return [
+                    <li key={key} className="card">
+                      <span className="lab-metric">{metric.label}</span>
+                      <span className="lab-value">
+                        <span className="label">Before</span> {measure(metric.unit, v.before)} ·{' '}
+                        <span className="label">After</span> {measure(metric.unit, v.after)} · n=
+                        {v.n}
+                      </span>
+                    </li>,
+                  ];
+                })}
+              </ul>
+            </article>
+          );
+        })}
+      </section>
 
       <section className="lab-section" aria-labelledby="lab-spend">
         <h2 id="lab-spend">Spend per category</h2>

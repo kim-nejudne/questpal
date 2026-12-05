@@ -1,7 +1,7 @@
 import { MODELS, type LabData } from '@questpal/shared';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { LabBody, score, threshold } from './lab-panel';
+import { LabBody, measure, score, threshold } from './lab-panel';
 
 const data: LabData = {
   suites: [
@@ -17,6 +17,10 @@ const data: LabData = {
   spend: [
     { category: 'demo', spentUsd: 4.5, capUsd: 45 },
     { category: 'testing', spentUsd: 2.5, capUsd: 19 },
+  ],
+  measurements: [
+    { id: 'streaming', model: MODELS.sonnet, promptHash: 'c'.repeat(64), ranAt: '2026-12-05T10:00:00.000Z', costUsd: 0, gitSha: '4444444', measures: { wait: { before: 4200, after: 850, n: 300 } } }, // prettier-ignore
+    { id: 'rag', model: MODELS.haiku, promptHash: 'd'.repeat(64), ranAt: '2026-12-03T10:00:00.000Z', costUsd: 0, gitSha: '5555555', measures: { 'tokens-100': { before: 32560, after: 1337, n: 20 }, crossover: { before: null, after: 18, n: 100 }, retired: { before: 1, after: 2, n: 1 } } }, // prettier-ignore
   ],
   cache: { days: 7, calls: 40, hitRate: 0.8123 },
 };
@@ -53,11 +57,43 @@ describe('/lab', () => {
     expect(html).toContain('last 7 days (40 calls)');
   });
 
+  it('§8 before/after: each row with its date, model, prompt hash and cost, values in their units', () => {
+    expect(measure('rate', 0.9524)).toBe('95.2%');
+    expect(measure('usd', 0.45)).toBe('$0.450');
+    expect(measure('ms', 850)).toBe('850 ms');
+    expect(measure('ms', 4250)).toBe('4.3 s');
+    expect(measure('tokens', 32560)).toBe('32,560 tokens');
+    expect(measure('count', 3.12)).toBe('3.1');
+    expect(measure('sessions', 18)).toBe('18 sessions');
+    expect(measure('rate', null)).toBe('—');
+    const html = renderToStaticMarkup(<LabBody data={data} />);
+    expect(html).toContain('<h3>Streaming</h3>');
+    expect(html).toContain(
+      '2026-12-05 · sonnet-5.5 · prompt cccccccc · run cost $0.000 · from logs',
+    );
+    expect(html).toMatch(/Wait for the whole reply.*?Streamed/);
+    expect(html).toMatch(/Time until the first words.*?Before.*?4\.2 s.*?After.*?850 ms · n=300/);
+    expect(html).toMatch(/Memory tokens at 100 sessions.*?32,560 tokens.*?1,337 tokens/);
+    expect(html).toMatch(/RAG takes over after.*?Before<\/span> — .*?18 sessions/);
+    expect(html).not.toContain('retired'); // a metric the row no longer has
+    // A row this build doesn't know (a newer API) is left out, not a crash.
+    const newer = { ...data, measurements: [{ ...data.measurements[0]!, id: 'routing' as 'rag' }, ...data.measurements] }; // prettier-ignore
+    expect(renderToStaticMarkup(<LabBody data={newer} />)).toContain('<h3>Streaming</h3>');
+  });
+
   it('with nothing yet: says so', () => {
     const html = renderToStaticMarkup(
-      <LabBody data={{ suites: [], spend: [], cache: { days: 7, calls: 0, hitRate: null } }} />,
+      <LabBody
+        data={{
+          suites: [],
+          spend: [],
+          measurements: [],
+          cache: { days: 7, calls: 0, hitRate: null },
+        }}
+      />,
     );
     expect(html).toContain('No eval runs yet.');
+    expect(html).toContain('No measurements yet.');
     expect(html).toContain('No DM calls yet');
     expect(html).not.toContain('History by prompt version');
   });

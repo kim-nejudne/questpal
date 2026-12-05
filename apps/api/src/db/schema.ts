@@ -604,6 +604,8 @@ export const evalRuns = pgTable(
     scores: jsonb('scores').$type<Record<string, { value: number; n: number; ok: boolean }>>().notNull(), // prettier-ignore
     costUsd: usd('cost_usd').notNull(),
     gitSha: text('git_sha').notNull(),
+    // A `measure-<row>` run's before/after (§8, F79a); null on every other run.
+    measures: jsonb('measures').$type<Record<string, { before: number | null; after: number; n: number }>>(), // prettier-ignore
     createdAt: at('created_at').notNull().defaultNow(),
   },
   (t) => [index('eval_runs_suite_model_idx').on(t.suite, t.model, t.createdAt)],

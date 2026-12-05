@@ -1,5 +1,6 @@
 // Eval metrics, their §11.2 thresholds, and what an eval run posts to the API (spec §11, §7.14).
 import { z } from 'zod';
+import { MEASUREMENTS, Measures, measurementOf, type MeasureValue } from './measurements.js';
 import { MODELS, type ModelId } from './models.js';
 
 export type EvalGate = 'hard' | 'soft' | 'report';
@@ -55,14 +56,33 @@ export function scoreMetric(metric: EvalMetric, value: number, n: number): EvalS
 const MAX_RUN_USD = 20;
 
 /** `POST /api/admin/eval-runs` (§11.3): scores only, never a transcript or model text. */
-export const EvalRunIngest = z.strictObject({
-  suite: z.string().regex(/^[a-z0-9][a-z0-9-]{0,39}$/),
-  model: z.enum(Object.values(MODELS) as [string, ...string[]]),
-  promptHash: z.string().regex(/^[0-9a-f]{64}$/),
-  scores: z.partialRecord(z.enum(EVAL_METRIC_IDS), EvalScore),
-  costUsd: z.number().finite().min(0).max(MAX_RUN_USD),
-  gitSha: z.string().regex(/^[0-9a-f]{7,40}$/),
-});
+export const EvalRunIngest = z
+  .strictObject({
+    suite: z.string().regex(/^[a-z0-9][a-z0-9-]{0,39}$/),
+    model: z.enum(Object.values(MODELS) as [string, ...string[]]),
+    promptHash: z.string().regex(/^[0-9a-f]{64}$/),
+    scores: z.partialRecord(z.enum(EVAL_METRIC_IDS), EvalScore),
+    costUsd: z.number().finite().min(0).max(MAX_RUN_USD),
+    gitSha: z.string().regex(/^[0-9a-f]{7,40}$/),
+    /** §8's before/after, only on a `measure-<row>` run, keyed by that row's metrics. */
+    measures: Measures.optional(),
+  })
+  .superRefine((run, ctx) => {
+    const id = measurementOf(run.suite);
+    if (!id) {
+      if (run.suite.startsWith('measure-')) {
+        ctx.addIssue({ code: 'custom', path: ['suite'], message: 'unknown measurement' });
+      } else if (run.measures) {
+        ctx.addIssue({ code: 'custom', path: ['measures'], message: 'only a measure- run has measures' }); // prettier-ignore
+      }
+      return;
+    }
+    const keys = Object.keys(run.measures ?? {});
+    const known = MEASUREMENTS[id].metrics;
+    if (!keys.length || keys.some((k) => !Object.hasOwn(known, k))) {
+      ctx.addIssue({ code: 'custom', path: ['measures'], message: `measures must be ${Object.keys(known).join(', ')}` }); // prettier-ignore
+    }
+  });
 export type EvalRunIngest = z.infer<typeof EvalRunIngest>;
 
 /** `GET /api/admin/eval-runs/ledger`: testing spend so far, summed from `eval_runs`. */
@@ -90,6 +110,20 @@ export type LabData = {
     spentUsd: number;
     capUsd: number;
   }[];
+  /** §8: each measurement's newest run, in MEASUREMENTS order. */
+  measurements: LabMeasurement[];
   /** Cached share of DM input tokens over the last `days` days; null with no DM calls. */
   cache: { days: number; calls: number; hitRate: number | null };
+};
+
+/** One §8 row's newest run on `/lab`. */
+export type LabMeasurement = {
+  id: keyof typeof MEASUREMENTS;
+  model: ModelId;
+  promptHash: string;
+  /** ISO time of the run. */
+  ranAt: string;
+  costUsd: number;
+  gitSha: string;
+  measures: Record<string, MeasureValue>;
 };

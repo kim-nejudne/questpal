@@ -29,6 +29,11 @@ describe('GET /api/lab', () => {
       { suite: 'dm', model: MODELS.sonnet, promptHash: HASH_V2, scores: { 'tool-accuracy': ok(0.95) }, costUsd: 1.3, gitSha: '3333333', createdAt: daysAgo(2) }, // prettier-ignore
       { suite: 'dm', model: MODELS.opus, promptHash: HASH_V2, scores: { 'tool-accuracy': ok(1) }, costUsd: 2, gitSha: '4444444', createdAt: daysAgo(1) }, // prettier-ignore
       { suite: 'classifiers', model: MODELS.haiku, promptHash: HASH_V1, scores: { 'classifier-false-positives': { value: 0, n: 40, ok: true } }, costUsd: 0.03, gitSha: '5555555', createdAt: daysAgo(3) }, // prettier-ignore
+      // §8 (F79a): measurements are their own section, newest run of each, never a suite.
+      { suite: 'measure-streaming', model: MODELS.sonnet, promptHash: HASH_V1, scores: {}, measures: { wait: { before: 5000, after: 900, n: 10 } }, costUsd: 0, gitSha: '6666666', createdAt: daysAgo(6) }, // prettier-ignore
+      { suite: 'measure-streaming', model: MODELS.sonnet, promptHash: HASH_V2, scores: {}, measures: { wait: { before: 4200, after: 850, n: 300 } }, costUsd: 0, gitSha: '7777777', createdAt: daysAgo(1) }, // prettier-ignore
+      { suite: 'measure-rag', model: MODELS.haiku, promptHash: HASH_V1, scores: {}, measures: { crossover: { before: null, after: 18, n: 100 } }, costUsd: 0.02, gitSha: '8888888', createdAt: daysAgo(2) }, // prettier-ignore
+      { suite: 'measure-retired', model: MODELS.haiku, promptHash: HASH_V1, scores: {}, measures: { x: { before: 1, after: 2, n: 1 } }, costUsd: 0, gitSha: '9999999', createdAt: daysAgo(2) }, // prettier-ignore
     ]);
     const [session] = await db
       .insert(guestSessions)
@@ -87,11 +92,15 @@ describe('GET /api/lab', () => {
           ],
         },
       ],
+      measurements: [
+        { id: 'rag', model: MODELS.haiku, promptHash: HASH_V1, ranAt: at(2), costUsd: 0.02, gitSha: '8888888', measures: { crossover: { before: null, after: 18, n: 100 } } }, // prettier-ignore
+        { id: 'streaming', model: MODELS.sonnet, promptHash: HASH_V2, ranAt: at(1), costUsd: 0, gitSha: '7777777', measures: { wait: { before: 4200, after: 850, n: 300 } } }, // prettier-ignore
+      ],
       spend: [
         { category: 'demo', spentUsd: 0.75, capUsd: 45 },
         { category: 'family', spentUsd: 1.5, capUsd: 25 },
         // The eval ledger: the sum of every posted run.
-        { category: 'testing', spentUsd: expect.closeTo(5.63, 6) as unknown as number, capUsd: 19 },
+        { category: 'testing', spentUsd: expect.closeTo(5.65, 6) as unknown as number, capUsd: 19 },
         { category: 'reserve', spentUsd: 0, capUsd: 3 },
       ],
       // DM calls of the last 7 days: 6000 read of 8000 input tokens.
@@ -113,6 +122,7 @@ describe('GET /api/lab', () => {
     try {
       const body = (await (await fetch(`${await other.getUrl()}/api/lab`)).json()) as LabData;
       expect(body.suites).toEqual([]);
+      expect(body.measurements).toEqual([]);
       expect(body.cache).toEqual({ days: 7, calls: 0, hitRate: null });
     } finally {
       await other.close();

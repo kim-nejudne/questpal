@@ -6,6 +6,10 @@
 # - `memory-gen` (Haiku, about $0.50 spent, $0.81 reserved) writes the synthetic memories once; commit them from the artifact
 #   to evals/memory/. `memory` measures RAG recall@8 on them with Voyage embeddings (VOYAGE_API_KEY,
 #   no Anthropic spend).
+# - `measure` runs spec §8's $0 before/after measurements (`pnpm eval measure-<row>`, F79a): the log-based
+#   rows read GET /api/admin/eval-runs/logs with EVAL_INGEST_TOKEN, `rag` embeds with Voyage, and each
+#   posts its before/after to /lab. A row with no data in the last 30 days posts nothing and fails
+#   the job once every row has run.
 #
 # The runner (evals/src/cli.ts) reads the $19 testing ledger from the API before spending, refuses
 # past it, posts its results to POST /api/admin/eval-runs and writes the same JSON to evals/results/,
@@ -30,10 +34,10 @@ on:
       suite:
         description: What to run. dm-smoke is the 10-case subset that pushes run.
         type: choice
-        options: [dm-smoke, dm, classifiers, judge, memory, memory-gen]
+        options: [dm-smoke, dm, classifiers, judge, memory, memory-gen, measure]
         default: dm-smoke
       model:
-        description: The DM's model (classifiers, judge and memory-gen always use Haiku; memory uses none).
+        description: The DM's model (classifiers, judge and memory-gen always use Haiku; memory and measure use none).
         type: choice
         options: [sonnet, opus, haiku]
         default: sonnet
@@ -71,6 +75,14 @@ jobs:
           VOYAGE_API_KEY: ${{ secrets.VOYAGE_API_KEY }}
           EVAL_INGEST_URL: https://api.questpal.kimnejudne.dev
         run: |
+          if [ "$SUITE" = measure ]; then
+            # Every $0 row runs; any that fails (no data yet, missing secrets) fails the job after the rest.
+            rc=0
+            for row in caching rolling-summary rag generation-repair balance gathered-rounds streaming; do
+              pnpm eval "measure-$row" --mode live || rc=1
+            done
+            exit $rc
+          fi
           if [ "$SUITE" = dm-smoke ]; then set -- dm --smoke; else set -- "$SUITE"; fi
           pnpm eval "$@" --mode live --model "$MODEL"
       - name: upload results

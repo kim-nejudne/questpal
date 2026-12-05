@@ -55,6 +55,8 @@ export type GenerationStep = {
   issues?: string[];
   /** What a step changed: code fixes (`monsters.0.hp 12→8`) and patch operations (`replace /x/0`). */
   fixes?: string[];
+  /** L5: encounters inside their win-rate targets before and after the auto-tune, of how many (§8). */
+  inTarget?: { before: number; after: number; of: number };
   /** L7: theme and age fit (1–5), averaged over the campaign's sections. */
   scores?: { themeFit: number; ageFit: number };
 };

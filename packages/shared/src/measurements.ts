@@ -1,0 +1,118 @@
+// Spec §8's before/after measurements (F79a): what each row measures, posted as an eval run named
+// `measure-<row>` and shown on `/lab`. Only the rows that are built are listed; F79b adds the paid ones.
+import { z } from 'zod';
+
+/** `rate` 0–1 (shown as %), `usd`, `ms`, `tokens`, `count` (a mean such as calls per round), `sessions`. */
+export type MeasureUnit = 'rate' | 'usd' | 'ms' | 'tokens' | 'count' | 'sessions';
+
+type Row = {
+  feature: string;
+  before: string;
+  after: string;
+  /** What the run reads: `simulation`, `logs` (the API's last 30 days) or a suite. */
+  source: string;
+  metrics: Record<string, { label: string; unit: MeasureUnit }>;
+};
+
+export const MEASUREMENTS = {
+  caching: {
+    feature: 'Prompt caching',
+    before: 'No cache_control (the same usage at the base input price)',
+    after: '4 cache breakpoints',
+    source: 'logs',
+    metrics: { 'usd-per-session': { label: '$ per demo session', unit: 'usd' } },
+  },
+  'rolling-summary': {
+    feature: 'Rolling summary',
+    before: 'Full history',
+    after: 'Summary + 8 raw rounds',
+    source: 'simulation',
+    metrics: {
+      'tokens-20': { label: 'Input tokens at turn 20', unit: 'tokens' },
+      'tokens-40': { label: 'Input tokens at turn 40', unit: 'tokens' },
+      'tokens-60': { label: 'Input tokens at turn 60', unit: 'tokens' },
+    },
+  },
+  rag: {
+    feature: 'RAG',
+    before: 'Full memory in context',
+    after: 'Threshold RAG',
+    source: 'memory suite',
+    metrics: {
+      'tokens-5': { label: 'Memory tokens at 5 sessions', unit: 'tokens' },
+      'tokens-30': { label: 'Memory tokens at 30 sessions', unit: 'tokens' },
+      'tokens-100': { label: 'Memory tokens at 100 sessions', unit: 'tokens' },
+      'recall-30': { label: 'Recall@8 at 30 sessions', unit: 'rate' },
+      'recall-100': { label: 'Recall@8 at 100 sessions', unit: 'rate' },
+      crossover: { label: 'RAG takes over after', unit: 'sessions' },
+    },
+  },
+  'generation-repair': {
+    feature: 'Generation repair',
+    before: 'First try',
+    after: 'After repair',
+    source: 'logs',
+    metrics: { valid: { label: 'Campaigns valid', unit: 'rate' } },
+  },
+  balance: {
+    feature: 'Balance auto-tune',
+    before: 'Before tuning',
+    after: 'After tuning',
+    source: 'logs',
+    metrics: { 'in-target': { label: 'Encounters inside win-rate targets', unit: 'rate' } },
+  },
+  'gathered-rounds': {
+    feature: 'Gathered rounds',
+    before: 'One DM turn per message',
+    after: 'One DM turn per round',
+    source: 'logs',
+    metrics: { 'calls-per-round': { label: 'DM calls per round', unit: 'count' } },
+  },
+  streaming: {
+    feature: 'Streaming',
+    before: 'Wait for the whole reply',
+    after: 'Streamed',
+    source: 'logs',
+    metrics: { wait: { label: 'Time until the first words', unit: 'ms' } },
+  },
+} as const satisfies Record<string, Row>;
+export type MeasurementId = keyof typeof MEASUREMENTS;
+export const MEASUREMENT_IDS = Object.keys(MEASUREMENTS) as [MeasurementId, ...MeasurementId[]];
+export const MEASURE_PREFIX = 'measure-';
+
+/** `before` is null where the before side has no value (a crossover point exists only with RAG). */
+export const MeasureValue = z.strictObject({
+  before: z.number().finite().min(0).nullable(),
+  after: z.number().finite().min(0),
+  /** What the values are over: sessions, runs, encounters, rounds, calls or questions. */
+  n: z.int().nonnegative(),
+});
+export type MeasureValue = z.infer<typeof MeasureValue>;
+export const Measures = z.record(z.string().regex(/^[a-z0-9-]{1,30}$/), MeasureValue);
+
+/** The row a suite name measures, or null for an ordinary eval suite. */
+export function measurementOf(suite: string): MeasurementId | null {
+  if (!suite.startsWith(MEASURE_PREFIX)) return null;
+  const id = suite.slice(MEASURE_PREFIX.length);
+  return Object.hasOwn(MEASUREMENTS, id) ? (id as MeasurementId) : null;
+}
+
+/**
+ * `GET /api/admin/eval-runs/logs` (EVAL_INGEST_TOKEN): the last `days` days of production numbers the
+ * log-based rows need. Aggregates only: no id, text or per-session figure.
+ */
+export type EvalLogs = {
+  days: number;
+  /** The newest DM call's model and prompt hash; null with no DM calls. */
+  dm: { model: string; promptHash: string | null } | null;
+  /** Demo DM calls: sessions with any, their cost, and the same usage priced with no cache. */
+  caching: { sessions: number; usd: number; uncachedUsd: number };
+  /** Family table rounds (DM turns with at least one message): their messages and DM calls. */
+  rounds: { rounds: number; messages: number; dmCalls: number };
+  /** Successful DM calls with both timings: their means. */
+  streaming: { calls: number; ttftMs: number | null; totalMs: number | null };
+  /** Generation runs that reached validation: first validation passed, any validation passed. */
+  generation: { runs: number; firstTry: number; repaired: number };
+  /** Each generation run's first balance pass (L5's simulation): encounters in target before and after tuning. */
+  balance: { campaigns: number; encounters: number; before: number; after: number };
+};

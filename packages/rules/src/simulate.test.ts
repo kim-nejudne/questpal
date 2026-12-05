@@ -41,6 +41,7 @@ describe('Dragonfall Keep', () => {
       const tuned = autoTune(keep);
       expect(tuned.changes).toEqual([]);
       expect(tuned.ok).toBe(true);
+      expect(tuned.inTargetBefore).toBe(keep.encounters.length);
       expect(tuned.campaign).toBe(keep);
       const rate = Object.fromEntries(tuned.report.map((r) => [r.encounterId, r.winRate]));
       expect(rate).toEqual({
@@ -71,6 +72,7 @@ describe('autoTune', () => {
       expect(before!.winRate).toBeLessThan(0.75);
       const tuned = autoTune(hard);
       expect(tuned.ok).toBe(true);
+      expect(tuned.inTargetBefore).toBe(0); // §8's before: the fight missed its target as written
       expect(tuned.report[0]!.winRate).toBeGreaterThanOrEqual(0.75);
       expect(tuned.changes.length).toBeGreaterThan(0);
       const band = monsterBand(2, false);

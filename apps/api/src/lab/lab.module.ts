@@ -3,9 +3,12 @@
 import { Controller, Get, Header, Inject, Injectable, Module } from '@nestjs/common';
 import {
   EVAL_METRICS,
+  MEASUREMENT_IDS,
+  measurementOf,
   type EvalMetric,
   type EvalScore,
   type LabData,
+  type LabMeasurement,
   type LabVersion,
 } from '@questpal/shared';
 import { and, count, desc, eq, gte, sql } from 'drizzle-orm';
@@ -54,6 +57,7 @@ export class LabService {
           scores: evalRuns.scores,
           costUsd: evalRuns.costUsd,
           gitSha: evalRuns.gitSha,
+          measures: evalRuns.measures,
           createdAt: evalRuns.createdAt,
         })
         .from(evalRuns)
@@ -72,9 +76,17 @@ export class LabService {
     // Runs arrive newest first, so the first row of each prompt hash is that version's newest.
     const suites = new Map<string, LabData['suites'][number]>();
     const versions = new Map<string, LabVersion>();
+    const measured = new Map<string, LabMeasurement>();
     let testingUsd = 0;
     for (const r of runs) {
       testingUsd += r.costUsd;
+      // §8's rows have their own section: the newest run of each.
+      const id = measurementOf(r.suite);
+      if (id || r.measures) {
+        if (id && r.measures && !measured.has(id))
+          measured.set(id, { id, model: r.model, promptHash: r.promptHash, ranAt: r.createdAt.toISOString(), costUsd: r.costUsd, gitSha: r.gitSha, measures: r.measures }); // prettier-ignore
+        continue;
+      }
       const suiteKey = `${r.suite} ${r.model}`;
       const versionKey = `${suiteKey} ${r.promptHash}`;
       const seen = versions.get(versionKey);
@@ -102,6 +114,7 @@ export class LabService {
       suites: [...suites.values()].sort(
         (a, b) => a.suite.localeCompare(b.suite) || a.model.localeCompare(b.model),
       ),
+      measurements: MEASUREMENT_IDS.flatMap((id) => measured.get(id) ?? []),
       // Eval runs execute in CI against their own database, so testing spend is the eval ledger,
       // the number the runner checks before a paid run (DECISIONS 62).
       spend: SPEND_CATEGORIES.map((category, i) => ({

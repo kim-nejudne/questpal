@@ -12,6 +12,7 @@ export * from './demo.js';
 export * from './auth.js';
 export * from './admin.js';
 export * from './evals.js';
+export * from './measurements.js';
 export * from './generation.js';
 export * from './family.js';
 export * from './library.js';

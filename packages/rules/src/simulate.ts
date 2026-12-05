@@ -243,6 +243,8 @@ export type TuneResult = {
   report: EncounterBalance[];
   changes: TuneChange[];
   ok: boolean;
+  /** Encounters inside their win-rate target before any change (§8's before). */
+  inTargetBefore: number;
 };
 
 /**
@@ -261,6 +263,7 @@ export function* tuneSteps(
     report.push(judge(e, simulateEncounter(current, e.id, opts)));
     yield;
   }
+  const inTargetBefore = report.filter((r) => r.ok).length;
   const stuck = new Set<string>(); // no step left inside the bands: structural repair's job (L6 → Opus)
   for (let n = 0; n < maxSteps; n++) {
     const off = report.find((r) => !r.ok && !stuck.has(r.encounterId));
@@ -301,5 +304,5 @@ export function* tuneSteps(
     }
     report = next;
   }
-  return { campaign: current, report, changes, ok: report.every((r) => r.ok) };
+  return { campaign: current, report, changes, ok: report.every((r) => r.ok), inTargetBefore };
 }
