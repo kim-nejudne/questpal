@@ -1,0 +1,4 @@
+{
+  "description": "The output check answers with no verdict (unparsed: it could not judge the reply), seeded by `family-garbled`'s hidden choice.",
+  "calls": [{ "text": ["I am not sure what to say."], "outputTokens": 9 }]
+}

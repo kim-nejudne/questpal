@@ -3,8 +3,8 @@
 // and tablet). The seat cookie finds the seat (`GET /api/seat`); the seat's own stream (straight to
 // the API host) carries the table's messages projected for this seat's hero, reduced by `seatAfter`.
 // The kid drafts an action by mic (only when the parent enabled it, §10.4) or by typing, can tap a
-// suggestion, and taps "I'm ready!". Sending the draft is the round loop's (F61). SPEC-QUESTION:
-// DECISIONS 80.
+// suggestion, and taps "I'm ready!"; the draft and Ready go to the round (`POST /api/seat/action`,
+// F61). SPEC-QUESTION: DECISIONS 80, 81.
 import {
   DEMO_TEXT_MAX,
   skinFor,
@@ -236,6 +236,23 @@ const PROBLEM = {
   failed: 'The mic didn’t catch that. Try again, or type instead.',
 };
 
+const SEND_AFTER_MS = 600;
+
+/** The seat's draft and Ready for the open round; false when refused (the DM is writing) or lost. */
+async function sendAction(text: string, ready: boolean, signal: AbortSignal): Promise<boolean> {
+  try {
+    const res = await fetch('/api/seat/action', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ text, ready: ready && text.trim().length > 0 }),
+      signal,
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
 /** The Turn tab: what the DM asks, the mic, the draft, suggestions and "I'm ready!". */
 function Turn({ info, s, heroName }: { info: SeatInfo; s: Seat; heroName?: string }) {
   const ask = askOf(s, info.heroId);
@@ -245,6 +262,8 @@ function Turn({ info, s, heroName }: { info: SeatInfo; s: Seat; heroName?: strin
   const rec = () => (info.mic ? listen() : null);
   const [draft, setDraft] = useState('');
   const [ready, setReady] = useState(false);
+  /** The newest send to the round failed (shown by Ready). */
+  const [missed, setMissed] = useState(false);
   const box = useRef<HTMLTextAreaElement>(null);
   const showMic = info.mic && mic.available;
 
@@ -256,11 +275,36 @@ function Turn({ info, s, heroName }: { info: SeatInfo; s: Seat; heroName?: strin
     if (done) {
       setDraft('');
       setReady(false);
+      setMissed(false);
     }
   }
   useEffect(() => {
     if (done && info.mic) listen().stop();
   }, [done, info.mic]);
+
+  // The round hears the draft and Ready shortly after they settle (so the 60 s timer resolves with
+  // the words so far), only when they differ from what it has: a new round starts empty. A refused
+  // or lost send un-readies and says so, so the kid can tap again. A newer send cancels an older one.
+  const round = ask.kind === 'asking' ? ask.endsAt : null;
+  const sent = useRef({ round: null as string | null, key: '' });
+  useEffect(() => {
+    if (!round) return;
+    const key = JSON.stringify([draft.trim(), ready]);
+    if (key === (sent.current.round === round ? sent.current.key : JSON.stringify(['', false]))) return; // prettier-ignore
+    const abort = new AbortController();
+    const t = setTimeout(() => {
+      void sendAction(draft, ready, abort.signal).then((ok) => {
+        if (abort.signal.aborted) return;
+        setMissed(!ok);
+        if (ok) sent.current = { round, key };
+        else if (ready) setReady(false);
+      });
+    }, SEND_AFTER_MS);
+    return () => {
+      clearTimeout(t);
+      abort.abort();
+    };
+  }, [draft, ready, round]);
 
   const edit = (text: string) => {
     setDraft(text.slice(0, DEMO_TEXT_MAX));
@@ -409,6 +453,11 @@ function Turn({ info, s, heroName }: { info: SeatInfo; s: Seat; heroName?: strin
           {!draft.trim() && (
             <p className="seat-note">Say or type what you do, then tap I’m ready.</p>
           )}
+          {missed && (
+            <p className="seat-note" role="status">
+              <Icon name="raised-hand" /> The DM didn’t get that. Tap I’m ready again.
+            </p>
+          )}
           {/* The label says the state, so no aria-pressed as well (it would be announced twice). */}
           <Button
             variant="primary"
@@ -417,7 +466,6 @@ function Turn({ info, s, heroName }: { info: SeatInfo; s: Seat; heroName?: strin
             disabled={!draft.trim()}
             onClick={() => {
               if (mic.listening) rec()?.finish();
-              // F61: sends the draft (through the code layer and classifier) and the ready flag.
               setReady((r) => !r);
             }}
           >

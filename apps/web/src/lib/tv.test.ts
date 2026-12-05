@@ -102,6 +102,12 @@ describe('the TV from its stream', () => {
     expect(roundLine(tv)).toEqual({ waiting: ['Bramble'], ready: 1, total: 2 });
     expect(tvAfter(tv, { type: 'writing' }).round).toBeNull();
     expect(roundLine(tvStart(table))).toBeNull();
+    // A DM call that wrote no reply (failed, paused) ends when the next round opens.
+    const reopened = tvAfter(tvAfter(tv, { type: 'writing' }), { type: 'round', endsAt: '2026-12-05T18:02:00.000Z', heroes: {} }); // prettier-ignore
+    expect(reopened).toMatchObject({
+      writing: false,
+      round: { endsAt: '2026-12-05T18:02:00.000Z' },
+    });
   });
 
   it('the session’s end stops the round and the quill', () => {

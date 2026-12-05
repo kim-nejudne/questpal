@@ -55,8 +55,8 @@ export function tvAfter(tv: Tv, msg: TableStreamEvent): Tv {
       return { ...tv, game: msg.state };
     case 'writing':
       return { ...tv, writing: true, round: null };
-    case 'round':
-      return { ...tv, round: { endsAt: msg.endsAt, heroes: msg.heroes } };
+    case 'round': // a new round also ends a DM call that wrote no reply (it failed or was paused)
+      return { ...tv, writing: false, round: { endsAt: msg.endsAt, heroes: msg.heroes } };
     case 'reply': {
       const game = tv.game;
       const chips = game

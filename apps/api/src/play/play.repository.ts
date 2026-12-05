@@ -23,6 +23,7 @@ import {
   TABLE_EVENT_RULES,
   type AgeGroupId,
   type ArchetypeId,
+  type TurnChoice,
   type Visibility,
 } from '@questpal/shared';
 import { and, asc, desc, eq, gt, inArray, isNull, max, sql } from 'drizzle-orm';
@@ -333,9 +334,23 @@ export class PlayRepository {
     });
   }
 
-  /** One transcript row (spec §6 `turns`). */
-  async insertTurn(row: typeof turns.$inferInsert): Promise<void> {
-    await this.db.insert(turns).values(row);
+  /**
+   * One transcript row (spec §6 `turns`). A table turn's reply also becomes the table's log row
+   * (`dm_reply`, F61), in the same transaction, so a device's reload replays the story. Only for a
+   * reply that passed the output check or is our own line: the devices reveal and speak it.
+   */
+  async insertTurn(
+    row: typeof turns.$inferInsert,
+    reply?: { tableId: string; text: string; choices: TurnChoice[] },
+  ): Promise<void> {
+    await this.db.transaction(async (tx) => {
+      await tx.insert(turns).values(row);
+      if (reply)
+        await appendTableEvents(tx, row.playthroughId, reply.tableId, [
+          { type: 'dm_reply', visibility: 'public', payload: { text: reply.text, choices: reply.choices } }, // prettier-ignore
+        ]);
+    });
+    if (reply) this.hub.notify(reply.tableId);
   }
 
   /** Replays the log from `game_started` with the recorded dice: the state the snapshot must equal. */

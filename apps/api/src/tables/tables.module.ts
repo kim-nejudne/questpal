@@ -1,11 +1,21 @@
 import { Module } from '@nestjs/common';
+import { InputGuard } from '../guardrails/input-guard.js';
 import { PlayModule } from '../play/play.module.js';
+import { TurnsModule } from '../turns/turns.module.js';
+import { realTimer, ROUND_TIMER, RoundService } from './rounds.js';
 import { FamilyTablesController, JoinController, TableStreams } from './tables.controller.js';
 import { JoinLimits, TablesService } from './tables.js';
 
 @Module({
-  imports: [PlayModule],
+  imports: [PlayModule, TurnsModule],
   controllers: [FamilyTablesController, JoinController, TableStreams],
-  providers: [TablesService, JoinLimits, TableStreams],
+  providers: [
+    TablesService,
+    JoinLimits,
+    TableStreams,
+    RoundService,
+    InputGuard,
+    { provide: ROUND_TIMER, useValue: realTimer },
+  ],
 })
 export class TablesModule {}

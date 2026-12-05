@@ -1,10 +1,11 @@
 // F60: `/seat`, the player device (mock `seat.html`, phone explore and tablet). No seat goes through
 // the real API (401). A seat's `GET /api/seat` and its stream on the API host are route-mocked over
-// one message log, since nothing sends the round loop's messages before F61 (DECISIONS 79, 80); a
+// one message log, so every round state can be scripted (DECISIONS 79, 80; the real rounds are in
+// rounds.test.ts and tables.test.ts), and its `POST /api/seat/action` sends are recorded (F61); a
 // fake `SpeechRecognition` stands in for the browser's (headless Chromium has none). Phone 390×844
 // with the mic: the lobby and a join → the game in the header → the DM asks, with time left and who
 // is thinking → the mic fills the draft (on-device) → Fix a word, Clear, a suggestion → I'm ready
-// and back → the tabs → 150% text → the round goes to the DM and the draft clears → the end. Small
+// and back, each sent to the round → the tabs → 150% text → the round goes to the DM and the draft clears → the end. Small
 // phone 360×640 without the mic (text only), then its seat is freed. Tablet 820×1180: both columns.
 // tables.test.ts covers `GET /api/seat`; listen.test.ts and seat.test.ts the mic and the reducer.
 import assert from 'node:assert/strict';
@@ -77,8 +78,19 @@ function fakeSeat(info: SeatInfo) {
     };
     await page.route('**/api/seat', (r) => r.fulfill({ json: info }));
     await page.route('**/api/seat/stream', stream);
+    // F61: what the device sends the round (its draft and Ready).
+    await page.route('**/api/seat/action', (r) => {
+      sent.push(r.request().postDataJSON() as { text: string; ready: boolean });
+      return r.fulfill({ status: 204 });
+    });
   }
-  return { install, push, row, remove: () => void (removed = true) };
+  const sent: { text: string; ready: boolean }[] = [];
+  /** Waits until the device's newest send to the round is `want`. */
+  async function lastSent(page: Page, want: { text: string; ready: boolean }) {
+    for (let i = 0; i < 50 && JSON.stringify(sent.at(-1)) !== JSON.stringify(want); i++) await page.waitForTimeout(100); // prettier-ignore
+    assert.deepEqual(sent.at(-1), want, 'the round heard the draft and Ready');
+  }
+  return { install, push, row, sent, lastSent, remove: () => void (removed = true) };
 }
 
 /**
@@ -203,15 +215,18 @@ export default async function seat(h: Harness): Promise<void> {
   assert.equal(await phone.getByRole('button', { name: 'Sneak past the guard' }).getAttribute('aria-pressed'), 'true'); // prettier-ignore
   await phone.getByRole('button', { name: 'Ask him about Ember' }).waitFor();
 
-  // Ready, and tap to change.
+  // Ready, and tap to change: each settles into one send to the round (F61).
   await ready.click();
   await phone.getByRole('button', { name: 'Ready! Tap to change' }).waitFor();
+  await api.lastSent(phone, { text: 'Sneak past the guard', ready: true });
   await h.screenshot('phone-ready');
   await ready.click();
   await phone.getByRole('button', { name: 'I’m ready!' }).waitFor();
+  await api.lastSent(phone, { text: 'Sneak past the guard', ready: false });
   await ready.click();
   await draft(phone).fill('I wave at the goblin'); // editing un-readies
   await phone.getByRole('button', { name: 'I’m ready!' }).waitFor();
+  await api.lastSent(phone, { text: 'I wave at the goblin', ready: false });
 
   // The tabs: Dice, My hero, Story so far, back to Turn (the draft is kept).
   await tabs(phone).getByRole('button', { name: 'Dice' }).click();

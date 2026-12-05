@@ -23,12 +23,15 @@ import {
   JoinSeat,
   OpenTable,
   projectEvent,
+  projectGame,
+  SeatAction,
   type EngineEvent,
   type JoinedSeat,
   type JoinView,
   type SeatInfo,
   type TableStreamEvent,
   type TableView,
+  type TurnChoice,
   type Visibility,
 } from '@questpal/shared';
 import { and, asc, eq, gt, inArray } from 'drizzle-orm';
@@ -37,11 +40,13 @@ import { refuseCrossOrigin } from '../auth/auth.module.js';
 import { AUTH, isLocal, type Auth } from '../auth/auth.js';
 import type { Db } from '../db/database.js';
 import { DB } from '../db/db.module.js';
-import { events } from '../db/schema.js';
+import { events, gameState, tables } from '../db/schema.js';
 import { SSE_HEARTBEAT_MS } from '../demo/demo.controller.js';
 import { FamilyId } from '../family/family.js';
 import { zodDto } from '../http/zod-body.pipe.js';
+import { PlayRepository } from '../play/play.repository.js';
 import { TableHub } from '../play/table-hub.js';
+import { RoundService } from './rounds.js';
 import { TablesService } from './tables.js';
 
 export const SEAT_COOKIE = 'qp_seat';
@@ -52,6 +57,7 @@ const PAGE = 200;
 class OpenTableBody extends zodDto(OpenTable) {}
 class JoinLookupBody extends zodDto(JoinLookup) {}
 class JoinSeatBody extends zodDto(JoinSeat) {}
+class SeatActionBody extends zodDto(SeatAction) {}
 
 type Request = IncomingMessage & { ip?: string; path: string };
 type CookieResponse = { cookie(name: string, value: string, options: object): void };
@@ -83,13 +89,17 @@ export class TableStreams {
   constructor(
     @Inject(DB) private readonly db: Db,
     @Inject(TableHub) private readonly hub: TableHub,
+    @Inject(PlayRepository) private readonly play: PlayRepository,
+    @Inject(RoundService) private readonly rounds: RoundService,
   ) {}
 
   /**
    * Streams the table session's log from `Last-Event-ID` (gap-free: appends commit in id order per
    * playthrough, see lockLog), each row as this device's projection, then live as rows are appended.
-   * The stream ends after the session's end; a device that may no longer listen gets 204, which
-   * stops EventSource from reconnecting.
+   * A `dm_reply` row (written only after the output check) goes out as `reply`. Between rows, live
+   * messages without ids: `state` (the projected game, whenever the snapshot moved; first thing on
+   * connect) and the round's `round` / `writing` (F61). The stream ends after the session's end; a
+   * device that may no longer listen gets 204, which stops EventSource from reconnecting.
    */
   async serve(req: Request, res: ServerResponse, tableId: string, viewerOf: Viewer): Promise<void> {
     const first = await viewerOf();
@@ -104,6 +114,14 @@ export class TableStreams {
     res.setHeader('Cache-Control', 'no-cache');
     res.setHeader('X-Accel-Buffering', 'no');
     res.flushHeaders();
+
+    const [table] = await this.db
+      .select({ playthroughId: tables.playthroughId })
+      .from(tables)
+      .where(eq(tables.id, tableId));
+    let stateSeq: number | null = null;
+    let roundSent = 'null';
+    void this.rounds.wake(tableId);
 
     let closed = false;
     let running = false;
@@ -123,6 +141,19 @@ export class TableStreams {
       unsubscribe();
       res.end();
     };
+    /** The game as players may see it, when it moved since this stream last sent it. */
+    const sendState = async () => {
+      if (!table) return;
+      const [snap] = await this.db
+        .select({ seq: gameState.eventSeq })
+        .from(gameState)
+        .where(eq(gameState.playthroughId, table.playthroughId));
+      if (!snap || snap.seq === stateSeq) return;
+      const { state, eventSeq } = await this.play.load(table.playthroughId);
+      stateSeq = eventSeq;
+      const data: TableStreamEvent = { type: 'state', state: projectGame(state) };
+      write(`data: ${JSON.stringify(data)}\n\n`);
+    };
     const drain = async (): Promise<void> => {
       if (running) {
         again = true;
@@ -134,12 +165,16 @@ export class TableStreams {
           again = false;
           const now = await viewerOf();
           if (!now) return close();
+          await sendState();
           for (;;) {
             const rows = await this.rows(tableId, cursor, now.viewer, PAGE);
             for (const row of rows) {
               const event = projectEvent(row.payload as EngineEvent, now.viewer);
               if (event) {
-                const data: TableStreamEvent = { type: 'tool_event', event };
+                const data: TableStreamEvent =
+                  event.type === 'dm_reply'
+                    ? { type: 'reply', text: String(event.text), choices: event.choices as TurnChoice[] } // prettier-ignore
+                    : { type: 'tool_event', event };
                 write(`id: ${row.id}\ndata: ${JSON.stringify(data)}\n\n`);
               }
               cursor = row.id;
@@ -147,6 +182,11 @@ export class TableStreams {
             if (rows.length < PAGE || closed) break;
           }
           if (now.ended) return close();
+          await sendState();
+          const round = this.rounds.view(tableId);
+          const key = JSON.stringify(round);
+          if (round && key !== roundSent) write(`data: ${key}\n\n`);
+          roundSent = key;
         } while (again && !closed);
       } catch (err) {
         this.logger.warn(`Table stream failed: ${(err as Error).name}`);
@@ -229,6 +269,7 @@ export class JoinController {
     @Inject(TablesService) private readonly tables: TablesService,
     @Inject(TableStreams) private readonly streams: TableStreams,
     @Inject(AUTH) private readonly auth: Auth,
+    @Inject(RoundService) private readonly rounds: RoundService,
   ) {}
 
   @Post('join/preview')
@@ -256,6 +297,7 @@ export class JoinController {
       expires,
       ...(isLocal(host) ? {} : { domain: host }),
     });
+    void this.rounds.wake(seat.tableId); // the last hero seat taken: the DM opens the story
     return seat;
   }
 
@@ -266,6 +308,19 @@ export class JoinController {
     const info = seat && (await this.tables.seatInfo(seat));
     if (!info) throw new UnauthorizedException({ error: 'no_seat' });
     return info;
+  }
+
+  /**
+   * The seat's draft and Ready for the open round (F61): 204, or 409 while the DM writes, before a
+   * round opens, or for a knocked-out hero. The hero comes from the seat token, never the body.
+   */
+  @Post('seat/action')
+  @HttpCode(204)
+  async act(@Body() body: SeatActionBody, @Req() req: Request): Promise<void> {
+    refuseCrossOrigin(req, this.auth);
+    const seat = await this.tables.seatOf(cookieValue(req, SEAT_COOKIE));
+    if (!seat) throw new UnauthorizedException({ error: 'no_seat' });
+    await this.rounds.act(seat, body);
   }
 
   /** A seat's stream: public rows and its own hero's (`hero:<id>`), never another hero's. */

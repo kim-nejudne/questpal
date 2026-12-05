@@ -1,0 +1,31 @@
+{
+  "description": "A family reply the output check fails (its hidden choice seeds `output-check-fail`), then the regeneration (F61), which passes. Seeded with `fake:dm=family-regen` in a player's action.",
+  "calls": [
+    {
+      "text": ["FAKE-UNSAFE: the troll says a very rude word. "],
+      "toolCalls": [
+        {
+          "name": "end_turn",
+          "input": {
+            "choices": [{ "text": "fake:output-check=output-check-fail", "icon": "other" }],
+            "next": { "mode": "party", "heroIds": [] }
+          }
+        }
+      ],
+      "outputTokens": 40
+    },
+    {
+      "text": ["The troll tips his hat and grins. ", "He points the way to the bridge."],
+      "toolCalls": [
+        {
+          "name": "end_turn",
+          "input": {
+            "choices": [{ "text": "Cross the bridge", "icon": "run" }],
+            "next": { "mode": "party", "heroIds": [] }
+          }
+        }
+      ],
+      "outputTokens": 40
+    }
+  ]
+}

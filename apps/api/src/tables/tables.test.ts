@@ -2,6 +2,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import {
   JOIN_CODE_ALPHABET,
+  projectGame,
   type AdminInvite,
   type JoinView,
   type SeatInfo,
@@ -17,6 +18,8 @@ import { createApp } from '../create-app.js';
 import type { Database } from '../db/database.js';
 import { events, familyMembers, heroes, kidProfiles, playthroughs, seats, tables, user } from '../db/schema.js'; // prettier-ignore
 import { testDatabase } from '../db/test-db.js';
+import { FlagsService } from '../flags/flags.service.js';
+import { FAMILY_FALLBACK, RETRACT_CHOICES } from '../guardrails/redirects.js';
 import { appendTableEvents, PlayRepository } from '../play/play.repository.js';
 import { seedTestOneShot } from '../play/seed.js';
 import { TableHub } from '../play/table-hub.js';
@@ -27,7 +30,7 @@ const config: AuthConfig = { secret: 'test-better-auth-secret-at-least-32-chars'
 const PASSWORD = 'correct horse battery';
 const sha256 = (v: string) => createHash('sha256').update(v).digest('hex');
 
-// Today the server sends only log rows; the TV's other messages come from the round loop (F61).
+// Log rows carry ids (a `dm_reply` row arrives as `reply`); `state`, `round` and `writing` are live.
 type Frame = { id: number; data: Extract<TableStreamEvent, { type: 'tool_event' }> };
 
 describe('tables, seats and device streams', () => {
@@ -118,6 +121,8 @@ describe('tables, seats and device streams', () => {
       signal: abort.signal,
     });
     const frames: Frame[] = [];
+    /** Every message in order, with or without an id. */
+    const all: TableStreamEvent[] = [];
     let ended = false;
     if (res.status === 200) {
       void (async () => {
@@ -134,6 +139,7 @@ describe('tables, seats and device streams', () => {
               const id = /^id: (\d+)$/m.exec(p)?.[1];
               const data = /^data: (.*)$/m.exec(p)?.[1];
               if (id && data) frames.push({ id: Number(id), data: JSON.parse(data) });
+              if (data) all.push(JSON.parse(data));
             }
           }
         } catch {
@@ -149,6 +155,8 @@ describe('tables, seats and device streams', () => {
     return {
       res,
       frames,
+      all,
+      until,
       types: () => frames.map((f) => f.data.event.type),
       waitFor: (n: number) => until(() => frames.length >= n),
       waitEnded: () => until(() => ended),
@@ -451,6 +459,66 @@ describe('tables, seats and device streams', () => {
     const get = await request('seat/stream');
     expect(get.status).toBe(401);
     expect(get.headers.get('access-control-allow-origin')).toBe(WEB);
+  });
+
+  it('rounds: seats send drafts and Ready; streams carry only projected state and checked replies', async () => {
+    const flags = app.get(FlagsService);
+    await flags.set('family_enabled', true);
+    try {
+      const me = await parent('rounds@example.com');
+      const id = await withHeroes(me.familyId);
+      const t = await openTable(me.cookie, id);
+      const [wren, ash] = t.seats.map((s) => s.heroId!);
+      const wrenSeat = cookieOf(await join({ code: t.code, seatNo: 1 }));
+      const ashSeat = cookieOf(await join({ code: t.code, seatNo: 2 })); // every hero seated: the DM opens
+      const tv = await listen(`family/tables/${t.id}/stream`, me.cookie);
+      const seat = await listen('seat/stream', wrenSeat);
+      const replies = (s: typeof tv) => s.all.filter((m) => m.type === 'reply');
+      const roundOpen = (s: typeof tv) => s.all.at(-1)?.type === 'round';
+      await tv.until(() => replies(tv).length === 1 && roundOpen(tv));
+      await seat.until(() => replies(seat).length === 1 && roundOpen(seat));
+
+      // The body is parsed, the seat comes from the cookie, and other sites can't post for a kid.
+      const act = (cookie: string, body: unknown, headers?: Record<string, string>) =>
+        request('seat/action', { body, cookie, headers });
+      expect((await act('', { text: 'hi', ready: false })).status).toBe(401);
+      expect((await act(wrenSeat, { text: '  ', ready: true })).status).toBe(400);
+      expect((await act(wrenSeat, { text: 'hi', ready: false, heroId: ash })).status).toBe(400);
+      expect((await act(wrenSeat, { text: 'hi', ready: false }, { origin: 'https://evil.example' })).status).toBe(403); // prettier-ignore
+
+      expect((await act(wrenSeat, { text: 'I talk to the troll fake:dm=family-fallback', ready: true })).status).toBe(204); // prettier-ignore
+      await tv.until(() => {
+        const r = tv.all.findLast((m) => m.type === 'round');
+        return r?.type === 'round' && r.heroes[wren!] === 'ready' && r.heroes[ash!] === 'thinking';
+      });
+      expect((await act(ashSeat, { text: 'I wave', ready: true })).status).toBe(204);
+      await tv.until(() => replies(tv).length === 2 && roundOpen(tv));
+      await seat.until(() => replies(seat).length === 2);
+
+      // The failed reply never reached a device: only our fallback line, after a `writing`.
+      for (const s of [tv, seat]) {
+        const text = JSON.stringify(s.all);
+        expect(text).not.toContain('FAKE-UNSAFE');
+        expect(text).not.toContain('fake:output-check');
+        expect(text).not.toContain('I talk to the troll'); // drafts are never streamed
+        const types = s.all.map((m) => m.type);
+        expect(types.lastIndexOf('writing')).toBeLessThan(types.lastIndexOf('reply'));
+      }
+      expect(replies(seat).at(-1)).toEqual({ type: 'reply', text: FAMILY_FALLBACK, choices: RETRACT_CHOICES }); // prettier-ignore
+      // Every `state` is the player projection of the game: exactly what projectGame gives.
+      const { state } = await app.get(PlayRepository).load(id);
+      const states = tv.all.filter((m) => m.type === 'state');
+      expect(states.length).toBeGreaterThan(0);
+      expect(states.at(-1)).toEqual({ type: 'state', state: JSON.parse(JSON.stringify(projectGame(state))) }); // prettier-ignore
+      for (const m of [...states, ...seat.all.filter((x) => x.type === 'state')]) {
+        expect(JSON.stringify(m)).not.toMatch(/dmOnly|"secret"/);
+        expect(Object.keys((m as { state: object }).state).sort()).toEqual(Object.keys(projectGame(state)).sort()); // prettier-ignore
+      }
+      const [row] = await database.db.select().from(tables).where(eq(tables.id, t.id));
+      expect(row!.status).toBe('playing');
+    } finally {
+      await flags.set('family_enabled', false);
+    }
   });
 
   it('deletes tables, seats and their events with the playthrough', async () => {

@@ -25,7 +25,7 @@ import { DM_TOOLS, parseToolCall, type EndTurnInput } from '../dm/tools.js';
 import type { SpendCategory } from '../db/schema.js';
 import { FlagsService } from '../flags/flags.service.js';
 import { OutputGuard } from '../guardrails/output-guard.js';
-import { CLOSING_SCENE, RETRACT_CHOICES, RETRACT_TEXT } from '../guardrails/redirects.js';
+import { CLOSING_SCENE, FAMILY_FALLBACK, RETRACT_CHOICES, RETRACT_TEXT } from '../guardrails/redirects.js'; // prettier-ignore
 import { LlmService, type LlmTrace, type ToolCall } from '../llm/llm.service.js';
 import { PlayRepository } from '../play/play.repository.js';
 import type { CapName } from '../spend/spend.service.js';
@@ -40,6 +40,8 @@ export const MAX_CALLS = 4;
 const END_TURN_TOOL = DM_TOOLS.find((t) => t.name === 'end_turn')!;
 const LAST_CALL_NOTE =
   'This is the last call of the turn: write the narration, then call end_turn.';
+const REGENERATE_NOTE =
+  'That reply did not pass the kid-safety check, so nobody saw it. Write the whole reply again for the same events: gentle, simple and right for the age group. Then call end_turn.'; // prettier-ignore
 
 const EMOJI = /\p{Extended_Pictographic}|\p{Regional_Indicator}|[\u{1F3FB}-\u{1F3FF}]|‍|️|⃣/gu;
 /** Narration and choices are plain text: icons come from the UI's own set (§7.5 ChoiceIcon). */
@@ -64,8 +66,8 @@ export type TurnOptions = (
   safetyVerdict?: 'ok';
   /**
    * The stream. Demo: everything, narration live, then `retract` if the output check fails. Family: only
-   * `tool_event` and `state`; narration, choices and `done` wait for the output check (F61), and
-   * the cost trace is never sent to a family stream.
+   * `tool_event` and `state`; the checked reply goes to the table's log (`dm_reply`, F61), and the
+   * cost trace is never sent to a family stream.
    */
   emit?: (event: TurnStreamEvent) => void;
 };
@@ -151,20 +153,15 @@ export class TurnService {
       return { ok: true, events: r.events };
     };
 
-    let narration = '';
-    let endTurn: EndTurnInput | undefined;
-    let calls = 0;
-    const maxCalls = opts.closing ? 1 : MAX_CALLS;
-    for (let n = 1; n <= maxCalls; n++) {
-      const last = n === maxCalls;
-      const res = await this.llm.call({
+    const dmCall = (msgs: Anthropic.MessageParam[], tools: typeof ctx.tools) =>
+      this.llm.call({
         category,
         purpose: 'dm',
         model: 'eval' in opts ? opts.eval.model : demo ? MODELS.sonnet : MODELS.opus,
         system: ctx.system,
-        messages,
+        messages: msgs,
         cacheThrough: ctx.cacheThrough,
-        tools: last ? [END_TURN_TOOL] : ctx.tools,
+        tools,
         promptHash: ctx.promptHash,
         sessionId: opts.sessionId,
         turnId,
@@ -175,6 +172,16 @@ export class TurnService {
           if (text && demo) emit({ type: 'narration', text });
         },
       });
+
+    let narration = '';
+    let endTurn: EndTurnInput | undefined;
+    let calls = 0;
+    /** The newest call and the answers to its tools: a family regeneration continues from it. */
+    let lastCall: { content: Anthropic.ContentBlock[]; results: Anthropic.ToolResultBlockParam[] } | null = null; // prettier-ignore
+    const maxCalls = opts.closing ? 1 : MAX_CALLS;
+    for (let n = 1; n <= maxCalls; n++) {
+      const last = n === maxCalls;
+      const res = await dmCall(messages, last ? [END_TURN_TOOL] : ctx.tools);
       if (!res.ok) {
         // Refused or failed before anything was applied: the turn never happened.
         if (n === 1) return res.reason === 'capped' ? { ok: false, reason: 'capped', cap: res.cap } : { ok: false, reason: res.reason }; // prettier-ignore
@@ -235,6 +242,7 @@ export class TurnService {
           promptHash: ctx.promptHash,
           tools: trace,
         });
+      lastCall = { content: res.content, results };
       if (endTurn || !results.length) break; // ended, or narration with no tools to answer
       if (n === maxCalls - 1) {
         const final = results.at(-1)!;
@@ -247,25 +255,48 @@ export class TurnService {
         { role: 'assistant', content: res.content },
         { role: 'user', content: results },
       );
+      lastCall = null; // already in the thread
     }
 
     // A turn that never reached a valid end_turn still ends, with no choices.
     endTurn ??= { choices: [], next: { mode: state.combat ? 'combat' : 'party', heroIds: [] } };
-    let choices = (opts.closing ? [] : endTurn.choices).flatMap((c) => {
-      const text = stripEmoji(c.text).trim();
-      return text ? [{ text, icon: c.icon }] : [];
-    });
+    const plain = (e: EndTurnInput) =>
+      (opts.closing ? [] : e.choices).flatMap((c) => {
+        const text = stripEmoji(c.text).trim();
+        return text ? [{ text, icon: c.icon }] : [];
+      });
+    let choices = plain(endTurn);
     let text = stripEmoji(narration).trim();
     // §7.10 layer 5: a demo reply that fails its check (or can't be checked) is retracted, and only
     // our redirect is stored, so the failed words never reach the transcript, the summary or speech.
     // The engine's changes stand: they were legal, and the chips already showed them. The reply's
-    // roll request goes with it, as its words did (DECISIONS 56). Family checks come in F61.
+    // roll request goes with it, as its words did (DECISIONS 56).
     const scope = { category, sessionId: opts.sessionId, turnId };
-    const retracted = demo && !(await this.output.check(state, text, choices, scope)).pass;
-    if (retracted) {
+    const verdict = await this.output.check(state, text, choices, scope);
+    let retracted = !verdict.pass;
+    if (retracted && demo) {
       text = opts.closing ? CLOSING_SCENE : RETRACT_TEXT;
       choices = opts.closing ? [] : RETRACT_CHOICES;
       emit({ type: 'retract', message: text });
+    } else if (retracted) {
+      // Family (§7.10, D15): nothing was shown yet. One regeneration for the same engine events,
+      // checked again; otherwise our fallback line (each failed check is a flag, DECISIONS 81). A
+      // check that could not run (capped, failed, unparsed) would not judge a rewrite either.
+      const judged = !verdict.pass && verdict.category !== null;
+      const again = judged && lastCall && (await this.regenerate(dmCall, messages, lastCall));
+      if (again && again.text) {
+        const nextChoices = again.endTurn ? plain(again.endTurn) : [];
+        if ((await this.output.check(state, again.text, nextChoices, scope)).pass) {
+          retracted = false;
+          text = again.text;
+          choices = nextChoices;
+          endTurn = again.endTurn ?? { ...endTurn, choices: [], check: undefined };
+        }
+      }
+      if (retracted) {
+        text = opts.closing ? CLOSING_SCENE : FAMILY_FALLBACK;
+        choices = opts.closing ? [] : RETRACT_CHOICES;
+      }
     }
     // A closing scene asks for no roll: nobody could make it once the adventure has ended.
     if (endTurn.check && !opts.closing && !retracted)
@@ -277,18 +308,22 @@ export class TurnService {
 
     // shortcut: the engine's events are already committed, so a failed insert loses this round's
     // transcript (the next context skips it); move it into one transaction if that is ever seen.
-    await this.play.insertTurn({
-      id: turnId,
-      tableId: opts.tableId ?? null,
-      playthroughId,
-      roundNo: state.round,
-      mode: endTurn.next.mode,
-      actions,
-      narration: text,
-      choices,
-      safetyVerdict: opts.safetyVerdict ?? null,
-      promptHash: ctx.promptHash,
-    });
+    await this.play.insertTurn(
+      {
+        id: turnId,
+        tableId: opts.tableId ?? null,
+        playthroughId,
+        roundNo: state.round,
+        mode: endTurn.next.mode,
+        actions,
+        narration: text,
+        choices,
+        safetyVerdict: opts.safetyVerdict ?? null,
+        promptHash: ctx.promptHash,
+      },
+      // The checked reply (or our line) as the table's log row: only now may devices show and speak it.
+      opts.tableId ? { tableId: opts.tableId, text, choices } : undefined,
+    );
     emit({ type: 'state', state: projectGame(state) });
     const ended = opts.closing || state.finished;
     if (demo) emit({ type: 'done', turnId, choices, next: endTurn.next, ...(ended && { ended: true as const }) }); // prettier-ignore
@@ -304,8 +339,8 @@ export class TurnService {
    * summary with one Haiku call. A capped, failed or unparseable fold changes nothing.
    */
   private async fold(playthroughId: string, opts: TurnOptions, turnId: string): Promise<void> {
-    // Folds the stored narration: a retracted demo reply is stored as our redirect (DECISIONS 56);
-    // F61 must keep failed family replies out of `turns.narration` too (DECISIONS 44).
+    // Folds the stored narration: a retracted demo reply is stored as our redirect (DECISIONS 56), a
+    // failed family reply as its regeneration or our fallback line (DECISIONS 81).
     const { summary, folded, rounds } = await this.play.history(playthroughId);
     const fold = roundsToFold(rounds);
     if (!fold.length) return;
@@ -322,6 +357,45 @@ export class TurnService {
     });
     const next = res.ok ? parseSummary(res.text) : null;
     if (next) await this.play.saveSummary(playthroughId, next, folded, fold.length);
+  }
+
+  /**
+   * The family's one regeneration (§7.10 layer 5): the DM gets its failed reply back with a note and
+   * writes it again for the same events, offered only `end_turn`, so it changes no state. Null when
+   * the call is refused or fails. SPEC-QUESTION: a call outside §7.4's 4 (DECISIONS 81).
+   */
+  private async regenerate(
+    dmCall: (msgs: Anthropic.MessageParam[], tools: Anthropic.Tool[]) => ReturnType<LlmService['call']>, // prettier-ignore
+    messages: Anthropic.MessageParam[],
+    last: { content: Anthropic.ContentBlock[]; results: Anthropic.ToolResultBlockParam[] },
+  ): Promise<{ text: string; endTurn: EndTurnInput | null } | null> {
+    // The note rides in the last tool result (as LAST_CALL_NOTE does), so the turn's thread stays
+    // assistant → tool results. A call that used no tools gets a plain user message instead.
+    const results = last.results.map((r, i) =>
+      i === last.results.length - 1
+        ? { ...r, content: [{ type: 'text' as const, text: typeof r.content === 'string' ? r.content : 'Done.' }, { type: 'text' as const, text: REGENERATE_NOTE }] } // prettier-ignore
+        : r,
+    );
+    const res = await dmCall(
+      [
+        ...messages,
+        { role: 'assistant', content: last.content },
+        { role: 'user', content: results.length ? results : REGENERATE_NOTE },
+      ],
+      [END_TURN_TOOL],
+    );
+    if (!res.ok) return null;
+    // Only end_turn was offered; anything else is refused, as on a last call.
+    await this.llm.annotate(res.id, {
+      toolCalls: res.toolCalls.map((c) => ({ ...c, result: c.name === 'end_turn' ? [] : { rejected: 'last_call' } })), // prettier-ignore
+      rejections: res.toolCalls.filter((c) => c.name !== 'end_turn').map((c) => ({ tool: toolName(c.name), code: 'last_call' })), // prettier-ignore
+    });
+    const call = res.toolCalls.find((c) => c.name === 'end_turn');
+    const parsed = call && parseToolCall(call.name, call.input);
+    return {
+      text: stripEmoji(res.text).trim(),
+      endTurn: parsed && parsed.ok && 'endTurn' in parsed ? parsed.endTurn : null,
+    };
   }
 
   /** Zod → legality → apply (§7.4). end_turn is validated, kept, and never applied. */

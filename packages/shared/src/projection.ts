@@ -317,6 +317,9 @@ export const TABLE_EVENT_RULES = {
   seat_joined: pub('seatNo', 'heroId', 'name'),
   seat_removed: pub('seatNo'),
   table_ended: pub(),
+  // A DM reply, appended only after it passed the output check (or is our fallback line, F61);
+  // the streams send it as `reply`.
+  dm_reply: pub('text', 'choices'),
 } as const satisfies Record<string, Rule>;
 
 const RULES: Record<string, Rule> = { ...EVENT_RULES, ...TABLE_EVENT_RULES };

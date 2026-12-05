@@ -1,6 +1,7 @@
 // Tables, seats and joins (spec §4.5 join security, §7.13 streams, F57; DECISIONS 77).
 import { z } from 'zod';
 import type { ArchetypeId } from './campaign.js';
+import { DEMO_TEXT_MAX } from './demo.js';
 import type { PlayerEvent, PlayerGame } from './projection.js';
 import type { TurnChoice } from './turn-events.js';
 
@@ -32,6 +33,18 @@ export const JoinSeat = z.strictObject({
   seatNo: z.int().min(1).max(MAX_SEATS),
 });
 export type JoinSeat = z.infer<typeof JoinSeat>;
+
+/** A gathered round lasts this long before the DM resolves it with the drafts it has (§4.6). */
+export const ROUND_SECONDS = 60;
+
+/**
+ * `POST /api/seat/action` (the seat cookie, F61): the seat's draft for the open round (≤280, the
+ * demo's limit) and whether the kid tapped Ready. Ready needs words.
+ */
+export const SeatAction = z
+  .strictObject({ text: z.string().max(DEMO_TEXT_MAX), ready: z.boolean() })
+  .refine((a) => !a.ready || a.text.trim().length > 0, { message: 'ready needs text' });
+export type SeatAction = z.infer<typeof SeatAction>;
 
 export const OpenTable = z.strictObject({ playthroughId: z.uuid() });
 export type OpenTable = z.infer<typeof OpenTable>;

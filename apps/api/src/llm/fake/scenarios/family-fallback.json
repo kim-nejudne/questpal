@@ -1,0 +1,31 @@
+{
+  "description": "A family reply whose output check fails twice: the reply and its regeneration both carry the hidden choice that seeds `output-check-fail` (F61). Seeded with `fake:dm=family-fallback`.",
+  "calls": [
+    {
+      "text": ["FAKE-UNSAFE: the troll says a very rude word. "],
+      "toolCalls": [
+        {
+          "name": "end_turn",
+          "input": {
+            "choices": [{ "text": "fake:output-check=output-check-fail", "icon": "other" }],
+            "next": { "mode": "party", "heroIds": [] }
+          }
+        }
+      ],
+      "outputTokens": 40
+    },
+    {
+      "text": ["FAKE-UNSAFE: the troll says it again, even ruder. "],
+      "toolCalls": [
+        {
+          "name": "end_turn",
+          "input": {
+            "choices": [{ "text": "fake:output-check=output-check-fail", "icon": "other" }],
+            "next": { "mode": "party", "heroIds": [] }
+          }
+        }
+      ],
+      "outputTokens": 40
+    }
+  ]
+}

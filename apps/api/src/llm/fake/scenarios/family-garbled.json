@@ -1,0 +1,18 @@
+{
+  "description": "A family reply whose output check cannot judge it (no verdict): no regeneration, our fallback line (F61). Seeded with `fake:dm=family-garbled`.",
+  "calls": [
+    {
+      "text": ["The troll scratches his head. "],
+      "toolCalls": [
+        {
+          "name": "end_turn",
+          "input": {
+            "choices": [{ "text": "fake:output-check=output-check-garbled", "icon": "other" }],
+            "next": { "mode": "party", "heroIds": [] }
+          }
+        }
+      ],
+      "outputTokens": 30
+    }
+  ]
+}

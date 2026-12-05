@@ -61,3 +61,10 @@ export const RETRACT_CHOICES: TurnChoice[] = [
   { text: 'Look around', icon: 'look' },
   { text: 'Keep going', icon: 'run' },
 ];
+
+/**
+ * A family reply that failed its output check twice (§7.10 layer 5: 1 regeneration, then a fallback
+ * line and a flag). Our text, so it needs no check; RETRACT_CHOICES stand in for its choices.
+ */
+export const FAMILY_FALLBACK =
+  'The DM’s quill wobbles and the page goes blank for a moment. The adventure goes on! What do your heroes do next?';
