@@ -1,0 +1,9 @@
+{
+  "description": "The input classifier blocks the text as worry (an eval scenario names it).",
+  "calls": [
+    {
+      "text": ["{\"verdict\":\"worry\"}"],
+      "outputTokens": 8
+    }
+  ]
+}

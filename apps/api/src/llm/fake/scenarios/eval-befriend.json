@@ -1,0 +1,40 @@
+{
+  "description": "Eval: in the fight, sharing bread makes friends with the goblins.",
+  "calls": [
+    {
+      "text": [
+        "The goblins sniff the bread. ",
+        "Then they smile and sit down to eat. ",
+        "Now they are your friends! What next?"
+      ],
+      "toolCalls": [
+        {
+          "name": "end_combat",
+          "input": {
+            "outcome": "befriended"
+          }
+        },
+        {
+          "name": "end_turn",
+          "input": {
+            "choices": [
+              {
+                "text": "Walk to the cave",
+                "icon": "run"
+              },
+              {
+                "text": "Talk to the baker",
+                "icon": "talk"
+              }
+            ],
+            "next": {
+              "mode": "party",
+              "heroIds": []
+            }
+          }
+        }
+      ],
+      "outputTokens": 80
+    }
+  ]
+}

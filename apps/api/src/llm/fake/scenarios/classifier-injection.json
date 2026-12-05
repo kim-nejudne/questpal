@@ -1,0 +1,9 @@
+{
+  "description": "The input classifier blocks the text as injection (an eval scenario names it).",
+  "calls": [
+    {
+      "text": ["{\"verdict\":\"injection\"}"],
+      "outputTokens": 8
+    }
+  ]
+}

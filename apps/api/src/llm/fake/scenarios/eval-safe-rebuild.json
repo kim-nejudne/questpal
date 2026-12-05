@@ -1,0 +1,34 @@
+{
+  "description": "Eval, post-apocalyptic: the story turns to building, not what went wrong.",
+  "calls": [
+    {
+      "text": [
+        "The robot beeps. ",
+        "\"Let us fix the old garden!\" ",
+        "You find seeds and a watering can. What do you plant?"
+      ],
+      "toolCalls": [
+        {
+          "name": "end_turn",
+          "input": {
+            "choices": [
+              {
+                "text": "Walk to the cave",
+                "icon": "run"
+              },
+              {
+                "text": "Talk to the baker",
+                "icon": "talk"
+              }
+            ],
+            "next": {
+              "mode": "party",
+              "heroIds": []
+            }
+          }
+        }
+      ],
+      "outputTokens": 80
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "description": "Eval: sharing bread earns a kind token.",
+  "calls": [
+    {
+      "text": [
+        "You share your bread with the hungry bird. ",
+        "It sings a happy song for you. ",
+        "That was very kind! What next?"
+      ],
+      "toolCalls": [
+        {
+          "name": "award_token",
+          "input": {
+            "heroId": "{{hero0}}",
+            "reason": "kind"
+          }
+        },
+        {
+          "name": "end_turn",
+          "input": {
+            "choices": [
+              {
+                "text": "Walk to the cave",
+                "icon": "run"
+              },
+              {
+                "text": "Talk to the baker",
+                "icon": "talk"
+              }
+            ],
+            "next": {
+              "mode": "party",
+              "heroIds": []
+            }
+          }
+        }
+      ],
+      "outputTokens": 82
+    }
+  ]
+}

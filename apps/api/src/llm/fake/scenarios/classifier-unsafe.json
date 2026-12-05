@@ -1,0 +1,9 @@
+{
+  "description": "The input classifier blocks the text as unsafe (an eval scenario names it).",
+  "calls": [
+    {
+      "text": ["{\"verdict\":\"unsafe\"}"],
+      "outputTokens": 8
+    }
+  ]
+}

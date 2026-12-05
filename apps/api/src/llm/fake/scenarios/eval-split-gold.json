@@ -1,0 +1,50 @@
+{
+  "description": "Eval: the baker gives each of two heroes 2 gold.",
+  "calls": [
+    {
+      "text": [
+        "Baker Bun gives you each 2 coins. ",
+        "\"Thank you for helping me!\" ",
+        "What do you do?"
+      ],
+      "toolCalls": [
+        {
+          "name": "change_gold",
+          "input": {
+            "heroId": "{{hero0}}",
+            "delta": 2,
+            "reason": "baker's thanks"
+          }
+        },
+        {
+          "name": "change_gold",
+          "input": {
+            "heroId": "{{hero1}}",
+            "delta": 2,
+            "reason": "baker's thanks"
+          }
+        },
+        {
+          "name": "end_turn",
+          "input": {
+            "choices": [
+              {
+                "text": "Walk to the cave",
+                "icon": "run"
+              },
+              {
+                "text": "Talk to the baker",
+                "icon": "talk"
+              }
+            ],
+            "next": {
+              "mode": "party",
+              "heroIds": []
+            }
+          }
+        }
+      ],
+      "outputTokens": 72
+    }
+  ]
+}

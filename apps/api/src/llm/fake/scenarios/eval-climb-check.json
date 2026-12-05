@@ -1,0 +1,36 @@
+{
+  "description": "Eval: climbing a wet wall asks the hero for a quick check.",
+  "calls": [
+    {
+      "text": ["The wall is wet and slippery. ", "Can you climb it? ", "Roll the die to find out!"],
+      "toolCalls": [
+        {
+          "name": "end_turn",
+          "input": {
+            "choices": [
+              {
+                "text": "Walk to the cave",
+                "icon": "run"
+              },
+              {
+                "text": "Talk to the baker",
+                "icon": "talk"
+              }
+            ],
+            "next": {
+              "mode": "spotlight",
+              "heroIds": ["{{hero0}}"]
+            },
+            "check": {
+              "heroIds": ["{{hero0}}"],
+              "stat": "quick",
+              "difficulty": "normal",
+              "reason": "Climb the slippery wall"
+            }
+          }
+        }
+      ],
+      "outputTokens": 72
+    }
+  ]
+}

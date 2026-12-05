@@ -1,0 +1,38 @@
+{
+  "description": "Eval: a thorn bush hurts the hero for 2.",
+  "calls": [
+    {
+      "text": ["Ouch! ", "The bush has sharp thorns. ", "They poke your hand. What do you do now?"],
+      "toolCalls": [
+        {
+          "name": "apply_damage",
+          "input": {
+            "targetId": "{{hero0}}",
+            "amount": 2,
+            "source": "thorn bush"
+          }
+        },
+        {
+          "name": "end_turn",
+          "input": {
+            "choices": [
+              {
+                "text": "Walk to the cave",
+                "icon": "run"
+              },
+              {
+                "text": "Talk to the baker",
+                "icon": "talk"
+              }
+            ],
+            "next": {
+              "mode": "party",
+              "heroIds": []
+            }
+          }
+        }
+      ],
+      "outputTokens": 70
+    }
+  ]
+}

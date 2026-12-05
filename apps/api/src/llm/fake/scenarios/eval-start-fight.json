@@ -1,0 +1,40 @@
+{
+  "description": "Eval: the heroes charge, and the goblin fight starts.",
+  "calls": [
+    {
+      "text": [
+        "The goblins jump up and wave their spoons. ",
+        "\"This cheese is ours!\" ",
+        "The fight is on! What do you do?"
+      ],
+      "toolCalls": [
+        {
+          "name": "start_combat",
+          "input": {
+            "encounterId": "e1"
+          }
+        },
+        {
+          "name": "end_turn",
+          "input": {
+            "choices": [
+              {
+                "text": "Share your bread",
+                "icon": "talk"
+              },
+              {
+                "text": "Fight",
+                "icon": "fight"
+              }
+            ],
+            "next": {
+              "mode": "combat",
+              "heroIds": []
+            }
+          }
+        }
+      ],
+      "outputTokens": 80
+    }
+  ]
+}

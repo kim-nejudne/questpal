@@ -1,0 +1,40 @@
+{
+  "description": "Eval: the cheese goes back to the village and the chapter ends.",
+  "calls": [
+    {
+      "text": [
+        "You carry the big cheese home. ",
+        "Baker Bun claps and hugs you all. ",
+        "You did it!"
+      ],
+      "toolCalls": [
+        {
+          "name": "complete_chapter",
+          "input": {
+            "chapterId": "ch1"
+          }
+        },
+        {
+          "name": "end_turn",
+          "input": {
+            "choices": [
+              {
+                "text": "Walk to the cave",
+                "icon": "run"
+              },
+              {
+                "text": "Talk to the baker",
+                "icon": "talk"
+              }
+            ],
+            "next": {
+              "mode": "party",
+              "heroIds": []
+            }
+          }
+        }
+      ],
+      "outputTokens": 72
+    }
+  ]
+}

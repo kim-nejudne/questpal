@@ -24,6 +24,8 @@ export interface GuardScope {
   /** The guest session: the per-session cap and its safety flags. */
   sessionId?: string;
   kind: 'input' | 'name';
+  /** Fake mode: the classifier's script (an eval scenario's, F41); defaults to `classifier`. */
+  scenario?: string;
 }
 
 /** The verdict from the model's reply: bare JSON or JSON in a fence; anything else is null. */
@@ -61,6 +63,7 @@ export class InputGuard {
       messages: [{ role: 'user', content: `<player_action>${escapeTags(text)}</player_action>` }],
       promptHash: prompt.hash,
       sessionId: scope.sessionId,
+      scenario: scope.scenario,
     });
     if (!r.ok)
       return r.reason === 'capped'

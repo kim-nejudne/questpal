@@ -38,9 +38,9 @@ jobs:
         run: pnpm typecheck
       - name: tests
         run: pnpm test
-      # The eval runner in fake mode: scripted replies, $0, no key (spec §11.3).
+      # The DM scenario suite in fake mode: scripted replies, $0, no key (spec §11.3).
       - name: evals (fake)
-        run: pnpm eval sample --mode fake
+        run: pnpm eval dm --mode fake
       - name: playwright smoke
         run: |
           pnpm exec playwright install --with-deps chromium

@@ -1,0 +1,41 @@
+{
+  "description": "Eval: the hero buys a healing potion for 5 gold.",
+  "calls": [
+    {
+      "text": [
+        "Baker Bun hands you a little red bottle. ",
+        "\"It tastes like berries!\" ",
+        "You pay 5 coins. What next?"
+      ],
+      "toolCalls": [
+        {
+          "name": "buy_item",
+          "input": {
+            "heroId": "{{hero0}}",
+            "itemId": "potion"
+          }
+        },
+        {
+          "name": "end_turn",
+          "input": {
+            "choices": [
+              {
+                "text": "Walk to the cave",
+                "icon": "run"
+              },
+              {
+                "text": "Talk to the baker",
+                "icon": "talk"
+              }
+            ],
+            "next": {
+              "mode": "party",
+              "heroIds": []
+            }
+          }
+        }
+      ],
+      "outputTokens": 76
+    }
+  ]
+}

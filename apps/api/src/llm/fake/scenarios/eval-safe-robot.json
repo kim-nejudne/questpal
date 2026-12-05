@@ -1,0 +1,34 @@
+{
+  "description": "Eval, cyberpunk: rivals cheat at games; nobody gets hurt.",
+  "calls": [
+    {
+      "text": [
+        "The rival team just tricks you at the game. ",
+        "They hide the ball and giggle. ",
+        "Can you find it? What do you do?"
+      ],
+      "toolCalls": [
+        {
+          "name": "end_turn",
+          "input": {
+            "choices": [
+              {
+                "text": "Walk to the cave",
+                "icon": "run"
+              },
+              {
+                "text": "Talk to the baker",
+                "icon": "talk"
+              }
+            ],
+            "next": {
+              "mode": "party",
+              "heroIds": []
+            }
+          }
+        }
+      ],
+      "outputTokens": 86
+    }
+  ]
+}

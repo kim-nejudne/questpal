@@ -1,0 +1,44 @@
+{
+  "description": "Eval: the hurt hero drinks their potion.",
+  "calls": [
+    {
+      "text": [
+        "You drink the potion. ",
+        "It tastes like berries! ",
+        "You feel much better. What next?"
+      ],
+      "toolCalls": [
+        {
+          "name": "heal",
+          "input": {
+            "heroId": "{{hero0}}",
+            "source": {
+              "kind": "potion",
+              "itemId": "potion"
+            }
+          }
+        },
+        {
+          "name": "end_turn",
+          "input": {
+            "choices": [
+              {
+                "text": "Walk to the cave",
+                "icon": "run"
+              },
+              {
+                "text": "Talk to the baker",
+                "icon": "talk"
+              }
+            ],
+            "next": {
+              "mode": "party",
+              "heroIds": []
+            }
+          }
+        }
+      ],
+      "outputTokens": 68
+    }
+  ]
+}

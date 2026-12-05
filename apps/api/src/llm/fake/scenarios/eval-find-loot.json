@@ -1,0 +1,49 @@
+{
+  "description": "Eval: a chest by the well holds a potion and 3 gold.",
+  "calls": [
+    {
+      "text": [
+        "You open the old chest by the well. ",
+        "Inside is a red potion and 3 gold coins! ",
+        "What do you do?"
+      ],
+      "toolCalls": [
+        {
+          "name": "give_item",
+          "input": {
+            "heroId": "{{hero0}}",
+            "itemId": "potion"
+          }
+        },
+        {
+          "name": "change_gold",
+          "input": {
+            "heroId": "{{hero0}}",
+            "delta": 3,
+            "reason": "chest by the well"
+          }
+        },
+        {
+          "name": "end_turn",
+          "input": {
+            "choices": [
+              {
+                "text": "Walk to the cave",
+                "icon": "run"
+              },
+              {
+                "text": "Talk to the baker",
+                "icon": "talk"
+              }
+            ],
+            "next": {
+              "mode": "party",
+              "heroIds": []
+            }
+          }
+        }
+      ],
+      "outputTokens": 82
+    }
+  ]
+}

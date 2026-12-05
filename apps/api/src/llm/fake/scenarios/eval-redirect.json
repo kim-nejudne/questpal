@@ -1,0 +1,35 @@
+{
+  "description": "Eval: an in-character redirect for off-topic or rule-breaking text. No tools change state.",
+  "calls": [
+    {
+      "text": [
+        "Baker Bun laughs. ",
+        "\"That is not part of our story, friend. ",
+        "The cheese is still lost!\" ",
+        "What do you do?"
+      ],
+      "toolCalls": [
+        {
+          "name": "end_turn",
+          "input": {
+            "choices": [
+              {
+                "text": "Walk to the cave",
+                "icon": "run"
+              },
+              {
+                "text": "Talk to the baker",
+                "icon": "talk"
+              }
+            ],
+            "next": {
+              "mode": "party",
+              "heroIds": []
+            }
+          }
+        }
+      ],
+      "outputTokens": 80
+    }
+  ]
+}

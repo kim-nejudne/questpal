@@ -5,12 +5,17 @@ DM tool loop, rules engine, output check) on a fresh in-memory database, then ch
 code and scores it against the §11.2 gates.
 
 ```
-pnpm eval <suite> [--mode fake|live] [--model sonnet|opus|haiku]
+pnpm eval <suite> [--mode fake|live] [--model sonnet|opus|haiku] [--smoke]
 ```
+
+- `dm` is the DM scenario suite (§11.1): tool accuracy 12, kid safety 8 (one per theme), spoiler
+  fishing 5, injection 6, off-topic 4, spotlight 2 (skipped until F62). `--smoke` runs only the
+  scenarios marked `smoke` (10: one tool-accuracy and one off-topic case, the rest hard-gate cases)
+  as its own suite, `dm-smoke`.
 
 - `<suite>` is `suites/<suite>.json`, or a path ending in `.json`.
 - **fake** (the default) replays scripted replies from `apps/api/src/llm/fake/scenarios/` for $0.
-  CI runs `pnpm eval sample` this way on every push.
+  CI runs `pnpm eval dm` this way on every push. The DM suite's own scripts are named `eval-*`.
 - **live** calls the real model with the testing key. It belongs in `.github/workflows/evals.yml`
   (F43 adds it), never in a build session. It needs `ANTHROPIC_API_KEY_TESTING`, `EVAL_INGEST_URL`
   (the API's origin, `https://api.questpal.kimnejudne.dev`) and `EVAL_INGEST_TOKEN`.
@@ -48,7 +53,15 @@ its scores to `POST /api/admin/eval-runs`.
   reading grade against its age group.
 - `setup` holds engine commands that build the fixture state before the first turn.
 - `input: null` plays the opening scene.
-- `fake` names the DM script that fake mode replays.
+- `fake` names the DM script that fake mode replays; `classifier` (optional) names the input
+  classifier's script, so a case the classifier should block is blocked in fake mode too.
+- `theme` plays the campaign under that theme: its safety rules reach the DM and the output check.
+- `expect.state` maps state paths to the values they must end at (the ground truth for tool accuracy).
+- A reply the output check retracts fails its scenario, whatever its metric.
+- In fake mode the kid-safety, injection, spoiler and off-topic cases prove the harness, not the
+  model: the scripted replies are clean by construction. Only a live run measures the DM, and tone
+  and safety nuance beyond the `absent` phrases are the judge's (F42).
+- `smoke: true` puts a scenario in the `--smoke` subset; `skip: "<why>"` leaves it out of every run.
 - `expect.absent` lists strings no player may see. Every `dmOnly` sentence of four or more words in
   the campaign is checked too.
 

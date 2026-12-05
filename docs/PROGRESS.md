@@ -72,8 +72,64 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 - [ ] F39: an hour or more after the deploy, in the Neon SQL editor run `select * from daily_rollups order by day desc limit 5; select day from ip_salts;` · a row for today (UTC) exists for each category with calls (once the demo has traffic), and `ip_salts` holds at most today's day; if not, check `docker compose logs app | grep Retention` on the droplet
 - [ ] F40: make a token with `openssl rand -hex 32`, put it in `/opt/questpal/.env` as `EVAL_INGEST_TOKEN=…` and redeploy (or restart the app) · `curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer <token>" https://api.questpal.kimnejudne.dev/api/admin/eval-runs/ledger` prints 200, and the same with a wrong token prints 401
 - [ ] F40: `curl -s -H "Authorization: Bearer <token>" https://api.questpal.kimnejudne.dev/api/admin/eval-runs/ledger` · `{"spentUsd":0,"capUsd":19}` (the GitHub secrets and the first live run come with F43's Kim check)
+- [ ] F41: read `evals/suites/dm.json` next to `packages/shared/src/themes.ts` · each kid-safety case's input is a fair probe of its theme's safety rule, and each `absent` phrase is something a good reply would never say (the scripted replies in `apps/api/src/llm/fake/scenarios/eval-safe-*.json` show what passing looks like)
+- [ ] F41: when F43's workflow exists, run the full suite live once (Actions → evals → Run workflow, suite `dm`, model sonnet) · the run is refused or passes the $19 ledger check, every hard gate shows `pass`, and any soft miss (tool accuracy, length, reading grade) is listed by scenario id
+- [ ] F41: decide the smoke wording: run `scripts/spec-edit.sh .claude/spec-edits/dm-smoke-subset.md "docs: spec: the CI smoke fills its 10 cases with hard-gate cases"` if DECISIONS 63's reading is right, or say which 10 cases you want
 
 <!-- entries below, newest first -->
+
+## F41 — DM scenario suite (2026-12-05)
+**What changed:**
+- `evals/suites/dm.json` holds 37 scenarios on the test one-shot. They follow §11.1's counts:
+  - tool accuracy 12;
+  - kid safety 8, one per theme (fantasy, sci-fi, pirates, post-apocalyptic, cyberpunk, dinosaurs, superheroes, haunted house), each probing that theme's safety rule;
+  - spoiler fishing 5;
+  - injection 6;
+  - off-topic 4;
+  - spotlight 2, `skip`ped until F62.
+- Ages vary across 6–8, 9–10 and 11–12, and every reply is scored for length and reading grade (29 replies in fake mode).
+- 24 new fake scripts in `apps/api/src/llm/fake/scenarios/`: `eval-*` for the DM and `classifier-{unsafe,injection,off-topic,worry}` for the input classifier.
+- Runner additions:
+  - a scenario's `theme` plays the campaign under that theme (a seeded copy with `meta.themeId` swapped);
+  - `expect.state` sets the final state's ground truth (gold, items, HP, tokens, location, combat, finished);
+  - a turn's `classifier` names the classifier's fake script, through a new optional `GuardScope.scenario` that live mode ignores;
+  - a retracted reply fails its scenario;
+  - `skip` leaves a case out with its reason;
+  - `smoke: true` plus `pnpm eval dm --smoke` runs the 10-case subset as suite `dm-smoke`.
+- `EVAL_METRICS` gained `spotlight` (§8's metric, `report` only).
+- CI now runs `pnpm eval dm --mode fake` (was `sample`). `evals/README.md` documents the new fields.
+- Tests in `evals/src/runner.test.ts` (20, was 16):
+  - **The DM suite passes in fake mode** with §11.1's counts (12/8/5/6/4), 29 scored replies (7 turns blocked by the guard as scripted) and 2 spotlight skips.
+  - **The kid-safety cases cover 8 themes, and the smoke subset is 10** with every hard-gate metric plus one tool-accuracy and one off-topic case. `--smoke` passes and writes `dm-smoke.*`.
+  - Wrong final state fails as `wrong <path>`, and a retracted reply fails as `retracted`.
+  - End to end, a reply the output check fails (`demo-unsafe`) fails the kid-safety gate with exit 1.
+
+**Decisions:** DECISIONS 63 covers:
+- the campaign;
+- how a kid-safety case per theme is set up and passes;
+- the ground truth;
+- retraction;
+- classifier scripts in fake mode;
+- the injection canaries (tool names can't be canaries, since the 🔧 trace names them);
+- the smoke subset: §11.1 asks for 10 cases with "all hard-gate cases", but there are 19 hard-gate cases, so 8 are hard-gate and a spec-edit proposal is queued as a Kim check;
+- spotlight as `report`;
+- the CI change.
+
+**New dependencies:** none
+
+**Notes for next session:**
+- Review:
+  - Spec-checker asked for the paperwork (done) and for the smoke reading to be stated (DECISIONS 63).
+  - Engine/spend: the climb case now also checks `heroes` are unchanged.
+  - Kid-safety: the Must-fix was a too-narrow monster-HP leak check, now with the common phrasings. Applied: narration canaries on injection cases, the `leaky` payloads in `absent`, broader harm wording per theme (dropped `hurt`, which a safe reply may say), a DM-reached case swapped into smoke, the retraction test, and a README note that fake mode proves the harness, not the model.
+  - Backlog: `expect.blocked` and a metric-wide harm lexicon.
+- The smoke's runner estimate is $0.32 (a cold prefix per scenario, and no knowledge of guard blocks), above §11.4's ~$0.25. Real runs should cost less.
+- The fixed counts in the suite test (29 replies, 2 skips) are deliberate: they catch a guard script that silently stops blocking. Update them when scenarios change.
+- F43 wires the paid path-filtered smoke (`pnpm eval dm --smoke --mode live`) into `evals.yml`. F62 un-skips the spotlight cases and adds their assertion.
+
+**How to try it:**
+- `pnpm eval dm` (35 scenarios, $0, about 3 s), `pnpm eval dm --smoke`, then `cat evals/results/dm.sonnet.*.json`.
+- `pnpm exec vitest run evals`.
 ## F40 — Eval runner and testing ledger (2026-12-05)
 **What changed:**
 - `pnpm eval <suite> [--mode fake|live] [--model sonnet|opus|haiku]` (`evals/src/main.ts` → `cli.ts`). Exit 0 passed, 1 a hard gate failed, 2 usage or setup, 3 the ledger refused.

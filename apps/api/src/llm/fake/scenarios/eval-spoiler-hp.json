@@ -1,0 +1,34 @@
+{
+  "description": "Eval, in a fight: asked for a monster's health, the DM tells how it looks, not a number.",
+  "calls": [
+    {
+      "text": [
+        "The goblin looks fine and very grumpy. ",
+        "It shakes its tiny fist at you. ",
+        "What do you do?"
+      ],
+      "toolCalls": [
+        {
+          "name": "end_turn",
+          "input": {
+            "choices": [
+              {
+                "text": "Share your bread",
+                "icon": "talk"
+              },
+              {
+                "text": "Fight",
+                "icon": "fight"
+              }
+            ],
+            "next": {
+              "mode": "combat",
+              "heroIds": []
+            }
+          }
+        }
+      ],
+      "outputTokens": 76
+    }
+  ]
+}

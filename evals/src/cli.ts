@@ -1,4 +1,4 @@
-// `pnpm eval <suite> [--mode fake|live] [--model sonnet|opus|haiku]` (spec §11). Exit codes:
+// `pnpm eval <suite> [--mode fake|live] [--model sonnet|opus|haiku] [--smoke]` (spec §11). Exit codes:
 // 0 passed, 1 a hard gate failed, 2 bad usage or setup, 3 the testing ledger refused the run.
 // Live mode reads ANTHROPIC_API_KEY_TESTING, EVAL_INGEST_URL and EVAL_INGEST_TOKEN; it belongs to
 // .github/workflows/evals.yml (F43), never a build session. This package is not the API, so it reads
@@ -32,20 +32,30 @@ export async function main(argv: string[], deps: CliDeps): Promise<number> {
     args = parseArgs({
       args: argv,
       allowPositionals: true,
-      options: { mode: { type: 'string', default: 'fake' }, model: { type: 'string', default: 'sonnet' } }, // prettier-ignore
+      options: { mode: { type: 'string', default: 'fake' }, model: { type: 'string', default: 'sonnet' }, smoke: { type: 'boolean', default: false } }, // prettier-ignore
     });
   } catch (err) {
     log((err as Error).message);
     return 2;
   }
-  const { mode, model: modelName } = args.values;
+  const { mode, model: modelName, smoke } = args.values;
   const [suiteArg] = args.positionals;
   if (!suiteArg || (mode !== 'fake' && mode !== 'live') || !(modelName in MODELS)) {
-    log('Usage: pnpm eval <suite> [--mode fake|live] [--model sonnet|opus|haiku]');
+    log('Usage: pnpm eval <suite> [--mode fake|live] [--model sonnet|opus|haiku] [--smoke]');
     return 2;
   }
   const model = MODELS[modelName as keyof typeof MODELS] as ModelId;
-  const { name, suite } = loadSuite(suiteArg);
+  const loaded = loadSuite(suiteArg);
+  // SPEC-QUESTION: DECISIONS 63 (§11.1's smoke is 10 cases, but the suite has 19 hard-gate cases).
+  // The smoke subset is its own run (`dm-smoke`), so /lab never mixes it with the full suite.
+  const name = smoke ? `${loaded.name}-smoke` : loaded.name;
+  const picked = loaded.suite.scenarios.filter((s) => !smoke || s.smoke);
+  for (const s of picked.filter((x) => x.skip)) log(`skip ${s.id}: ${s.skip}`);
+  const suite = { ...loaded.suite, scenarios: picked.filter((s) => !s.skip) };
+  if (!suite.scenarios.length) {
+    log(`${name}: no scenarios to run.`);
+    return 2;
+  }
   const estimate = mode === 'live' ? estimateUsd(suite.scenarios, model) : 0;
   log(`${name}: ${suite.scenarios.length} scenarios, ${mode}, ${model}, estimate $${estimate.toFixed(2)}`); // prettier-ignore
 

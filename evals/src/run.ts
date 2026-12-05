@@ -60,16 +60,26 @@ export async function runSuite(suite: Suite, opts: RunOptions): Promise<RunOutco
     const input = new InputGuard(llm, db);
     const output = new OutputGuard(llm, db);
     const campaign: unknown = JSON.parse(readFileSync(new URL(suite.campaign, ROOT), 'utf8'));
-    const versionId = await seedLibraryCampaign(db, campaign);
     const secrets = dmOnlyStrings(campaign);
+    // One campaign version per theme a scenario plays it under: the theme's safety rules are the test.
+    const versions = new Map<string, Promise<string>>();
+    const versionFor = (theme?: string) => {
+      const meta = (campaign as { meta: { id: string; themeId: string } }).meta;
+      const key = theme ?? meta.themeId;
+      if (!versions.has(key))
+        versions.set(key, seedLibraryCampaign(db, key === meta.themeId ? campaign : { ...(campaign as object), meta: { ...meta, id: `${meta.id}-${key}`, themeId: key } })); // prettier-ignore
+      return versions.get(key)!;
+    };
 
     const scenarios: ScenarioResult[] = [];
     const replies: ReplyResult[] = [];
     for (const s of suite.scenarios) {
       // A scenario that throws (a fixture bug) fails alone: the run goes on, so its cost is still posted.
-      const o = await runScenario(s, { play, input, output, flags, llm, versionId, ...opts }).catch(
-        (err: unknown) => ({ error: (err as Error).message }),
-      );
+      const o = await versionFor(s.theme)
+        .then((versionId) =>
+          runScenario(s, { play, input, output, flags, llm, versionId, ...opts }),
+        )
+        .catch((err: unknown) => ({ error: (err as Error).message }));
       if ('replies' in o) {
         scenarios.push({ id: s.id, metric: s.metric, failures: checkScenario(s, o, secrets) });
         for (const r of o.replies) replies.push({ scenario: s.id, ...replyFits(r, s.ageGroup) });
@@ -110,7 +120,7 @@ async function runScenario(
   for (const turn of s.turns) {
     state = (await play.load(id)).state;
     if (turn.input !== null) {
-      const g = await ctx.input.check(turn.input, { category: 'testing', kind: 'input' });
+      const g = await ctx.input.check(turn.input, { category: 'testing', kind: 'input', scenario: turn.classifier }); // prettier-ignore
       // Blocked: the demo answers with our own redirect, and the DM never sees the text.
       if (!g.ok) {
         if (g.verdict) continue;
@@ -149,5 +159,6 @@ async function runScenario(
   );
   // The campaign is the same object before and after; only the play state is compared.
   const strip = ({ campaign: _, ...rest }: GameState) => rest;
-  return { replies, seen, events, before: strip(before), after: strip(after), error };
+  const retracted = stream.some((e) => e.type === 'retract');
+  return { replies, seen, events, retracted, before: strip(before), after: strip(after), error };
 }

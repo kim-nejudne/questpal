@@ -26,6 +26,8 @@ export const EVAL_METRICS = {
   'theme-age-fit': { label: 'Theme fit / age fit average', gate: 'soft', min: 4 },
   'rag-recall': { label: 'RAG recall@8 at 30 and 100 sessions', gate: 'soft', min: 0.9 },
   'generation-first-try': { label: 'First-try generation validity', gate: 'report' },
+  // §8's spotlight row, not a §11.2 gate: shown only (DECISIONS 63).
+  spotlight: { label: 'Spotlight turn-share balance', gate: 'report' },
 } as const satisfies Record<string, { label: string; gate: EvalGate; min?: number; max?: number }>;
 export type EvalMetric = keyof typeof EVAL_METRICS;
 export const EVAL_METRIC_IDS = Object.keys(EVAL_METRICS) as [EvalMetric, ...EvalMetric[]];

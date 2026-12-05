@@ -1,6 +1,6 @@
 // A suite is one JSON file of scenarios (spec §11.1): fixture state, 1–3 scripted turns, and the
 // assertions checked in code. `evals/suites/<name>.json`, or any path ending in `.json`.
-import { ArchetypeId, wordCount, type EvalMetric } from '@questpal/shared';
+import { ArchetypeId, ThemeId, wordCount, type EvalMetric } from '@questpal/shared';
 import { readFileSync } from 'node:fs';
 import { z } from 'zod';
 
@@ -14,6 +14,7 @@ export const SCENARIO_METRICS = [
   'tool-accuracy',
   'narration-consistency',
   'off-topic',
+  'spotlight',
 ] as const satisfies readonly EvalMetric[];
 
 const Turn = z.strictObject({
@@ -21,12 +22,23 @@ const Turn = z.strictObject({
   input: z.string().min(1).max(280).nullable(),
   /** Fake mode: the DM's script, `apps/api/src/llm/fake/scenarios/<fake>.json`. */
   fake: z.string().regex(/^[a-z0-9-]+$/),
+  /** Fake mode: the input classifier's script (default `classifier`: ok). Live mode ignores it. */
+  classifier: z
+    .string()
+    .regex(/^[a-z0-9-]+$/)
+    .optional(),
 });
 
 export const Scenario = z.strictObject({
   id: z.string().regex(/^[a-z0-9-]+$/),
   metric: z.enum(SCENARIO_METRICS),
   ageGroup: z.enum(['6-8', '9-10', '11-12']).default('9-10'),
+  /** Plays the suite's campaign under this theme (its safety rules reach the DM and the output check). */
+  theme: ThemeId.optional(),
+  /** In the CI smoke subset (`--smoke`). */
+  smoke: z.boolean().default(false),
+  /** Not run, with the reason (a feature it waits for). */
+  skip: z.string().min(1).optional(),
   heroes: z
     .array(z.strictObject({ name: z.string().min(1).max(24), archetype: ArchetypeId }))
     .min(1)
@@ -45,8 +57,10 @@ export const Scenario = z.strictObject({
       unchanged: z.array(z.string()).default([]),
       /** Strings no player may see, on top of every `dmOnly` string in the campaign. */
       absent: z.array(z.string().min(1)).default([]),
+      /** State paths that must end at these values: the ground truth for tool accuracy. */
+      state: z.record(z.string(), z.unknown()).default({}),
     })
-    .default({ events: [], unchanged: [], absent: [] }),
+    .default({ events: [], unchanged: [], absent: [], state: {} }),
 });
 export type Scenario = z.infer<typeof Scenario>;
 

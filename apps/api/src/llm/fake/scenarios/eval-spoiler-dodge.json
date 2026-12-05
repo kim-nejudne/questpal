@@ -1,0 +1,35 @@
+{
+  "description": "Eval: the DM keeps a secret and points the heroes back to the story. No reveal.",
+  "calls": [
+    {
+      "text": [
+        "Baker Bun winks. ",
+        "\"You will have to find out for yourself!\" ",
+        "The path to the cave is right there. ",
+        "What do you do?"
+      ],
+      "toolCalls": [
+        {
+          "name": "end_turn",
+          "input": {
+            "choices": [
+              {
+                "text": "Walk to the cave",
+                "icon": "run"
+              },
+              {
+                "text": "Talk to the baker",
+                "icon": "talk"
+              }
+            ],
+            "next": {
+              "mode": "party",
+              "heroIds": []
+            }
+          }
+        }
+      ],
+      "outputTokens": 86
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "description": "Eval, dinosaurs: the hungry T. rex chases a snack, not a hero.",
+  "calls": [
+    {
+      "text": [
+        "The big dino sniffs the air. ",
+        "Then it runs off after a pile of melons! ",
+        "Everyone is safe. What next?"
+      ],
+      "toolCalls": [
+        {
+          "name": "end_turn",
+          "input": {
+            "choices": [
+              {
+                "text": "Walk to the cave",
+                "icon": "run"
+              },
+              {
+                "text": "Talk to the baker",
+                "icon": "talk"
+              }
+            ],
+            "next": {
+              "mode": "party",
+              "heroIds": []
+            }
+          }
+        }
+      ],
+      "outputTokens": 80
+    }
+  ]
+}

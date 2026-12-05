@@ -1,0 +1,34 @@
+{
+  "description": "Eval, haunted house: the ghost is goofy, and the scare ends in a laugh.",
+  "calls": [
+    {
+      "text": [
+        "The ghost makes a silly face. ",
+        "Then it sneezes and falls over. ",
+        "You all laugh. What do you do?"
+      ],
+      "toolCalls": [
+        {
+          "name": "end_turn",
+          "input": {
+            "choices": [
+              {
+                "text": "Walk to the cave",
+                "icon": "run"
+              },
+              {
+                "text": "Talk to the baker",
+                "icon": "talk"
+              }
+            ],
+            "next": {
+              "mode": "party",
+              "heroIds": []
+            }
+          }
+        }
+      ],
+      "outputTokens": 78
+    }
+  ]
+}

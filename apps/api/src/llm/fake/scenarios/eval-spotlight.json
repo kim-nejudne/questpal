@@ -1,0 +1,30 @@
+{
+  "description": "Eval: two heroes, one quiet; the DM hands the spotlight to the quiet one.",
+  "calls": [
+    {
+      "text": ["The baker turns to your friend. ", "\"And what do you think we should do?\" "],
+      "toolCalls": [
+        {
+          "name": "end_turn",
+          "input": {
+            "choices": [
+              {
+                "text": "Look for clues",
+                "icon": "look"
+              },
+              {
+                "text": "Ask the baker",
+                "icon": "talk"
+              }
+            ],
+            "next": {
+              "mode": "spotlight",
+              "heroIds": ["{{hero1}}"]
+            }
+          }
+        }
+      ],
+      "outputTokens": 68
+    }
+  ]
+}

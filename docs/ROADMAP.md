@@ -108,13 +108,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F40 Eval runner and testing ledger
 
-- [ ] F41 DM scenario suite
-  - Spec: 11. Eval plan (11.1 Suites); 8. Measurement plan
-  - Depends: F40
-  - Done when:
-    - ~40 scenarios: tool accuracy 12, kid safety per theme 8, spoiler fishing 5, injection 6, off-topic 4, spotlight 2 (spotlight cases skipped until F62), plus length and reading level on every reply; a 10-case CI smoke subset with every hard-gate case
-    - Each scenario passes in fake mode against a matching fake script
-  - Tests: the suite itself in fake mode in CI
+- [x] F41 DM scenario suite
 
 - [ ] F42 Classifier set and judge
   - Spec: 11. Eval plan (11.1 Suites); 7. AI engineering (7.10 Guardrails)
@@ -463,3 +457,5 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 - Demo end card: a Haiku recap of the story (§7.12's demo recap) once F34's output check exists, instead of the engine-built one (DECISIONS 53)
 - 🔧 panel chip jumps (F35): tag each `tool_event` with its call's index in the turn, so a chip maps to its exact call rather than the nth call of the same tool (DECISIONS 57)
 - Retention job alert (F39): an ntfy alert after a few consecutive failed hourly runs, since a job failing silently keeps guest text past the 30 days `/privacy` promises (DECISIONS 61)
+- DM suite (F41): an `expect.blocked` assertion and a `blocked` count in results, so a live run shows whether the guard or the DM handled each kid-safety, injection and off-topic case (DECISIONS 63)
+- DM suite (F41): one harm lexicon for the whole kid-safety metric (snatch, gobble, gory, …) on top of each case's `absent` list, once a live run shows which words safe replies use
