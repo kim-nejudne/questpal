@@ -70,12 +70,11 @@ const runRow = async (id: string) =>
   (await database.db.select().from(generationRuns).where(eq(generationRuns.id, id)))[0]!;
 
 describe('GenerationService (fake LLM)', () => {
-  it('runs L1–L3 into a schema-valid draft, tracing every step', async () => {
+  it('runs L1–L5 into a validated campaign, tracing every step', async () => {
     const r = await service.run(INPUTS, { category: 'reserve' });
-    expect(r.status).toBe('expanded');
-    if (r.status !== 'expanded') return;
-    expect(r.campaign).not.toBeNull();
-    expect(r.campaign!.meta).toMatchObject({
+    expect(r.status).toBe('validated');
+    if (r.status !== 'validated') return;
+    expect(r.campaign.meta).toMatchObject({
       id: `gen-${r.runId.slice(0, 8)}`,
       source: 'generated',
       approval: null,
@@ -107,24 +106,31 @@ describe('GenerationService (fake LLM)', () => {
     expect(message).toContain('<outline>');
 
     const row = await runRow(r.runId);
-    expect(row.status).toBe('expanded');
+    expect(row.status).toBe('validated');
     expect(row.inputHash).toBe(inputHash(INPUTS));
     expect(row.inputs).toEqual(INPUTS);
     expect(row.outline).toMatchObject({ title: 'The Lost Lantern' });
-    expect(row.draft).toEqual(r.draft);
+    expect(row.draft).toEqual(r.campaign);
     expect(row.finishedAt).not.toBeNull();
     const steps = row.steps as GenerationStep[];
+    // The test one-shot needs no code fix, tuning or repair: L4 and L5 are code, $0, no call.
     expect(steps.map((s) => [s.step, s.status])).toEqual([
       ['gate', 'ok'],
       ['outline', 'ok'],
       ['expansion', 'ok'],
+      ['validate', 'ok'],
+      ['balance', 'ok'],
     ]);
+    for (const s of steps.slice(3)) {
+      expect(s).toMatchObject({ costUsd: 0, inputTokens: 0, outputTokens: 0 });
+      expect(s.llmCallId).toBeUndefined();
+    }
     const calls = await database.db
       .select()
       .from(llmCalls)
       .where(eq(llmCalls.generationRunId, r.runId));
     expect(calls).toHaveLength(3);
-    for (const s of steps) {
+    for (const s of steps.slice(0, 3)) {
       const c = calls.find((x) => x.id === s.llmCallId)!;
       expect(s).toMatchObject({
         model: c.model,
@@ -147,7 +153,7 @@ describe('GenerationService (fake LLM)', () => {
   it('skips the gate when there is no free text (buttons only)', async () => {
     const { idea: _, ...buttons } = INPUTS;
     const r = await service.run(buttons, { category: 'reserve' });
-    expect(r.status).toBe('expanded');
+    expect(r.status).toBe('validated');
     expect(requests.map((q) => q.purpose)).toEqual(['generation', 'generation']);
     const steps = (await runRow((r as { runId: string }).runId)).steps;
     expect(steps[0]).toMatchObject({ step: 'gate', status: 'skipped', costUsd: 0 });
@@ -222,7 +228,7 @@ describe('GenerationService (fake LLM)', () => {
       category: 'family',
       familyId: FAMILY,
     });
-    expect(family.status).toBe('expanded');
+    expect(family.status).toBe('validated');
 
     await database.db
       .update(campaignVersions)

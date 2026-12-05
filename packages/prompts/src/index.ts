@@ -14,6 +14,7 @@ export const PROMPT_NAMES = [
   'judge',
   'generation-gate',
   'generation',
+  'generation-repair',
 ] as const;
 export type PromptName = (typeof PROMPT_NAMES)[number];
 

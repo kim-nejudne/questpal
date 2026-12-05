@@ -434,7 +434,14 @@ export const evalRuns = pgTable(
 // only its verdict, never its words or their hash (§7.11, §10.1).
 // `family_id` is null for library (admin) runs; the families table adds its foreign key (DECISIONS 41).
 // `running` until a step ends it; `expanded` hands the draft to validation (L4, F47).
-export const GENERATION_STATUSES = ['running', 'rejected', 'paused', 'failed', 'expanded'] as const;
+export const GENERATION_STATUSES = [
+  'running',
+  'rejected',
+  'paused',
+  'failed',
+  'expanded',
+  'validated',
+] as const;
 export const generationRuns = pgTable(
   'generation_runs',
   {

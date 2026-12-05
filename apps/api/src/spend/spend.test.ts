@@ -141,6 +141,11 @@ describe('family routing limits', () => {
       ok: false,
       cap: 'generation_floor',
     });
+    // A generation's Opus repair (L6) holds the same floor.
+    expect(await spend.reserve('family', 0.37, { model: MODELS.opus, purpose: 'repair' })).toEqual({
+      ok: false,
+      cap: 'generation_floor',
+    });
     expect((await spend.reserve('family', 0.3, sonnetDm())).ok).toBe(true);
   });
 

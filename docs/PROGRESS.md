@@ -86,7 +86,53 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 - [ ] F44: after the deploy, open https://questpal.kimnejudne.dev/lab on your phone and a laptop, and `curl -sI https://questpal.kimnejudne.dev/api/lab` · the page loads through the Vercel rewrite (spend totals against $45/$25/$19/$3, "No eval runs yet" until a live run is posted), the header says `cache-control: public, max-age=60`; after F43's first live run, its suite shows with today's date, its scores against the targets and its run cost, and nothing on the page reads as a per-visitor number
 - [ ] F45: read DECISIONS 67, then, if the calibrated balance targets are right, run `scripts/spec-edit.sh .claude/spec-edits/f45-balance-targets.md "docs: spec: calibrated balance targets"` in a terminal · §7.7's "Balance targets" line then names the simulated party and the targets the code uses (normal ≥75%, boss 55–97%, 5% floor with `alternativeSolutions`); if you want the spec's 95%/85% ceilings back, Dragonfall's armor, bats and Mudbelly would need retuning, which is a Binder change
 - [ ] F46: after F49 lands (the first live caller), generate one fantasy one-shot from `/admin/generate` with an idea, then in Neon run `select status, steps from generation_runs order by created_at desc limit 1;` · status `expanded` (or later steps once F47/F48 exist), three steps `gate`/`outline`/`expansion` with `ok`, the expansion step's `cacheReadTokens` above 0, and no `api_400` (a 400 there means the API refused the structured-output schema for `Campaign`: see DECISIONS 68). Compare each step's `inputTokens + cacheWriteTokens + cacheReadTokens` with the request size: at about 2.5 bytes a token or more, the worst-case reservation covers it
+- [ ] F47: after F49 lands, generate a few one-shots from `/admin/generate` until one needs a repair (or run one whose draft has a problem), then in Neon run `select status, steps from generation_runs order by created_at desc limit 5;` · a `repair` step with `ok` and an `llmCallId`, its `cacheReadTokens` above 0 (it read L3's cached prefix), no `api_400` (a 400 means the API refused the `GenerationPatch` structured-output schema: DECISIONS 69), and runs that end `validated` or `failed` with `unrepaired`. Also note the `balance` steps' `latencyMs`: several seconds would make the Backlog worker-thread item urgent
 <!-- entries below, newest first -->
+
+## F47 — Generation: validation and repair (2026-12-05)
+**What changed:**
+- **L4–L6 in `GenerationService.run`** (`apps/api/src/generation/`). After L3 the run now loops. Each check is:
+  - L4: Zod, then `codeFix`, then `validateCampaign`;
+  - L5, only when L4 is clean: `autoTune`.
+
+  What is left goes to an Opus JSON Patch repair (`purpose: 'repair'`, the expansion's cached system blocks, the new `generation-repair` prompt v1), for at most 2 rounds. The third failed check ends the run as `failed` / `unrepaired`, with `reasons` (`<code> <path>`). A clean run is stored as `validated`, with the final campaign in `draft`. The outcome `expanded` is gone. L7–L8 (F48) start from `validated`.
+- **`repair.ts`** (pure):
+  - `codeFix`, which is $0: it clamps monster stats into their band, sets chapter gold to its budget, and resets archetype stats, HP and defense to the spec;
+  - the problem list, whose details go to the model only;
+  - `repairMessage`;
+  - `applyPatch`: RFC 6902 add/remove/replace on a copy, all or nothing, rejecting prototype keys.
+
+  `fixMeta` runs again after every patch, so a patch can't change what code owns.
+- **Patch format**: `GenerationPatch` in `@questpal/prompts`, with `value` as JSON text. Structured outputs can't express "any JSON", so `PATCH_FORMAT` is built in `request.ts`.
+- **Trace**: `GenerationStep` gains `validate`, `balance` and `repair` steps and a `fixes` field. Code steps cost $0 and record their latency, issues and fixes. Repair steps are tied to their `llm_calls` row, with `fixes` as `<op> <path>`. No id, value, Zod message or model text is stored. `GENERATION_STATUSES` gains `validated`, which is TS-only, so there is no migration.
+- **Fake scenarios**: `generation-repair` (fixes the test one-shot's dangling monster id) and `generation-repair-noop`.
+- **Tests**: `apps/api/src/generation/repair.test.ts` (20):
+  - `applyPatch` objects, lists, `-`, escapes, all-or-nothing, and 8 rejections;
+  - `codeFix`'s clamps and that it leaves structural issues alone;
+  - the repair message;
+  - the service: a dangling id repaired by the scripted patch, with the patch traced and the call's cost matching `llm_calls`; the third failure ends with reasons after exactly 2 repairs; a numeric issue fixed with no call; a non-Campaign draft repaired, where the patch can't set `meta.source`; a patch that doesn't apply spends its round; an untunable boss goes to repair as `balance encounters.0`.
+
+  `generation.test.ts` now expects `validated` and the two $0 steps.
+
+**Decisions:** DECISIONS 69 covers the loop, which issues are numeric, the patch format and its limits, failed patches, the trace and the fakes.
+
+**New dependencies:** none (JSON Patch is ~40 lines in `repair.ts`; a library would still need the prototype-key guard).
+
+**Notes for next session:**
+- Reviews: spec, engine/spend and kid-safety. Applied:
+  - the kid-safety Must-fix: patch paths are model text, so the trace masks any path part that isn't an index, `-` or a Campaign field name (`traceOp`);
+  - length caps on the patch's path and value;
+  - a failed run keeps the draft it last checked;
+  - a test for an untunable fight going to repair.
+
+  Not applied:
+  - skipping the clamp when bands don't overlap: `monsterBand`'s minimums are the same at every level, so its bands always overlap;
+  - a full family-category repair run. Instead, `spend.test.ts` now checks that a family `repair` reservation hits the $1 generation floor.
+- F48 picks up at `validated`: `generation_runs.draft` is a Campaign that passed L4 and L5. L7's "1 Opus repair" can reuse `applyPatch`, `repairMessage` and the `repair` step shape.
+- Backlog: L5 runs on the event loop. Move it to a worker before a family route exists.
+- Unverified live: whether the API accepts `GenerationPatch`'s schema (a Kim check).
+
+**How to try it:** `pnpm exec vitest run apps/api/src/generation`. In code: `app.get(GenerationService).run(inputs, {category: 'reserve'})` with `LLM_MODE=fake` returns `{status: 'validated', campaign}`.
 
 ## F46 — Generation: input gate, outline and expansion (2026-12-05)
 **What changed:**

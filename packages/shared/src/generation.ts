@@ -29,7 +29,8 @@ export type GenerationInputs = z.infer<typeof GenerationInputs>;
 
 /** One pipeline step's trace in `generation_runs.steps` (§6, §7.11): numbers and codes, no model text. */
 export type GenerationStep = {
-  step: 'gate' | 'outline' | 'expansion';
+  /** `validate` (L4) and `balance` (L5) are code, $0; `repair` (L6) is an Opus JSON Patch. */
+  step: 'gate' | 'outline' | 'expansion' | 'validate' | 'balance' | 'repair';
   status: 'ok' | 'skipped' | 'rejected' | 'failed';
   llmCallId?: string;
   model?: string;
@@ -43,6 +44,11 @@ export type GenerationStep = {
   error?: string;
   /** The gate's verdict. */
   verdict?: string;
-  /** Zod issue paths of a draft that parsed as JSON but not as a Campaign (L4 repairs them, F47). */
+  /**
+   * Problems found: Zod issue paths after L3, `<code> <path>` after L4–L5 (`dangling-id
+   * encounters.0.monsters.0.monsterId`, `balance encounters.2`). No ids, values or model text.
+   */
   issues?: string[];
+  /** What a step changed: code fixes (`monsters.0.hp 12→8`) and patch operations (`replace /x/0`). */
+  fixes?: string[];
 };

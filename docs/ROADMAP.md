@@ -122,12 +122,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F46 Generation: input gate, outline and expansion
 
-- [ ] F47 Generation: validation and repair
-  - Spec: 7. AI engineering (7.7 Generation pipeline)
-  - Depends: F46, F45
-  - Done when:
-    - L4 code validation, L5 balance, L6 repair: numeric issues auto-tuned in code ($0), structural or semantic ones by an Opus JSON Patch (≤2 rounds), every patch traced
-  - Tests: `repair.test.ts` — a fake draft with a dangling id is repaired by a scripted patch; a third failure ends the run with reasons
+- [x] F47 Generation: validation and repair
 
 - [ ] F48 Generation: safety review and storage
   - Spec: 7. AI engineering (7.7 Generation pipeline); 10. Safety and privacy (10.1 Content policy)
@@ -403,6 +398,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 ## Backlog
 
+- Generation (F47): L5's `autoTune` runs on the API's event loop (about 0.15 s an encounter, up to several seconds while tuning a full campaign), stalling live turns meanwhile. Move it to a `worker_threads` worker, or a queue, before a route lets families start runs (F49's admin route is acceptable at Kim's own pace)
 - Generation (F46 review): two identical requests at once (a double-click) both run L2–L3; caps hold, but F49's button should disable while a run is `running`, or the service should skip when a recent `running` run has the same hash and family
 - Generation (F46 review): `generation_runs` (the family's idea in `inputs`, and the outline and draft) is not yet in retention or family deletion, and `family_id` has no foreign key. This must be closed before any family generation route exists (the families feature adds the FK with cascade)
 - Generation (F46 review): a step that ends in `timeout`/`connection` records `costUsd: 0` while the ledger still holds its reservation (swept at the worst case), so `generation_runs.cost_usd` can read low; the ledger is the truth

@@ -1,10 +1,13 @@
-// Campaign generation, spec §7.7 L1–L3 (D22): input gate (Haiku), outline (Opus, structured) and
-// expansion (Opus, structured, cached prefix). Validation, balance and repair (L4–L6) are F47; review
-// and storage (L7–L8) are F48. Every step is traced in `generation_runs.steps`. DECISIONS 68.
+// Campaign generation, spec §7.7 L1–L6 (D22): input gate (Haiku), outline (Opus, structured),
+// expansion (Opus, structured, cached prefix), then code validation, balance and repair (code fixes,
+// auto-tune, ≤2 Opus JSON Patches). Review and storage (L7–L8) are F48. Every step is traced in
+// `generation_runs.steps`. DECISIONS 68, 69.
 import { Inject, Injectable } from '@nestjs/common';
-import { GenerationOutline, loadPrompt } from '@questpal/prompts';
+import { GenerationOutline, GenerationPatch, loadPrompt } from '@questpal/prompts';
+import { autoTune } from '@questpal/rules';
 import {
   Campaign,
+  validateCampaign,
   GenerationInputs,
   MODELS,
   type GenerationStep,
@@ -29,8 +32,22 @@ import {
   OUTLINE_FORMAT,
   OUTLINE_MAX_TOKENS,
   outlineMessage,
+  PATCH_FORMAT,
   systemBlocks,
 } from './request.js';
+import {
+  applyPatch,
+  balanceProblem,
+  codeFix,
+  issueProblem,
+  REPAIR_MAX_TOKENS,
+  REPAIR_ROUNDS,
+  repairMessage,
+  schemaProblems,
+  traceOf,
+  traceOp,
+  type Problem,
+} from './repair.js';
 
 export interface GenerationOptions {
   /** `reserve`: admin generation of library one-shots ($3 sub-cap); `family`: a family's own. */
@@ -45,9 +62,16 @@ export type GenerationOutcome =
   /** `generation_enabled` (and `family_enabled` for a family) is off: nothing more is called. */
   | { status: 'paused'; runId?: string }
   | { status: 'rejected'; runId: string; verdict: string }
-  | { status: 'failed'; runId: string; step: GenerationStep['step']; error: string }
-  /** `draft` is the parsed JSON; `campaign` is it parsed as a Campaign, or null for L4 to repair. */
-  | { status: 'expanded'; runId: string; draft: unknown; campaign: Campaign | null };
+  /** `reasons`: what was still wrong after the last repair (`<code> <path>`), when the check gave up. */
+  | {
+      status: 'failed';
+      runId: string;
+      step: GenerationStep['step'];
+      error: string;
+      reasons?: string[];
+    }
+  /** Passed L4 (Zod and code checks) and L5 (balance), after any code fixes and repairs. */
+  | { status: 'validated'; runId: string; campaign: Campaign };
 
 const EMPTY = { inputTokens: 0, cacheWriteTokens: 0, cacheReadTokens: 0, outputTokens: 0 };
 
@@ -145,17 +169,119 @@ export class GenerationService {
     const draftJson = json(e.result);
     if (!draftJson.ok) return run.fail(e.trace, draftJson.error);
     const draft = fixMeta(draftJson.value, inputs, run.id);
-    const campaign = Campaign.safeParse(draft);
+    const parsed = Campaign.safeParse(draft);
     await run.step(
-      { ...e.trace, status: 'ok', ...(!campaign.success && { issues: paths(campaign.error) }) },
-      { draft, status: 'expanded', finishedAt: this.now() },
+      { ...e.trace, status: 'ok', ...(!parsed.success && { issues: paths(parsed.error) }) },
+      { draft, status: 'expanded' },
     );
-    return {
-      status: 'expanded',
-      runId: run.id,
-      draft,
-      campaign: campaign.success ? campaign.data : null,
+    return this.checkAndRepair(run, draft, inputs, opts);
+  }
+
+  /**
+   * L4 (Zod, then code fixes, then the code checks) and L5 (balance auto-tune) on the draft; what is
+   * left goes to an L6 Opus JSON Patch, at most REPAIR_ROUNDS times. The check after the last repair
+   * is the third failure and ends the run with its reasons.
+   */
+  private async checkAndRepair(
+    run: Run,
+    draft: unknown,
+    inputs: GenerationInputs,
+    opts: GenerationOptions,
+  ): Promise<GenerationOutcome> {
+    for (let round = 0; ; round++) {
+      const checked = await this.check(run, draft);
+      if ('campaign' in checked) {
+        await run.status('validated', { draft: checked.campaign });
+        return { status: 'validated', runId: run.id, campaign: checked.campaign };
+      }
+      const { problems, trace } = checked;
+      draft = checked.draft; // with its code fixes and tuned numbers, which the repair builds on
+      const reasons = problems.map(traceOf);
+      if (round === REPAIR_ROUNDS)
+        return {
+          ...(await run.fail({ ...trace, issues: reasons }, 'unrepaired', { draft })),
+          reasons,
+        };
+      await run.step({ ...trace, status: 'failed', issues: reasons }, { draft });
+
+      const r = await this.call(run, 'repair', opts, {
+        purpose: 'repair',
+        model: MODELS.opus,
+        system: systemBlocks(inputs, 'expansion'),
+        messages: [{ role: 'user', content: repairMessage(inputs, draft, problems) }],
+        format: PATCH_FORMAT,
+        maxTokens: REPAIR_MAX_TOKENS,
+        promptHash: loadPrompt('generation-repair').hash,
+        scenario: 'generation-repair',
+      });
+      if ('outcome' in r) return r.outcome;
+      // A patch that doesn't parse or apply leaves the draft as it was: the round is spent.
+      const reply = json(r.result);
+      const patch = GenerationPatch.safeParse(reply.value);
+      const applied = patch.success ? applyPatch(draft, patch.data.ops) : null;
+      const fixes = patch.success ? patch.data.ops.map(traceOp) : undefined;
+      if (!applied?.ok) {
+        const error = !reply.ok ? reply.error : !applied ? 'schema' : applied.error;
+        await run.step({ ...r.trace, status: 'failed', error, ...(fixes && { fixes }) });
+        continue;
+      }
+      // The patch can't set what code owns (§5.2): meta is filled in again.
+      draft = fixMeta(applied.doc, inputs, run.id);
+      await run.step({ ...r.trace, status: 'ok', fixes }, { draft });
+    }
+  }
+
+  /**
+   * One L4 + L5 pass ($0): the campaign when nothing is left to fix; otherwise the problems, the
+   * draft with whatever code could fix, and the failing step's trace for the caller to record.
+   */
+  private async check(
+    run: Run,
+    draft: unknown,
+  ): Promise<
+    { campaign: Campaign } | { problems: Problem[]; draft: unknown; trace: GenerationStep }
+  > {
+    const started = performance.now();
+    const validated = (fixes: string[] = []): GenerationStep => ({
+      step: 'validate',
+      status: 'ok',
+      ...EMPTY,
+      costUsd: 0,
+      latencyMs: Math.round(performance.now() - started),
+      ...(fixes.length > 0 && { fixes }),
+    });
+    const parsed = Campaign.safeParse(draft);
+    if (!parsed.success)
+      return { problems: schemaProblems(parsed.error), draft, trace: validated() };
+    const { campaign, fixes } = codeFix(parsed.data);
+    const issues = validateCampaign(campaign);
+    if (issues.length > 0)
+      return { problems: issues.map(issueProblem), draft: campaign, trace: validated(fixes) };
+    await run.step(validated(fixes));
+
+    // shortcut: 1,000 fights per encounter run on the event loop (~0.15 s each, up to a few seconds
+    // with tuning); move L5 to a worker thread before a route lets families start runs (Backlog).
+    const balanceStart = performance.now();
+    const tuned = autoTune(campaign);
+    const trace: GenerationStep = {
+      step: 'balance',
+      status: 'ok',
+      ...EMPTY,
+      costUsd: 0,
+      latencyMs: Math.round(performance.now() - balanceStart),
+      ...(tuned.changes.length > 0 && {
+        fixes: tuned.changes.map((c) => {
+          const i = tuned.campaign.monsters.findIndex((m) => m.id === c.monsterId);
+          return `monsters.${i}.${c.field} ${c.from}→${c.to}`;
+        }),
+      }),
     };
+    if (tuned.ok) {
+      await run.step(trace);
+      return { campaign: tuned.campaign };
+    }
+    const problems = tuned.report.flatMap((b, i) => (b.ok ? [] : [balanceProblem(b, i)]));
+    return { problems, draft: tuned.campaign, trace };
   }
 
   private async enabled(opts: GenerationOptions): Promise<boolean> {
@@ -250,12 +376,23 @@ class Run {
   async fail(
     s: GenerationStep,
     error: string,
+    set: Partial<typeof generationRuns.$inferInsert> = {},
   ): Promise<Extract<GenerationOutcome, { status: 'failed' }>> {
     await this.step(
       { ...s, status: 'failed', error },
-      { status: 'failed', finishedAt: this.now() },
+      { ...set, status: 'failed', finishedAt: this.now() },
     );
     return { status: 'failed', runId: this.id, step: s.step, error };
+  }
+
+  async status(
+    status: 'validated',
+    set: Partial<typeof generationRuns.$inferInsert>,
+  ): Promise<void> {
+    await this.db
+      .update(generationRuns)
+      .set({ ...set, status, finishedAt: this.now() })
+      .where(eq(generationRuns.id, this.id));
   }
 
   async pause(): Promise<Extract<GenerationOutcome, { status: 'paused' }>> {

@@ -1,0 +1,4 @@
+{
+  "description": "Generation L6: a repair that fixes nothing (an empty JSON Patch).",
+  "calls": [{ "json": { "ops": [] }, "outputTokens": 40 }]
+}

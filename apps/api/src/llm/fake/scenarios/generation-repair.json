@@ -1,0 +1,13 @@
+{
+  "description": "Generation L6: a JSON Patch pointing the test one-shot's dangling fight back at its goblin.",
+  "calls": [
+    {
+      "json": {
+        "ops": [
+          { "op": "replace", "path": "/encounters/0/monsters/0/monsterId", "value": "\"goblin\"" }
+        ]
+      },
+      "outputTokens": 120
+    }
+  ]
+}

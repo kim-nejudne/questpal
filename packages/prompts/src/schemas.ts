@@ -66,10 +66,31 @@ export const GenerationOutline = z.strictObject({
 });
 export type GenerationOutline = z.infer<typeof GenerationOutline>;
 
+/**
+ * Generation L6 (§7.7): a JSON Patch (RFC 6902) on the draft. `value` is JSON text, because structured
+ * outputs allow no untyped values (DECISIONS 69); code parses it and applies the patch all or nothing.
+ */
+export const GenerationPatch = z.strictObject({
+  ops: z
+    .array(
+      z.strictObject({
+        op: z.enum(['add', 'remove', 'replace']),
+        path: z
+          .string()
+          .max(300)
+          .regex(/^(\/[^/]*)+$/),
+        value: z.string().max(40_000).optional(),
+      }),
+    )
+    .max(60),
+});
+export type GenerationPatch = z.infer<typeof GenerationPatch>;
+
 export const OUTPUT_SCHEMAS = {
   classifier: ClassifierOutput,
   'generation-gate': ClassifierOutput,
   generation: GenerationOutline,
+  'generation-repair': GenerationPatch,
   'output-check': OutputCheckOutput,
   summary: SummaryOutput,
   recap: RecapOutput,
