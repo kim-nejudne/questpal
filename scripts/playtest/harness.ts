@@ -17,6 +17,23 @@ export const DEVICES = {
 
 export type DeviceName = keyof typeof DEVICES;
 
+/** The token Cloudflare's test site keys hand out; the API's fake-mode test secret passes it. */
+export const TURNSTILE_TOKEN = 'XXXX.DUMMY.TOKEN.XXXX';
+/**
+ * Stands in for Cloudflare's Turnstile script, so playtests run offline: an invisible widget that
+ * passes a moment after it renders and after each reset. `window.__turnstile` counts them.
+ */
+const FAKE_TURNSTILE = `(() => {
+  const t = (window.__turnstile = { renders: 0, resets: 0 });
+  const pass = (o) => setTimeout(() => o.callback('${TURNSTILE_TOKEN}'), 50);
+  const widgets = {};
+  window.turnstile = {
+    render(el, o) { t.renders++; t.action = o.action; widgets.w = o; pass(o); return 'w'; },
+    reset() { t.resets++; if (widgets.w) pass(widgets.w); },
+    remove() { delete widgets.w; },
+  };
+})();`;
+
 export interface Role {
   name: string;
   page: Page;
@@ -47,6 +64,9 @@ export class Harness {
       defaultBrowserType?: string;
     };
     const context = await this.browser.newContext({ ...options, baseURL: this.baseUrl });
+    await context.route('https://challenges.cloudflare.com/turnstile/**', (r) =>
+      r.fulfill({ contentType: 'text/javascript', body: FAKE_TURNSTILE }),
+    );
     const page = await context.newPage();
     const role: Role = { name, page, errors: [] };
     page.on('console', (msg) => {

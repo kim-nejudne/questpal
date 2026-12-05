@@ -57,6 +57,8 @@ export function useDemoPlay() {
   const [choices, setChoices] = useState<TurnChoice[]>([]);
   const [glow, setGlow] = useState<Record<SheetKey, number>>({ hp: 0, gold: 0, token: 0 });
   const [rollUi, setRollUi] = useState<RollUi | null>(null);
+  // The error was a turn over the rate limit (§9.3): "slow down" instead of the snack break.
+  const [slow, setSlow] = useState(false);
   const viewRef = useRef<DemoSessionView | null>(null);
   const lastBody = useRef<{ body: DemoTurn; said?: string } | null>(null);
   const opened = useRef(false);
@@ -105,6 +107,7 @@ export function useDemoPlay() {
       const v = viewRef.current;
       if (!v) return;
       lastBody.current = { body, said };
+      setSlow(false);
       readAloud().begin(); // stops the last reply; this one speaks only once it is done
       setPhase('streaming');
       let turn: StoryTurn = { said, parts: [] };
@@ -150,6 +153,7 @@ export function useDemoPlay() {
         if (err?.error === 'adventure_over') return leave(END_PATH);
         // Another tab's turn is running: wait for it like a reload would.
         if (err?.error === 'turn_in_flight') return load();
+        setSlow(err?.error === 'slow_down');
         return setPhase('error');
       }
 
@@ -288,5 +292,5 @@ export function useDemoPlay() {
       });
   }, [rollUi]);
 
-  return { view, turns, live, phase, choices, glow, rollUi, send, retry, roll, endRoll };
+  return { view, turns, live, phase, slow, choices, glow, rollUi, send, retry, roll, endRoll };
 }

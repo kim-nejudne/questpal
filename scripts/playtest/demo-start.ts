@@ -3,7 +3,7 @@
 // paused demo (list or start) sends the visitor to /demo/paused. Layout at 390×844 and 360×640 @150%.
 import assert from 'node:assert/strict';
 import type { Page } from 'playwright';
-import type { Harness } from './harness.ts';
+import { TURNSTILE_TOKEN, type Harness } from './harness.ts';
 
 const look = (page: Page) =>
   page.evaluate(() => ({
@@ -84,6 +84,14 @@ export default async function demoStart(h: Harness): Promise<void> {
   assert.equal(await level.getByRole('button', { name: '6–8' }).getAttribute('aria-pressed'), 'true'); // prettier-ignore
 
   await page.getByText('No sign-up.').waitFor();
+  // F32: Turnstile renders invisibly for our action; nothing of it shows.
+  const widget = await page.evaluate(() => (window as unknown as { __turnstile: { renders: number; action: string } }).__turnstile); // prettier-ignore
+  assert.deepEqual(widget, { renders: 1, resets: 0, action: 'demo_start' });
+  assert.equal(
+    await page.locator('.demo-turnstile').isVisible(),
+    false,
+    'the widget takes no room',
+  );
   assert.equal(await page.getByRole('link', { name: 'Privacy' }).getAttribute('href'), '/privacy');
   await h.screenshot('heroes');
   assert.deepEqual(phone.errors, [], 'no console errors before starting');
@@ -99,6 +107,7 @@ export default async function demoStart(h: Harness): Promise<void> {
     archetype: 'sharpshooter',
     ageGroup: '6-8',
     name: 'Wren',
+    turnstileToken: TURNSTILE_TOKEN, // F32: the invisible widget's token goes with the start
   });
   await page.waitForURL('**/demo/play');
   assert.equal(await page.evaluate(() => sessionStorage.getItem('primedEmpty')), '1', 'speech primed with an empty utterance'); // prettier-ignore
@@ -133,4 +142,30 @@ export default async function demoStart(h: Harness): Promise<void> {
   await capped.page.getByRole('button', { name: 'Start adventure' }).click();
   await capped.page.waitForURL('**/demo/paused');
   await capped.page.getByRole('heading', { name: 'The dragon is napping' }).waitFor();
+
+  // F32: 8 sessions playing (429 busy) or a failed Turnstile (403): a message, a fresh token, and
+  // the next tap starts.
+  const busy = await h.openRole('busy', 'phone', '/');
+  await heroesPage(busy.page);
+  const refusals = [
+    { status: 429, contentType: 'application/json', body: JSON.stringify({ error: 'busy', message: 'x' }) }, // prettier-ignore
+    { status: 403, contentType: 'application/json', body: '{"error":"turnstile_failed"}' },
+  ];
+  await busy.page.route('**/api/demo/sessions', (r) => {
+    const next = refusals.shift();
+    return next ? r.fulfill(next) : r.continue();
+  });
+  const start = busy.page.getByRole('button', { name: 'Start adventure' });
+  await start.click();
+  await busy.page
+    .getByRole('alert')
+    .getByText(/Lots of heroes are on adventures right now/)
+    .waitFor();
+  await h.screenshot('busy');
+  await start.click();
+  await busy.page.getByRole('alert').getByText('Tap Start adventure to try again.').waitFor();
+  const resets = await busy.page.evaluate(() => (window as unknown as { __turnstile: { resets: number } }).__turnstile.resets); // prettier-ignore
+  assert.equal(resets, 2, 'each refused start asks for a new token');
+  await start.click();
+  await busy.page.waitForURL('**/demo/play');
 }

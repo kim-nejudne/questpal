@@ -45,8 +45,47 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 - [ ] F29: while a reply is being read, tap 🔊; then tap 🔊 again and 🔁 Hear again under the newest reply; then tap a suggestion mid-reading · muting stops the voice at once and the icon turns 🔇; Hear again reads the newest reply from the start (and turns 🔊 back on); sending stops the old reply; reload the page: the 🔊/🔇 choice is kept and the restored story is not read out
 - [ ] F30: run `pnpm build && pnpm start`, then `pnpm playtest demo-end`, and open `.playtest/demo-end/` (`phone-end.png`, `phone-limit.png`, `small-small.png`) next to DESIGN.md "End card" · ornament, the recap panel, the four numbers in the dark inspector block (rejections in orange), the gold xl "⚔️ Play another", the links; at 360×640 @150% nothing is cut off or scrolls sideways
 - [ ] F30: on your iPhone, play `http://<your machine's LAN IP>:3000/demo` (`pnpm dev`) to the end 3 times in a row (Safari, same tab), then tap Play another on the 3rd end card, and try Start adventure once more from a theme · the 3rd end card shows "You've played 3 adventures today. Come back tomorrow!" instead of Play another, and the 4th Start adventure shows the same message with /lab and Campaign Workshop links
+- [ ] F32: put your Turnstile site key (Cloudflare dashboard → Turnstile → add the widget for `questpal.kimnejudne.dev`, type Invisible) in `apps/web/next.config.ts` in place of `turnstile-site-key-placeholder` (it's public; or set `NEXT_PUBLIC_TURNSTILE_SITE_KEY` in the Vercel project or `apps/web/.env.production`), and put its secret as `TURNSTILE_SECRET_KEY=` in `/opt/questpal/.env` on the droplet · without the secret the live demo stays paused ("TURNSTILE_SECRET_KEY is unset" in the container log)
+- [ ] F32: once the demo is on, open https://questpal.kimnejudne.dev/demo on your phone (mobile data, not Wi-Fi), pick an adventure and a hero, tap Start adventure · no Cloudflare box or checkbox appears and `/demo/play` opens; then from the droplet `docker logs` shows no IP, and `select ip_hash from guest_sessions order by created_at desc limit 1` in Neon is a 43-character hash, never an address
+- [ ] F32: start 3 sessions on your phone in one day, clear the site's cookies, try a 4th from the same phone and network · "You've played 3 adventures today. Come back tomorrow!" (the IP-hash count, read via Vercel and nginx two hops back)
+- [ ] F32: read the hero pick's privacy line ("… Your IP address is kept only scrambled, to limit plays a day.") · it's what you want to promise
 
 <!-- entries below, newest first -->
+## F32 — Turnstile, visitor limits and rate limits (2026-12-05)
+**What changed:**
+- Turnstile: `TurnstileService` (`apps/api/src/demo/turnstile.ts`) is the only siteverify caller. A start needs `turnstileToken` (new required field of `StartDemoSession`) that passes with the action `demo_start`. A failed token is 403 `turnstile_failed` before anything is created; siteverify down is a 503 snack break. Fake mode uses Cloudflare's always-pass test secret, answered in-process (no network in tests). Live mode without `TURNSTILE_SECRET_KEY` makes the one-shot list and start 503 `{paused: true}` and warns at start-up. The visitor's IP isn't sent to Cloudflare.
+- Web: `lib/turnstile.ts` loads Cloudflare's script (`render=explicit`) and renders the widget invisibly (`interaction-only`) on the hero pick through a callback ref. Start adventure waits ≤15 s for the token, sends it, and resets the widget after any refusal. The site key is Cloudflare's invisible test key locally and the placeholder on Vercel (Kim check).
+- Client IP: `trust proxy` = 2 in `createApp`. The IP is kept only as an HMAC under a daily salt in the new `ip_salts` table, which keeps only today's row (`guest_sessions.ip_hash`).
+- Limits (`apps/api/src/demo/limits.ts`, `DemoLimits`):
+  - Start, in one transaction under an advisory lock: 3 per IP hash per UTC day (429 `daily_limit`, beside the F30 cookie), then ≤8 playing (429 `busy`). "Playing" means active and seen in the last 10 minutes (new `guest_sessions.last_active_at`, set at start and each turn).
+  - Turns: 6 a minute per session and 30 an hour per IP hash, in memory, counted only when a turn will run (429 `slow_down`).
+  - UI messages: hero pick "Lots of heroes are on adventures right now…"; play screen "Whoa, speedy hero!…" with Try again.
+  - Migration `0005_visitor_limits` (additive).
+- Dev and CI: `PGLITE_DEMO_LIMITS=off` in `apps/api/dev.env` (honored only on PGlite) turns off the IP, concurrency and turn-rate limits for the playtests. The cookie limit and Turnstile still apply. Vitest suites not about limits pass `NO_DEMO_LIMITS`.
+- Hero pick privacy line: "Your IP address is kept only scrambled, to limit plays a day."
+- Tests:
+  - `limits.test.ts` (12): the IP via two proxies and direct; no table holds a raw IP; the 4th start from one IP is 429 without the cookie; parallel starts counted one by one; the 9th playing start is 429 until one ends; the 7th turn in a minute is 429 and runs nothing; with a moving clock: 6/min and 30/hour trip at their numbers, a 10-minute-idle session stops counting, the salt rotates and only today's row stays; Turnstile fail → 403 and nothing created; real-secret siteverify body and action check; live without a secret → paused.
+  - `turnstile.test.ts` (web token box).
+  - Changed tests:
+    - `demo-session.test.ts` now expects a hash in `ip_hash` instead of `null`, since F32 stores it. It also adds a missing or empty token to the bad bodies.
+    - `migrate.test.ts` counts 6 migrations.
+  - Playtests: the harness serves a fake Turnstile script (offline); `demo-start` checks the invisible render for `demo_start`, the token in the start body, and busy then a failed token (message, fresh token each time) then a start. All six demo playtests pass. The real Cloudflare widget with the test key was checked once by hand against `pnpm start` (production CSP): token, 201, no console errors.
+
+**Decisions:** DECISIONS 54: Turnstile binding, keys and not-configured; where the widget runs; the IP, its hash and salt; the start lock and what "playing" means; the in-memory turn windows; the order of checks (the cookie before paused stays as DECISIONS 53 chose); the dev/CI switch; and the trade-offs accepted from review.
+
+**New dependencies:** none
+
+**Notes for next session:**
+- F33: unchanged. The name checks run inside `DemoService.start`, after `admit`; a refused name should delete the guest row like a failed playthrough create does.
+- F30's notes are handled: the IP-hash count sits beside the cookie and is atomic. Paused stays after the cookie check, as DECISIONS 53 chose.
+- `/privacy` (§9.6) doesn't exist yet; when it lands, it should name Cloudflare Turnstile and the IP hash.
+- Backlog: the nginx access log format.
+
+- Review: spec-checker (paperwork, now done); engine/spend, kid-safety and UI passed with Should-fix items. Applied: no `remoteip` to Cloudflare; the stale nginx trust-proxy comment; shortcut comments (the hour window at the salt change, the per-process salt cache, the unlimited one-shot list); the widget box's `max-width`. The rest is accepted in DECISIONS 54 or moved to the Backlog.
+
+**How to try it:** `pnpm exec vitest run apps/api/src/demo/limits.test.ts apps/web/src/lib/turnstile.test.ts`. `pnpm build && pnpm start`, then `pnpm playtest demo-start` (screenshots in `.playtest/demo-start/`, `busy-busy.png` for the busy message). On `pnpm dev` the limits are off; to feel them, remove `PGLITE_DEMO_LIMITS=off` from `apps/api/dev.env` and start 4 sessions.
+
+
 
 ## F30 — End card (2026-12-05)
 **What changed:**

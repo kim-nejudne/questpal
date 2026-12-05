@@ -88,14 +88,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 ## M6 — Demo protection (definition of done)
 
-- [ ] F32 Turnstile, visitor limits and rate limits
-  - Spec: 9. Public demo (9.3 Spending protection, 9.6 Guest data); 4. Screens (4.2 Visitor)
-  - Depends: F22
-  - Done when:
-    - Session start verifies a Turnstile token bound to the session (`TURNSTILE_SECRET_KEY` optional: without it the demo reports not configured in production; dev and tests use Cloudflare's test keys); the web app loads the widget invisibly with `NEXT_PUBLIC_TURNSTILE_SITE_KEY`
-    - Per visitor 3 sessions/day by signed cookie and by IP hash (daily-rotating salt in `ip_salts`, only today's row kept), ≤8 concurrent sessions, 6 turns/min per session, 30 turns/hour per IP; the client IP comes from `X-Forwarded-For` two hops back (`trust proxy` = 2)
-    - Kim check: set `NEXT_PUBLIC_TURNSTILE_SITE_KEY` in `apps/web/.env.production` (it's public) and confirm the widget passes on a phone
-  - Tests: `limits.test.ts` — each limit trips at its number; the IP is read correctly via two proxies and via a direct request; raw IPs are never stored
+- [x] F32 Turnstile, visitor limits and rate limits
 
 - [ ] F33 Input guardrails and strikes
   - Spec: 7. AI engineering (7.10 Guardrails); 9. Public demo (9.4 Abuse handling); 10. Safety and privacy (10.1 Content policy)
@@ -497,6 +490,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 ## Backlog
 
+- nginx (`deploy/nginx/questpal.conf`, installed by hand): a `log_format` without `$remote_addr`, or `access_log off` for `/api/demo/`, so direct callers' addresses aren't kept in the access log (§9.6; F32 kid-safety review).
 - Pin `node:26-slim` in `apps/api/Dockerfile` by digest (with a Renovate or manual bump routine) so image builds are reproducible
 - Nest's default 404 body echoes the request path ("Cannot GET /api/…"); replace it with a fixed message in the global exception filter before join codes or tokens appear in URLs
 - Read-only MCP server (campaign library, game state, recaps)

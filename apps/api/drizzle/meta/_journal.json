@@ -36,6 +36,13 @@
       "when": 1796429445966,
       "tag": "0004_rolling_summary",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796454135069,
+      "tag": "0005_visitor_limits",
+      "breakpoints": true
     }
   ]
 }

@@ -6,6 +6,8 @@ import { ClockModule } from './clock.js';
 import type { Database } from './db/database.js';
 import { DbModule } from './db/db.module.js';
 import { DemoModule } from './demo/demo.module.js';
+import type { DemoLimitsConfig } from './demo/limits.js';
+import { TEST_SECRET_PASS } from './demo/turnstile.js';
 import { FlagsModule } from './flags/flags.module.js';
 import { HealthController } from './health.controller.js';
 import { LlmModule } from './llm/llm.module.js';
@@ -13,6 +15,9 @@ import { PlayModule } from './play/play.module.js';
 import type { LlmConfig } from './llm/llm.service.js';
 import { SpendModule } from './spend/spend.module.js';
 import { TurnsModule } from './turns/turns.module.js';
+
+/** `limits` defaults to the spec's (DEMO_LIMITS). */
+export type DemoConfig = { turnstileSecret?: string; limits?: DemoLimitsConfig };
 
 @Module({ controllers: [HealthController] })
 export class AppModule {
@@ -23,7 +28,12 @@ export class AppModule {
     alerts: AlertConfig = {},
     // Tests: a random secret, so guest cookies last only as long as this process.
     cookieSecret = randomBytes(32).toString('base64'),
+    demo: DemoConfig = {},
   ): DynamicModule {
+    // Fake mode (dev, tests, CI) passes Turnstile with Cloudflare's test secret; live mode without a
+    // secret is "not configured" and the demo stays paused (DECISIONS 54).
+    const turnstileSecret =
+      demo.turnstileSecret ?? (llm.mode === 'live' ? undefined : TEST_SECRET_PASS);
     return {
       module: AppModule,
       imports: [
@@ -35,7 +45,7 @@ export class AppModule {
         LlmModule.forRoot(llm),
         PlayModule,
         TurnsModule,
-        DemoModule.forRoot(cookieSecret),
+        DemoModule.forRoot(cookieSecret, turnstileSecret, demo.limits),
       ],
     };
   }

@@ -54,6 +54,8 @@ export const StartDemoSession = z.strictObject({
     .regex(/^[\p{L}\p{M}' -]+$/u)
     .optional(),
   ageGroup: z.enum(['6-8', '9-10', '11-12']) satisfies z.ZodType<AgeGroupId>,
+  // The invisible Turnstile widget's token (§9.3); Cloudflare's tokens are at most 2048 characters.
+  turnstileToken: z.string().min(1).max(2048),
 });
 export type StartDemoSession = z.infer<typeof StartDemoSession>;
 
@@ -94,6 +96,13 @@ export type DemoEndView = {
 export const DEMO_SESSIONS_PER_DAY = 3;
 /** What Play another and Start adventure say once they are used up (§4.2). */
 export const DAILY_LIMIT_MESSAGE = "You've played 3 adventures today. Come back tomorrow!";
+/** Start adventure while 8 sessions are already playing (§9.3), a 429 `{error: 'busy'}`. */
+export const DEMO_BUSY_MESSAGE =
+  'Lots of heroes are on adventures right now. Try again in a few minutes!';
+/** A turn over 6 a minute per session or 30 an hour per IP (§9.3), a 429 `{error: 'slow_down'}`. */
+export const SLOW_DOWN_MESSAGE = 'Whoa, speedy hero! Take a breath, then try again in a minute.';
+/** The Turnstile widget's action; the API refuses a token made for any other (DECISIONS 54). */
+export const TURNSTILE_ACTION = 'demo_start';
 
 export const DEMO_TEXT_MAX = 280;
 /** Turns per demo session (§9.3); the 20th DM turn, the opening included, is the closing scene. */

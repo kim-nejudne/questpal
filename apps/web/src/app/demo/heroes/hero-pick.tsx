@@ -1,5 +1,6 @@
 'use client';
 import {
+  DEMO_BUSY_MESSAGE,
   HERO_NAME_MAX,
   SNACK_BREAK,
   StartDemoSession,
@@ -13,6 +14,7 @@ import { Icon } from '../../../components/icon';
 import { Panel } from '../../../components/panel';
 import { Portrait } from '../../../components/portrait';
 import { demoApi, fieldRejected, isPaused, PAUSED_PATH } from '../../../lib/demo-api';
+import { useTurnstile } from '../../../lib/turnstile';
 import { ARCHETYPE, PORTRAIT } from '../archetypes';
 import { DailyLimit } from '../end/end-card';
 import { skinOf, useSkin } from '../skin';
@@ -41,8 +43,10 @@ export function HeroPick({ oneShotId }: { oneShotId: string }) {
   const [level, setLevel] = useState<AgeGroup>('9-10');
   const [nameError, setNameError] = useState(false);
   const [starting, setStarting] = useState(false);
-  const [failed, setFailed] = useState(false);
+  // Why Start adventure didn't start: our own fixed sentences, never the server's text.
+  const [failed, setFailed] = useState<string | null>(null);
   const [limited, setLimited] = useState(false);
+  const { mount: turnstileMount, ...turnstile } = useTurnstile();
 
   // An unknown one-shot (an old link) goes back to the theme pick.
   useEffect(() => {
@@ -72,23 +76,28 @@ export function HeroPick({ oneShotId }: { oneShotId: string }) {
     if (!nameOk(name)) return setNameError(true);
     primeSpeech(); // inside the tap, before any await
     setStarting(true);
-    setFailed(false);
-    const body: StartDemoSession = {
-      oneShotId,
-      archetype: hero.archetype,
-      ageGroup: level,
-      ...(name.trim() ? { name: name.trim() } : {}),
-    };
+    setFailed(null);
     try {
+      const body: StartDemoSession = {
+        oneShotId,
+        archetype: hero.archetype,
+        ageGroup: level,
+        ...(name.trim() ? { name: name.trim() } : {}),
+        turnstileToken: await turnstile.token(),
+      };
       const r = await demoApi('sessions', { method: 'POST', body: JSON.stringify(body) });
       if (r.status === 201) return router.push('/demo/play');
+      turnstile.reset(); // the token was spent; the next tap needs a new one
+      const error = (r.body as { error?: unknown } | null)?.error;
       if (isPaused(r)) return router.replace(PAUSED_PATH);
-      if (r.status === 429)
+      if (error === 'daily_limit')
         setLimited(true); // 3 sessions today (§4.2)
+      else if (error === 'busy') setFailed(DEMO_BUSY_MESSAGE);
       else if (fieldRejected(r, 'name')) setNameError(true);
-      else setFailed(true);
+      else setFailed(`${SNACK_BREAK}. Tap Start adventure to try again.`);
     } catch {
-      setFailed(true);
+      turnstile.reset();
+      setFailed(`${SNACK_BREAK}. Tap Start adventure to try again.`);
     }
     setStarting(false);
   }
@@ -146,14 +155,17 @@ export function HeroPick({ oneShotId }: { oneShotId: string }) {
 
       <p className="demo-privacy">
         No sign-up. We keep this adventure’s story for 30 days, then delete it, and use no tracking
-        cookies. <a href="/privacy">Privacy</a>
+        cookies. Your IP address is kept only scrambled, to limit plays a day.{' '}
+        <a href="/privacy">Privacy</a>
       </p>
 
       {failed && (
         <p className="demo-help demo-help-error" role="alert">
-          <ErrorText>{SNACK_BREAK}. Tap Start adventure to try again.</ErrorText>
+          <ErrorText>{failed}</ErrorText>
         </p>
       )}
+      {/* Turnstile's widget: empty unless Cloudflare asks for a tap (spec §9.3). */}
+      <div ref={turnstileMount} className="demo-turnstile" />
       {limited ? (
         <DailyLimit onHeroPick />
       ) : (

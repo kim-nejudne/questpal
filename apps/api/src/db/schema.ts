@@ -184,9 +184,21 @@ export const guestSessions = pgTable(
       .notNull()
       .default('active'),
     createdAt: at('created_at').notNull().defaultNow(),
+    // Start and each turn; the ≤8 concurrent sessions are the active ones seen lately (DECISIONS 54).
+    lastActiveAt: at('last_active_at').notNull().defaultNow(),
   },
-  (t) => [index('guest_sessions_created_idx').on(t.createdAt)],
+  (t) => [
+    index('guest_sessions_created_idx').on(t.createdAt),
+    index('guest_sessions_ip_hash_idx').on(t.ipHash),
+  ],
 );
+
+// §9.6: the daily-rotating salt of the guest IP hash. Only today's row is kept (UTC day).
+export const ipSalts = pgTable('ip_salts', {
+  day: text('day').primaryKey(), // YYYY-MM-DD
+  salt: text('salt').notNull(),
+  createdAt: at('created_at').notNull().defaultNow(),
+});
 
 export const playthroughs = pgTable('playthroughs', {
   id: uuid('id').primaryKey().defaultRandom(),

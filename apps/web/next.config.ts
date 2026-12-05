@@ -10,9 +10,11 @@ const config: NextConfig = {
   env: {
     NEXT_PUBLIC_API_ORIGIN:
       process.env.NEXT_PUBLIC_API_ORIGIN ?? 'https://api.questpal.kimnejudne.dev',
-    // Placeholder until the Turnstile feature sets Kim's real (public) site key.
+    // Locally Cloudflare's invisible always-pass test key; on Vercel a placeholder until Kim sets
+    // the real (public) site key here or in the project's env (DECISIONS 54, Kim check F32).
     NEXT_PUBLIC_TURNSTILE_SITE_KEY:
-      process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? 'turnstile-site-key-placeholder',
+      process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ??
+      (local ? '1x00000000000000000000BB' : 'turnstile-site-key-placeholder'),
   },
   // On Vercel, vercel.json does the rewrite. Locally, `pnpm dev` and `pnpm start` do it here.
   async rewrites() {

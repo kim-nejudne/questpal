@@ -39,6 +39,9 @@ const schema = z.object({
     .string()
     .regex(/^[a-z_]+(,[a-z_]+)*$/, 'must be comma-separated flag names')
     .optional(),
+  // Dev and CI only: turns off the per-IP, concurrency and turn-rate limits on a pglite:// database,
+  // since playtests start many sessions from one machine (DECISIONS 54). Ignored on Postgres.
+  PGLITE_DEMO_LIMITS: z.literal('off', 'must be off').optional(),
 });
 
 export type Env = z.infer<typeof schema>;

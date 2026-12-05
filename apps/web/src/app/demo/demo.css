@@ -203,3 +203,12 @@
     transform: none;
   }
 }
+
+/* Turnstile's container takes no room until Cloudflare asks for a tap (then its ~300 px box). */
+.demo-turnstile {
+  max-width: 100%;
+  overflow: hidden;
+}
+.demo-turnstile:empty {
+  display: none;
+}

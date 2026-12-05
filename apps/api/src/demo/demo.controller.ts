@@ -44,7 +44,8 @@ class StartBody extends zodDto(StartDemoSession) {}
 class TurnBody extends zodDto(DemoTurn) {}
 class RollBody extends zodDto(DemoRoll) {}
 
-type Request = { headers: Record<string, string | string[] | undefined> };
+/** `ip` is the client two hops back (`trust proxy` = 2: Vercel's rewrite, then nginx; §9.3). */
+type Request = { headers: Record<string, string | string[] | undefined>; ip?: string };
 type Response = { cookie(name: string, value: string, options: object): void };
 type SseResponse = {
   headersSent: boolean;
@@ -66,6 +67,9 @@ function guestOf(req: Request, secret: string): string {
   if (!guestId) throw new NotFoundException({ error: 'no_session' });
   return guestId;
 }
+
+// Express always sets `ip` for a request off a socket; the fallback only keeps the type honest.
+const ipOf = (req: Request) => req.ip ?? 'unknown';
 
 const cookieOf = (req: Request) =>
   typeof req.headers.cookie === 'string' ? req.headers.cookie : undefined;
@@ -97,13 +101,17 @@ export class DemoController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<DemoSessionView> {
-    // shortcut: read here, written after the start, so two parallel starts can both pass; F32's
-    // per-IP count backstops it.
+    // shortcut: read here, written after the start, so two parallel starts can both pass; the
+    // per-IP count in DemoLimits.admit is atomic and backstops it.
     const { day, plays } = this.playsToday(req);
     if (plays >= DEMO_SESSIONS_PER_DAY)
       throw new HttpException({ error: 'daily_limit', message: DAILY_LIMIT_MESSAGE }, 429);
     const ua = req.headers['user-agent'];
-    const { guestId, view } = await this.demo.start(body, typeof ua === 'string' ? ua : undefined);
+    const { guestId, view } = await this.demo.start(
+      body,
+      typeof ua === 'string' ? ua : undefined,
+      ipOf(req),
+    );
     // Secure is fine on http://localhost too: browsers treat it as a secure context.
     res.cookie(GUEST_COOKIE, signGuestId(guestId, this.secret), {
       httpOnly: true,
@@ -183,7 +191,7 @@ export class DemoTurnsController {
       write(`id: ${++id}\ndata: ${JSON.stringify(event)}\n\n`);
     };
     try {
-      await this.demo.turn(guestId, body, emit);
+      await this.demo.turn(guestId, body, emit, ipOf(req));
     } catch (err) {
       if (!res.headersSent) throw err;
       this.logger.warn(`Demo turn failed mid-stream: ${(err as Error).name}`);

@@ -11,6 +11,7 @@ import { FlagsService } from '../flags/flags.service.js';
 import { zodDto, ZodBodyPipe } from '../http/zod-body.pipe.js';
 import { PlayRepository } from '../play/play.repository.js';
 import { TurnGate } from '../turns/turn-gate.js';
+import { NO_DEMO_LIMITS } from './limits.js';
 import { readGuestId, readPlays, signGuestId, signPlays } from './guest-cookie.js';
 
 let database: Database;
@@ -19,14 +20,21 @@ let base: string;
 
 beforeAll(async () => {
   database = await testDatabase();
-  app = await createApp(database, { logger: false });
+  // The F32 visitor limits have their own tests (limits.test.ts); here they'd trip on the many starts.
+  app = await createApp(database, { logger: false, demo: { limits: NO_DEMO_LIMITS } });
   await app.listen(0, '127.0.0.1');
   base = await app.getUrl();
 });
 afterAll(() => app.close());
 beforeEach(() => app.get(FlagsService).set('demo_enabled', true));
 
-const body = { oneShotId: 'test-oneshot', archetype: 'protector', name: 'Pip', ageGroup: '9-10' };
+const body = {
+  oneShotId: 'test-oneshot',
+  archetype: 'protector',
+  name: 'Pip',
+  ageGroup: '9-10',
+  turnstileToken: 'XXXX.DUMMY.TOKEN.XXXX', // Cloudflare's test token; the test secret passes it
+};
 
 const post = (b: unknown, headers: Record<string, string> = {}) =>
   fetch(`${base}/api/demo/sessions`, {
@@ -97,8 +105,9 @@ describe('demo sessions', () => {
       ageGroup: '9-10',
       deviceClass: 'mobile',
       status: 'active',
-      ipHash: null,
     });
+    // F32: the IP is kept only as its salted hash (§9.6).
+    expect(row!.ipHash).toMatch(/^[\w-]{43}$/);
   });
 
   it('without a new name the hero keeps its themed name', async () => {
@@ -191,6 +200,8 @@ describe('demo sessions', () => {
       { ...body, ageGroup: '13-14' },
       { ...body, archetype: 'dragon' },
       { archetype: 'protector', ageGroup: '9-10' },
+      { ...body, turnstileToken: '' },
+      { ...body, turnstileToken: undefined },
     ]) {
       const res = await post(bad);
       expect(res.status).toBe(400);

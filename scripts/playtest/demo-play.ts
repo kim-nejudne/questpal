@@ -3,9 +3,9 @@
 // turns, the Try chip shows after turn 3, a refresh restores the story, the end goes to /demo/end.
 import assert from 'node:assert/strict';
 import type { Page } from 'playwright';
-import type { Harness } from './harness.ts';
+import { TURNSTILE_TOKEN, type Harness } from './harness.ts';
 
-const START = { oneShotId: 'test-oneshot', archetype: 'sharpshooter', ageGroup: '9-10', name: 'Wren' }; // prettier-ignore
+const START = { oneShotId: 'test-oneshot', archetype: 'sharpshooter', ageGroup: '9-10', name: 'Wren', turnstileToken: TURNSTILE_TOKEN }; // prettier-ignore
 
 export async function startSession(page: Page): Promise<void> {
   const status = await page.evaluate(async (body) => {

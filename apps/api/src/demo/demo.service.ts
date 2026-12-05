@@ -3,6 +3,7 @@
 import { randomUUID } from 'node:crypto';
 import {
   ConflictException,
+  ForbiddenException,
   HttpException,
   Inject,
   Injectable,
@@ -48,7 +49,9 @@ import { SpendService } from '../spend/spend.service.js';
 import { TurnGate } from '../turns/turn-gate.js';
 import { RNG, TurnService } from '../turns/turn.service.js';
 import { GUEST_COOKIE_MAX_AGE_MS } from './guest-cookie.js';
+import { DemoLimits } from './limits.js';
 import { demoRecap } from './recap.js';
+import { TurnstileService } from './turnstile.js';
 
 /**
  * Kept back for the closing call: once a session has spent $0.30 minus this, its next turn is the
@@ -69,10 +72,13 @@ export class DemoService {
     @Inject(TurnService) private readonly turnService: TurnService,
     @Inject(RNG) private readonly rng: Rng,
     @Inject(SpendService) private readonly spend: SpendService,
+    @Inject(DemoLimits) private readonly limits: DemoLimits,
+    @Inject(TurnstileService) private readonly turnstile: TurnstileService,
   ) {}
 
   /** Theme pick (`/demo`): each demo one-shot that exists here, public fields only (DECISIONS 49). */
-  // shortcut: no rate limit yet (one spend sum and ≤3 campaign reads a call); F32 limits demo routes.
+  // shortcut: no rate limit (one spend sum and ≤3 campaign reads a call, no model call); add a
+  // per-IP window here if the list's load ever shows up.
   async oneShots(): Promise<DemoOneShotCard[]> {
     await this.refuseIfCapped();
     const cards: DemoOneShotCard[] = [];
@@ -103,14 +109,20 @@ export class DemoService {
   }
 
   /**
-   * Starts a session; returns its id (for the cookie) and its first view. Turnstile, the 3-a-day and
-   * ≤8-concurrent limits are F32's. A demo budget that can't pay for one call is paused (DECISIONS 49).
+   * Starts a session; returns its id (for the cookie) and its first view. A demo budget that can't
+   * pay for one call is paused (DECISIONS 49). Then Turnstile, and the per-IP and concurrency limits
+   * as the guest row goes in (DECISIONS 54).
    */
   async start(
     body: StartDemoSession,
     userAgent: string | undefined,
+    ip: string,
   ): Promise<{ guestId: string; view: DemoSessionView }> {
     await this.refuseIfCapped();
+    const passed = await this.turnstile.verify(body.turnstileToken).catch(() => {
+      throw new ServiceUnavailableException({ error: 'snack_break', message: SNACK_BREAK });
+    });
+    if (!passed) throw new ForbiddenException({ error: 'turnstile_failed' });
     const version = await this.demoVersion(body.oneShotId);
     const campaign = Campaign.parse(version.json);
     const companion = COMPANION_FOR[body.archetype];
@@ -119,16 +131,13 @@ export class DemoService {
     const companionName = themed(companion);
     if (!heroName || !companionName) throw new NotFoundException({ error: 'unknown_hero' });
 
-    const [guest] = await this.db
-      .insert(guestSessions)
-      .values({
-        oneShotId: body.oneShotId,
-        ageGroup: body.ageGroup,
-        // §9.6: the device is kept only as mobile or desktop.
-        deviceClass: /Mobi|Android|iPhone|iPad/i.test(userAgent ?? '') ? 'mobile' : 'desktop',
-      })
-      .returning({ id: guestSessions.id });
-    const guestId = guest!.id;
+    const guestId = await this.limits.admit({
+      oneShotId: body.oneShotId,
+      ageGroup: body.ageGroup,
+      ipHash: await this.limits.ipHash(ip),
+      // §9.6: the device is kept only as mobile or desktop.
+      deviceClass: /Mobi|Android|iPhone|iPad/i.test(userAgent ?? '') ? 'mobile' : 'desktop',
+    });
     try {
       await this.play.create({
         campaignVersionId: version.id,
@@ -225,6 +234,7 @@ export class DemoService {
     guestId: string,
     body: DemoTurn,
     emit: (event: TurnStreamEvent) => void,
+    ip: string,
   ): Promise<void> {
     const found = await this.find(guestId);
     if (!found) throw new NotFoundException({ error: 'no_session' });
@@ -250,6 +260,9 @@ export class DemoService {
         if (!text) throw new HttpException({ error: 'unknown_choice' }, 400);
       }
       if (!text && stored.count > 0) throw new HttpException({ error: 'action_required' }, 400);
+      // Counted only when the turn will run: a refused or double-tapped one costs nothing. A turn
+      // that fails later still counts, as its calls may have cost something (DECISIONS 54).
+      this.limits.takeTurn(guestId, await this.limits.ipHash(ip));
 
       const closing =
         stored.count + 1 >= DEMO_TURN_CAP ||
@@ -410,7 +423,7 @@ export class DemoService {
   private async setTurnsUsed(guestId: string, turnsUsed: number, ended = false): Promise<void> {
     await this.db
       .update(guestSessions)
-      .set({ turnsUsed, ...(ended && { status: 'ended' as const }) })
+      .set({ turnsUsed, lastActiveAt: this.now(), ...(ended && { status: 'ended' as const }) })
       .where(eq(guestSessions.id, guestId));
   }
 
@@ -436,8 +449,12 @@ export class DemoService {
     emit({ type: 'done', turnId, choices: [], next: { mode: 'party', heroIds: [] }, ended: true });
   }
 
-  /** §4.2/§9.5: a demo budget (lifetime, month or day) that can't pay for one more call is paused. */
+  /**
+   * §4.2/§9.5: a demo budget (lifetime, month or day) that can't pay for one more call is paused, and
+   * so is a production demo without TURNSTILE_SECRET_KEY ("not configured").
+   */
   private async refuseIfCapped(): Promise<void> {
+    if (!this.turnstile.configured) throw new ServiceUnavailableException({ paused: true });
     if (await this.spend.categoryCapFor('demo', CLOSING_RESERVE_USD))
       throw new ServiceUnavailableException({ paused: true });
   }

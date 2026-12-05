@@ -4,6 +4,7 @@
 // full viewport height, no page scroll.
 import {
   DEMO_TEXT_MAX,
+  SLOW_DOWN_MESSAGE,
   SNACK_BREAK,
   ThemeId,
   skinFor,
@@ -43,7 +44,7 @@ const subscribeMotion = (cb: () => void) => {
 
 export function DemoPlay() {
   const router = useRouter();
-  const { view, turns, live, phase, choices, glow, rollUi, send, retry, roll, endRoll } =
+  const { view, turns, live, phase, slow, choices, glow, rollUi, send, retry, roll, endRoll } =
     useDemoPlay();
   const reducedMotion = useSyncExternalStore(
     subscribeMotion,
@@ -189,7 +190,7 @@ export function DemoPlay() {
         {phase === 'error' && (
           <Panel className="play-error" role="alert">
             <p>
-              <Icon name="raised-hand" /> {SNACK_BREAK}.
+              <Icon name="raised-hand" /> {slow ? SLOW_DOWN_MESSAGE : `${SNACK_BREAK}.`}
             </p>
             <Button size="sm" icon="repeat" onClick={retry}>
               Try again

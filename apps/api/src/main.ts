@@ -1,6 +1,7 @@
 import { loadEnv, type Env } from './config/env.js';
 import { createApp } from './create-app.js';
 import { openDatabase, type Database } from './db/database.js';
+import { NO_DEMO_LIMITS } from './demo/limits.js';
 import { startupMessage } from './startup-message.js';
 
 let env: Env;
@@ -26,7 +27,16 @@ const app = await createApp(db, {
   },
   alerts: { ntfyTopic: env.NTFY_TOPIC },
   cookieSecret: env.COOKIE_SECRET,
+  demo: {
+    turnstileSecret: env.TURNSTILE_SECRET_KEY,
+    limits:
+      env.PGLITE_DEMO_LIMITS === 'off' && env.DATABASE_URL.startsWith('pglite://')
+        ? NO_DEMO_LIMITS
+        : undefined,
+  },
 });
+if (env.LLM_MODE === 'live' && !env.TURNSTILE_SECRET_KEY)
+  console.warn('TURNSTILE_SECRET_KEY is unset: the demo stays paused (not configured).');
 await app.listen(env.PORT, '0.0.0.0');
 
 // In the container Node is PID 1, which has no default SIGTERM action: without this, `docker stop`

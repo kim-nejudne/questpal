@@ -19,6 +19,7 @@ import { LlmService } from '../llm/llm.service.js';
 import { PlayRepository } from '../play/play.repository.js';
 import { TurnGate } from '../turns/turn-gate.js';
 import { CLOSING_SCENE } from './demo.service.js';
+import { NO_DEMO_LIMITS } from './limits.js';
 
 let database: Database;
 let app: NestExpressApplication;
@@ -26,7 +27,7 @@ let base: string;
 
 beforeAll(async () => {
   database = await testDatabase();
-  app = await createApp(database, { logger: false });
+  app = await createApp(database, { logger: false, demo: { limits: NO_DEMO_LIMITS } });
   await app.listen(0, '127.0.0.1');
   base = await app.getUrl();
 });
@@ -41,7 +42,12 @@ async function start() {
   const res = await fetch(`${base}/api/demo/sessions`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ oneShotId: 'test-oneshot', archetype: 'protector', ageGroup: '9-10' }),
+    body: JSON.stringify({
+      oneShotId: 'test-oneshot',
+      archetype: 'protector',
+      ageGroup: '9-10',
+      turnstileToken: 'XXXX.DUMMY.TOKEN.XXXX',
+    }),
   });
   expect(res.status).toBe(201);
   const cookie = res.headers.get('set-cookie')!.split(';')[0]!;
