@@ -19,15 +19,16 @@ import {
   type JoinLookup,
   type JoinSeat,
   type JoinView,
+  type SeatInfo,
   type SeatView,
   type TableView,
   type Visibility,
 } from '@questpal/shared';
-import { and, eq, max, ne } from 'drizzle-orm';
+import { and, eq, max, ne, sql } from 'drizzle-orm';
 import { CLOCK, type Clock } from '../clock.js';
 import type { Db } from '../db/database.js';
 import { DB } from '../db/db.module.js';
-import { campaigns, campaignVersions, gameState, heroes, playthroughs, seats, tables } from '../db/schema.js'; // prettier-ignore
+import { campaigns, campaignVersions, gameState, heroes, kidProfiles, playthroughs, seats, tables } from '../db/schema.js'; // prettier-ignore
 import { SlidingWindow } from '../demo/limits.js';
 import { appendTableEvents, type Tx } from '../play/play.repository.js';
 import { TableHub } from '../play/table-hub.js';
@@ -280,6 +281,42 @@ export class TablesService {
       .where(eq(seats.tokenHash, sha256(token)));
     if (!row || row.status === 'ended' || row.expiresAt <= this.now()) return null;
     return { seatId: row.seatId, tableId: row.tableId, seatNo: row.seatNo, heroId: row.heroId };
+  }
+
+  /**
+   * The player device's start (F60): its seat, the table's title, theme and seats, and whether its
+   * kid may use the mic. Everything is reached from the seat token, never from the request.
+   */
+  async seatInfo(seat: SeatSession): Promise<SeatInfo | null> {
+    const [row] = await this.db
+      .select({
+        t: tables,
+        title: campaigns.title,
+        themeId: sql<string>`${campaignVersions.json} -> 'meta' ->> 'themeId'`,
+      })
+      .from(tables)
+      .innerJoin(playthroughs, eq(playthroughs.id, tables.playthroughId))
+      .innerJoin(campaignVersions, eq(campaignVersions.id, playthroughs.campaignVersionId))
+      .innerJoin(campaigns, eq(campaigns.id, campaignVersions.campaignId))
+      .where(eq(tables.id, seat.tableId));
+    if (!row) return null;
+    const [kid] = seat.heroId
+      ? await this.db
+          .select({ mic: kidProfiles.micEnabled })
+          .from(heroes)
+          .innerJoin(kidProfiles, eq(kidProfiles.id, heroes.kidProfileId))
+          .where(and(eq(heroes.id, seat.heroId), eq(heroes.playthroughId, row.t.playthroughId)))
+      : [];
+    return {
+      tableId: row.t.id,
+      seatNo: seat.seatNo,
+      heroId: seat.heroId,
+      title: row.title,
+      themeId: row.themeId,
+      status: row.t.status,
+      mic: kid?.mic ?? false,
+      seats: await seatsOf(this.db, row.t),
+    };
   }
 
   /** Whether the seat still exists (a parent may have removed it), and its table's state. */

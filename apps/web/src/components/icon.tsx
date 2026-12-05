@@ -44,6 +44,12 @@ export const ICON_NAMES = [
   'family',
   'point-up',
   'mobile-phone',
+  'pencil',
+  'wastebasket',
+  'stopwatch',
+  'dizzy',
+  'muscle',
+  'brain',
   // Skin art, not Noto (public/icons/README.md): the sci-fi archetype portraits.
   'scifi-protector',
   'scifi-sharpshooter',

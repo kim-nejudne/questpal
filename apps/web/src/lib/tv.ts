@@ -36,7 +36,8 @@ const KEEP_REPLIES = 3;
 const ROUND_SECONDS = 60;
 const num = (v: unknown) => (typeof v === 'number' ? v : null);
 
-export const tvStart = (table: TableView): Tv => ({
+/** The seat device starts from its `SeatInfo` the same way (F60). */
+export const tvStart = (table: Pick<TableView, 'seats' | 'status'>): Tv => ({
   seats: table.seats,
   notice: null,
   game: null,

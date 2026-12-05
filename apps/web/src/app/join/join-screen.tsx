@@ -1,15 +1,9 @@
 'use client';
 // `/join` and `/join/:code` (spec §4.5, DESIGN.md "/join/:code", F58): a kid's phone finds the table
 // by the typed code or the QR's link (`/join/<code>#<token>`), picks an empty seat and gets the seat
-// cookie. Then the seats stay live from the seat's own stream, so the phone sees the others join.
-// Hero creation on a new playthrough is F64; the seat screen is F60. SPEC-QUESTION: DECISIONS 78.
-import {
-  JOIN_CODE_LENGTH,
-  JoinCode,
-  type JoinView,
-  type SeatView,
-  type TableStreamEvent,
-} from '@questpal/shared';
+// cookie, then goes to the seat screen (`/seat`, F60). Hero creation on a new playthrough is F64.
+// SPEC-QUESTION: DECISIONS 78.
+import { JOIN_CODE_LENGTH, JoinCode, type JoinView } from '@questpal/shared';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Button } from '../../components/button';
@@ -17,15 +11,13 @@ import { Icon } from '../../components/icon';
 import { Panel } from '../../components/panel';
 import { Portrait } from '../../components/portrait';
 import type { ApiReply } from '../../lib/demo-api';
-import { JOIN_PROBLEM, joinProblem, seatStreamUrl, tokenFromHash, type JoinProblem } from '../../lib/join'; // prettier-ignore
-import { seatsAfter } from '../../lib/table';
+import { JOIN_PROBLEM, joinProblem, tokenFromHash, type JoinProblem } from '../../lib/join';
 import { ARCHETYPE, portraitOf } from '../demo/archetypes';
 
 type Step =
   | { s: 'code'; problem?: JoinProblem }
   | { s: 'loading' }
-  | { s: 'pick'; view: JoinView; problem?: JoinProblem }
-  | { s: 'joined'; title: string; seatNo: number; seats: SeatView[] };
+  | { s: 'pick'; view: JoinView; problem?: JoinProblem };
 
 async function post(path: string, body: unknown): Promise<ApiReply | null> {
   try {
@@ -51,8 +43,6 @@ function Heading({ children }: { children: ReactNode }) {
     </h1>
   );
 }
-
-const seatLabel = (s: SeatView) => (s.name ? `Seat ${s.seatNo}: ${s.name}` : `Seat ${s.seatNo}`);
 
 /** Keyed by the code (the pages pass `key`), so a new code starts afresh. */
 export function JoinScreen({ code: raw }: { code: string }) {
@@ -83,10 +73,7 @@ export function JoinScreen({ code: raw }: { code: string }) {
   async function join(seatNo: number) {
     const token = qr.current?.token;
     const r = await post('join', { code, seatNo, ...(token ? { token } : {}) });
-    if (r?.status === 201 && step.s === 'pick') {
-      const seats = step.view.seats.map((s) => (s.seatNo === seatNo ? { ...s, taken: true } : s));
-      return setStep({ s: 'joined', title: step.view.title, seatNo, seats });
-    }
+    if (r?.status === 201) return router.push('/seat');
     const problem = joinProblem(r);
     if (problem === 'taken') return load('taken'); // the seats as they are now
     if (problem === 'offline' && step.s === 'pick') return setStep({ ...step, problem });
@@ -109,18 +96,16 @@ export function JoinScreen({ code: raw }: { code: string }) {
       </p>
     );
   if (step.s === 'code') return <CodeForm initial={code} problem={step.problem} onFind={find} />;
-  if (step.s === 'pick')
-    return (
-      <SeatPick
-        step={step}
-        onJoin={join}
-        onAgain={() => {
-          setStep({ s: 'loading' });
-          void load();
-        }}
-      />
-    );
-  return <Joined title={step.title} seatNo={step.seatNo} initial={step.seats} onAgain={find} />;
+  return (
+    <SeatPick
+      step={step}
+      onJoin={join}
+      onAgain={() => {
+        setStep({ s: 'loading' });
+        void load();
+      }}
+    />
+  );
 }
 
 function CodeForm({
@@ -251,104 +236,6 @@ function SeatPick({
           {seat.name ? `Join as ${seat.name}` : `Join Seat ${seat.seatNo}`}
         </Button>
       )}
-    </>
-  );
-}
-
-function Joined({
-  title,
-  seatNo,
-  initial,
-  onAgain,
-}: {
-  title: string;
-  seatNo: number;
-  initial: SeatView[];
-  onAgain: (code: string) => void;
-}) {
-  const [seats, setSeats] = useState(initial);
-  const seatsNow = useRef(initial);
-  const [notice, setNotice] = useState('');
-  const [link, setLink] = useState<'connecting' | 'live' | 'reconnecting' | 'gone' | 'ended'>(
-    'connecting',
-  );
-
-  useEffect(() => {
-    const source = new EventSource(seatStreamUrl(process.env.NEXT_PUBLIC_API_ORIGIN ?? ''), {
-      withCredentials: true,
-    });
-    source.onopen = () => setLink('live');
-    // A closed source got 204/401: the seat was freed or its session is over.
-    source.onerror = () =>
-      setLink((l) => (l === 'ended' ? l : source.readyState === EventSource.CLOSED ? 'gone' : 'reconnecting')); // prettier-ignore
-    source.onmessage = (m: MessageEvent<string>) => {
-      const msg = JSON.parse(m.data) as TableStreamEvent;
-      if (msg.type !== 'tool_event') return; // the TV's messages (F59) mean nothing here yet
-      const { event } = msg;
-      if (event.type === 'table_ended') return setLink('ended');
-      const next = seatsAfter(seatsNow.current, event);
-      seatsNow.current = next.seats;
-      setSeats(next.seats);
-      if (next.notice) setNotice(next.notice);
-    };
-    return () => source.close();
-  }, []);
-
-  if (link === 'ended')
-    return (
-      <Panel className="demo-status" role="status">
-        <p>This adventure session is over. Thanks for playing!</p>
-      </Panel>
-    );
-  if (link === 'gone')
-    return (
-      <>
-        <Panel className="demo-status" role="alert">
-          <p>This phone isn’t at the table any more. Ask a grown-up, or join again.</p>
-        </Panel>
-        <CodeForm initial="" onFind={onAgain} />
-      </>
-    );
-  const mine = seats.find((s) => s.seatNo === seatNo);
-  return (
-    <>
-      <header className="demo-heading">
-        <span className="demo-kicker">
-          {title} ·{' '}
-          {link === 'live' ? '● Live' : link === 'connecting' ? '○ Connecting…' : '○ Reconnecting…'}
-        </span>
-        <Heading>{mine?.name ? `You’re ${mine.name}!` : `You’re in Seat ${seatNo}!`}</Heading>
-      </header>
-      <p>Look at the table screen: the adventure starts there.</p>
-      <p role="status" className="join-notice">
-        {notice && (
-          <>
-            <Icon name="mobile-phone" /> {notice}
-          </>
-        )}
-      </p>
-      <Panel as="section" className="join-seats" aria-labelledby="join-seats">
-        <h2 id="join-seats">At the table</h2>
-        <ul>
-          {seats.map((s) => (
-            <li key={s.seatNo}>
-              <span>
-                {seatLabel(s)}
-                {s.seatNo === seatNo && ' (you)'}
-              </span>
-              <span className="demo-help">
-                {s.taken ? (
-                  <>
-                    <Icon name="check" /> Joined
-                  </>
-                ) : (
-                  '＋ Open'
-                )}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </Panel>
     </>
   );
 }

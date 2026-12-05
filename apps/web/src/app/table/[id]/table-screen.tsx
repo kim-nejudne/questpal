@@ -27,6 +27,7 @@ import { familyApi } from '../../../lib/family-api';
 import { readAloud, useReadAloud } from '../../../lib/speech';
 import { tableStreamUrl } from '../../../lib/table';
 import { roundLine, secondsLeft, tvAfter, tvStart, type Tv } from '../../../lib/tv';
+import { useNow } from '../../../lib/use-now';
 import { portraitOf } from '../../demo/archetypes';
 import { useSkin } from '../../demo/skin';
 import { NotReady } from '../../family/family-panel';
@@ -73,16 +74,6 @@ export function TableScreen({ playthroughId }: { playthroughId: string }) {
       )}
     </main>
   );
-}
-
-/** A clock for the ring and the code's 30 minutes, ticking each second. */
-function useNow(): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(id);
-  }, []);
-  return now;
 }
 
 const STATE: Record<RoundHeroState, { icon: IconName; word: string; ok?: true }> = {

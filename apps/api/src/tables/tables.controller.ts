@@ -26,6 +26,7 @@ import {
   type EngineEvent,
   type JoinedSeat,
   type JoinView,
+  type SeatInfo,
   type TableStreamEvent,
   type TableView,
   type Visibility,
@@ -256,6 +257,15 @@ export class JoinController {
       ...(isLocal(host) ? {} : { domain: host }),
     });
     return seat;
+  }
+
+  /** The player device's start (F60); 401 once the seat is gone, so the phone offers to join again. */
+  @Get('seat')
+  async seat(@Req() req: Request): Promise<SeatInfo> {
+    const seat = await this.tables.seatOf(cookieValue(req, SEAT_COOKIE));
+    const info = seat && (await this.tables.seatInfo(seat));
+    if (!info) throw new UnauthorizedException({ error: 'no_seat' });
+    return info;
   }
 
   /** A seat's stream: public rows and its own hero's (`hero:<id>`), never another hero's. */

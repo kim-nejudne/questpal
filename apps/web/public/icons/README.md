@@ -48,6 +48,12 @@ the last commit whose repository license is Apache-2.0. Renamed to the names `<I
 | family       | 👪    | 1f46a     |
 | point-up     | 👆    | 1f446     |
 | mobile-phone | 📱    | 1f4f1     |
+| pencil       | ✏️    | 270f      |
+| wastebasket  | 🗑️    | 1f5d1     |
+| stopwatch    | ⏱️    | 23f1      |
+| dizzy        | 💫    | 1f4ab     |
+| muscle       | 💪    | 1f4aa     |
+| brain        | 🧠    | 1f9e0     |
 
 ## Skin art
 

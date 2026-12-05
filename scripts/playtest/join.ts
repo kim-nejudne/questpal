@@ -1,7 +1,7 @@
 // F58: `/join/:code` with the table and two phones in their own browser contexts, seeing each other:
-// a phone joins by the QR's link (the token leaves the address bar), the table shows "📱 Someone
-// joined Seat 3", a second phone types the code, loses a seat to a race and joins another, and the
-// first phone sees it join; the table removes the first phone's seat. Wrong and expired codes go
+// a phone joins by the QR's link (the token leaves the address bar) and lands on `/seat` (F60), the
+// table shows "📱 Someone joined Seat 3", a second phone types the code, loses a seat to a race and
+// joins another, and the first phone sees it join; the table removes the first phone's seat. Wrong and expired codes go
 // through the real API (404). The signed-in parent and the table's API are route-mocked over one
 // shared event log (the dev API has no admin to invite a parent, as F54–F57); tables.test.ts covers
 // the real joins, cookies and streams.
@@ -88,6 +88,11 @@ function fakeApi(origin: string) {
       mine = seatNo;
       return r.fulfill({ status: 201, json: { tableId: TABLE.id, seatNo, heroId: null } });
     });
+    await page.route('**/api/seat', (r) =>
+      mine !== null && taken.has(mine)
+        ? r.fulfill({ json: { tableId: TABLE.id, seatNo: mine, heroId: null, title: TABLE.title, themeId: 'fantasy', status: 'lobby', mic: false, seats: seats() } }) // prettier-ignore
+        : r.fulfill({ status: 401, json: { error: 'no_seat' } }),
+    );
     await page.route('**/api/seat/stream', (r) =>
       mine !== null && taken.has(mine)
         ? stream(r)
@@ -132,7 +137,8 @@ export default async function join(h: Harness): Promise<void> {
   await h.screenshot('join-pick');
   await a.getByRole('button', { name: /Seat 3/ }).click();
   await a.getByRole('button', { name: 'Join Seat 3' }).click();
-  await a.getByRole('heading', { name: 'You’re in Seat 3!' }).waitFor();
+  await a.waitForURL('**/seat');
+  await a.getByText('You’re in Seat 3!').waitFor();
 
   // The table sees phone A.
   await tv.getByRole('status').filter({ hasText: 'Someone joined Seat 3' }).waitFor();
@@ -155,22 +161,21 @@ export default async function join(h: Harness): Promise<void> {
   await b.getByRole('alert').filter({ hasText: 'Someone just took that seat.' }).waitFor();
   assert.equal(await b.getByRole('button', { name: /Seat 2/ }).count(), 0, 'the list is fresh');
   await b.getByRole('button', { name: 'Join Seat 1' }).click();
-  await b.getByRole('heading', { name: 'You’re in Seat 1!' }).waitFor();
-  await layout(b, 360, '/join joined at 360');
+  await b.waitForURL('**/seat');
+  await b.getByText('You’re in Seat 1!').waitFor();
+  await layout(b, 360, '/seat joined at 360');
 
   // Phone A sees phone B, and so does the table.
   await a.getByRole('status').filter({ hasText: 'Someone joined Seat 1' }).waitFor();
-  const seatsA = a.getByRole('region', { name: 'At the table' });
-  await seatsA.getByRole('listitem').filter({ hasText: 'Seat 1' }).filter({ hasText: 'Joined' }).waitFor(); // prettier-ignore
-  await seatsA.getByRole('listitem').filter({ hasText: 'Seat 3 (you)' }).waitFor();
   await party.filter({ hasText: 'Seat 1' }).filter({ hasText: 'Joined' }).waitFor();
-  await layout(a, 390, '/join joined');
+  await layout(a, 390, '/seat joined');
   await h.screenshot('join-joined');
 
-  // The table frees seat 3: phone A's seat stream is refused and it offers the code again.
+  // The table frees seat 3: phone A's seat stream is refused and it offers to join again.
   await tv.getByRole('button', { name: 'Settings' }).click();
   await tv.getByRole('button', { name: 'Remove Seat 3' }).click();
-  await a.getByText('This phone isn’t at the table any more.').waitFor({ timeout: 10_000 });
+  await a.getByText('This phone isn’t at a table right now.').waitFor({ timeout: 10_000 });
+  await a.getByRole('link', { name: 'Join a table' }).click();
   await a.getByLabel('The code on the table screen').waitFor();
   await layout(a, 390, '/join removed');
 

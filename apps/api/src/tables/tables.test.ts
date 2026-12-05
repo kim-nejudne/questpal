@@ -4,6 +4,7 @@ import {
   JOIN_CODE_ALPHABET,
   type AdminInvite,
   type JoinView,
+  type SeatInfo,
   type StartedPlaythrough,
   type TableStreamEvent,
   type TableView,
@@ -14,7 +15,7 @@ import type { AuthConfig } from '../auth/auth.js';
 import { createAdminLink } from '../auth/setup-link.js';
 import { createApp } from '../create-app.js';
 import type { Database } from '../db/database.js';
-import { events, familyMembers, playthroughs, seats, tables, user } from '../db/schema.js';
+import { events, familyMembers, heroes, kidProfiles, playthroughs, seats, tables, user } from '../db/schema.js'; // prettier-ignore
 import { testDatabase } from '../db/test-db.js';
 import { appendTableEvents, PlayRepository } from '../play/play.repository.js';
 import { seedTestOneShot } from '../play/seed.js';
@@ -341,6 +342,42 @@ describe('tables, seats and device streams', () => {
       .orderBy(events.id);
     const visible = all.filter((r) => r.visibility === 'public').map((r) => r.id);
     expect([...ids.slice(0, 3), ...again.frames.map((f) => f.id)]).toEqual(visible);
+  });
+
+  it('tells a seat its table and seats, and the mic only when its kid’s parent turned it on', async () => {
+    const me = await parent('seat-info@example.com');
+    expect((await request('seat')).status).toBe(401);
+
+    const lobby = await openTable(me.cookie, await libraryStart(me.cookie));
+    const empty = cookieOf(await join({ code: lobby.code, seatNo: 2 }));
+    const info = (await (await request('seat', { cookie: empty })).json()) as SeatInfo;
+    expect(info).toMatchObject({ tableId: lobby.id, seatNo: 2, heroId: null, title: 'Test Trail', status: 'lobby', mic: false }); // prettier-ignore
+    expect(info.themeId).toBeTruthy();
+    expect(info.seats.filter((s) => s.taken).map((s) => s.seatNo)).toEqual([2]);
+
+    const id = await withHeroes(me.familyId);
+    const t = await openTable(me.cookie, id);
+    const [wren, ash] = t.seats.map((s) => s.heroId!);
+    const [kid] = await database.db
+      .insert(kidProfiles)
+      .values({
+        familyId: me.familyId,
+        nickname: 'Pip',
+        ageGroup: '6-8',
+        avatarId: 'star',
+        micEnabled: true,
+      }) // prettier-ignore
+      .returning();
+    await database.db.update(heroes).set({ kidProfileId: kid!.id }).where(eq(heroes.id, wren!));
+    const wrenSeat = cookieOf(await join({ code: t.code, seatNo: 1 }));
+    const ashSeat = cookieOf(await join({ code: t.code, seatNo: 2 }));
+    expect(await (await request('seat', { cookie: wrenSeat })).json()).toMatchObject({ heroId: wren, mic: true }); // prettier-ignore
+    expect(await (await request('seat', { cookie: ashSeat })).json()).toMatchObject({ heroId: ash, mic: false }); // prettier-ignore
+
+    await database.db.update(kidProfiles).set({ micEnabled: false }).where(eq(kidProfiles.id, kid!.id)); // prettier-ignore
+    expect(await (await request('seat', { cookie: wrenSeat })).json()).toMatchObject({ mic: false }); // prettier-ignore
+    await request(`family/tables/${t.id}/seats/1`, { method: 'DELETE', cookie: me.cookie });
+    expect((await request('seat', { cookie: wrenSeat })).status).toBe(401);
   });
 
   it('lets a parent remove a seat: its token stops working and its stream closes', async () => {

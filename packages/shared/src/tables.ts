@@ -2,6 +2,7 @@
 import { z } from 'zod';
 import type { ArchetypeId } from './campaign.js';
 import type { PlayerEvent, PlayerGame } from './projection.js';
+import type { TurnChoice } from './turn-events.js';
 
 /** The typed code's letters: no I, L or O (and no digits, so no 0 or 1) to misread. */
 export const JOIN_CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ';
@@ -65,6 +66,22 @@ export type TableView = {
 
 export type JoinedSeat = { tableId: string; seatNo: number; heroId: string | null };
 
+/**
+ * `GET /api/seat` (the seat cookie): what the player device needs before its stream (F60). `mic`:
+ * the seat's kid may use the mic (their profile's setting, off until a parent turns it on, §10.4);
+ * false before the seat has a hero or when the hero has no kid profile.
+ */
+export type SeatInfo = {
+  tableId: string;
+  seatNo: number;
+  heroId: string | null;
+  title: string;
+  themeId: string;
+  status: TableStatus;
+  mic: boolean;
+  seats: SeatView[];
+};
+
 /** A hero's part in the gathered round, for the TV's hero cards (§4.8 TV cues). */
 export type RoundHeroState = 'waiting' | 'thinking' | 'ready';
 
@@ -73,14 +90,15 @@ export type RoundHeroState = 'waiting' | 'thinking' | 'ready';
  * already this device's projection; the row's id is the SSE id, for Last-Event-ID replay. The rest
  * are what the TV draws (F59, DECISIONS 79), sent by the round loop (F61) and hero creation (F64):
  * `state` the projected game now; `writing` a round went to the DM; `reply` a DM reply, sent only
- * after it passed the output check (§7.10), so the TV may reveal and speak it; `round` who the open
- * round waits for, until `endsAt` (60 s after it opened).
+ * after it passed the output check (§7.10), so the TV may reveal and speak it, with the DM's
+ * `choices` (`end_turn`, checked with it) for the devices' suggestion buttons (F60); `round` who the
+ * open round waits for, until `endsAt` (60 s after it opened).
  */
 export type TableStreamEvent =
   | { type: 'tool_event'; event: PlayerEvent }
   | { type: 'state'; state: PlayerGame }
   | { type: 'writing' }
-  | { type: 'reply'; text: string }
+  | { type: 'reply'; text: string; choices?: TurnChoice[] }
   | { type: 'round'; endsAt: string; heroes: Record<string, RoundHeroState> };
 
 /** `/join/<code>#<token>`, the QR's link. */

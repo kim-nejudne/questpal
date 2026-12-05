@@ -164,13 +164,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F59 TV table screen
 
-- [ ] F60 Player device screen
-  - Spec: 4. Screens (4.1 Screen list, 4.6 Play, 4.8 Look); 10. Safety and privacy (10.4 Data handling)
-  - Depends: F58
-  - Done when:
-    - `/seat` matches `docs/design/mocks-src/seat.html` (phone explore and tablet): header with "● Live"/"○ Reconnecting…", the DM-asks card with time left, mic (Web Speech API, on-device where supported, shown only when the kid's mic is enabled), editable transcript, suggestions, "✅ I'm ready!"; tabs 🎤 Turn / 🎲 Dice / 🧙 My hero / 📜 Story so far on phones, the two-column layout at ≥700 px
-    - Kim check: speech recognition with a kid's voice on the family's phone or tablet
-  - Tests: playtest `seat` — 390×844 and 820×1180; speech module tested with a fake recognizer
+- [x] F60 Player device screen
 
 - [ ] F61 Gathered rounds and family output check
   - Spec: 4. Screens (4.6 Play); 7. AI engineering (7.4 Turn loop, 7.10 Guardrails)
@@ -179,6 +173,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
     - Each device records an action; when everyone taps Ready or after 60 s, one DM call resolves the round; the family flow generates, checks, then reveals (1 regeneration, then a fallback line and a flag); read-aloud on the table after the reveal
   - Tests: `rounds.test.ts` — one DM call per round with 3 devices; the 60 s timer fires with an injected clock; a failing check regenerates once then falls back
   - Note (F59, DECISIONS 79): the TV draws the table stream's `state`, `writing`, `reply` (only after the output check) and `round {endsAt, heroes}` messages (`TableStreamEvent`); this feature sends them, passes `tableId` to `PlayRepository.apply`, and decides whether they are log rows with ids (a reload then replays the story and re-speaks the newest reply) or live-only; `state` must be `projectGame` output and `reply` must follow a passed check, with a test that the table stream never carries an unprojected state or an unchecked reply (the TV trusts both)
+  - Note (F60, DECISIONS 80): `/seat` keeps the kid's draft and Ready locally (`apps/web/src/app/seat/seat-screen.tsx`, `Turn`); this feature sends them (draft ≤280 and the ready flag, which drives `round.heroes`' thinking/ready) and sends the same `state`/`writing`/`reply`/`round` messages on the **seat** stream, `state` projected for that seat's hero; `reply` carries the DM's `end_turn` `choices` (checked with the reply) for the seat's suggestion buttons
 
 - [ ] F62 Combat order and spotlight
   - Spec: 4. Screens (4.6 Play, 4.8 Look); 8. Measurement plan

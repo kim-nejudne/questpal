@@ -10,6 +10,8 @@ export async function layout(page: Page, width: number, what: string): Promise<v
   const l = await page.evaluate(() => ({
     scrollWidth: document.documentElement.scrollWidth,
     smallTargets: [...document.querySelectorAll('main a, main button, main input, main select')]
+      // A control hidden at this width (display: none) is not a target.
+      .filter((el) => el.getClientRects().length > 0)
       .map(
         (el) =>
           [
