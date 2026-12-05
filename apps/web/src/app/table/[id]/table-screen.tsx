@@ -18,6 +18,7 @@ import {
 import Link from 'next/link';
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { Button } from '../../../components/button';
+import { ChapterMap } from '../../../components/chapter-map';
 import { Die } from '../../../components/die';
 import { HpBar } from '../../../components/hp-bar';
 import { Icon, type IconName } from '../../../components/icon';
@@ -336,22 +337,18 @@ function TvScreen({ table }: { table: TableView }) {
 }
 
 function MapCard({ game }: { game: PlayerGame | null }) {
-  const place = game?.campaign.locations.find((l) => l.id === game.locationId);
   return (
     <Panel as="section" className="tv-card tv-map" aria-labelledby="tv-map">
       <h2 id="tv-map" className="tv-label">
         <Icon name="map" /> Chapter map
       </h2>
-      {/* The drawn map with fog of war is F66; until then, where the party is. */}
-      <p className="tv-place">
-        {place ? (
-          <>
-            <Icon name="footprints" /> {place.name}
-          </>
-        ) : (
-          <span className="tv-muted">The map appears when the adventure starts.</span>
-        )}
-      </p>
+      {game ? (
+        <div className="tv-map-art">
+          <ChapterMap game={game} />
+        </div>
+      ) : (
+        <p className="tv-place tv-muted">The map appears when the adventure starts.</p>
+      )}
     </Panel>
   );
 }

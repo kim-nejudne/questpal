@@ -178,12 +178,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F65 Chapters, level-up, rests and tokens
 
-- [ ] F66 Chapter map with fog of war
-  - Spec: 4. Screens (4.1 Screen list, 4.8 Look)
-  - Depends: F65
-  - Done when:
-    - An SVG map per chapter from the location graph: visited markers, current location, discovered names, undiscovered areas under fog, as `table.html` draws it; shown on the TV and in Story so far
-  - Tests: `map.test.ts` — undiscovered location names never appear in the SVG
+- [x] F66 Chapter map with fog of war
 
 - [ ] F67 Kid input safety
   - Spec: 10. Safety and privacy (10.1 Content policy, 10.4 Data handling); 7. AI engineering (7.10 Guardrails)
@@ -312,6 +307,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 ## Backlog
 
+- Chapter map layout by the graph (F66): places sit in discovery order on a two-row zigzag; a chapter with more than ~5 found places crowds its labels (on a phone sooner). Lay out by the connections (or wrap to a third row) if generated chapters grow (DECISIONS 86)
 - Hero looks and pets in the DM's party lines (F64): `sessionBlock`'s party lines name each hero's archetype only; add the hero's look and pet name (escaped) from the hero rows (both already pass the input guard at creation; DECISIONS 84)
 - Change my hero (F64): before Start, let a seat redo its hero (today a seat with a hero gets 409 `has_hero`; a parent can remove the seat, which deletes the draft, and the kid joins again)
 - Spotlight eval (F62): turn on the DM suite's two `spotlight` cases (`evals/suites/dm.json`, skipped since F41) with §8's turn-share assertion (max/min rounds acted over 10 rounds of a scripted 2-player party). Needs the runner to play per-hero actions and read `tables.spotlight_counts`-style counts (DECISIONS 63, 82)

@@ -380,3 +380,44 @@
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
+
+/* Chapter map (DESIGN.md "Chapter map"): dotted gold path, raised visited markers with a gold
+   ring, the party's place in the accent color, names 20 px bold, fog with "?" marks. */
+.chapter-map {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible; /* the fog's blur fades into the card's padding */
+}
+.chapter-map .map-path {
+  fill: none;
+  stroke: var(--color-rule);
+  stroke-width: 4;
+  stroke-dasharray: 2 12;
+  stroke-linecap: round;
+}
+.chapter-map .map-visited {
+  fill: var(--color-surface-raised);
+  stroke: var(--color-rule);
+  stroke-width: 3;
+}
+.chapter-map .map-here {
+  fill: var(--color-accent);
+}
+.chapter-map .map-name {
+  fill: var(--color-text);
+  font-family: var(--font-body);
+  font-size: 20px;
+  font-weight: var(--weight-bold);
+}
+.chapter-map .map-fog {
+  fill: var(--color-text);
+  opacity: 0.28;
+}
+.chapter-map .map-unknown {
+  fill: var(--color-text);
+  text-anchor: middle;
+  font-family: var(--font-body);
+  font-size: 30px;
+  font-weight: var(--weight-bold);
+}

@@ -104,8 +104,60 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 - [ ] F63: needs heroes at a table, so try it once F64 lands, with family play on in `/admin`. In `/family/kids/<id>` turn **Real dice** on for one kid (A) and leave it off for the other (B); open a table on the TV laptop and join both phones to their heroes. When the DM asks A for a roll · A's Turn tab shows "Roll your d20 and tap the number you got" and twenty number buttons, no on-screen die; roll a real d20, tap the number · the card shows "<n> + <bonus> <Stat> = <total> · Need <target> · Success!/…", and the TV's Last roll card matches your number. On B's phone the same request shows the 🎲 **Roll d20 + <Stat>** button and a tumbling die. On B's My hero tab · stat tiles, HP bar, Defense, the moves with gold pips for uses left ("once per rest"), the gear line and "🧪 Potions 1". Start a fight and hurt B ("a rock falls on me!"): on A's turn B's 🧪 Potion / ⭐ Token / move buttons are greyed with "Potions and tokens unlock on your turn or when the DM asks."; on B's turn tap 🧪 Potion · B's HP goes up on the phone and the TV, the potion is gone, and the turn moves to the next hero without the DM writing. Tap a move button (e.g. "Mighty Swing") · "I use Mighty Swing." appears in the draft. The Protector's 🛡️ Shield Up! button shows only in a fight. Story tab · the chapter, its goal, where you are, the clues and people found and every DM reply so far, with no DM secrets. Try 150% text on a 390-px-wide phone and on a tablet (on a tablet the roll card stays in the left column)
 - [ ] F64: after the deploy, with family play on in `/admin`. In `/family/library` start a campaign and open its table on the TV laptop; scan the QR with a real phone (say which: iPhone Safari, Android Chrome) and join a seat · the phone shows "Create your hero": "Who's playing?" with your kids' nicknames and "A friend", then the four cards by the theme's names (Knight, Ranger, Rogue, Wizard for fantasy). Pick a kid, the Ranger, type a name, a look ("red cape and muddy boots") and a pet name, tap **This is my hero!** · the phone says "You're <name>!" and the TV's seat card shows the name. Join a second phone, but don't make its hero yet · the first phone shows "Waiting for Seat n to make a hero…"; make it · the first phone shows **Everyone's here: start!**; tap it · the TV types out the DM's opening scene (Chapter 1) and the typed code no longer joins. Then, on a new library start with one phone only · the phone offers **Start with an AI friend** and **Start on my own**; with the AI friend the TV shows the companion's card (e.g. the Knight) next to the kid's. Look at the form and the Start panel at 390 px wide and at 150% text. Also try a look with a link ("see www.example.com") · "Let's use different words here." under the look
 - [ ] F65: after the deploy, with family play on in `/admin`, a two-chapter-or-longer campaign (Dragonfall Keep once F56 is approved, or a generated one) at a table on the TV laptop with two real phones (say which). Whenever a kid rolls (or a monster attacks) · a 200 px die with the number pops up in the middle of the TV for about 2 s, then fades, and the Last roll card keeps the sum in words; ⭐ Hero Tokens show on each TV hero card and in each phone's header. Play to the end of Chapter 1 (or ask the DM to wrap up the chapter) · both heroes' HP max goes up by 2 on the TV and phones; the TV's side column shows "✨ Chapter 1 complete!", "Everyone levels up: ❤️ +2 max HP." and "✍️ 2 of 2 picking a level-up on their device: …" in place of the map; each phone's Turn tab shows "✨ Level up! You're level 2" and the Turn button at the bottom shows ✨. On phone A tap "+1 Quick" · it says "✔ … · Picked" and nothing is sent until **Level up!**; tap it · the card goes and My hero shows the new stat; the TV's line drops to "1 of 2". On phone B pick a move's extra use · My hero shows "2 per rest". With both picked · the map is back. Later, when the party sleeps at an inn (a long rest) · the move pips refill. Look at the TV card from the couch, and at the phone card at 390 px and 150% text
+- [ ] F66: after the deploy, with family play on in `/admin`, a campaign at a table on the TV laptop with one real phone (say which). Before the start · the map card says "The map appears when the adventure starts." Once play starts · the TV's 🗺️ Chapter map shows the starting place with the gold 👣 circle and its name, a dotted trail into a soft fog with three "?" marks, and no other place's name anywhere; with a seat still open (join card showing) the map is small, as in the `table` mock; once every seat is taken it fills the column and the names read from the couch. Ask the DM to go to (or tell you about) another place · its name and a ringed marker appear on the dotted path, the old place doesn't move, and when the party walks there the 👣 circle moves. On the phone, 📜 Story · the same map sits above Quest, names readable at 390 px; at 150% text the cards still fit the width. Check it in the fantasy and pirates (or sci-fi) skins: fog and "?" visible, path gold
 
 <!-- entries below, newest first -->
+
+## F66 — Chapter map with fog of war (2026-12-06)
+**What changed:**
+- **Web**:
+  - `apps/web/src/lib/map.ts` (`chapterMap`): the pure layout. It reads only the player projection (undiscovered places and their connections are already gone). It draws the current chapter's found places plus the party's place if it walked ahead, in discovery order on a two-row zigzag, so a new find never moves the old ones. Dotted curves join connected places, a dotted trail leads into the fog, and the right 150 units are always fog.
+  - `apps/web/src/components/chapter-map.tsx` (`<ChapterMap game width?>`): the SVG as `table.html` draws it. It has a dotted gold path, raised visited markers with a gold ring, the party's place as an accent circle with 👣, 20-unit bold names, and blurred fog (a `useId` filter) with three "?" marks. It is `role="img"` with "Chapter map. You are at X. Places found: …". Styles are in `components.css` (tokens only).
+  - TV: the side column's map card now draws the map (it was a place-name placeholder). It still steps aside at 150% and for the chapter-end card.
+  - Seat: 📜 Story so far opens with a "Chapter map" card (viewBox 320 wide, so names render at about 20 px on a 390 px phone). The Quest card's icon is now 📝, so the two cards don't share 🗺️.
+- **Tests**:
+  - `apps/web/src/lib/map.test.ts` (6):
+    - **undiscovered location names never appear in the SVG**: with only Oakhollow found, no other place's name, id or `dmOnly.notes` is in the markup, at either width;
+    - a found place gets its name and a path;
+    - only the current chapter's places, plus where the party stands;
+    - discovery order keeps old places still;
+    - 8 places fit left of the fog at both widths;
+    - the accessible name.
+  - New playtest `map` (added to CI), with route-mocked TV and seat and the real Dragonfall Keep projection:
+    - TV with the join card, then with all seats taken: the map is at least 400×250 and names are at least 18 px;
+    - no hidden name anywhere on the page;
+    - a newly found place adds a marker, and the 👣 moves when the party walks there;
+    - the phone's Story tab has the map, fits at 390 px, and still fits at 150%.
+  - `table`, `chapter-end`, `seat-actions`, `seat` and `combat` still pass.
+
+**Decisions:** DECISIONS 86 covers:
+- the projection as the only input;
+- every found place marked as visited (the engine keeps no visit list);
+- fog that is always there, so it leaks no count;
+- 👣 instead of 📍 (not in the bundled set);
+- the TV and phone widths, and where the labels go.
+
+**New dependencies:** none
+
+**Notes for next session:**
+- Reviews: spec, kid-safety and UI. No engine or spend code changed, so there was no engine/spend review.
+  - Must-fix (applied): the paperwork.
+  - Should-fix applied:
+    - a `useId` fog filter;
+    - labels beside the markers, clear of the paths (no clamp);
+    - the phone viewBox narrowed to 320 for larger names;
+    - "?" marks in `--color-text`;
+    - the 👣 choice recorded.
+  - Not applied:
+    - a shorter phone map (larger names need the height; the Story tab scrolls);
+    - visited vs. discovered markers (needs an engine visit list);
+    - a crowded-labels check with 4+ places on a phone (Backlog: "Chapter map layout by the graph").
+- The TV map is small while the join card shows, as in the mock.
+
+**How to try it:**
+- Run `pnpm exec vitest run apps/web/src/lib/map.test.ts`.
+- For the playtest: `pnpm build`, then `pnpm start` (API and web), then `PLAYTEST_URL=http://localhost:3000 pnpm playtest map` (screenshots in `.playtest/map/`).
+- Live: Kim check F66.
 
 ## F65 — Chapters, level-up, rests and tokens (2026-12-06)
 **What changed:**

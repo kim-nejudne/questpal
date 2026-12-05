@@ -161,7 +161,7 @@
   margin-bottom: var(--space-2) !important;
 }
 /* Only the map gives way when the text is large: the roll and the join card keep their size, and at
-   150% the map placeholder steps aside (browsers without style queries squeeze it instead). */
+   150% the map steps aside (browsers without style queries squeeze it instead). */
 .tv-map {
   display: flex;
   flex-direction: column;
@@ -172,6 +172,10 @@
   .tv-map {
     display: none;
   }
+}
+.tv-map-art {
+  flex: 1;
+  min-height: 0;
 }
 .tv-place {
   flex: 1;

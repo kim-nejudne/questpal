@@ -19,6 +19,7 @@ import {
 import Link from 'next/link';
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { Button } from '../../components/button';
+import { ChapterMap } from '../../components/chapter-map';
 import { HpBar } from '../../components/hp-bar';
 import { CHOICE_ICON, Icon, type IconName } from '../../components/icon';
 import { Panel } from '../../components/panel';
@@ -814,10 +815,18 @@ function StoryPanel({ s }: { s: Seat }) {
   const quest = questOf(s.game);
   return (
     <>
+      {s.game && (
+        <Panel className="seat-card">
+          <h2>
+            <Icon name="map" /> Chapter map
+          </h2>
+          <ChapterMap game={s.game} width={320} />
+        </Panel>
+      )}
       {quest?.chapter && (
         <Panel className="seat-card">
           <h2>
-            <Icon name="map" /> Quest
+            <Icon name="memo" /> Quest
           </h2>
           <p>
             <b>
