@@ -72,13 +72,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F28 Roll card and dice
 
-- [ ] F29 Read-aloud
-  - Spec: 9. Public demo (9.1a Read-aloud); 4. Screens (4.8 Look)
-  - Depends: F27
-  - Done when:
-    - A speech module over `speechSynthesis`: on by default, 🔊/🔇 persisted in `localStorage`, speaks a reply only after it finished streaming and passed the output check, English voice preferred at rate 0.95, stops on send, mute or leaving; 🔁 Hear again re-speaks the newest checked reply; blocked autoplay shows 🔇 with "👆 Tap to hear the DM"; no voices hides the toggle; sound waves while speaking
-    - Kim check: on a real iPhone and Android phone, the first reply is read aloud after "Start adventure", mute stops it at once, Hear again works
-  - Tests: `speech.test.ts` with a fake `speechSynthesis` — never speaks unchecked or retracted text; playtest `read-aloud` — toggle defaults on and persists across reload
+- [x] F29 Read-aloud
 
 - [ ] F30 End card
   - Spec: 4. Screens (4.1 Screen list, 4.2 Visitor)

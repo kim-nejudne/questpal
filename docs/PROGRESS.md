@@ -41,8 +41,35 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 - [ ] F27: on the phone, play 3 turns, then pull to refresh mid-reply · the story and sheet come back (without that session's chips: Backlog), the reply in flight appears when it finishes, and "🔧 Try: ask the DM for 1000 gold" shows after the third reply. With VoiceOver or TalkBack on, a reply is read once, whole, when it finishes, not word by word
 - [ ] F28: run `pnpm build && pnpm start`, then `pnpm playtest demo-roll`, and open `.playtest/demo-roll/` next to `docs/design/mocks/` demo-play roll · `phone-roll-requested.png` matches the mock's roll card (gold border, "The DM asks for a roll!", the die with "?", the gold Roll button); the success, reroll-offer, advantage (left die grayed) and natural-20 shots read well, and `small-small-reroll-offer.png` (360×640 @150%) fits
 - [ ] F28: once a live one-shot asks for rolls (F31), play `/demo/play` on your iPhone and an Android phone until the DM asks for a roll; tap Roll, then fail one with a Hero Token left and tap "Use a Hero Token to reroll?"; repeat with Reduce Motion on · the die spins about a second, the result line reads like "14 + 3 Quick = 17 · Need 10 · Success!", then it shrinks into a 🎲 chip in the story; with Reduce Motion the number just fades in
+- [ ] F29: run `pnpm dev`, open `http://<your machine's LAN IP>:3000/demo` on your iPhone (Safari, ringer on, volume up) and an Android phone (Chrome): pick Test Trail and a hero, tap Start adventure · the first reply is read aloud once it has finished appearing (not while the words stream in), in an English voice at a calm pace, with gold sound waves moving under 🔊; on iPhone no "👆 Tap to hear the DM" hint appears (if it does, tapping it must start the reading)
+- [ ] F29: while a reply is being read, tap 🔊; then tap 🔊 again and 🔁 Hear again under the newest reply; then tap a suggestion mid-reading · muting stops the voice at once and the icon turns 🔇; Hear again reads the newest reply from the start (and turns 🔊 back on); sending stops the old reply; reload the page: the 🔊/🔇 choice is kept and the restored story is not read out
 
 <!-- entries below, newest first -->
+
+## F29 — Read-aloud (2026-12-05)
+**What changed:**
+- `lib/speech.ts`: `ReadAloud` over the browser's `speechSynthesis` ($0, nothing leaves the device), one per page, with `useReadAloud()` for the UI.
+  - Reply lifecycle: `begin()` on send stops the current reply; `retract()` (F34) marks the streaming reply failed; `pass(text)` speaks a checked reply. A `pass` after a `retract` is ignored, so a retracted reply is never spoken or repeated. Streamed text never reaches the module.
+  - Speaks one utterance per sentence (Chrome's ~15 s cut-off), rate 0.95, the default voice if English, else en-US, else any English. A `speak()` that throws leaves the story as text.
+  - On by default; `questpal:read-aloud` in localStorage. Mute cancels at once. Stops on send, mute, unmount and `pagehide`.
+  - Blocked autoplay (`not-allowed`, or no `start` within 3 s as on iOS): 🔇 plus a floating "👆 Tap to hear the DM" button; that tap speaks the newest reply.
+  - No voices (or no `speechSynthesis`): the toggle and Hear again are hidden; the toggle appears when Chrome's voices load.
+- `/demo/play`: the 🔊/🔇 header toggle now drives the module (`aria-pressed`, moving gold waves while speaking, "Read aloud, reading now" as its name). 🔁 Hear again (sm) sits under the newest finished reply and repeats the newest checked one. The turn's `done` is the pass until F34; a restore makes the newest stored reply the Hear again reply without speaking it.
+- Icons: Noto 👆 `point-up` (1f446) added.
+- Tests: `speech.test.ts` with a fake `speechSynthesis` (11): a checked reply spoken by sentence in English at 0.95; never a retracted reply, not even through Hear again; nothing before a pass and a send stops the current one (late events ignored); a restore isn't spoken but Hear again speaks it; mute stops and persists; blocked by timeout and by `not-allowed`, and the tap/toggle unblocks; no voices; voice choice and sentence splitting; a throwing `speak()`. `story.test.tsx`: Hear again only under the newest finished reply. Playtest `read-aloud` (also in CI): default on with waves and the whole opening spoken; Hear again; send stops; mute persists across a reload and keeps replies quiet; on persists; blocked → hint → tap reads, focus moves to the toggle; no voices → no toggle or Hear again. `demo-play` now runs with the fake speech too (`fakeSpeech()`), since headless Chromium has no voices.
+
+**Decisions:** DECISIONS 52: the reply lifecycle and the pass before F34, restore, sentence utterances, voice and rate, the toggle's storage, blocked detection and the hint, Hear again turning read-aloud on, what stops speech, the roll result not being read, the fake for playtests, and the UI trade-offs accepted from review.
+
+**New dependencies:** none
+
+**Notes for next session:**
+- F34: call `readAloud().retract()` before the `done` handler's `pass` for a failed reply, and decide how the safe redirect is spoken (a `pass` after `retract` is ignored as written; a restore pass with `speak` false still records stored text).
+- F30 and F35 are unaffected. The TV's 🔊/🔁 (DESIGN.md "/table") can reuse `ReadAloud`.
+- The F26 Kim check ("no Tap to hear hint on iPhone") is now testable; it is folded into F29's first Kim check.
+
+- Review: spec-checker (paperwork, now done), kid-safety and UI passed with fixes, applied: a restore after a retract still records the stored reply; focus moves to the toggle after the hint; the speaking state is in the toggle's name. Not applied: kid-safety's "prime speech at Start" (F26's hero page already speaks the empty utterance in the tap); the UI layout shifts and waves color (DECISIONS 52).
+
+**How to try it:** `pnpm dev`, then http://localhost:3000/demo on a phone or Chrome, Start adventure: the reply is read after it finishes. `pnpm exec vitest run apps/web/src/lib/speech.test.ts`. `pnpm build && pnpm start`, then `pnpm playtest read-aloud`.
 
 ## F28 — Roll card and dice (2026-12-05)
 **What changed:**

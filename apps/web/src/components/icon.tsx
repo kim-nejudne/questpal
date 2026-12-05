@@ -42,6 +42,7 @@ export const ICON_NAMES = [
   'abacus',
   'money-wings',
   'family',
+  'point-up',
 ] as const;
 export type IconName = (typeof ICON_NAMES)[number];
 

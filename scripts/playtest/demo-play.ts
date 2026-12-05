@@ -19,6 +19,68 @@ export async function startSession(page: Page): Promise<void> {
   assert.equal(status, 201, 'session started');
 }
 
+export type FakeSpeech = { noVoices?: boolean; block?: boolean; holdMs?: number };
+
+/**
+ * Replaces `speechSynthesis` on every page of the context (headless Chromium has no voices): an
+ * English voice, `window.__speech.spoken` records each utterance handed over, each one "speaks" for
+ * `holdMs`. `block` refuses like iOS without a tap (`not-allowed`); `noVoices` has no voices.
+ */
+export async function fakeSpeech(page: Page, opts: FakeSpeech = {}): Promise<void> {
+  await page.context().addInitScript((o: FakeSpeech) => {
+    // tsx (esbuild keepNames) wraps named inner functions in `__name`, which the page lacks.
+    (globalThis as unknown as { __name: unknown }).__name ??= (f: unknown) => f;
+    const s = { spoken: [] as string[], cancels: 0, block: !!o.block };
+    const q: SpeechSynthesisUtterance[] = [];
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const fake = {
+      speaking: false,
+      pending: false,
+      paused: false,
+      getVoices: () => (o.noVoices ? [] : [{ lang: 'en-US', name: 'Fake', default: true, localService: true, voiceURI: 'fake' }]), // prettier-ignore
+      speak(u: SpeechSynthesisUtterance) {
+        if (!u.text) return; // the Start tap's priming
+        if (s.block) return void setTimeout(() => u.onerror?.({ error: 'not-allowed' } as SpeechSynthesisErrorEvent)); // prettier-ignore
+        s.spoken.push(u.text);
+        q.push(u);
+        if (!fake.speaking) next();
+      },
+      cancel() {
+        s.cancels++;
+        q.splice(0);
+        clearTimeout(timer);
+        fake.speaking = false;
+      },
+      pause() {},
+      resume() {},
+      addEventListener() {},
+      removeEventListener() {},
+    };
+    function next() {
+      const u = q.shift();
+      fake.speaking = !!u;
+      if (!u) return;
+      u.onstart?.({} as SpeechSynthesisEvent);
+      timer = setTimeout(() => {
+        u.onend?.({} as SpeechSynthesisEvent);
+        next();
+      }, o.holdMs ?? 50);
+    }
+    Object.defineProperty(window, 'speechSynthesis', { value: fake, configurable: true });
+    // A real utterance only takes a real voice, which a fake can't make.
+    window.SpeechSynthesisUtterance = class {
+      rate = 1;
+      lang = '';
+      voice = null;
+      onstart: ((e: unknown) => void) | null = null;
+      onend: ((e: unknown) => void) | null = null;
+      onerror: ((e: unknown) => void) | null = null;
+      constructor(public text = '') {}
+    } as unknown as typeof SpeechSynthesisUtterance;
+    (window as unknown as { __speech: typeof s }).__speech = s;
+  }, opts);
+}
+
 export const story = (page: Page) => page.locator('.story');
 const turnCount = (page: Page) => page.locator('.story-turn').count();
 const choices = (page: Page) => page.locator('.play-controls .btn-secondary');
@@ -83,6 +145,7 @@ export default async function demoPlay(h: Harness): Promise<void> {
 
   const phone = await h.openRole('phone', 'phone', '/');
   const { page } = phone;
+  await fakeSpeech(page);
   await startSession(page);
   await page.goto('/demo/play');
 

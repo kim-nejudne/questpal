@@ -32,9 +32,11 @@ type StoryProps = {
   /** Shown with the caret before the first word arrives. */
   waitingText: string;
   reducedMotion: boolean;
+  /** 🔁 Hear again under the newest finished reply; left out when there is nothing to speak. */
+  onHearAgain?: () => void;
 };
 
-export function Story({ turns, live, waitingText, reducedMotion }: StoryProps) {
+export function Story({ turns, live, waitingText, reducedMotion, onHearAgain }: StoryProps) {
   const scroller = useRef<HTMLDivElement>(null);
   const following = useRef(true);
   const [unseen, setUnseen] = useState(false);
@@ -74,6 +76,11 @@ export function Story({ turns, live, waitingText, reducedMotion }: StoryProps) {
           {turns.map((t, i) => (
             <Turn key={i} turn={t} first={i === 0} old={i < turns.length - 1 || live !== null} />
           ))}
+          {!live && newest && onHearAgain && (
+            <Button size="sm" icon="repeat" className="story-hear" onClick={onHearAgain}>
+              Hear again
+            </Button>
+          )}
           {live && (
             <Turn
               turn={live}

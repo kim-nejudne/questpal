@@ -27,6 +27,16 @@ function announced(turns: StoryTurn[], live: StoryTurn | null): string {
 }
 
 describe('Story', () => {
+  it('offers Hear again under the newest finished reply, never under a streaming one', () => {
+    const render = (live: StoryTurn | null, onHearAgain?: () => void) =>
+      renderToStaticMarkup(<Story turns={[opening, done]} live={live} waitingText="…" reducedMotion={false} onHearAgain={onHearAgain} />); // prettier-ignore
+    const hear = (html: string) => (html.match(/Hear again/g) ?? []).length;
+    expect(hear(render(null, () => {}))).toBe(1);
+    expect(render(null, () => {}).lastIndexOf('Hear again')).toBeGreaterThan(render(null, () => {}).indexOf('A goblin snorts awake.')); // prettier-ignore
+    expect(hear(render(streaming, () => {}))).toBe(0);
+    expect(hear(render(null))).toBe(0); // no voices or nothing checked yet
+  });
+
   it('announces whole replies only: a streaming reply never reaches the live region', () => {
     expect(announced([opening], streaming)).toBe('The bell rings in the village.');
     expect(announced([opening], { ...streaming, parts: [] })).toBe('The bell rings in the village.'); // prettier-ignore

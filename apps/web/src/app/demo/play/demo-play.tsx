@@ -18,6 +18,7 @@ import { CHOICE_ICON, Icon } from '../../../components/icon';
 import { Panel } from '../../../components/panel';
 import { Portrait } from '../../../components/portrait';
 import { TextSizeControl } from '../../../components/text-size-control';
+import { readAloud, useReadAloud } from '../../../lib/speech';
 import { PORTRAIT } from '../archetypes';
 import { skinOf, useSkin } from '../skin';
 import type { SheetKey } from './chips';
@@ -51,7 +52,8 @@ export function DemoPlay() {
   );
   const [text, setText] = useState('');
   const [menu, setMenu] = useState(false);
-  const [readAloud, setReadAloud] = useState(true);
+  const speech = useReadAloud();
+  const speaker = speech.on && !speech.blocked;
   const headerRef = useRef<HTMLElement>(null);
   // A tap outside the header closes the 📖 menu.
   useEffect(() => {
@@ -120,18 +122,45 @@ export function DemoPlay() {
         >
           {LEVEL[view.ageGroup]}
         </Button>
-        {/* shortcut: the toggle only; F29 speaks, persists it and hides it without voices. */}
-        <Button
-          variant="icon"
-          icon={readAloud ? 'speaker' : 'muted'}
-          aria-label="Read aloud"
-          aria-pressed={readAloud}
-          onClick={() => setReadAloud(!readAloud)}
-        />
+        {/* Hidden without voices: the demo is then text only (§9.1a). */}
+        {speech.available && (
+          <Button
+            variant="icon"
+            icon={speaker ? 'speaker' : 'muted'}
+            className="play-read"
+            // The waves are decorative; screen readers hear "reading now" in the name instead.
+            aria-label={speech.speaking ? 'Read aloud, reading now' : 'Read aloud'}
+            aria-pressed={speaker}
+            onClick={() => readAloud().toggle()}
+          >
+            {speech.speaking && (
+              <span className="waves" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+              </span>
+            )}
+          </Button>
+        )}
         {/* shortcut: F35 builds the 🔧 panel; until then the button says so. */}
         <Button variant="icon" icon="wrench" aria-label="Under the hood, coming soon" disabled>
           soon
         </Button>
+        {speech.available && speech.blocked && !menu && (
+          // The browser wants a tap before it talks (iOS); this tap is it.
+          <Button
+            size="sm"
+            icon="point-up"
+            className="play-hint"
+            onClick={() => {
+              readAloud().hearAgain();
+              // The hint unmounts; focus lands on the toggle it stood in for.
+              requestAnimationFrame(() => document.querySelector<HTMLElement>('.play-read')?.focus()); // prettier-ignore
+            }}
+          >
+            Tap to hear the DM
+          </Button>
+        )}
         {/* A popover under the header, so it never takes the story's height. */}
         {menu && (
           <Panel className="play-menu" id="play-menu">
@@ -148,6 +177,7 @@ export function DemoPlay() {
         // A turn running elsewhere (a reload mid-turn, a second tab, a roll) shows the waiting line too.
         live={live ?? (phase === 'waiting' ? { parts: [] } : null)}
         reducedMotion={reducedMotion}
+        onHearAgain={speech.available && speech.replay ? () => readAloud().hearAgain() : undefined}
         waitingText={
           turns.length === 0 ? 'The DM is setting the scene…' : 'The DM is telling the story…'
         }

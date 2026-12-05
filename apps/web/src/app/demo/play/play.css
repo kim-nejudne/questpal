@@ -67,6 +67,40 @@
   font-weight: var(--weight-bold);
   margin-top: 2px;
 }
+/* Read-aloud (design I-6): sound waves under 🔊 while speaking; the blocked-autoplay hint. */
+.waves {
+  display: inline-flex;
+  gap: 2px;
+  align-items: center;
+  height: 12px;
+}
+.waves i {
+  width: 3px;
+  height: 6px;
+  border-radius: 2px;
+  background: var(--color-rule);
+  animation: wave 0.9s var(--ease-out) infinite alternate;
+}
+.waves i:nth-child(2) {
+  height: 12px;
+  animation-delay: -0.3s;
+}
+.waves i:nth-child(3) {
+  height: 8px;
+  animation-delay: -0.6s;
+}
+@keyframes wave {
+  to {
+    transform: scaleY(0.4);
+  }
+}
+.play-hint {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  right: 0;
+  z-index: 2;
+  box-shadow: var(--shadow-sheet);
+}
 .play-menu {
   position: absolute;
   top: calc(100% + var(--space-2));
@@ -161,6 +195,9 @@
   from {
     opacity: 0;
   }
+}
+.story-hear {
+  margin-bottom: var(--space-3);
 }
 .story-new {
   position: absolute;
@@ -427,6 +464,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .word,
+  .waves i,
   .roll-amazing::before,
   .roll-silly .die {
     animation: none;

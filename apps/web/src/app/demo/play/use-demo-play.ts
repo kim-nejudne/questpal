@@ -12,10 +12,11 @@ import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { EventChipProps } from '../../../components/event-chip';
 import { demoApi, isPaused, PAUSED_PATH } from '../../../lib/demo-api';
+import { readAloud } from '../../../lib/speech';
 import { sseFrames } from '../../../lib/sse';
 import { chipFor, rollChip, sheetKeyOf, type SheetKey, type ToolEvent } from './chips';
 import { ROLL_MIN_MS, type RollUi } from './roll-card';
-import type { Part, StoryTurn } from './story';
+import { replyText, type Part, type StoryTurn } from './story';
 
 export const END_PATH = '/demo/end';
 /** How often a second tab (or a reload mid-turn) checks whether the turn has finished. */
@@ -79,8 +80,12 @@ export function useDemoPlay() {
     const v = r.body as DemoSessionView;
     viewRef.current = v;
     setView(v);
-    setTurns(restored(v));
+    const story = restored(v);
+    setTurns(story);
     setLive(null);
+    // Stored replies are checked ones: Hear again may repeat the newest, but a restore never talks.
+    const newest = story.at(-1);
+    if (newest) readAloud().pass(replyText(newest), false);
     setChoices(v.transcript.at(-1)?.choices ?? []);
     if (v.ended) return leave(END_PATH);
     if (v.turnInFlight) {
@@ -100,6 +105,7 @@ export function useDemoPlay() {
       const v = viewRef.current;
       if (!v) return;
       lastBody.current = { body, said };
+      readAloud().begin(); // stops the last reply; this one speaks only once it is done
       setPhase('streaming');
       let turn: StoryTurn = { said, parts: [] };
       setLive(turn);
@@ -172,6 +178,9 @@ export function useDemoPlay() {
             setLive(null);
             setChoices(e.choices);
             setPhase(e.ended ? 'ended' : 'ready');
+            // Until F34's output check, a finished, stored reply is the pass (DECISIONS 52); F34
+            // calls `retract()` on a failed check before this.
+            readAloud().pass(replyText(done));
             break;
           }
           case 'error':
