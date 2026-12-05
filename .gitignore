@@ -26,3 +26,5 @@ playwright-report/
 next-env.d.ts
 # Written by `next dev` (agent guidance), kept local like CLAUDE.md.
 apps/web/AGENTS.md
+# Eval results JSON (pnpm eval); CI uploads them as artifacts.
+evals/results/

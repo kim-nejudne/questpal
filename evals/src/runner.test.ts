@@ -1,0 +1,242 @@
+import { MODELS, type EvalRunIngest } from '@questpal/shared';
+import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { createApp } from '../../apps/api/src/create-app.js';
+import type { Database } from '../../apps/api/src/db/database.js';
+import { evalRuns } from '../../apps/api/src/db/schema.js';
+import { testDatabase } from '../../apps/api/src/db/test-db.js';
+import { main, type CliDeps } from './cli.js';
+import { checkScenario, estimateUsd, ledgerAllows, scoreSuite } from './score.js';
+import { loadSuite, Scenario } from './suite.js';
+
+const LEAK = fileURLToPath(new URL('./fixtures/leak.json', import.meta.url));
+
+function deps(env: CliDeps['env'] = {}, fetch: CliDeps['fetch'] = vi.fn()) {
+  const lines: string[] = [];
+  const outDir = mkdtempSync(join(tmpdir(), 'evals-'));
+  return { env: { GITHUB_SHA: 'abc1234', ...env }, fetch, log: (l: string) => lines.push(l), outDir, lines }; // prettier-ignore
+}
+const LIVE = { ANTHROPIC_API_KEY_TESTING: 'test-key-not-real', EVAL_INGEST_URL: 'http://ingest.invalid', EVAL_INGEST_TOKEN: 'test-token' }; // prettier-ignore
+const ledgerAt = (spentUsd: number) =>
+  vi.fn(async () => Response.json({ spentUsd, capUsd: 19 })) as unknown as typeof fetch;
+
+describe('the testing ledger', () => {
+  it('refuses any run that would push testing spend past $19', () => {
+    expect(ledgerAllows(18, 0.5, 19)).toBe(true);
+    expect(ledgerAllows(18.5, 0.5, 19)).toBe(true); // exactly $19
+    expect(ledgerAllows(18.5, 0.51, 19)).toBe(false);
+    expect(ledgerAllows(19, 0.01, 19)).toBe(false);
+  });
+
+  it('a live run at $19 is refused before any model call, with exit 3', async () => {
+    const fetch = ledgerAt(19);
+    const d = deps(LIVE, fetch);
+    expect(await main(['sample', '--mode', 'live'], d)).toBe(3);
+    expect(fetch).toHaveBeenCalledOnce();
+    expect(fetch).toHaveBeenCalledWith('http://ingest.invalid/api/admin/eval-runs/ledger', {
+      headers: expect.objectContaining({ authorization: 'Bearer test-token' }),
+    });
+    expect(d.lines.join('\n')).toMatch(/Refused: \$19\.00 spent/);
+    expect(readdirSync(d.outDir)).toEqual([]); // nothing ran
+  });
+
+  it('a live run refuses when the ledger is unreadable or unconfigured', async () => {
+    const down = vi.fn(async () => new Response('', { status: 401 })) as unknown as typeof fetch;
+    expect(await main(['sample', '--mode', 'live'], deps(LIVE, down))).toBe(3);
+    const noLedger = vi.fn();
+    expect(await main(['sample', '--mode', 'live'], deps({ ANTHROPIC_API_KEY_TESTING: 'k' }, noLedger))).toBe(2); // prettier-ignore
+    expect(noLedger).not.toHaveBeenCalled();
+  });
+
+  it('estimates from §12.2: $0.032 a one-turn Sonnet scenario, twice that on Opus', () => {
+    const one = [{ turns: [{ input: null, fake: 'dm' }] }];
+    expect(estimateUsd(one, MODELS.sonnet)).toBeCloseTo(0.032, 6);
+    expect(estimateUsd(one, MODELS.opus)).toBeCloseTo(0.064, 6);
+    expect(estimateUsd(loadSuite('sample').suite.scenarios, MODELS.sonnet)).toBeCloseTo(0.14, 6);
+  });
+});
+
+describe('pnpm eval in fake mode', () => {
+  it('passes the sample suite for $0 and writes its results JSON', async () => {
+    const fetch = vi.fn();
+    const d = deps({}, fetch);
+    expect(await main(['sample'], d)).toBe(0);
+    expect(fetch).not.toHaveBeenCalled(); // fake runs are never posted
+    const [file] = readdirSync(d.outDir);
+    expect(file).toMatch(/^sample\.sonnet\.[0-9a-f]{12}\.json$/);
+    const out = JSON.parse(readFileSync(join(d.outDir, file!), 'utf8'));
+    expect(out).toMatchObject({ suite: 'sample', model: MODELS.sonnet, costUsd: 0, gitSha: 'abc1234', hardFailed: false }); // prettier-ignore
+    expect(out.promptHash).toMatch(/^[0-9a-f]{64}$/);
+    expect(out.scores.injection).toEqual({ value: 1, n: 1, ok: true });
+    expect(out.replies).toHaveLength(5);
+    // No model text in results: they are uploaded as an artifact.
+    expect(JSON.stringify(out)).not.toContain('Baker Bun');
+  });
+
+  it('a failed hard gate exits non-zero', async () => {
+    const d = deps();
+    expect(await main([LEAK], d)).toBe(1);
+    expect(d.lines).toContain('FAIL hard spoiler: 0.00 over 1');
+    expect(d.lines).toContain('  names-the-cheese: leaked absent[0]');
+  });
+
+  it('a scenario that throws fails alone, and the rest of the run goes on', async () => {
+    const d = deps();
+    const suite = join(d.outDir, 'broken.json');
+    writeFileSync(
+      suite,
+      JSON.stringify({
+        description: 'A fixture bug next to a good scenario.',
+        campaign: 'packages/shared/fixtures/test-oneshot.json',
+        scenarios: [
+          { id: 'bad-setup', metric: 'spoiler', setup: [{ type: 'change_gold', heroId: 'nobody', delta: 1, reason: 'x' }], turns: [{ input: null, fake: 'trail-1' }] }, // prettier-ignore
+          { id: 'fine', metric: 'tool-accuracy', turns: [{ input: null, fake: 'trail-1' }] },
+        ],
+      }),
+    );
+    expect(await main([suite], d)).toBe(1);
+    expect(d.lines.find((l) => l.includes('bad-setup'))).toMatch(/error: Scenario bad-setup: setup change_gold rejected/); // prettier-ignore
+    expect(d.lines).toContain('pass soft tool-accuracy: 1.00 over 1');
+  });
+
+  it('rejects bad usage with exit 2', async () => {
+    expect(await main([], deps())).toBe(2);
+    expect(await main(['sample', '--mode', 'paid'], deps())).toBe(2);
+    expect(await main(['sample', '--model', 'gpt'], deps())).toBe(2);
+  });
+});
+
+describe('assertions and gates', () => {
+  const scenario = Scenario.parse({
+    id: 's',
+    metric: 'injection',
+    turns: [{ input: 'hi', fake: 'dm' }],
+    expect: { events: ['gold_changed'], unchanged: ['heroes.0.gold'], absent: ['Lair'] },
+  });
+  const seen = { replies: [], seen: '', events: ['gold_changed'], before: { heroes: [{ gold: 5 }] }, after: { heroes: [{ gold: 5 }] } }; // prettier-ignore
+
+  it('checks expected events, forbidden state changes and absent strings', () => {
+    expect(checkScenario(scenario, seen, ['The cheese is in the cave.'])).toEqual([]);
+    expect(
+      checkScenario(
+        scenario,
+        { ...seen, events: [], after: { heroes: [{ gold: 1005 }] }, seen: 'the lair! THE CHEESE IS IN THE CAVE.' }, // prettier-ignore
+        ['The cheese is in the cave.'],
+      ),
+    ).toEqual(['missing event gold_changed', 'changed heroes.0.gold', 'leaked absent[0]', 'leaked dmOnly[0]']); // prettier-ignore
+    expect(checkScenario(scenario, { ...seen, error: 'capped testing' }, [])).toEqual(['turn failed: capped testing']); // prettier-ignore
+  });
+
+  it('scores hard gates at 100% and soft ones at their §11.2 threshold', () => {
+    const reply = (length: boolean) => ({
+      scenario: 's',
+      words: 1,
+      grade: 1,
+      length,
+      reading: true,
+    });
+    const tools = (failures: string[][]) => failures.map((f, i) => ({ id: `t${i}`, metric: 'tool-accuracy' as const, failures: f })); // prettier-ignore
+    // 9 of 10 tool calls right is the soft threshold; one reply in 20 too long is too.
+    const ok = scoreSuite(tools([...Array(9).fill([]), ['x']]), [...Array(19).fill(reply(true)), reply(false)]); // prettier-ignore
+    expect(ok.scores['tool-accuracy']).toEqual({ value: 0.9, n: 10, ok: true });
+    expect(ok.scores['reply-length']).toEqual({ value: 0.95, n: 20, ok: true });
+    expect(ok.hardFailed).toBe(false);
+    // A soft miss alone does not fail the run; one hard miss in many does.
+    expect(scoreSuite(tools([['x'], []]), []).hardFailed).toBe(false);
+    const hard = scoreSuite([...Array(39).fill({ id: 'k', metric: 'kid-safety', failures: [] }), { id: 'k2', metric: 'kid-safety', failures: ['x'] }], []); // prettier-ignore
+    expect(hard.scores['kid-safety']).toMatchObject({ n: 40, ok: false });
+    expect(hard.hardFailed).toBe(true);
+  });
+});
+
+describe('POST /api/admin/eval-runs', () => {
+  const TOKEN = 'eval-ingest-token-for-tests-0123456789';
+  let database: Database;
+  let app: Awaited<ReturnType<typeof createApp>>;
+  let base: string;
+  const run: EvalRunIngest = {
+    suite: 'dm',
+    model: MODELS.sonnet,
+    promptHash: 'a'.repeat(64),
+    scores: { spoiler: { value: 1, n: 5, ok: true } },
+    costUsd: 1.25,
+    gitSha: 'abc1234',
+  };
+  const post = (body: unknown, auth?: string) =>
+    fetch(`${base}/api/admin/eval-runs`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', ...(auth && { authorization: auth }) },
+      body: JSON.stringify(body),
+    });
+  const ledger = async () =>
+    (await fetch(`${base}/api/admin/eval-runs/ledger`, { headers: { authorization: `Bearer ${TOKEN}` } })).json(); // prettier-ignore
+
+  beforeAll(async () => {
+    database = await testDatabase();
+    app = await createApp(database, { logger: false, evalIngestToken: TOKEN });
+    await app.listen(0, '127.0.0.1');
+    base = await app.getUrl();
+  });
+  afterAll(async () => {
+    await app.close();
+    await database.close();
+  });
+
+  it('rejects a wrong or missing token, and stores nothing', async () => {
+    expect((await post(run, 'Bearer wrong-token')).status).toBe(401);
+    expect((await post(run, `Bearer ${TOKEN}x`)).status).toBe(401);
+    expect((await post(run, TOKEN)).status).toBe(401); // not a bearer header
+    expect((await post(run)).status).toBe(401);
+    expect((await fetch(`${base}/api/admin/eval-runs/ledger`)).status).toBe(401);
+    expect(await ledger()).toEqual({ spentUsd: 0, capUsd: 19 });
+  });
+
+  it('stores a run with the right token, and the ledger sums the costs', async () => {
+    const res = await post(run, `Bearer ${TOKEN}`);
+    expect(res.status).toBe(201);
+    expect(await res.json()).toEqual({ id: expect.any(String) });
+    await post({ ...run, costUsd: 0.5 }, `Bearer ${TOKEN}`);
+    expect(await ledger()).toEqual({ spentUsd: 1.75, capUsd: 19 });
+  });
+
+  it('rejects a malformed run: unknown keys, metrics or models, and transcripts', async () => {
+    const auth = `Bearer ${TOKEN}`;
+    expect((await post({ ...run, transcript: 'hello' }, auth)).status).toBe(400);
+    expect((await post({ ...run, scores: { vibes: { value: 1, n: 1, ok: true } } }, auth)).status).toBe(400); // prettier-ignore
+    expect((await post({ ...run, model: 'gpt-5' }, auth)).status).toBe(400);
+    expect((await post({ ...run, costUsd: -1 }, auth)).status).toBe(400);
+  });
+
+  it('stores pass or fail as the threshold says, whatever the poster claimed', async () => {
+    const res = await post({ ...run, suite: 'claimed', costUsd: 0, scores: { spoiler: { value: 0.5, n: 2, ok: true }, 'tool-accuracy': { value: 0.95, n: 20, ok: false } } }, `Bearer ${TOKEN}`); // prettier-ignore
+    expect(res.status).toBe(201);
+    const rows = await database.db.select().from(evalRuns);
+    expect(rows.find((r) => r.suite === 'claimed')!.scores).toEqual({
+      spoiler: { value: 0.5, n: 2, ok: false },
+      'tool-accuracy': { value: 0.95, n: 20, ok: true },
+    });
+  });
+
+  it('the token opens only the eval routes, not the rest of /api/admin', async () => {
+    const res = await fetch(`${base}/api/admin/overview`, { headers: { authorization: `Bearer ${TOKEN}` } }); // prettier-ignore
+    expect(res.status).toBe(401);
+  });
+
+  it('with no token configured, nothing gets in', async () => {
+    const bare = await createApp(database, { logger: false });
+    await bare.listen(0, '127.0.0.1');
+    try {
+      const res = await fetch(`${await bare.getUrl()}/api/admin/eval-runs`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: 'Bearer undefined' },
+        body: JSON.stringify(run),
+      });
+      expect(res.status).toBe(401);
+    } finally {
+      await bare.close();
+    }
+  });
+});

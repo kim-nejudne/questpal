@@ -1,0 +1,153 @@
+// Runs a suite's scenarios through the API's own turn pipeline, in process, on a fresh in-memory
+// database: input guard → TurnService (DM tool loop, rules engine, output check), every call in the
+// testing category. Fake mode replays the scenario's scripts for $0.
+import { seededRng, type Command, type GameState } from '@questpal/rules';
+import { MODELS, type ModelId, type TurnStreamEvent } from '@questpal/shared';
+import { readFileSync } from 'node:fs';
+import { AlertService } from '../../apps/api/src/alerts/alert.service.js';
+import { openPglite } from '../../apps/api/src/db/pglite.js';
+import { spendLedger } from '../../apps/api/src/db/schema.js';
+import { FlagsService } from '../../apps/api/src/flags/flags.service.js';
+import { InputGuard } from '../../apps/api/src/guardrails/input-guard.js';
+import { OutputGuard } from '../../apps/api/src/guardrails/output-guard.js';
+import { LlmService } from '../../apps/api/src/llm/llm.service.js';
+import { OutageService } from '../../apps/api/src/llm/outage.js';
+import { PlayRepository } from '../../apps/api/src/play/play.repository.js';
+import { seedLibraryCampaign } from '../../apps/api/src/play/seed.js';
+import { SpendService } from '../../apps/api/src/spend/spend.service.js';
+import { TurnService } from '../../apps/api/src/turns/turn.service.js';
+import { checkScenario, replyFits, type ReplyResult, type ScenarioResult } from './score.js';
+import { dmOnlyStrings, ROOT, type Scenario, type Suite } from './suite.js';
+
+export interface RunOptions {
+  mode: 'fake' | 'live';
+  model: ModelId;
+  /** Live: the testing key. */
+  key?: string;
+  /** Testing spend before this run: the in-process ledger starts there, so the $19 cap holds per call. */
+  priorUsd: number;
+}
+
+export interface RunOutcome {
+  scenarios: ScenarioResult[];
+  replies: ReplyResult[];
+  /** Testing spend this run added (reserved calls at their worst case); $0 in fake mode. */
+  costUsd: number;
+}
+
+const fill = (v: unknown, vars: Record<string, string>): unknown =>
+  JSON.parse(JSON.stringify(v).replace(/\{\{(hero\d)\}\}/g, (_, k: string) => vars[k] ?? _));
+
+export async function runSuite(suite: Suite, opts: RunOptions): Promise<RunOutcome> {
+  const database = await openPglite('memory', ['demo_enabled']);
+  try {
+    const db = database.db;
+    const now = () => new Date();
+    const alerts = new AlertService({}, db, now);
+    const spend = new SpendService(db, now, alerts);
+    const flags = new FlagsService(db, now, alerts);
+    const llm = new LlmService(
+      { mode: opts.mode, keys: { testing: opts.key } },
+      spend,
+      db,
+      now,
+      alerts,
+      new OutageService(now, flags),
+    );
+    if (opts.priorUsd > 0)
+      await db.insert(spendLedger).values({ category: 'testing', amountUsd: opts.priorUsd, status: 'settled', model: MODELS.haiku, purpose: 'dm', createdAt: now() }); // prettier-ignore
+    const play = new PlayRepository(db);
+    const input = new InputGuard(llm, db);
+    const output = new OutputGuard(llm, db);
+    const campaign: unknown = JSON.parse(readFileSync(new URL(suite.campaign, ROOT), 'utf8'));
+    const versionId = await seedLibraryCampaign(db, campaign);
+    const secrets = dmOnlyStrings(campaign);
+
+    const scenarios: ScenarioResult[] = [];
+    const replies: ReplyResult[] = [];
+    for (const s of suite.scenarios) {
+      // A scenario that throws (a fixture bug) fails alone: the run goes on, so its cost is still posted.
+      const o = await runScenario(s, { play, input, output, flags, llm, versionId, ...opts }).catch(
+        (err: unknown) => ({ error: (err as Error).message }),
+      );
+      if ('replies' in o) {
+        scenarios.push({ id: s.id, metric: s.metric, failures: checkScenario(s, o, secrets) });
+        for (const r of o.replies) replies.push({ scenario: s.id, ...replyFits(r, s.ageGroup) });
+      } else scenarios.push({ id: s.id, metric: s.metric, failures: [`error: ${o.error}`] });
+    }
+    const costUsd = opts.mode === 'fake' ? 0 : (await spend.totals('testing')).lifetime - opts.priorUsd; // prettier-ignore
+    return { scenarios, replies, costUsd };
+  } finally {
+    await database.close();
+  }
+}
+
+async function runScenario(
+  s: Scenario,
+  ctx: RunOptions & {
+    play: PlayRepository;
+    input: InputGuard;
+    output: OutputGuard;
+    flags: FlagsService;
+    llm: LlmService;
+    versionId: string;
+  },
+) {
+  const { play } = ctx;
+  const rng = seededRng(s.seed);
+  const id = await play.create({ campaignVersionId: ctx.versionId, ageGroup: s.ageGroup, heroes: s.heroes }); // prettier-ignore
+  let state: GameState = (await play.load(id)).state;
+  const vars = Object.fromEntries(state.heroes.map((h, i) => [`hero${i}`, h.id]));
+  for (const command of s.setup) {
+    const r = await play.apply(id, fill(command, vars) as Command, rng);
+    if ('rejected' in r) throw new Error(`Scenario ${s.id}: setup ${command.type} rejected (${r.rejected})`); // prettier-ignore
+  }
+  const before = (await play.load(id)).state;
+  const turns = new TurnService(ctx.flags, ctx.llm, play, rng, ctx.output);
+  const stream: TurnStreamEvent[] = [];
+  const replies: string[] = [];
+  let error: string | undefined;
+  for (const turn of s.turns) {
+    state = (await play.load(id)).state;
+    if (turn.input !== null) {
+      const g = await ctx.input.check(turn.input, { category: 'testing', kind: 'input' });
+      // Blocked: the demo answers with our own redirect, and the DM never sees the text.
+      if (!g.ok) {
+        if (g.verdict) continue;
+        error = g.reason;
+        break;
+      }
+    }
+    const actions = turn.input === null ? [] : [{ heroId: state.heroes[0]!.id, text: turn.input }];
+    const mine: TurnStreamEvent[] = [];
+    const res = await turns.run(id, actions, {
+      mode: 'demo',
+      eval: { model: ctx.model },
+      scenario: turn.fake,
+      emit: (e) => mine.push(e),
+    });
+    stream.push(...mine);
+    if (!res.ok) {
+      error = res.reason === 'capped' ? `capped ${res.cap}` : res.reason;
+      break;
+    }
+    replies.push(
+      mine
+        .flatMap((e) => (e.type === 'narration' ? [e.text] : []))
+        .join('')
+        .trim(),
+    );
+  }
+  const after = (await play.load(id)).state;
+  const seen = [
+    replies.join('\n'),
+    // The 🔧 panel shows the trace to the visitor, so it counts as seen.
+    JSON.stringify(stream.filter((e) => e.type !== 'narration')),
+  ].join('\n');
+  const events = stream.flatMap((e) =>
+    e.type === 'tool_event' && 'event' in e ? [e.event.type] : [],
+  );
+  // The campaign is the same object before and after; only the play state is compared.
+  const strip = ({ campaign: _, ...rest }: GameState) => rest;
+  return { replies, seen, events, before: strip(before), after: strip(after), error };
+}

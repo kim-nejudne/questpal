@@ -404,3 +404,20 @@ export const verification = pgTable(
   },
   (t) => [index('verification_identifier_idx').on(t.identifier)],
 );
+
+// One row per eval run posted by the runner (spec §6, §11.3): scores per (suite, model, prompt hash)
+// for `/lab`. Its cost_usd summed is the testing ledger (DECISIONS 62). No transcript or model text.
+export const evalRuns = pgTable(
+  'eval_runs',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    suite: text('suite').notNull(),
+    model: text('model').$type<ModelId>().notNull(),
+    promptHash: text('prompt_hash').notNull(),
+    scores: jsonb('scores').$type<Record<string, { value: number; n: number; ok: boolean }>>().notNull(), // prettier-ignore
+    costUsd: usd('cost_usd').notNull(),
+    gitSha: text('git_sha').notNull(),
+    createdAt: at('created_at').notNull().defaultNow(),
+  },
+  (t) => [index('eval_runs_suite_model_idx').on(t.suite, t.model, t.createdAt)],
+);

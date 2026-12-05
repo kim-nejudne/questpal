@@ -9,6 +9,7 @@ import type { AlertConfig } from './alerts/alert.service.js';
 import { ClockModule } from './clock.js';
 import type { Database } from './db/database.js';
 import { DbModule } from './db/db.module.js';
+import { EvalsModule } from './evals/eval-runs.module.js';
 import { DemoModule } from './demo/demo.module.js';
 import type { DemoLimitsConfig } from './demo/limits.js';
 import { TEST_SECRET_PASS } from './demo/turnstile.js';
@@ -39,6 +40,8 @@ export class AppModule {
       secret: randomBytes(32).toString('base64'),
       webOrigin: 'http://localhost:3000',
     },
+    // Unset: the eval ingest refuses every request.
+    evalIngestToken?: string,
   ): DynamicModule {
     // Fake mode (dev, tests, CI) passes Turnstile with Cloudflare's test secret; live mode without a
     // secret is "not configured" and the demo stays paused (DECISIONS 54).
@@ -58,6 +61,7 @@ export class AppModule {
         DemoModule.forRoot(cookieSecret, turnstileSecret, demo.limits),
         AuthModule.forRoot(auth),
         AdminModule,
+        EvalsModule.forRoot(evalIngestToken),
         ScheduleModule.forRoot(),
         RetentionModule,
       ],

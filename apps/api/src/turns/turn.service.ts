@@ -8,6 +8,7 @@ import { REJECTIONS, type Command, type GameState, type Rng } from '@questpal/ru
 import {
   MODELS,
   projectEvent,
+  type ModelId,
   projectGame,
   type TraceToolCall,
   type TurnChoice,
@@ -21,6 +22,7 @@ import {
   type Strictness,
 } from '../dm/context.js';
 import { DM_TOOLS, parseToolCall, type EndTurnInput } from '../dm/tools.js';
+import type { SpendCategory } from '../db/schema.js';
 import { FlagsService } from '../flags/flags.service.js';
 import { OutputGuard } from '../guardrails/output-guard.js';
 import { CLOSING_SCENE, RETRACT_CHOICES, RETRACT_TEXT } from '../guardrails/redirects.js';
@@ -46,6 +48,8 @@ export const stripEmoji = (text: string) => text.replace(EMOJI, '').replace(/ {2
 export type TurnOptions = (
   | { mode: Extract<PlayMode, 'demo'>; /** The guest session's id, for the per-session cap. */ sessionId: string } // prettier-ignore
   | { mode: Extract<PlayMode, 'family'>; sessionId?: undefined }
+  /** An eval run (F40): the demo's turn, every call in the testing category on this model. */
+  | { mode: Extract<PlayMode, 'demo'>; sessionId?: undefined; eval: { model: ModelId } }
 ) & {
   strictness?: Strictness;
   tableId?: string;
@@ -109,6 +113,7 @@ export class TurnService {
   ): Promise<TurnResult> {
     const emit = opts.emit ?? (() => {});
     const demo = opts.mode === 'demo';
+    const category: SpendCategory = 'eval' in opts ? 'testing' : opts.mode;
     // LlmService checks caps, not flags: the turn loop checks its kill switch first (DECISIONS 40).
     if (!(await this.flags.isEnabled(opts.mode === 'demo' ? 'demo_enabled' : 'family_enabled')))
       return { ok: false, reason: 'paused' };
@@ -153,9 +158,9 @@ export class TurnService {
     for (let n = 1; n <= maxCalls; n++) {
       const last = n === maxCalls;
       const res = await this.llm.call({
-        category: opts.mode,
+        category,
         purpose: 'dm',
-        model: opts.mode === 'demo' ? MODELS.sonnet : MODELS.opus,
+        model: 'eval' in opts ? opts.eval.model : demo ? MODELS.sonnet : MODELS.opus,
         system: ctx.system,
         messages,
         cacheThrough: ctx.cacheThrough,
@@ -255,7 +260,7 @@ export class TurnService {
     // our redirect is stored, so the failed words never reach the transcript, the summary or speech.
     // The engine's changes stand: they were legal, and the chips already showed them. The reply's
     // roll request goes with it, as its words did (DECISIONS 56). Family checks come in F61.
-    const scope = { category: 'demo' as const, sessionId: opts.sessionId, turnId };
+    const scope = { category, sessionId: opts.sessionId, turnId };
     const retracted = demo && !(await this.output.check(state, text, choices, scope)).pass;
     if (retracted) {
       text = opts.closing ? CLOSING_SCENE : RETRACT_TEXT;
@@ -306,7 +311,7 @@ export class TurnService {
     if (!fold.length) return;
     const prompt = loadPrompt('summary');
     const res = await this.llm.call({
-      category: opts.mode,
+      category: 'eval' in opts ? 'testing' : opts.mode,
       purpose: 'summary',
       model: MODELS.haiku,
       system: [{ text: prompt.text }],

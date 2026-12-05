@@ -22,6 +22,7 @@ import type { Db } from '../db/database.js';
 import { DB } from '../db/db.module.js';
 import { SlidingWindow } from '../demo/limits.js';
 import { AUTH, createAuth, type Auth, type AuthConfig } from './auth.js';
+import { EVAL_INGEST_PATH } from '../evals/eval-runs.module.js';
 
 // Express's request and response, as far as this file uses them (no @types/express here).
 type Request = IncomingMessage & { path: string; ip?: string; body?: unknown };
@@ -65,6 +66,8 @@ export class AdminGuard implements CanActivate {
     const req = http.getRequest<Request>();
     // `i`: Express routes /api/ADMIN/me to the same handler.
     if (!/^\/api\/admin(\/|$)/i.test(req.path)) return true;
+    // The eval runner has no session: EvalTokenGuard checks its bearer token instead (DECISIONS 62).
+    if (EVAL_INGEST_PATH.test(req.path)) return true;
     // A sibling *.kimnejudne.dev site is same-site, so SameSite=Lax still sends the cookie on its
     // POSTs: a state change must come from our own origin (browsers always send Origin on a POST).
     const origin = req.headers.origin;

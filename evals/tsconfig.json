@@ -1,4 +1,9 @@
 {
   "extends": "../tsconfig.base.json",
+  // The runner imports the API's services, which use Nest's legacy decorators.
+  "compilerOptions": {
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true
+  },
   "include": ["src"]
 }

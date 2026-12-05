@@ -70,8 +70,39 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 - [ ] F38 (outage, only if one happens): when every demo call fails for 10 minutes, an ntfy alert "QuestPal kill switch: demo_enabled off" says "every demo LLM call failed for 10 minutes" and `/admin` shows Demo OFF · once Anthropic's status page is green, turn Demo back ON in `/admin`
 - [ ] F39: read https://questpal.kimnejudne.dev/privacy on your phone · every sentence is true of how you run QuestPal (what the demo stores, 30 days, the hosts, the licenses "Code: MIT. Dragonfall Keep and hand-written adventures: CC BY-NC 4.0, by Kim."); if you add the Backblaze B2 copy of the backups, add B2 to the page (DECISIONS 61)
 - [ ] F39: an hour or more after the deploy, in the Neon SQL editor run `select * from daily_rollups order by day desc limit 5; select day from ip_salts;` · a row for today (UTC) exists for each category with calls (once the demo has traffic), and `ip_salts` holds at most today's day; if not, check `docker compose logs app | grep Retention` on the droplet
+- [ ] F40: make a token with `openssl rand -hex 32`, put it in `/opt/questpal/.env` as `EVAL_INGEST_TOKEN=…` and redeploy (or restart the app) · `curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer <token>" https://api.questpal.kimnejudne.dev/api/admin/eval-runs/ledger` prints 200, and the same with a wrong token prints 401
+- [ ] F40: `curl -s -H "Authorization: Bearer <token>" https://api.questpal.kimnejudne.dev/api/admin/eval-runs/ledger` · `{"spentUsd":0,"capUsd":19}` (the GitHub secrets and the first live run come with F43's Kim check)
 
 <!-- entries below, newest first -->
+## F40 — Eval runner and testing ledger (2026-12-05)
+**What changed:**
+- `pnpm eval <suite> [--mode fake|live] [--model sonnet|opus|haiku]` (`evals/src/main.ts` → `cli.ts`). Exit 0 passed, 1 a hard gate failed, 2 usage or setup, 3 the ledger refused.
+- `evals/src/run.ts` plays each scenario through the API's own pipeline in process, on a fresh in-memory PGlite: input guard, `TurnService` (tool loop, rules engine, output check), `LlmService`. `TurnService` gained a typed `eval: {model}` option: a demo turn with every call in the `testing` category on that model.
+- Suite files (`evals/src/suite.ts`, `evals/suites/<name>.json`): fixture state as engine commands after start, a seeded RNG, 1–3 turns of text (or the opening) with the fake script per turn, and `expect` (event types, unchanged state paths, absent strings). `evals/suites/sample.json` has 4 scenarios on the test one-shot (two tool accuracy, one injection, one spoiler); F41 writes the real suite.
+- Scoring (`evals/src/score.ts`): expected events, no forbidden state change, `absent` strings and every `dmOnly` sentence absent from what players saw, word count and FK grade per reply. §11.2's thresholds are `EVAL_METRICS` in `packages/shared/src/evals.ts`; any failed hard gate exits 1.
+- Cost estimate from §12.2's per-turn figures. In live mode the runner reads the ledger (`GET /api/admin/eval-runs/ledger`, the sum of `eval_runs.cost_usd`), refuses if spent + estimate would pass $19, and seeds its in-process spend ledger so each call's worst case still stops at $19.
+- Results JSON in `evals/results/<suite>.<model>.<dm-core hash 12>.json` (gitignored): scores, failure codes, reply word counts and grades. No model text.
+- API: migration 0008 adds `eval_runs` (additive). `POST /api/admin/eval-runs` and `GET /api/admin/eval-runs/ledger` (`apps/api/src/evals/eval-runs.module.ts`) take `Authorization: Bearer <EVAL_INGEST_TOKEN>`; AdminGuard skips exactly those two paths. `EVAL_INGEST_TOKEN` (already optional in `.env.example`) now needs 32+ characters. The server re-scores `ok` before storing.
+- CI runs `pnpm eval sample --mode fake` after the tests ($0, no key). `evals/README.md` documents the runner.
+- Tests:
+  - `evals/src/runner.test.ts` (16):
+    - **The ledger refuses at $19**: the boundary, a live run at $19 refused before any model call (exit 3, nothing written), and an unreadable or unconfigured ledger refused.
+    - **A failed hard gate exits non-zero** (`fixtures/leak.json`, exit 1).
+    - **The ingest rejects a wrong or missing token** (and a non-Bearer header) and stores nothing. The right token stores the run and the ledger sums it. Malformed runs are 400. The token opens nothing else under `/api/admin`. No token configured lets nothing in. `ok` is re-scored.
+    - Also: the sample passes in fake mode for $0 and isn't posted; a throwing scenario fails alone; the assertions; the gates; the estimate.
+  - `turn.test.ts`: an eval turn bills every call to `testing` on the eval model.
+  - `migrate.test.ts`: expects 9 migrations (was 8).
+
+**Decisions:** DECISIONS 62: in-process execution, the suite format, which `dmOnly` strings are checked (4+ words), what counts as seen, the gates and exit codes, the estimate, the ledger living in `eval_runs` and read over the token, posting order and retry, the strict ingest with server-side `ok`, the token length, the runner reading its own env, and `concurrency` for F43.
+
+**New dependencies:** none new to the lockfile. `evals` now lists `@swc-node/register` and `@swc/core` (dev, already used by `apps/api`) to run Nest's decorators in `pnpm eval`, plus the workspace packages and `zod`.
+
+**Notes for next session:**
+- Review: spec-checker asked for the paperwork (done) and to stop naming `evals.yml` as existing (reworded). Engine/spend: a live run's cost could miss the ledger; now a throwing scenario fails alone, live runs post first and retry once, and the cap comes from the runner's `CAPS`, not the server. Kid-safety: token minimum length, server-side `ok`. Not changed: no rate limit on the token routes (a 32+ character token), no `LLM_MODE` gate on the runner (`--mode live` is the switch), no padding on the estimate (the per-call reservation is the hard stop), and concurrent live runs (F43's `concurrency`).
+- F43 must: run live with `ANTHROPIC_API_KEY_TESTING`, `EVAL_INGEST_URL=https://api.questpal.kimnejudne.dev` and `EVAL_INGEST_TOKEN`; put the jobs in one `concurrency` group; upload `evals/results/`.
+- New fake scripts for F41 go in `apps/api/src/llm/fake/scenarios/` (where `LlmService`'s fake reads them).
+
+**How to try it:** `pnpm eval sample` (or `pnpm eval evals/src/fixtures/leak.json` to see a hard gate fail, exit 1). `pnpm exec vitest run --project evals apps/api/src/turns/turn.test.ts`.
 
 ## F39 — Privacy page and retention (2026-12-05)
 **What changed:**

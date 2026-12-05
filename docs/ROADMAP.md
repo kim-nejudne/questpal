@@ -106,14 +106,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 ## M7 — Evals
 
-- [ ] F40 Eval runner and testing ledger
-  - Spec: 11. Eval plan (11.1 Suites, 11.2 Pass thresholds, 11.4 Cost); 7. AI engineering (7.14 Prompt versioning)
-  - Depends: F20
-  - Done when:
-    - `evals/` runner: suites as files of scenarios (fixture state, scripted inputs, 1–3 turns, assertions in code: expected events, no forbidden state change, `dmOnly` strings absent, word counts, FK grade), hard and soft gates with the §11.2 thresholds, a cost estimate per run, and a testing ledger that refuses any run pushing testing spend past $19
-    - `pnpm eval <suite> --mode fake|live`; fake mode runs in CI for $0; results JSON per (suite, model, prompt hash)
-    - `POST /api/admin/eval-runs` with `EVAL_INGEST_TOKEN` (optional env) stores results in `eval_runs`
-  - Tests: `runner.test.ts` — the ledger refuses at $19; a failed hard gate exits non-zero; the ingest endpoint rejects a wrong token
+- [x] F40 Eval runner and testing ledger
 
 - [ ] F41 DM scenario suite
   - Spec: 11. Eval plan (11.1 Suites); 8. Measurement plan
@@ -445,6 +438,8 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 ## Backlog
 
+- Evals (F40): `pnpm eval --post <results.json>` to re-post a live run whose ingest failed (today Kim posts its fields by hand), and a server-side rate limit on the eval token routes if the token is ever short-lived or shared
+- `/admin` testing card (F40): show the eval ledger (sum of `eval_runs.cost_usd`) instead of the API's own `testing` spend, which is always $0
 - Replay export (F38): keep where each chip landed in the narration (store tool positions per turn), and add the visitor's own roll chips (`/api/demo/roll`), so an exported replay matches the live screen exactly
 - `/demo/paused` (F38): a sheet bar for the replay (needs per-turn hero state in the file); memoise `GET /api/demo/status` for ~30 s if the public page's load ever shows up
 - Auth logs (F36): a test that a failed sign-in and a bad setup link log no email, so a future Better Auth message that interpolates one is caught (F36 kid-safety review)

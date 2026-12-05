@@ -18,6 +18,7 @@ export async function createApp(
     cookieSecret?: string;
     demo?: DemoConfig;
     auth?: AuthConfig;
+    evalIngestToken?: string;
   } = {},
 ): Promise<NestExpressApplication> {
   const app = await NestFactory.create<NestExpressApplication>(
@@ -28,6 +29,7 @@ export async function createApp(
       options.cookieSecret,
       options.demo,
       options.auth,
+      options.evalIngestToken,
     ),
     options,
   );

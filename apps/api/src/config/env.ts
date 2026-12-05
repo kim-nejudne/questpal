@@ -33,7 +33,8 @@ const schema = z.object({
   VOYAGE_API_KEY: optional,
   TURNSTILE_SECRET_KEY: optional,
   NTFY_TOPIC: optional,
-  EVAL_INGEST_TOKEN: optional,
+  // Unset: the eval ingest refuses everything. Long enough that guessing it over HTTP is hopeless.
+  EVAL_INGEST_TOKEN: secret.optional(),
   // Dev and CI only: kill switches a pglite:// database starts with on (DECISIONS 49). Ignored on Postgres.
   PGLITE_FLAGS_ON: z
     .string()

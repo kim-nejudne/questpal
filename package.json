@@ -17,7 +17,8 @@
     "format:check": "prettier --check .",
     "playtest": "tsx scripts/playtest/run.ts",
     "smoke": "tsx scripts/smoke.ts",
-    "smoke:docker": "scripts/docker-smoke.sh"
+    "smoke:docker": "scripts/docker-smoke.sh",
+    "eval": "pnpm --filter @questpal/evals run eval"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",

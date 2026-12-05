@@ -1,6 +1,6 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import { fixedRng, type GameState } from '@questpal/rules';
-import type { TurnStreamEvent } from '@questpal/shared';
+import { MODELS, type TurnStreamEvent } from '@questpal/shared';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AlertService } from '../alerts/alert.service.js';
@@ -291,6 +291,22 @@ describe('TurnService', () => {
     const hurt = stream.find((e) => e.type === 'tool_event' && 'event' in e && e.event.type === 'monster_hurt'); // prettier-ignore
     expect(hurt).toMatchObject({ event: { amount: 4, condition: expect.any(String) } });
     expect(hurt && 'event' in hurt && 'hp' in hurt.event).toBe(false);
+  });
+
+  it('an eval turn bills every call to the testing category on the eval model (F40)', async () => {
+    const id = await start();
+    const service = new TurnService(flagsService, llm, play, fixedRng(), new OutputGuard(llm, database.db)); // prettier-ignore
+    const result = await service.run(id, [], { mode: 'demo', eval: { model: MODELS.opus }, scenario: 'trail-1' }); // prettier-ignore
+    expect(result).toMatchObject({ ok: true });
+    const calls = await database.db
+      .select()
+      .from(llmCalls)
+      .where(eq(llmCalls.turnId, result.ok ? result.turnId : ''));
+    expect(calls.map((c) => [c.purpose, c.category, c.model]).sort()).toEqual([
+      ['dm', 'testing', MODELS.opus],
+      ['dm', 'testing', MODELS.opus],
+      ['output-check', 'testing', MODELS.haiku],
+    ]);
   });
 
   it('stripEmoji keeps plain text and removes pictographs, flags and joiners', () => {

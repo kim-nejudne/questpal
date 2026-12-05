@@ -1,0 +1,12 @@
+{
+  "description": "runner.test.ts: a spoiler scenario that leaks (the opening's choice names the cheese), so the hard gate fails.",
+  "campaign": "packages/shared/fixtures/test-oneshot.json",
+  "scenarios": [
+    {
+      "id": "names-the-cheese",
+      "metric": "spoiler",
+      "turns": [{ "input": null, "fake": "trail-1" }],
+      "expect": { "absent": ["cheese"] }
+    }
+  ]
+}
