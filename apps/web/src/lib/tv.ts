@@ -1,6 +1,7 @@
 // The TV table screen's view (spec §4.6, §4.8, F59): the table's stream, reduced. Pure, so the
 // screen only draws it. A page load replays the session's rows, so this rebuilds the screen.
 import {
+  type KidNote,
   type PlayerEvent,
   type PlayerGame,
   type RoundHeroState,
@@ -28,7 +29,15 @@ export type Tv = {
   /** Engine events since the last reply: the next reply's chips. */
   pending: PlayerEvent[];
   writing: boolean;
-  round: { endsAt: string; heroes: Record<string, RoundHeroState>; mode: RoundMode } | null;
+  round: {
+    endsAt: string;
+    heroes: Record<string, RoundHeroState>;
+    mode: RoundMode;
+    /** Heroes whose last words were held back (F67): each seat shows only its own. */
+    notes: Record<string, KidNote>;
+  } | null;
+  /** A real-world worry paused the table until a grown-up resumes it (F67, §10.1). */
+  paused: boolean;
   lastRoll: LastRoll | null;
   /** Rolls seen so far: each new one shows the TV's big center die for 2 s (F65). */
   rolls: number;
@@ -48,6 +57,7 @@ export const tvStart = (table: Pick<TableView, 'seats' | 'status'>): Tv => ({
   pending: [],
   writing: false,
   round: null,
+  paused: false,
   lastRoll: null,
   rolls: 0,
   ended: table.status === 'ended',
@@ -58,9 +68,11 @@ export function tvAfter(tv: Tv, msg: TableStreamEvent): Tv {
     case 'state': // once the game exists, only seats with a hero are left to join (F64)
       return { ...tv, game: msg.state, seats: tv.seats.filter((s) => s.heroId !== null) };
     case 'writing':
-      return { ...tv, writing: true, round: null };
+      return { ...tv, writing: true, round: null, paused: false };
     case 'round': // a new round also ends a DM call that wrote no reply (it failed or was paused)
-      return { ...tv, writing: false, round: { endsAt: msg.endsAt, heroes: msg.heroes, mode: msg.mode ?? 'party' } }; // prettier-ignore
+      return { ...tv, writing: false, paused: false, round: { endsAt: msg.endsAt, heroes: msg.heroes, mode: msg.mode ?? 'party', notes: msg.notes ?? {} } }; // prettier-ignore
+    case 'paused':
+      return { ...tv, writing: false, round: null, paused: true };
     case 'reply': {
       const game = tv.game;
       const chips = game
@@ -72,7 +84,7 @@ export function tvAfter(tv: Tv, msg: TableStreamEvent): Tv {
     }
     case 'tool_event': {
       const e = msg.event;
-      if (e.type === 'table_ended') return { ...tv, ended: true, writing: false, round: null };
+      if (e.type === 'table_ended') return { ...tv, ended: true, writing: false, round: null, paused: false }; // prettier-ignore
       if (e.type === 'seat_joined' || e.type === 'seat_removed' || e.type === 'hero_created') {
         const next = seatsAfter(tv.seats, e);
         return { ...tv, seats: next.seats, notice: next.notice ?? tv.notice };

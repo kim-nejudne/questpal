@@ -54,3 +54,10 @@ export const AGE_GROUPS: Record<AgeGroupId, AgeGroup> = {
     monsterNote: 'Monsters use simple tactics',
   },
 };
+
+/**
+ * "Extra gentle" strictness lowers every check target by this much (§10.1: one step down on
+ * difficulty). 2 is the step from 9–10's normal target to 6–8's, and it eases every group, which the
+ * next-younger group's targets would not for 11–12 (DECISIONS 87).
+ */
+export const GENTLE_STEP = 2;

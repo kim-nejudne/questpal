@@ -62,8 +62,13 @@ export type TurnOptions = (
   closing?: boolean;
   /** Fake mode: the scenario to replay; defaults to `dm`. */
   scenario?: string;
-  /** The input classifier's verdict on this turn's free text (`turns.safety_verdict`); none for taps. */
-  safetyVerdict?: 'ok';
+  /**
+   * The input classifier's verdict on this turn's free text (`turns.safety_verdict`); none for taps.
+   * `off-topic`: a family turn with words the DM answers "yes, and" (F67).
+   */
+  safetyVerdict?: 'ok' | 'off-topic';
+  /** Family: the names of heroes whose words wander off the story (F67), for the DM's "yes, and" hint. */
+  offTopic?: string[];
   /** Family: the names of heroes who have acted least this session (F62), for the DM's hint. */
   spotlight?: string[];
   /**
@@ -134,6 +139,7 @@ export class TurnService {
       actions,
       deviceEvents: await this.play.deviceEvents(playthroughId),
       spotlight: opts.spotlight,
+      offTopic: opts.offTopic,
       closing: opts.closing,
     });
     const turnId = randomUUID();
@@ -142,7 +148,10 @@ export class TurnService {
     const messages = [...ctx.messages];
 
     /** Engine step for one command: apply, stream what players may see, or the rejection. */
-    const run = async (tool: string, command: Command): Promise<ToolOutcome> => {
+    const gentle = opts.strictness === 'extra-gentle';
+    const run = async (tool: string, cmd: Command): Promise<ToolOutcome> => {
+      // Extra gentle (§10.1): code lowers the check's target; the DM's schema can't set it.
+      const command = cmd.type === 'request_check' && gentle ? { ...cmd, gentle } : cmd;
       const r = await this.play.apply(playthroughId, command, this.rng, { tableId: opts.tableId });
       if ('rejected' in r) {
         emit({ type: 'tool_event', tool, rejected: r.rejected, reason: r.reason });

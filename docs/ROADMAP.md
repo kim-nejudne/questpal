@@ -180,12 +180,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F66 Chapter map with fog of war
 
-- [ ] F67 Kid input safety
-  - Spec: 10. Safety and privacy (10.1 Content policy, 10.4 Data handling); 7. AI engineering (7.10 Guardrails)
-  - Depends: F61
-  - Done when:
-    - Family mode: off-topic → "yes, and" then steer back (no strikes); personal info blocked before the DM with a kid-friendly note and never stored; real-world worry → gentle pause on the table, an ntfy alert to the parent without the kid's words, a flag; unsafe or rude → in-character redirect and a parent flag; "extra gentle" strictness moves one step down on scariness and difficulty
-  - Tests: `kid-safety.test.ts` — each route with the fake classifier; the alert body has no player text
+- [x] F67 Kid input safety
 
 - [ ] F68 Time limit and budget routing
   - Spec: 7. AI engineering (7.1 Models and routing, 7.12 Context management); 10. Safety and privacy (10.2 Parent controls)
@@ -307,6 +302,8 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 ## Backlog
 
+- A parent's own ntfy topic for worry alerts (F67): the alert goes to the one configured `NTFY_TOPIC` (Kim's); give each family a topic in its settings before invited families play (DECISIONS 87)
+- Hero-name flags scoped to the playthrough (F67): a hero's name, look or pet name blocked at creation writes a flag without `playthrough_id`, so F76's parent view won't list it; pass the seat's playthrough to the guard (DECISIONS 87)
 - Chapter map layout by the graph (F66): places sit in discovery order on a two-row zigzag; a chapter with more than ~5 found places crowds its labels (on a phone sooner). Lay out by the connections (or wrap to a third row) if generated chapters grow (DECISIONS 86)
 - Hero looks and pets in the DM's party lines (F64): `sessionBlock`'s party lines name each hero's archetype only; add the hero's look and pet name (escaped) from the hero rows (both already pass the input guard at creation; DECISIONS 84)
 - Change my hero (F64): before Start, let a seat redo its hero (today a seat with a hero gets 409 `has_hero`; a parent can remove the seat, which deletes the draft, and the kid joins again)

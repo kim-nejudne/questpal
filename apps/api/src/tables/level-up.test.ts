@@ -57,6 +57,7 @@ beforeAll(async () => {
     new TurnGate(),
     new InputGuard(llm, database.db),
     flagsService,
+    alerts,
     (ms, fn) => {
       const t = { ms, fn, live: true };
       timers.push(t);

@@ -24,6 +24,7 @@ import {
   JoinSeat,
   OpenTable,
   projectEvent,
+  ResumeTable,
   projectGame,
   SeatAction,
   SeatDevice,
@@ -49,7 +50,7 @@ import type { Db } from '../db/database.js';
 import { DB } from '../db/db.module.js';
 import { events, gameState, tables } from '../db/schema.js';
 import { SSE_HEARTBEAT_MS } from '../demo/demo.controller.js';
-import { FamilyId } from '../family/family.js';
+import { FamilyId, FamilyService } from '../family/family.js';
 import { zodDto } from '../http/zod-body.pipe.js';
 import { PlayRepository } from '../play/play.repository.js';
 import { TableHub } from '../play/table-hub.js';
@@ -64,6 +65,7 @@ export const TABLE_STREAM_PATH = /^\/api\/(family\/tables\/[^/]+|seat)\/stream\/
 const PAGE = 200;
 
 class OpenTableBody extends zodDto(OpenTable) {}
+class ResumeTableBody extends zodDto(ResumeTable) {}
 class JoinLookupBody extends zodDto(JoinLookup) {}
 class JoinSeatBody extends zodDto(JoinSeat) {}
 class SeatActionBody extends zodDto(SeatAction) {}
@@ -91,6 +93,15 @@ function cookieValue(req: Request, name: string): string | undefined {
 function lastEventId(req: Request): number {
   const v = req.headers['last-event-id'];
   return typeof v === 'string' && /^\d{1,15}$/.test(v) ? Number(v) : 0;
+}
+
+/** A held-back note (F67) reaches only its own hero's seat: the TV and the other seats never learn of it. */
+export function ownNotes<T extends TableStreamEvent | null>(round: T, viewer: Visibility): T {
+  if (round?.type !== 'round' || !round.notes) return round;
+  const { notes, ...rest } = round;
+  const heroId = viewer.startsWith('hero:') ? viewer.slice(5) : null;
+  const mine = heroId ? notes[heroId] : undefined;
+  return (mine ? { ...rest, notes: { [heroId!]: mine } } : rest) as T;
 }
 
 /** What a stream's device may see now; null when it may no longer listen (a removed seat). */
@@ -197,7 +208,7 @@ export class TableStreams {
           }
           if (now.ended) return close();
           await sendState();
-          const round = this.rounds.view(tableId);
+          const round = ownNotes(this.rounds.view(tableId), now.viewer);
           const key = JSON.stringify(round);
           if (round && key !== roundSent) write(`data: ${key}\n\n`);
           roundSent = key;
@@ -237,6 +248,8 @@ export class FamilyTablesController {
   constructor(
     @Inject(TablesService) private readonly tables: TablesService,
     @Inject(TableStreams) private readonly streams: TableStreams,
+    @Inject(RoundService) private readonly rounds: RoundService,
+    @Inject(FamilyService) private readonly family: FamilyService,
   ) {}
 
   @Post()
@@ -258,6 +271,22 @@ export class FamilyTablesController {
   @HttpCode(204)
   end(@FamilyId() familyId: string, @Param('id', ParseUUIDPipe) id: string): Promise<void> {
     return this.tables.end(familyId, id);
+  }
+
+  /**
+   * A grown-up resumes a table a worry paused (§10.1, F67): 204; the PIN when the family has one
+   * (403 `pin_required` / `wrong_pin`, 429 locked). A table that isn't paused just carries on.
+   */
+  @Post(':id/resume')
+  @HttpCode(204)
+  async resume(
+    @FamilyId() familyId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: ResumeTableBody,
+  ): Promise<void> {
+    if (!(await this.tables.ofFamily(familyId, id))) throw new NotFoundException();
+    await this.family.grownUp(familyId, body.pin);
+    await this.rounds.resume(id);
   }
 
   /** The table device's stream: public rows only. */

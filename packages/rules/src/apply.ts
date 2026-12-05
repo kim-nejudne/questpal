@@ -1,7 +1,7 @@
 // apply(state, command, rng): the one door every state change goes through (spec §7.6).
 // Checks and health here; combat in combat.ts, moves and device actions in moves.ts, items, gold and
 // tokens in economy.ts; travel, chapters and level-up in progress.ts.
-import { AGE_GROUPS, type Stat } from '@questpal/shared';
+import { AGE_GROUPS, GENTLE_STEP, type Stat } from '@questpal/shared';
 import {
   applyCombat,
   hurtHero,
@@ -36,6 +36,11 @@ export type Command =
       reason: string;
       // SPEC-QUESTION: §7.5 has no advantage input; the Handbook grants it for great ideas and teamwork (DECISIONS 32).
       advantage?: boolean;
+      /**
+       * "Extra gentle" strictness (§10.1): set by the API from the kids' profiles, never by the DM
+       * (its tool schema has no such field); targets drop GENTLE_STEP (DECISIONS 87).
+       */
+      gentle?: boolean;
     }
   | { type: 'roll'; heroId: string }
   | { type: 'resolve_check'; heroId: string; rollId: string }
@@ -198,7 +203,9 @@ export function apply(state: GameState, command: Command, rng: Rng): ApplyResult
           checkId: nextId('c'),
           stat: command.stat,
           difficulty: command.difficulty,
-          target: AGE_GROUPS[s.ageGroup].difficulty[command.difficulty],
+          target:
+            AGE_GROUPS[s.ageGroup].difficulty[command.difficulty] -
+            (command.gentle ? GENTLE_STEP : 0),
           advantage: command.advantage ?? false,
           reason: command.reason,
         };

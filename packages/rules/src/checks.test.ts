@@ -105,6 +105,26 @@ describe('request_check', () => {
     expect(r.state.pendingChecks.pip).toMatchObject({ target, stat: 'strong' });
   });
 
+  it.each([
+    ['6-8', 'normal', 6],
+    ['6-8', 'hard', 10],
+    ['9-10', 'normal', 8],
+    ['11-12', 'hard', 13],
+  ] as const)(
+    'an extra-gentle %s %s check moves one step down to %i',
+    (ageGroup, difficulty, target) => {
+      const r = ok(
+        apply(
+          twoHeroes(ageGroup),
+          { type: 'request_check', heroIds: ['pip'], stat: 'strong', difficulty, reason: 'Lift the gate', gentle: true }, // prettier-ignore
+          noDice,
+        ),
+      );
+      expect(r.events[0]).toMatchObject({ type: 'check_requested', target });
+      expect(r.state.pendingChecks.pip).toMatchObject({ target });
+    },
+  );
+
   it('rejects a check for a knocked-out hero', () => {
     const state = twoHeroes();
     state.heroes[1]!.hp = 0;

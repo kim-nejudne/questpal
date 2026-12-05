@@ -54,6 +54,7 @@ type Response = ServerResponse & { locals: Record<string, unknown> };
 export const NO_PIN = 'no_pin';
 export const WRONG_PIN = 'wrong_pin';
 export const PIN_LOCKED = 'pin_locked';
+export const PIN_REQUIRED = 'pin_required';
 export const VOICE_NOTICE = 'voice_notice';
 export const TOO_MANY_KIDS = 'too_many_kids';
 export const PIN_CHANGED = 'pin_changed';
@@ -201,6 +202,16 @@ export class FamilyService {
     if (outcome.error === WRONG_PIN)
       throw new ForbiddenException({ error: WRONG_PIN, triesLeft: outcome.triesLeft });
     throw new HttpException({ error: PIN_LOCKED, until: outcome.until.toISOString() }, 429);
+  }
+
+  /**
+   * A grown-up's action at the shared table (F67's resume): needs the PIN when the family set one
+   * (with the lockout); without one there is nothing to ask.
+   */
+  async grownUp(familyId: string, pin: string | undefined): Promise<void> {
+    if (!(await this.settings(familyId)).pinHash) return;
+    if (!pin) throw new ForbiddenException({ error: PIN_REQUIRED });
+    await this.verifyPin(familyId, pin);
   }
 
   /** The first PIN needs no current one; a change needs the current PIN (with the lockout). */

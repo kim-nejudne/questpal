@@ -18,6 +18,7 @@ import {
 import {
   ROUND_SECONDS,
   TABLE_SESSION_HOURS,
+  type KidNote,
   type RoundMode,
   type SeatAction,
   type TableStreamEvent,
@@ -27,8 +28,10 @@ import { and, eq, isNotNull } from 'drizzle-orm';
 import { CLOCK, type Clock } from '../clock.js';
 import type { Db } from '../db/database.js';
 import { DB } from '../db/db.module.js';
-import { gameState, heroes, seats, tables, turns } from '../db/schema.js';
+import { AlertService } from '../alerts/alert.service.js';
+import { gameState, heroes, kidProfiles, seats, tables, turns } from '../db/schema.js';
 import { FlagsService } from '../flags/flags.service.js';
+import type { Verdict } from '../guardrails/code-layer.js';
 import { InputGuard } from '../guardrails/input-guard.js';
 import { TableHub } from '../play/table-hub.js';
 import { TurnGate } from '../turns/turn-gate.js';
@@ -58,14 +61,31 @@ type Open = {
   actors: string[];
   /** Everyone's drafts; the others' wait for their turn. */
   drafts: Map<string, Draft>;
+  /** Heroes whose words the last round held back, and why (F67). */
+  notes: Record<string, KidNote>;
   cancel: () => void;
 };
-/** `opening`: the DM's first scene, which devices don't see as a round (they stay in the lobby). */
-type Round = Open | { phase: 'writing'; playthroughId: string; opening: boolean };
+/**
+ * `opening`: the DM's first scene, which devices don't see as a round (they stay in the lobby).
+ * `paused`: a real-world worry (§10.1); `tables.paused_at` keeps it across a restart.
+ */
+type Round =
+  | Open
+  | { phase: 'writing'; playthroughId: string; opening: boolean }
+  | { phase: 'paused'; playthroughId: string };
+
+/** What a kid's device says for each verdict that holds their words back (F67, DECISIONS 87). */
+const NOTE: Record<Exclude<Verdict, 'ok' | 'worry'>, KidNote> = {
+  'personal-info': 'personal-info',
+  unsafe: 'redirect',
+  injection: 'redirect',
+  'off-topic': 'off-topic', // a link or too long (the code layer); the classifier's goes to the DM
+};
 
 export const DM_WRITING = 'dm_writing';
 export const NO_ROUND = 'no_round';
 export const NOT_YOUR_TURN = 'not_your_turn';
+export const PAUSED = 'paused';
 
 @Injectable()
 export class RoundService implements OnModuleDestroy {
@@ -80,6 +100,7 @@ export class RoundService implements OnModuleDestroy {
     @Inject(TurnGate) private readonly gate: TurnGate,
     @Inject(InputGuard) private readonly guard: InputGuard,
     @Inject(FlagsService) private readonly flags: FlagsService,
+    @Inject(AlertService) private readonly alerts: AlertService,
     @Inject(ROUND_TIMER) private readonly timer: RoundTimer,
   ) {}
 
@@ -89,14 +110,18 @@ export class RoundService implements OnModuleDestroy {
   }
 
   /** What the table's devices show of its round now: no draft text, only who is ready. */
-  view(tableId: string): Extract<TableStreamEvent, { type: 'round' | 'writing' }> | null {
+  view(
+    tableId: string,
+  ): Extract<TableStreamEvent, { type: 'round' | 'writing' | 'paused' }> | null {
     const r = this.rounds.get(tableId);
     if (!r) return null;
+    if (r.phase === 'paused') return { type: 'paused' };
     if (r.phase === 'writing') return r.opening ? null : { type: 'writing' };
     const state = (id: string) =>
       !r.actors.includes(id) ? ('waiting' as const) : r.drafts.get(id)?.ready ? ('ready' as const) : ('thinking' as const); // prettier-ignore
     const heroes = Object.fromEntries(r.heroes.map((id) => [id, state(id)]));
-    return { type: 'round', endsAt: r.endsAt.toISOString(), heroes, mode: r.mode };
+    const notes = Object.keys(r.notes).length ? { notes: r.notes } : {};
+    return { type: 'round', endsAt: r.endsAt.toISOString(), heroes, mode: r.mode, ...notes };
   }
 
   /**
@@ -126,7 +151,7 @@ export class RoundService implements OnModuleDestroy {
     if (this.rounds.get(tableId) !== r) return;
     const now = whoActs(combat, members, undefined);
     if (now.mode === r.mode && now.actors.join() === r.actors.join()) return;
-    await this.open(tableId, r.playthroughId, undefined, r.drafts, r);
+    await this.open(tableId, r.playthroughId, undefined, r.drafts, r, r.notes);
   }
 
   /**
@@ -139,6 +164,10 @@ export class RoundService implements OnModuleDestroy {
       if (this.rounds.has(tableId)) return;
       const t = await this.live(tableId);
       if (!t) return;
+      if (t.pausedAt) {
+        this.rounds.set(tableId, { phase: 'paused', playthroughId: t.playthroughId });
+        return this.hub.notify(tableId);
+      }
       const party = await this.party(t.playthroughId, tableId);
       if (!party) return; // no heroes yet (F64 makes them at the table)
       const [played] = await this.db
@@ -164,6 +193,7 @@ export class RoundService implements OnModuleDestroy {
     if (!heroId) throw new ConflictException({ error: 'no_hero' });
     const r = this.rounds.get(seat.tableId);
     if (!r) throw new ConflictException({ error: NO_ROUND });
+    if (r.phase === 'paused') throw new ConflictException({ error: PAUSED });
     if (r.phase === 'writing') throw new ConflictException({ error: DM_WRITING });
     const { members } = await this.members(r.playthroughId, seat.tableId);
     if (this.rounds.get(seat.tableId) !== r) throw new ConflictException({ error: DM_WRITING });
@@ -193,6 +223,7 @@ export class RoundService implements OnModuleDestroy {
     kept: Map<string, Draft> = new Map(),
     /** Replace only this round: it may have gone to the DM (or timed out) meanwhile. */
     only?: Open,
+    notes: Record<string, KidNote> = {},
   ): Promise<void> {
     const { members: heroes, combat } = await this.members(playthroughId, tableId);
     if (only && this.rounds.get(tableId) !== only) return;
@@ -206,6 +237,7 @@ export class RoundService implements OnModuleDestroy {
       heroes,
       ...whoActs(combat, heroes, next),
       drafts,
+      notes,
       cancel: () => {},
     };
     round.cancel = this.timer(ROUND_SECONDS * 1000, () => void this.expire(tableId, round));
@@ -238,8 +270,10 @@ export class RoundService implements OnModuleDestroy {
 
   /**
    * One DM turn for the round's drafts (none for the opening scene). Every draft goes through the
-   * input guardrails first (§7.10 layers 1–2); a blocked one never reaches the DM (F67 adds the
-   * family's answers to each verdict). Afterwards a new round opens, unless the adventure ended.
+   * input guardrails first (§7.10 layers 1–2), then the family's answer to its verdict (§10.1, F67):
+   * off-topic words reach the DM with a "yes, and" hint; personal info, unsafe or rude words never
+   * reach it (their device gets a note); a real-world worry pauses the table and alerts the parent.
+   * Afterwards a new round opens, unless the adventure ended or the table paused.
    * Spotlight hints (§8): heroes far behind on rounds acted this session are named to the DM.
    */
   private async resolve(tableId: string, playthroughId: string, round: Open | null): Promise<void> {
@@ -249,12 +283,20 @@ export class RoundService implements OnModuleDestroy {
     const kept = new Map([...(round?.drafts ?? [])].filter(([id]) => !round!.actors.includes(id)));
     let played = false;
     let ended = false;
+    let paused = false;
+    let notes: Record<string, KidNote> = {};
     let next: EndTurnInput['next'] | undefined;
     try {
       // Paused: no classifier spend either; the round opens again without the asked heroes' drafts
       // (the others' kept drafts carry on, and are checked on their own turn).
       if (!(await this.flags.isEnabled('family_enabled'))) return;
-      const actions = round ? await this.checked(round) : [];
+      const c = round ? await this.checked(round) : { actions: [], offTopic: [], notes: {}, worry: null }; // prettier-ignore
+      notes = c.notes;
+      if (c.worry) {
+        paused = true;
+        return await this.pause(tableId, playthroughId, c.worry);
+      }
+      const actions = c.actions;
       if (round && !actions.length) return;
       if (!this.gate.enter(playthroughId)) {
         this.logger.warn(`Round for table ${tableId} skipped: a turn is already running`);
@@ -267,8 +309,12 @@ export class RoundService implements OnModuleDestroy {
           .set({ status: 'playing' })
           .where(and(eq(tables.id, tableId), eq(tables.status, 'lobby')));
         const spotlight = round ? await this.quiet(tableId, playthroughId) : [];
+        const strictness = await this.strictness(playthroughId);
+        const { names } = await this.members(playthroughId, tableId);
+        const offTopic = c.offTopic.map((id) => names.get(id) ?? id);
         // The drafts passed the input check (`turns.safety_verdict`); the opening has none.
-        const r = await this.turns.run(playthroughId, actions, { mode: 'family', tableId, spotlight, ...(actions.length && { safetyVerdict: 'ok' as const }) }); // prettier-ignore
+        const safetyVerdict = c.offTopic.length ? ('off-topic' as const) : ('ok' as const);
+        const r = await this.turns.run(playthroughId, actions, { mode: 'family', tableId, spotlight, strictness, offTopic, ...(actions.length && { safetyVerdict }) }); // prettier-ignore
         played = r.ok;
         ended = r.ok && r.ended;
         if (r.ok) next = r.next;
@@ -284,24 +330,83 @@ export class RoundService implements OnModuleDestroy {
       this.logger.warn(`Round for table ${tableId} failed: ${(e as Error).name}`);
     } finally {
       // The devices cleared their drafts on `writing`, so a failed round reopens empty too. An
-      // opening that wrote no scene leaves the table as it was: the next wake tries again.
+      // opening that wrote no scene leaves the table as it was: the next wake tries again. A paused
+      // table waits for a grown-up (`resume`).
       const over = ended || (!round && !played) || !(await this.live(tableId).catch(() => null));
-      if (over) this.rounds.delete(tableId);
-      else await this.open(tableId, playthroughId, next, kept).catch(() => this.rounds.delete(tableId)); // prettier-ignore
+      if (paused && !over) this.rounds.set(tableId, { phase: 'paused', playthroughId });
+      else if (over) this.rounds.delete(tableId);
+      else await this.open(tableId, playthroughId, next, kept, undefined, notes).catch(() => this.rounds.delete(tableId)); // prettier-ignore
       this.hub.notify(tableId);
     }
   }
 
-  /** The asked heroes' drafts with words, in party order, that passed the input guardrails. */
+  /**
+   * A real-world worry (§10.1): the table pauses (kept across a restart) and the parent gets an
+   * alert naming only the seat; the guard has flagged it. No round opens until `resume`.
+   */
+  private async pause(tableId: string, playthroughId: string, heroId: string): Promise<void> {
+    // The parent hears first, and the table stays paused in memory, even if a write below fails.
+    this.rounds.set(tableId, { phase: 'paused', playthroughId });
+    const [seat] = await this.db
+      .select({ seatNo: seats.seatNo })
+      .from(seats)
+      .where(and(eq(seats.tableId, tableId), eq(seats.heroId, heroId)))
+      .catch(() => []);
+    this.alerts.kidWorry(seat?.seatNo ?? 0);
+    await this.db.update(tables).set({ pausedAt: this.now() }).where(eq(tables.id, tableId));
+  }
+
+  /** A grown-up resumes a paused table (the caller checked the family and PIN): a fresh round. */
+  async resume(tableId: string): Promise<void> {
+    await this.db.update(tables).set({ pausedAt: null }).where(eq(tables.id, tableId));
+    if (this.rounds.get(tableId)?.phase === 'paused') this.rounds.delete(tableId);
+    this.hub.notify(tableId);
+    await this.wake(tableId);
+  }
+
+  /** "Extra gentle" when any party kid's parent chose it (§10.1), read each turn so a change counts. */
+  private async strictness(playthroughId: string) {
+    const [gentle] = await this.db
+      .select({ id: heroes.id })
+      .from(heroes)
+      .innerJoin(kidProfiles, eq(kidProfiles.id, heroes.kidProfileId))
+      .where(
+        and(eq(heroes.playthroughId, playthroughId), eq(kidProfiles.strictness, 'extra-gentle')),
+      )
+      .limit(1);
+    return gentle ? ('extra-gentle' as const) : ('standard' as const);
+  }
+
+  /**
+   * The asked heroes' drafts with words, in party order, through the input guardrails: the actions
+   * for the DM (with the off-topic ones named), the notes for held-back words, and the first worry.
+   * A draft whose check could not run (capped, paused, failed) is dropped, as before F67.
+   */
   private async checked(round: Open) {
     const drafts = round.actors.flatMap((heroId) => {
       const text = round.drafts.get(heroId)?.text;
       return text ? [{ heroId, text }] : [];
     });
     const verdicts = await Promise.all(
-      drafts.map((d) => this.guard.check(d.text, { category: 'family', kind: 'input' })),
+      drafts.map(
+        (d) =>
+        this.guard.check(d.text, { category: 'family', kind: 'input', playthroughId: round.playthroughId, heroId: d.heroId }), // prettier-ignore
+      ),
     );
-    return drafts.filter((_, i) => verdicts[i]!.ok);
+    const actions: typeof drafts = [];
+    const offTopic: string[] = [];
+    const notes: Record<string, KidNote> = {};
+    let worry: string | null = null;
+    drafts.forEach((d, i) => {
+      const g = verdicts[i]!;
+      if (g.ok) actions.push(d);
+      else if (g.verdict === 'worry') worry ??= d.heroId;
+      else if (g.verdict === 'off-topic' && g.stage === 'classifier') {
+        actions.push(d); // "yes, and", then steer back: no strike, no note (§10.1)
+        offTopic.push(d.heroId);
+      } else if (g.verdict) notes[d.heroId] = NOTE[g.verdict];
+    });
+    return { actions, offTopic, notes, worry: worry as string | null };
   }
 
   /** The table if it is still in session (not ended, under 12 hours old). */
@@ -311,6 +416,7 @@ export class RoundService implements OnModuleDestroy {
         playthroughId: tables.playthroughId,
         status: tables.status,
         startedAt: tables.startedAt,
+        pausedAt: tables.pausedAt,
       }) // prettier-ignore
       .from(tables)
       .where(eq(tables.id, tableId));

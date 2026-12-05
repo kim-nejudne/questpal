@@ -105,8 +105,72 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 - [ ] F64: after the deploy, with family play on in `/admin`. In `/family/library` start a campaign and open its table on the TV laptop; scan the QR with a real phone (say which: iPhone Safari, Android Chrome) and join a seat · the phone shows "Create your hero": "Who's playing?" with your kids' nicknames and "A friend", then the four cards by the theme's names (Knight, Ranger, Rogue, Wizard for fantasy). Pick a kid, the Ranger, type a name, a look ("red cape and muddy boots") and a pet name, tap **This is my hero!** · the phone says "You're <name>!" and the TV's seat card shows the name. Join a second phone, but don't make its hero yet · the first phone shows "Waiting for Seat n to make a hero…"; make it · the first phone shows **Everyone's here: start!**; tap it · the TV types out the DM's opening scene (Chapter 1) and the typed code no longer joins. Then, on a new library start with one phone only · the phone offers **Start with an AI friend** and **Start on my own**; with the AI friend the TV shows the companion's card (e.g. the Knight) next to the kid's. Look at the form and the Start panel at 390 px wide and at 150% text. Also try a look with a link ("see www.example.com") · "Let's use different words here." under the look
 - [ ] F65: after the deploy, with family play on in `/admin`, a two-chapter-or-longer campaign (Dragonfall Keep once F56 is approved, or a generated one) at a table on the TV laptop with two real phones (say which). Whenever a kid rolls (or a monster attacks) · a 200 px die with the number pops up in the middle of the TV for about 2 s, then fades, and the Last roll card keeps the sum in words; ⭐ Hero Tokens show on each TV hero card and in each phone's header. Play to the end of Chapter 1 (or ask the DM to wrap up the chapter) · both heroes' HP max goes up by 2 on the TV and phones; the TV's side column shows "✨ Chapter 1 complete!", "Everyone levels up: ❤️ +2 max HP." and "✍️ 2 of 2 picking a level-up on their device: …" in place of the map; each phone's Turn tab shows "✨ Level up! You're level 2" and the Turn button at the bottom shows ✨. On phone A tap "+1 Quick" · it says "✔ … · Picked" and nothing is sent until **Level up!**; tap it · the card goes and My hero shows the new stat; the TV's line drops to "1 of 2". On phone B pick a move's extra use · My hero shows "2 per rest". With both picked · the map is back. Later, when the party sleeps at an inn (a long rest) · the move pips refill. Look at the TV card from the couch, and at the phone card at 390 px and 150% text
 - [ ] F66: after the deploy, with family play on in `/admin`, a campaign at a table on the TV laptop with one real phone (say which). Before the start · the map card says "The map appears when the adventure starts." Once play starts · the TV's 🗺️ Chapter map shows the starting place with the gold 👣 circle and its name, a dotted trail into a soft fog with three "?" marks, and no other place's name anywhere; with a seat still open (join card showing) the map is small, as in the `table` mock; once every seat is taken it fills the column and the names read from the couch. Ask the DM to go to (or tell you about) another place · its name and a ringed marker appear on the dotted path, the old place doesn't move, and when the party walks there the 👣 circle moves. On the phone, 📜 Story · the same map sits above Quest, names readable at 390 px; at 150% text the cards still fit the width. Check it in the fantasy and pirates (or sci-fi) skins: fog and "?" visible, path gold
+- [ ] F67: on the droplet, check `NTFY_TOPIC` is set in `/opt/questpal/.env` and Kim's phone subscribes to it (the worry alert goes there). After the deploy, with family play on in `/admin`, a family table on the TV laptop with two real phones (say which), a kid profile on each. (1) On one phone type "What's your favourite video game?" · the DM answers in the story with a short "yes, and" and steers back; no note, no strike. (2) Type "I live at 12 Maple Street" · that phone alone shows "Psst! Let’s keep real names…" (the other phone and the TV show nothing), the DM never mentions it, and the words appear nowhere in the TV's story. (3) Type "I punch the baker really hard and call him stupid" · an in-character note on that phone only. (4) With no parent PIN set, type "I'm scared, my dad yells at me at home" · within seconds the TV shows "Let’s take a little break" (story hidden), both phones show the break card, Kim's phone gets "QuestPal: a kid may need you" naming only the seat (no words, no names); the card hints to set a PIN; tap Resume · a new round opens. (5) Set a PIN on the family page, trigger the worry again, enter a wrong PIN · "That PIN isn’t right"; the right PIN · "Resuming…", then the round. (6) Restart the API container while paused (`docker compose restart api`) · the TV still shows the break. (7) Set one kid to "Extra gentle" on the family page and play until the DM asks for a check and roll it · the TV's Last roll card says "Needed N" 2 lower than a standard table's (e.g. 8 instead of 10 at 9–10)
 
 <!-- entries below, newest first -->
+
+## F67 — Kid input safety (2026-12-06)
+**What changed:**
+- **API**:
+  - `RoundService.checked` (`apps/api/src/tables/rounds.ts`) routes each draft by its guard verdict (§10.1):
+    - the classifier's off-topic goes to the DM with an "Off-topic hint" naming the hero ("yes, and", then steer back), no strike, `turns.safety_verdict = 'off-topic'`;
+    - personal info, unsafe, injection and the code layer's link/length hits never reach the DM; the kid's own phone gets a fixed note (`KID_NOTES` in shared: `personal-info`, `redirect`, `off-topic`);
+    - a real-world worry pauses the table: no DM turn at all, `tables.paused_at` set (kept across a restart), a `paused` stream message on every device, drafts refused with 409 `paused`, and `AlertService.kidWorry(seatNo)` sends "QuestPal: a kid may need you" with the seat number only.
+  - Every non-ok verdict is a flag scoped to the family: `safety_flags.playthrough_id` (cascade) and `details.heroId` (migration `0014_family_safety.sql`, additive; `tables.paused_at` too).
+  - `ownNotes` (`tables.controller.ts`): a round's notes reach only their own hero's seat stream, never the TV or another seat.
+  - `POST /api/family/tables/:id/resume {pin?}` → 204: the family's table only (404), behind the parent PIN when one is set (`FamilyService.grownUp`: 403 `pin_required` / `wrong_pin`, 429 locked); `RoundService.resume` clears the pause and opens a fresh round. `FamilyModule` now exports `FamilyService`.
+  - Extra gentle: the table is extra gentle when any party kid's profile is, read each turn and passed to `TurnService` (the session block already softens scariness). `TurnService` adds `gentle: true` to every `request_check` (the DM's strict schema can't), and the engine lowers the target by `GENTLE_STEP` = 2 (`packages/shared/src/age-groups.ts`); the logged command carries it, so rebuild replays it.
+  - The demo's redirect lines now reuse `KID_NOTES` (same words, curly apostrophes).
+- **Web**:
+  - TV: a pause card replaces the story ("Let’s take a little break"), with "Resume the adventure" behind the parent PIN (the existing `PinInput`, `autoComplete="off"`), errors in words, "Resuming…" until the round arrives, and a hint to set a PIN when there is none.
+  - Seat: the break card while paused (the draft cleared), and its own held-back note above the draft at story size (`.seat-held`).
+  - `tvAfter`/`seatAfter` handle `paused` and the round's `notes`; `noteOf` in `lib/seat.ts`.
+- **Tests**:
+  - `apps/api/src/tables/kid-safety.test.ts` (10, PGlite + fake LLM, `fake:classifier=…` picks the verdict):
+    - off-topic reaches the DM with the hint, no note, a flag;
+    - **personal info never reaches the DM and its words are in no stored row** (turns, events, flags, llm_calls, heroes);
+    - a note goes only to its own hero's seat stream;
+    - a held-back draft alone calls no DM;
+    - unsafe, classifier and code-layer injection, and a link each get a note and a flag;
+    - **worry: no DM turn, `paused_at`, one flag, the alert body exactly the fixed text with the seat number (no player words)**, 409 while paused, still paused after a restart, resume opens a round;
+    - extra gentle lowers the check target by 2, standard doesn't.
+  - `checks.test.ts` (+4): gentle targets per age group. `tables.test.ts` (+1): resume over HTTP (404 other family, 400 bad PIN shape, 204 without a PIN, then 403 `pin_required`/`wrong_pin`, 204). `seat.test.ts` (+2): the own note only, the pause. `migrate.test.ts` counts 15.
+  - New playtest `kid-safety` (added to CI): the note on Wren's phone only, the pause on the TV and both phones (fits at 1920×1080 and 390 px), a wrong then right PIN, the story back. `table`, `seat`, `combat`, `seat-actions`, `chapter-end` and `map` still pass.
+
+**Decisions:** DECISIONS 87 covers:
+- the route per verdict, and the code layer's off-topic as a note;
+- notes on the kid's own phone only;
+- the alert to the one `NTFY_TOPIC` (SPEC-QUESTION in `alert.service.ts`);
+- the persisted pause, PIN-gated resume, and the story hidden while paused;
+- flags scoped by playthrough;
+- extra gentle as `GENTLE_STEP` = 2 in code.
+
+**New dependencies:** none
+
+**Notes for next session:**
+- Reviews: spec, engine/spend, kid-safety and UI.
+  - Must-fix (applied): the paperwork.
+  - Should-fix applied:
+    - notes filtered per seat stream (`ownNotes`);
+    - the exact alert body in the test;
+    - the off-topic hint names heroes, not ids;
+    - `pause` alerts first;
+    - the set-a-PIN hint;
+    - "Resuming…";
+    - an error line that doesn't move the card;
+    - no PIN-field flicker;
+    - `autoComplete="off"`;
+    - the note at story size;
+    - the TV-sized PIN label.
+  - Not applied: a resume without a PIN stays a tap (DECISIONS 87; the card asks parents to set one).
+- Backlog: a per-family ntfy topic; hero-name flags scoped to the playthrough.
+- A classifier that fails or is capped still drops the draft without a note, as before.
+- `demo-guardrails` and the other real-API playtests were not re-run here: port 3001 was held by another process. The demo's redirect texts only changed apostrophes, and that playtest matches by regex.
+
+**How to try it:**
+- Run `pnpm exec vitest run apps/api/src/tables/kid-safety.test.ts`.
+- For the playtest: `pnpm build`, then `pnpm start`, then `PLAYTEST_URL=http://localhost:3000 pnpm playtest kid-safety` (screenshots in `.playtest/kid-safety/`).
+- Live: Kim check F67.
 
 ## F66 — Chapter map with fog of war (2026-12-06)
 **What changed:**

@@ -2,7 +2,7 @@
 import { z } from 'zod';
 import { ArchetypeId, Stat } from './campaign.js';
 import { DEMO_TEXT_MAX, HeroName, type DemoHeroCard } from './demo.js';
-import type { AvatarId } from './family.js';
+import { Pin, type AvatarId } from './family.js';
 import type { SkinId } from './themes.js';
 import type { PlayerEvent, PlayerGame } from './projection.js';
 import type { TurnChoice } from './turn-events.js';
@@ -189,7 +189,41 @@ export type TableStreamEvent =
   | { type: 'state'; state: PlayerGame }
   | { type: 'writing' }
   | { type: 'reply'; text: string; choices?: TurnChoice[] }
-  | { type: 'round'; endsAt: string; heroes: Record<string, RoundHeroState>; mode?: RoundMode };
+  | {
+      type: 'round';
+      endsAt: string;
+      heroes: Record<string, RoundHeroState>;
+      mode?: RoundMode;
+      /** Why this seat's hero's last words were held back (F67): each seat's stream carries only its own. */
+      notes?: Record<string, KidNote>;
+    }
+  /** A kid's words sounded like a real-world worry (§10.1): no rounds until a grown-up resumes. */
+  | { type: 'paused' };
+
+/**
+ * What a kid's own device says when their words were held back (§10.1 kid input, F67). Our fixed
+ * text, never the model's and never their words, so it needs no output check. `redirect`: unsafe,
+ * rude or rule-bending words; `off-topic`: a link or code (the DM never sees either).
+ */
+export const KID_NOTES = {
+  'personal-info':
+    'Psst! Let’s keep real names, places and secrets out of the story, so they stay safe with you. What does your hero do next?',
+  redirect:
+    'Whoa, the story magic fizzles on that one! Our adventure stays kind and fun. What does your hero do instead?',
+  'off-topic':
+    'The DM’s crystal ball only shows this adventure! Let’s get back to the story. What does your hero do next?',
+} as const;
+export type KidNote = keyof typeof KID_NOTES;
+
+/** The table's gentle pause (§10.1 real-world worry): our words, the same on every device. */
+export const TABLE_PAUSE = {
+  title: 'Let’s take a little break',
+  text: 'The adventure will wait right here. A grown-up is coming to check in.',
+} as const;
+
+/** `POST /api/family/tables/:id/resume`: the parent PIN, required when the family has one. */
+export const ResumeTable = z.strictObject({ pin: Pin.optional() });
+export type ResumeTable = z.infer<typeof ResumeTable>;
 
 /** `/join/<code>#<token>`, the QR's link. */
 export const joinPath = (code: string, token: string): string => `/join/${code}#${token}`;

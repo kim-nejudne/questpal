@@ -426,6 +426,32 @@ describe('tables, seats and device streams', () => {
     expect((await join({ code: t.code, seatNo: 2 })).status).toBe(201);
   });
 
+  it('resumes a paused table only for its own family, and with the PIN once one is set (F67)', async () => {
+    const me = await parent('resume@example.com');
+    const other = await parent('resume-other@example.com');
+    const t = await openTable(me.cookie, await libraryStart(me.cookie));
+    const resume = (cookie: string, body: object = {}) => request(`family/tables/${t.id}/resume`, { body, cookie }); // prettier-ignore
+    const pausedAt = async () => (await database.db.select({ p: tables.pausedAt }).from(tables).where(eq(tables.id, t.id)))[0]!.p; // prettier-ignore
+    const pause = () => database.db.update(tables).set({ pausedAt: new Date() }).where(eq(tables.id, t.id)); // prettier-ignore
+
+    await pause();
+    expect((await resume(other.cookie)).status).toBe(404);
+    expect((await resume(me.cookie, { pin: '12a4' })).status).toBe(400);
+    // No PIN set: nothing to ask.
+    expect((await resume(me.cookie)).status).toBe(204);
+    expect(await pausedAt()).toBeNull();
+
+    expect((await request('family/pin', { body: { pin: '2468' }, cookie: me.cookie })).status).toBe(200); // prettier-ignore
+    await pause();
+    const noPin = await resume(me.cookie);
+    expect([noPin.status, ((await noPin.json()) as { error: string }).error]).toEqual([403, 'pin_required']); // prettier-ignore
+    const wrong = await resume(me.cookie, { pin: '1111' });
+    expect([wrong.status, ((await wrong.json()) as { error: string }).error]).toEqual([403, 'wrong_pin']); // prettier-ignore
+    expect(await pausedAt()).not.toBeNull();
+    expect((await resume(me.cookie, { pin: '2468' })).status).toBe(204);
+    expect(await pausedAt()).toBeNull();
+  });
+
   it('expires every seat token when the session ends, and the next open starts session 2', async () => {
     const me = await parent('end@example.com');
     const id = await libraryStart(me.cookie);

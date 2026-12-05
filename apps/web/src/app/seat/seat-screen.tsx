@@ -8,6 +8,7 @@
 // (F62, mock `seat.html?state=locked`). SPEC-QUESTION: DECISIONS 80, 81, 82.
 import {
   DEMO_TEXT_MAX,
+  TABLE_PAUSE,
   skinFor,
   THEMES,
   type SeatInfo,
@@ -27,7 +28,7 @@ import { Portrait } from '../../components/portrait';
 import { TextSizeControl } from '../../components/text-size-control';
 import { seatStreamUrl } from '../../lib/join';
 import { listen, useListen } from '../../lib/listen';
-import { askOf, gearOf, levelUpOf, movesOf, myHero, orderPills, questOf, seatAfter, seatStart, thinkingLine, withMove, type Seat } from '../../lib/seat'; // prettier-ignore
+import { askOf, gearOf, levelUpOf, movesOf, myHero, noteOf, orderPills, questOf, seatAfter, seatStart, thinkingLine, withMove, type Seat } from '../../lib/seat'; // prettier-ignore
 import { secondsLeft } from '../../lib/tv';
 import { useNow } from '../../lib/use-now';
 import { ARCHETYPE, portraitOf } from '../demo/archetypes';
@@ -319,11 +320,12 @@ function Turn({
   // The round went to the DM (or the session ended, or the hero is knocked out): its draft is done
   // with. A device the round didn't ask keeps its draft for its own turn.
   const out = ask.kind === 'out';
-  const done = s.writing || s.ended || out;
+  // A pause (F67) drops the round's drafts on the server too.
+  const done = s.writing || s.ended || out || s.paused;
   const [wasDone, setWasDone] = useState(done);
   if (done !== wasDone) {
     setWasDone(done);
-    if (done && (wasAsked || s.ended || out)) {
+    if (done && (wasAsked || s.ended || out || s.paused)) {
       setDraft('');
       setReady(false);
       setMissed(false);
@@ -394,6 +396,15 @@ function Turn({
         <p className="seat-q">This adventure session is over. Thanks for playing!</p>
       </Panel>
     );
+  if (ask.kind === 'paused')
+    return (
+      <Panel className="seat-ask" role="status">
+        <p className="seat-q">
+          <Icon name="family" /> {TABLE_PAUSE.title}
+        </p>
+        <small>{TABLE_PAUSE.text}</small>
+      </Panel>
+    );
   // Before the game exists (F64) the seat's name is its new hero's, from the seat list.
   const mine = s.seats.find((x) => x.seatNo === info.seatNo);
   if (ask.kind === 'lobby')
@@ -437,6 +448,13 @@ function Turn({
 
   const asking = ask.kind === 'asking';
   const locked = asking && !ask.mine;
+  // Why the last words were held back (F67): our note, on this device only.
+  const held = noteOf(s, info.heroId);
+  const heldNote = held && (
+    <p className="seat-note seat-held" role="status">
+      <Icon name="raised-hand" /> {held}
+    </p>
+  );
   const lead = !asking
     ? ask.kind === 'writing' ? 'The DM is writing…' : 'The DM is telling the story'
     : ask.mode === 'combat' ? 'It’s your turn in the fight!'
@@ -537,6 +555,7 @@ function Turn({
             </ul>
           )}
         </Panel>
+        {heldNote}
         <RollArea acts={acts} id="seat-roll-turn" />
         <ActNote acts={acts} />
         <p className="seat-note">
@@ -587,6 +606,7 @@ function Turn({
         </small>
       </Panel>
 
+      {asking && heldNote}
       {asking && <RollArea acts={acts} id="seat-roll-turn" />}
       {micButton}
       {micProblem}

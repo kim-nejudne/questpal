@@ -1,7 +1,7 @@
-import { projectGame, type Campaign, type PlayerGame, type ProjectableState, type SeatInfo, type TableStreamEvent } from '@questpal/shared'; // prettier-ignore
+import { KID_NOTES, projectGame, type Campaign, type PlayerGame, type ProjectableState, type SeatInfo, type TableStreamEvent } from '@questpal/shared'; // prettier-ignore
 import dragonfall from '@questpal/shared/fixtures/dragonfall-keep.json' with { type: 'json' };
 import { describe, expect, it } from 'vitest';
-import { askOf, gearOf, levelUpOf, movesOf, myHero, orderPills, questOf, rollAsk, seatAfter, seatStart, thinkingLine, withMove, type Seat } from './seat'; // prettier-ignore
+import { askOf, gearOf, levelUpOf, movesOf, myHero, noteOf, orderPills, questOf, rollAsk, seatAfter, seatStart, thinkingLine, withMove, type Seat } from './seat'; // prettier-ignore
 
 const info: SeatInfo = {
   tableId: 't1',
@@ -78,6 +78,22 @@ describe('the seat from its stream', () => {
     const ended = run([{ type: 'tool_event', event: { type: 'table_ended' } }], s);
     expect(askOf(ended, 'h1')).toEqual({ kind: 'ended' });
     expect(ended.choices).toEqual([]);
+  });
+
+  it('shows only its own held-back note, our words (F67)', () => {
+    const s = run([{ type: 'state', state: game }, { type: 'reply', text: 'Go!' }, { type: 'round', endsAt: '2026-12-05T19:00:42.000Z', heroes: { h1: 'thinking', h2: 'thinking' }, notes: { h2: 'personal-info' } }]); // prettier-ignore
+    expect(noteOf(s, 'h2')).toBe(KID_NOTES['personal-info']);
+    expect(noteOf(s, 'h1')).toBeNull();
+    expect(noteOf(run([{ type: 'writing' }], s), 'h2')).toBeNull(); // gone once the round goes to the DM
+  });
+
+  it('a worry pause stops the round on every device until a new round opens (F67)', () => {
+    const s = run([{ type: 'state', state: game }, { type: 'reply', text: 'Go!' }, round({ h1: 'thinking' })]); // prettier-ignore
+    const paused = run([{ type: 'paused' }], s);
+    expect(askOf(paused, 'h1')).toEqual({ kind: 'paused' });
+    expect(paused.round).toBeNull();
+    expect(askOf(run([round({ h1: 'thinking' })], paused), 'h1')).toMatchObject({ kind: 'asking' });
+    expect(askOf(run([{ type: 'tool_event', event: { type: 'table_ended' } }], paused), 'h1')).toEqual({ kind: 'ended' }); // prettier-ignore
   });
 
   it('finds its own hero, and none before heroes exist', () => {

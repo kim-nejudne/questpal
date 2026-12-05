@@ -6,6 +6,7 @@
 // carry: engine state through the projection, checked replies only.
 import {
   skinFor,
+  TABLE_PAUSE,
   type Condition,
   type FamilyView,
   type PlayerGame,
@@ -25,7 +26,7 @@ import { Icon, type IconName } from '../../../components/icon';
 import { Panel } from '../../../components/panel';
 import { Portrait } from '../../../components/portrait';
 import { TextSizeControl } from '../../../components/text-size-control';
-import { familyApi } from '../../../lib/family-api';
+import { errorOf, familyApi } from '../../../lib/family-api';
 import { readAloud, useReadAloud } from '../../../lib/speech';
 import { tableStreamUrl } from '../../../lib/table';
 import {
@@ -44,7 +45,7 @@ import {
 import { useNow } from '../../../lib/use-now';
 import { portraitOf } from '../../demo/archetypes';
 import { useSkin } from '../../demo/skin';
-import { NotReady } from '../../family/family-panel';
+import { NotReady, PinInput } from '../../family/family-panel';
 import { JoinCard } from './join-card';
 import { TvStory } from './tv-story';
 
@@ -142,10 +143,15 @@ function TvScreen({ table }: { table: TableView }) {
   // Read-aloud is the family's table setting (D31); the 🔊 toggle here changes it. Nothing is
   // spoken before it is known, so a family that turned it off never hears a word.
   const [setting, setSetting] = useState(false);
+  /** Resuming a paused table asks for the parent PIN when the family has one (F67). */
+  const [pinSet, setPinSet] = useState(true);
   useEffect(() => {
     void familyApi('')
       .then((r) => {
-        if (r.status === 200) readAloud().setOn((r.body as FamilyView).settings.tableReadAloud);
+        if (r.status !== 200) return;
+        const { settings } = r.body as FamilyView;
+        readAloud().setOn(settings.tableReadAloud);
+        setPinSet(settings.pinSet);
       })
       .catch(() => {})
       .finally(() => setSetting(true));
@@ -232,19 +238,24 @@ function TvScreen({ table }: { table: TableView }) {
       </header>
 
       <div className="tv-main">
-        <TvStory
-          replies={tv.replies}
-          writing={tv.writing}
-          spoken={speech.spoken}
-          ended={tv.ended}
-          empty={
-            open ? (
-              <JoinCard table={table} now={now} big />
-            ) : (
-              <p className="tv-end">Everyone is here! The adventure starts soon.</p>
-            )
-          }
-        />
+        {tv.paused ? (
+          // The form waits for the family's settings, so the PIN field never flashes in or out.
+          <PauseCard tableId={table.id} pinSet={setting ? pinSet : null} />
+        ) : (
+          <TvStory
+            replies={tv.replies}
+            writing={tv.writing}
+            spoken={speech.spoken}
+            ended={tv.ended}
+            empty={
+              open ? (
+                <JoinCard table={table} now={now} big />
+              ) : (
+                <p className="tv-end">Everyone is here! The adventure starts soon.</p>
+              )
+            }
+          />
+        )}
         <aside className="tv-side">
           {/* The chapter end takes the map's place until everyone has picked (the side column is full). */}
           {ended ? (
@@ -485,6 +496,78 @@ function HeroCard({
         </p>
       </div>
     </li>
+  );
+}
+
+const RESUME_ERROR: Record<string, string> = {
+  pin_required: 'Enter your parent PIN to carry on.',
+  wrong_pin: 'That PIN isn’t right. Try again.',
+  pin_locked: 'Too many tries. Try again in 5 minutes.',
+};
+
+/**
+ * A real-world worry paused the table (§10.1, F67): our gentle words for the couch, and a grown-up's
+ * Resume behind the parent PIN. The stream's next `round` replaces this card.
+ */
+function PauseCard({ tableId, pinSet }: { tableId: string; pinSet: boolean | null }) {
+  const [busy, setBusy] = useState(false);
+  /** Resumed: the stream's next round replaces the card; until then it says so. */
+  const [done, setDone] = useState(false);
+  const [failed, setFailed] = useState('');
+
+  async function resume(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const pin = new FormData(form).get('pin');
+    setFailed('');
+    setBusy(true);
+    const r = await familyApi(`/tables/${tableId}/resume`, pinSet ? { pin } : {}).catch(() => null);
+    setBusy(false);
+    if (r?.status === 204) return setDone(true);
+    form.reset();
+    setFailed(RESUME_ERROR[errorOf(r) ?? ''] ?? 'Couldn’t resume. Try again.');
+  }
+
+  return (
+    <Panel as="section" className="tv-card tv-pause" aria-labelledby="tv-pause">
+      <h2 id="tv-pause" className="tv-pause-title">
+        <Icon name="family" /> {TABLE_PAUSE.title}
+      </h2>
+      <p className="tv-pause-text" role="status">
+        {TABLE_PAUSE.text}
+      </p>
+      {pinSet !== null && (
+        <form className="tv-pause-form" onSubmit={(e) => void resume(e)}>
+          {pinSet && (
+            <PinInput
+              id="tv-pause-pin"
+              name="pin"
+              label="Grown-ups: parent PIN"
+              bad={!!failed}
+              autoComplete="off"
+            />
+          )}
+          <Button
+            type="submit"
+            variant="primary"
+            icon="play"
+            loading={busy || done}
+            disabled={done}
+          >
+            {done ? 'Resuming…' : 'Resume the adventure'}
+          </Button>
+        </form>
+      )}
+      {pinSet === false && (
+        <p className="tv-muted">
+          Grown-ups: set a parent PIN on the family page so only you can resume.
+        </p>
+      )}
+      {/* Always there, so an error never moves the card. */}
+      <p id="pin-error" className="account-error" role="alert">
+        {failed}
+      </p>
+    </Panel>
   );
 }
 

@@ -23,6 +23,9 @@ export interface GuardScope {
   category: SpendCategory;
   /** The guest session: the per-session cap and its safety flags. */
   sessionId?: string;
+  /** A family table's playthrough and the hero whose words these are: the parent's flag (F67). */
+  playthroughId?: string;
+  heroId?: string;
   kind: 'input' | 'name';
   /** Fake mode: the classifier's script (an eval scenario's, F41); defaults to `classifier`. */
   scenario?: string;
@@ -84,8 +87,12 @@ export class InputGuard {
     verdict: Verdict,
     details: { stage: 'code' | 'classifier'; rule?: string; llmCallId?: string },
   ): Promise<void> {
-    await this.db
-      .insert(safetyFlags)
-      .values({ guestSessionId: scope.sessionId, kind: scope.kind, verdict, details });
+    await this.db.insert(safetyFlags).values({
+      guestSessionId: scope.sessionId,
+      playthroughId: scope.playthroughId,
+      kind: scope.kind,
+      verdict,
+      details: { ...details, ...(scope.heroId && { heroId: scope.heroId }) },
+    });
   }
 }

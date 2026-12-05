@@ -8,5 +8,6 @@ import { LibraryController, LibraryService } from './library.js';
   imports: [PlayModule],
   controllers: [FamilyController, LibraryController],
   providers: [FamilyService, LibraryService, { provide: APP_GUARD, useClass: FamilyGuard }],
+  exports: [FamilyService],
 })
 export class FamilyModule {}

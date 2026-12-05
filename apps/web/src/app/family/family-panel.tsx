@@ -279,11 +279,14 @@ export function PinInput({
   name,
   label,
   bad,
+  autoComplete,
 }: {
   id: string;
   name: string;
   label: string;
   bad: boolean;
+  /** Defaults to the password-manager hints for setting or changing the PIN. */
+  autoComplete?: string;
 }) {
   return (
     <div className="account-field">
@@ -296,7 +299,7 @@ export function PinInput({
         inputMode="numeric"
         pattern="[0-9]*"
         maxLength={8}
-        autoComplete={name === 'currentPin' ? 'current-password' : 'new-password'}
+        autoComplete={autoComplete ?? (name === 'currentPin' ? 'current-password' : 'new-password')}
         required
         aria-invalid={bad || undefined}
         aria-describedby={bad ? 'pin-error' : undefined}

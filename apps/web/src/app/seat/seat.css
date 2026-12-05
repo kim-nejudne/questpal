@@ -281,6 +281,11 @@
   font-size: var(--text-sm);
   color: var(--color-text-muted);
 }
+/* F67: the note on held-back words is the kid's next prompt, so it reads like the story. */
+.seat-held {
+  font-size: var(--text-base);
+  color: var(--color-text);
+}
 
 /* Bottom tabs (phone): 4 equal, 60 px; on = raised + 3 px gold underline. */
 .seat-tabs,

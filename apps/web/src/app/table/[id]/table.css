@@ -563,3 +563,37 @@
 .tv-monster .portrait {
   box-shadow: none;
 }
+
+/* F67: a real-world worry paused the table. It takes the story's place; a grown-up resumes. */
+.tv-pause {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  text-align: center;
+}
+.tv-pause-title {
+  font-family: var(--font-display);
+  font-weight: var(--font-display-weight);
+  font-size: calc(var(--text-tv-heading) * var(--font-display-scale));
+  margin: 0;
+}
+.tv-pause-text {
+  font-size: var(--text-tv-narration);
+  margin: 0;
+}
+.tv-pause .account-error {
+  min-height: 1lh;
+  margin: 0;
+}
+.tv-pause .account-field label {
+  font-size: var(--text-tv-body);
+}
+.tv-pause-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: center;
+  gap: var(--space-3);
+}

@@ -1,7 +1,7 @@
 // The player device's view (spec §4.6, F60): the seat's own stream, reduced by the TV's `tvAfter`
 // (the same messages, already projected for this seat's hero), plus the DM's suggestions for the
 // open round. Pure, so the screen only draws it.
-import { CHOICE_ICONS, type PlayerGame, type PlayerHero, type RoundMode, type SeatInfo, type TableStreamEvent, type TurnChoice } from '@questpal/shared'; // prettier-ignore
+import { CHOICE_ICONS, KID_NOTES, type PlayerGame, type PlayerHero, type RoundMode, type SeatInfo, type TableStreamEvent, type TurnChoice } from '@questpal/shared'; // prettier-ignore
 import { STAT } from '../app/demo/play/chips';
 import { orderNames, turnOf, tvAfter, tvStart, type Tv } from './tv';
 
@@ -38,7 +38,7 @@ export const myHero = (s: Seat, heroId: string | null): PlayerHero | null =>
 
 /** What the DM-asks card says (DESIGN.md "/seat" states). */
 export type Ask =
-  | { kind: 'ended' | 'lobby' | 'writing' | 'listen' | 'out' }
+  | { kind: 'ended' | 'lobby' | 'writing' | 'listen' | 'out' | 'paused' }
   | {
       kind: 'asking';
       endsAt: string;
@@ -54,6 +54,7 @@ export type Ask =
 
 export function askOf(s: Seat, heroId: string | null): Ask {
   if (s.ended) return { kind: 'ended' };
+  if (s.paused) return { kind: 'paused' };
   if (!s.game || (!s.replies.length && !s.writing && !s.round)) return { kind: 'lobby' };
   const me = myHero(s, heroId);
   if (me && me.hp <= 0) return { kind: 'out' };
@@ -74,6 +75,12 @@ export function askOf(s: Seat, heroId: string | null): Ask {
     next: !!heroId && turn.next === heroId,
   };
 }
+
+/** Why this seat's last words were held back (F67): our fixed note, never their words. */
+export const noteOf = (s: Seat, heroId: string | null): string | null => {
+  const kind = heroId ? s.round?.notes[heroId] : undefined;
+  return kind && kind in KID_NOTES ? KID_NOTES[kind] : null;
+};
 
 /** The lock card's order pills (mock `seat.html?state=locked`): who is on now, which is you, who went. */
 export type Pill = { name: string; now: boolean; me: boolean; done: boolean };

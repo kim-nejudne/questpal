@@ -82,6 +82,19 @@ export class AlertService {
     });
   }
 
+  /**
+   * A kid's words at a family table sounded like a real-world worry (§10.1): the table is paused.
+   * Only the seat number: never the kid's words, name or hero (§7.11).
+   */
+  // SPEC-QUESTION: §10.1 says "parent ntfy alert" but parents have no topic of their own; it goes to
+  // the one configured topic, the family's grown-up (DECISIONS 87).
+  kidWorry(seatNo: number): void {
+    this.send({
+      title: 'QuestPal: a kid may need you',
+      body: `Something said at Seat ${seatNo} of your family table sounded like a real-world worry. The table is paused until a grown-up resumes it.`,
+    });
+  }
+
   /** Counts a failed LLM call; at ERROR_SPIKE.count inside the window, alerts (then not for an hour). */
   llmError(category: SpendCategory, code: string): void {
     const at = this.now().getTime();

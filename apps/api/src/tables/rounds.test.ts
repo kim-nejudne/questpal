@@ -53,6 +53,7 @@ beforeAll(async () => {
     new TurnGate(),
     new InputGuard(llm, database.db),
     flagsService,
+    alerts,
     (ms, fn) => {
       // prettier-ignore
       const t = { ms, fn, live: true };

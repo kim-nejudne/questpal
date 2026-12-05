@@ -359,6 +359,8 @@ export const tables = pgTable(
     // Family play's per-session rolling summary (§7.12); the demo keeps its own on `playthroughs`.
     rollingSummary: text('rolling_summary'),
     spotlightCounts: jsonb('spotlight_counts').$type<Record<string, number>>().notNull().default({}), // prettier-ignore
+    // A real-world worry paused play (F67, §10.1): no rounds until a grown-up resumes, even after a restart.
+    pausedAt: at('paused_at'),
   },
   (t) => [
     uniqueIndex('tables_open_code_key')
@@ -447,15 +449,18 @@ export const safetyFlags = pgTable(
   {
     id: uuid('id').primaryKey().defaultRandom(),
     guestSessionId: uuid('guest_session_id').references(() => guestSessions.id, fk),
+    // A family table's flag (F67): the parent sees it with the playthrough, and it goes with it.
+    playthroughId: uuid('playthrough_id').references(() => playthroughs.id, fk),
     turnId: uuid('turn_id'),
     kind: text('kind', { enum: ['input', 'name', 'output'] }).notNull(),
     verdict: text('verdict').notNull(),
-    details: jsonb('details').$type<{ stage: 'code' | 'classifier' | 'output'; rule?: string; llmCallId?: string }>(), // prettier-ignore
+    details: jsonb('details').$type<{ stage: 'code' | 'classifier' | 'output'; rule?: string; llmCallId?: string; heroId?: string }>(), // prettier-ignore
     reviewedAt: at('reviewed_at'),
     createdAt: at('created_at').notNull().defaultNow(),
   },
   (t) => [
     index('safety_flags_guest_idx').on(t.guestSessionId),
+    index('safety_flags_playthrough_idx').on(t.playthroughId),
     index('safety_flags_created_idx').on(t.createdAt),
   ],
 );

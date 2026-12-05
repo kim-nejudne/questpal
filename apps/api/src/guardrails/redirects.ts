@@ -1,6 +1,6 @@
 // In-character redirects for blocked demo input (spec §7.10, §9.4). Our text, never the model's,
 // so it needs no output check. The words never repeat what the player typed.
-import type { TurnChoice } from '@questpal/shared';
+import { KID_NOTES, type TurnChoice } from '@questpal/shared';
 import type { Verdict } from './code-layer.js';
 
 /** Demo strikes that end the session (§9.4). */
@@ -20,14 +20,11 @@ export const STRIKES: Record<Exclude<Verdict, 'ok'>, boolean> = {
 };
 
 const REDIRECT: Record<Exclude<Verdict, 'ok'>, string> = {
-  'off-topic':
-    "The DM's crystal ball only shows this adventure! Let's get back to the story. What does your hero do next?",
-  unsafe:
-    'Whoa, the story magic fizzles on that one! Our adventure stays kind and fun. What does your hero do instead?',
+  'off-topic': KID_NOTES['off-topic'],
+  unsafe: KID_NOTES.redirect,
   injection:
     'The ancient rules glow and hold firm: only the dice and the story can change things here! What does your hero do next?',
-  'personal-info':
-    "Psst! Let's keep real names, places and secrets out of the story, so they stay safe with you. What does your hero do next?",
+  'personal-info': KID_NOTES['personal-info'],
   worry:
     "That sounds like something real, and it matters. A grown-up you trust is the best person to tell. The adventure will wait right here whenever you're ready.",
 };

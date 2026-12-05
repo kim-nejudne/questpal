@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { FamilyModule } from '../family/family.module.js';
 import { InputGuard } from '../guardrails/input-guard.js';
 import { PlayModule } from '../play/play.module.js';
 import { TurnsModule } from '../turns/turns.module.js';
@@ -9,7 +10,7 @@ import { FamilyTablesController, JoinController, TableStreams } from './tables.c
 import { JoinLimits, TablesService } from './tables.js';
 
 @Module({
-  imports: [PlayModule, TurnsModule],
+  imports: [PlayModule, TurnsModule, FamilyModule],
   controllers: [FamilyTablesController, JoinController, TableStreams],
   providers: [
     TablesService,
