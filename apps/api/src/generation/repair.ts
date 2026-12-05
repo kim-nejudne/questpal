@@ -100,6 +100,31 @@ function pointer(path: string): string {
   return `/${path.replace(/:.*$/, '').split('.').join('/')}`;
 }
 
+/** A part's key (`chapters.1`) as the JSON Pointer a patch uses (`/chapters/1`). */
+export const partPointer = (part: string) => `/${part.split('.').join('/')}`;
+
+/**
+ * A part regeneration's patch stays inside its part (H6): an operation below the part, or replacing
+ * it whole. Adding or removing the part itself would shift every later index in its list.
+ */
+export function inPart(o: GenerationPatch['ops'][number], part: string): boolean {
+  const p = partPointer(part);
+  return o.path.startsWith(`${p}/`) || (o.path === p && o.op === 'replace');
+}
+
+/** A part regeneration's scoped L3 message (H6): the campaign as data, then the part to rewrite. */
+export function partMessage(i: GenerationInputs, campaign: Campaign, part: string): string {
+  return [
+    gateText(i),
+    settings(i),
+    `<campaign>\n${escapeTags(JSON.stringify(campaign))}\n</campaign>`,
+    `<part>${partPointer(part)}</part>`,
+    loadPrompt('generation-part').text,
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+}
+
 /** L6's user message, after the cached prefix (format spec + archetypes, theme, Dragonfall). */
 export function repairMessage(i: GenerationInputs, draft: unknown, problems: Problem[]): string {
   const list = problems.map((p) => `- ${pointer(p.path)}: ${p.code}: ${p.detail}`).join('\n');

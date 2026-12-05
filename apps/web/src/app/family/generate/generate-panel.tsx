@@ -38,13 +38,13 @@ type Access = 'loading' | 'ready' | 'signed-out' | 'no-family' | 'error';
 /** What the page ends on, from the start answer or the followed run. */
 export type Ending =
   | Exclude<FamilyGenerationStart, { status: 'running' }>
-  | { status: 'stored'; scores: FamilyGenerationRun['scores'] };
+  | { status: 'stored'; campaignId: string | null; scores: FamilyGenerationRun['scores'] };
 
 /** The words for how a run ended. */
 export function endingText(e: Ending): string {
   switch (e.status) {
     case 'stored':
-      return 'Your campaign is ready! It’s in your family library as a draft for a grown-up to look over.';
+      return 'Your campaign is ready! It waits in your family library as a draft until a grown-up looks it over and approves it.';
     case 'duplicate':
       return `You already made a campaign from these choices: ${e.title || 'it’s in your library'}.`;
     case 'rejected':
@@ -100,7 +100,7 @@ export function FamilyGeneratePanel() {
           setMessage('');
           setEnding(
             now.status === 'stored'
-              ? { status: 'stored', scores: now.scores }
+              ? { status: 'stored', campaignId: now.campaignId, scores: now.scores }
               : now.status === 'failed'
                 ? { status: 'failed', budget: now.budget }
                 : { status: now.status },
@@ -218,10 +218,19 @@ export function EndingCard({ ending }: { ending: Ending }) {
           {ending.scores.ageFit.toFixed(1)} / 5
         </p>
       )}
-      {library && (
-        <Link className="btn btn-primary" href="/family/library">
-          <Icon name="book" /> Open the family library
+      {ending.status === 'stored' && ending.campaignId ? (
+        <Link
+          className="btn btn-primary"
+          href={`/family/generate?campaign=${encodeURIComponent(ending.campaignId)}`}
+        >
+          <Icon name="eyes" /> Look it over and approve
         </Link>
+      ) : (
+        library && (
+          <Link className="btn btn-primary" href="/family/library">
+            <Icon name="book" /> Open the family library
+          </Link>
+        )
       )}
     </Panel>
   );

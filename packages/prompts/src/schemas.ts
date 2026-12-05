@@ -142,6 +142,7 @@ export const OUTPUT_SCHEMAS = {
   generation: GenerationOutline,
   'generation-repair': GenerationPatch,
   'generation-review': GenerationReview,
+  'generation-part': GenerationPatch,
   'output-check': OutputCheckOutput,
   summary: SummaryOutput,
   recap: RecapOutput,

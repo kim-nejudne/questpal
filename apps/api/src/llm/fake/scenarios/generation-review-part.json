@@ -1,0 +1,20 @@
+{
+  "description": "Part regeneration's L7 (H6): only the rewritten baker (npcs.0) is reviewed, and passes.",
+  "calls": [
+    {
+      "json": {
+        "sections": [
+          {
+            "section": "npcs.0",
+            "verdict": "pass",
+            "category": null,
+            "themeFit": 4,
+            "ageFit": 5,
+            "note": null
+          }
+        ]
+      },
+      "outputTokens": 60
+    }
+  ]
+}

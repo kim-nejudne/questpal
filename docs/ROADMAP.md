@@ -196,13 +196,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F72 Generation inputs and progress
 
-- [ ] F73 Approval, part regeneration and versions
-  - Spec: 4. Screens (4.4 Pick or generate a campaign); 7. AI engineering (7.7 Generation pipeline)
-  - Depends: F72
-  - Done when:
-    - Approval screen: player-safe summary, theme-fit and age-fit scores, "Show spoilers (grown-ups only)" behind the PIN; part regeneration (L3–L7 scoped to the part, $0.03–0.10); versioning; Approve saves to the family library
-    - Kim check: generate one campaign with your kid on the live site
-  - Tests: `approval.test.ts` — spoilers need the PIN; a regenerated part bumps the version and keeps the rest
+- [x] F73 Approval, part regeneration and versions
 
 ## M14 — Polish and operations
 
@@ -330,3 +324,4 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 - Recap backfill (F69): at start-up, write the recap of any ended table with turns and no `session_recaps` row (a crash between the end and the recap loses it today), and detach the recap from the End request if its wait is ever felt.
 - Embedding backfill and a Voyage circuit breaker (F70): facts written while Voyage was down keep a null vector (full-text only); embed them later, and skip Voyage for ~60 s after a failure so an outage doesn't add the 3 s timeout to every turn above 6K memory (DECISIONS 90)
 - Memory eval with stored Voyage vectors and answer accuracy (F71): have `memory-gen` also store each fact's and question's Voyage vector (int8, base64) in the fixtures so CI's $0 recall is semantic, not just lexical; add §8's answer accuracy (a Haiku answer from the block, checked against the answer fact) to the live run
+- Readable spoilers (F73 UI review): the approval screen shows each section as pretty JSON (`dmOnly`, braces); lay sections out as labelled prose (Goal, Opening, Scenes…) for parents, and a busy note beside the spoilers while a part is rewritten.

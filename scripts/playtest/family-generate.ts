@@ -124,7 +124,8 @@ export default async function familyGenerate(h: Harness): Promise<void> {
   for (const name of ['Outline', 'World', 'Chapters', 'Rules check', 'Safety review'])
     await phase(name).getByText('Done').waitFor();
   await page.getByText('Theme fit 4.6 / 5 · Age fit 4.2 / 5').waitFor();
-  assert.equal(await page.getByRole('link', { name: /Open the family library/ }).getAttribute('href'), '/family/library'); // prettier-ignore
+  // F73: ready goes to the approval screen.
+  assert.equal(await page.getByRole('link', { name: /Look it over and approve/ }).getAttribute('href'), `/family/generate?campaign=${STORED.campaignId}`); // prettier-ignore
   assert.deepEqual(fake.state.bodies[0], {
     themeId: 'underwater',
     length: 'short',

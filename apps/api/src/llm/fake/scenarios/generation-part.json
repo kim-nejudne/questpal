@@ -1,0 +1,18 @@
+{
+  "description": "Part regeneration (H6): a new take on the test one-shot's baker (npcs.0), inside the part.",
+  "calls": [
+    {
+      "json": {
+        "ops": [
+          {
+            "op": "replace",
+            "path": "/npcs/0/public/short",
+            "value": "\"A sleepy baker who hums while she kneads.\""
+          },
+          { "op": "replace", "path": "/npcs/0/dmOnly/personality", "value": "\"Dreamy\"" }
+        ]
+      },
+      "outputTokens": 120
+    }
+  ]
+}

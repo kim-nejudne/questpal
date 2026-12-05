@@ -32,7 +32,7 @@ import { DB } from '../db/db.module.js';
 import { campaigns, campaignVersions, generationRuns } from '../db/schema.js';
 import { FamilyId } from '../family/family.js';
 import { zodDto } from '../http/zod-body.pipe.js';
-import { GenerationService } from './generation.service.js';
+import { GenerationService, type GenerationOptions, type PartBase } from './generation.service.js';
 
 class GenerateBody extends zodDto(GenerationInputs) {}
 
@@ -42,6 +42,7 @@ export const GENERATION_RUNNING = 'generation_running';
  * shown as failed, so a page never waits on it. Real runs take minutes.
  */
 export const STALE_RUN_MS = 20 * 60_000;
+type Started = FamilyGenerationStart | { status: 'busy'; runId: string | null };
 const capped = (error?: string) => error?.startsWith('capped:') ?? false;
 
 @Injectable()
@@ -61,10 +62,27 @@ export class FamilyGenerationService {
   ) {}
 
   /** Answers once the gate has passed (`running`) or the run ended before it; `busy` while one runs. */
-  start(
+  start(familyId: string, inputs: GenerationInputs): Promise<Started> {
+    return this.launch(familyId, true, (hooks) =>
+      this.generation.run(inputs, { category: 'family', familyId, ...hooks }),
+    );
+  }
+
+  /**
+   * A part regeneration (F73, H6): answers `running` as soon as its run exists (there is no gate), or
+   * `paused`. It shares the one-run-per-family slot, and sends no alert: the parent is watching.
+   */
+  startPart(familyId: string, base: PartBase): Promise<Started> {
+    return this.launch(familyId, false, (hooks) =>
+      this.generation.regenerate(base, { category: 'family', familyId, ...hooks }),
+    );
+  }
+
+  private launch(
     familyId: string,
-    inputs: GenerationInputs,
-  ): Promise<FamilyGenerationStart | { status: 'busy'; runId: string | null }> {
+    gated: boolean,
+    go: (hooks: Pick<GenerationOptions, 'onRun' | 'onStep'>) => Promise<GenerationOutcome>,
+  ): Promise<Started> {
     if (this.running.has(familyId))
       return Promise.resolve({ status: 'busy', runId: this.running.get(familyId) ?? null });
     this.running.set(familyId, null);
@@ -74,21 +92,23 @@ export class FamilyGenerationService {
     let background = false;
     let alerted = false;
     const alert = (ready: boolean) => {
-      if (!background || alerted) return; // a run that never left the gate: the page has the answer
+      if (!gated || !background || alerted) return; // a run that never left the gate: the page has the answer
       alerted = true;
       this.alerts.generationDone(ready);
     };
     void (async () => {
       try {
-        const outcome = await this.generation.run(inputs, {
-          category: 'family',
-          familyId,
+        const outcome = await go({
           onRun: (id) => {
             runId = id;
             this.running.set(familyId, id);
+            if (gated) return;
+            background = true;
+            answer({ status: 'running', runId: id });
           },
           onStep: (s) => {
-            if (s.step !== 'gate' || (s.status !== 'ok' && s.status !== 'skipped')) return;
+            if (!gated || s.step !== 'gate' || (s.status !== 'ok' && s.status !== 'skipped'))
+              return;
             background = true;
             answer({ status: 'running', runId: runId! });
           },

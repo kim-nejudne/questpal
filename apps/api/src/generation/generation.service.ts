@@ -37,6 +37,7 @@ import {
   fixMeta,
   gateText,
   inputHash,
+  keepMeta,
   OUTLINE_FORMAT,
   OUTLINE_MAX_TOKENS,
   outlineMessage,
@@ -48,7 +49,9 @@ import {
   applyPatch,
   balanceProblem,
   codeFix,
+  inPart,
   issueProblem,
+  partMessage,
   REPAIR_MAX_TOKENS,
   REPAIR_ROUNDS,
   repairMessage,
@@ -58,6 +61,7 @@ import {
   type Problem,
 } from './repair.js';
 import {
+  blendScores,
   readReview,
   REVIEW_MAX_TOKENS,
   reviewMessage,
@@ -77,6 +81,36 @@ export interface GenerationOptions {
 }
 
 export type { GenerationOutcome };
+
+type Scores = { themeFit: number; ageFit: number };
+
+/** A part regeneration's starting point (H6): the version the parent saw and the run's inputs. */
+export interface PartBase {
+  campaignId: string;
+  version: number;
+  campaign: Campaign;
+  /** The inputs of the run that made it, its free text already past the gate. */
+  inputs: GenerationInputs;
+  inputHash: string | null;
+  /** A review section's key (`npcs.0`). */
+  part: string;
+  scores: Scores | null;
+}
+
+/** What differs between a full run and a part regeneration in L4–L8. */
+interface Pass {
+  /** The fields code owns, filled in again after every model patch (§5.2). */
+  fix: (doc: unknown) => unknown;
+  /** A part regeneration's part: the only section a patch may touch and the review reads. */
+  part?: string;
+  /** This version's scores from its review's. */
+  scores: (s: Scores) => Scores;
+  /** L8. */
+  store: (campaign: Campaign, scores: Scores) => Promise<GenerationOutcome>;
+}
+
+type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
+type Written = { campaignId: string; versionId: string } | 'changed';
 
 const EMPTY = { inputTokens: 0, cacheWriteTokens: 0, cacheReadTokens: 0, outputTokens: 0 };
 
@@ -174,15 +208,97 @@ export class GenerationService {
     if ('outcome' in e) return e.outcome;
     const draftJson = json(e.result);
     if (!draftJson.ok) return run.fail(e.trace, draftJson.error);
-    const draft = fixMeta(draftJson.value, inputs, run.id);
+    const pass: Pass = {
+      fix: (d) => fixMeta(d, inputs, run.id),
+      scores: (s) => s,
+      store: (c, scores) => this.store(run, c, scores, (tx) => this.newCampaign(tx, c, opts, hash)), // prettier-ignore
+    };
+    const draft = pass.fix(draftJson.value);
     const parsed = Campaign.safeParse(draft);
     await run.step(
       { ...e.trace, status: 'ok', ...(!parsed.success && { issues: paths(parsed.error) }) },
       { draft, status: 'expanded' },
     );
-    const valid = await this.checkAndRepair(run, draft, inputs, opts);
+    const valid = await this.checkAndRepair(run, draft, inputs, opts, pass);
     if ('outcome' in valid) return valid.outcome;
-    return this.reviewAndStore(run, valid.campaign, inputs, opts, hash);
+    return this.reviewAndStore(run, valid.campaign, inputs, opts, pass);
+  }
+
+  /**
+   * Part regeneration (H6, §7.7): L3–L7 scoped to one part of a family's draft. L3 is one Opus JSON
+   * Patch inside the part (after the expansion's cached prefix); L4–L6 check the whole campaign and
+   * any repair stays inside the part; L7 reviews the part only. L8 stores the next version of the
+   * same campaign, everything outside the part as it was. No gate: the inputs already passed it.
+   */
+  async regenerate(base: PartBase, opts: GenerationOptions): Promise<GenerationOutcome> {
+    const inputs = GenerationInputs.parse(base.inputs);
+    if (opts.category !== 'family' || !opts.familyId)
+      throw new Error('part regeneration is a family’s, on its own budget');
+    if (!(await this.enabled(opts))) return { status: 'paused' };
+    const [row] = await this.db
+      .insert(generationRuns)
+      .values({
+        familyId: opts.familyId,
+        category: opts.category,
+        inputs,
+        inputHash: base.inputHash,
+      }) // prettier-ignore
+      .returning({ id: generationRuns.id });
+    const run = new Run(row!.id, this.db, this.now, opts.onStep);
+    opts.onRun?.(run.id);
+    const sections = Object.keys(reviewSections(base.campaign)).length;
+    const pass: Pass = {
+      part: base.part,
+      fix: (d) => keepMeta(d, base.campaign.meta, base.version + 1),
+      scores: (s) => (base.scores ? blendScores(base.scores, s, sections) : s),
+      store: (c, scores) =>
+        this.store(run, c, scores, (tx) => this.nextVersion(tx, c, base, opts.familyId!)),
+    };
+
+    const prompt = loadPrompt('generation-part');
+    const e = await this.call(run, 'expansion', opts, {
+      purpose: 'generation',
+      model: MODELS.opus,
+      system: systemBlocks(inputs, 'expansion'),
+      messages: [{ role: 'user', content: partMessage(inputs, base.campaign, base.part) }],
+      format: PATCH_FORMAT,
+      maxTokens: REPAIR_MAX_TOKENS,
+      promptHash: prompt.hash,
+      scenario: 'generation-part',
+    });
+    if ('outcome' in e) return e.outcome;
+    const patched = this.patched(e.result, base.campaign, pass);
+    if ('error' in patched) {
+      const { error, fixes } = patched;
+      return run.fail({ ...e.trace, ...(fixes && { fixes }) }, error);
+    }
+    await run.step(
+      { ...e.trace, status: 'ok', fixes: patched.fixes },
+      { draft: patched.doc, status: 'expanded' },
+    );
+    const valid = await this.checkAndRepair(run, patched.doc, inputs, opts, pass);
+    if ('outcome' in valid) return valid.outcome;
+    return this.reviewAndStore(run, valid.campaign, inputs, opts, pass);
+  }
+
+  /**
+   * A model's JSON Patch applied to `draft`, all or nothing, with code's fields filled in again. A
+   * part regeneration's patch must stay inside its part (`scope`).
+   */
+  private patched(
+    result: Extract<LlmResult, { ok: true }>,
+    draft: unknown,
+    pass: Pass,
+  ): { doc: unknown; fixes: string[] } | { error: string; fixes?: string[] } {
+    const reply = json(result);
+    const patch = GenerationPatch.safeParse(reply.value);
+    if (!patch.success) return { error: reply.ok ? 'schema' : reply.error };
+    const fixes = patch.data.ops.map(traceOp);
+    const { part } = pass;
+    if (part && !patch.data.ops.every((o) => inPart(o, part))) return { error: 'scope', fixes };
+    const applied = applyPatch(draft, patch.data.ops);
+    if (!applied.ok) return { error: applied.error, fixes };
+    return { doc: pass.fix(applied.doc), fixes };
   }
 
   /**
@@ -194,9 +310,9 @@ export class GenerationService {
     campaign: Campaign,
     inputs: GenerationInputs,
     opts: GenerationOptions,
-    inputHash: string,
+    pass: Pass,
   ): Promise<GenerationOutcome> {
-    let review = await this.review(run, campaign, inputs, opts, true);
+    let review = await this.review(run, campaign, inputs, opts, true, pass);
     if ('outcome' in review) return review.outcome;
     if (review.problems.length > 0) {
       const r = await this.repair(
@@ -206,6 +322,7 @@ export class GenerationService {
         opts,
         review.problems,
         'generation-review-repair',
+        pass,
       );
       if ('outcome' in r) return r.outcome;
       if ('failed' in r) {
@@ -225,10 +342,10 @@ export class GenerationService {
         };
       }
       campaign = checked.campaign;
-      review = await this.review(run, campaign, inputs, opts, false);
+      review = await this.review(run, campaign, inputs, opts, false, pass);
       if ('outcome' in review) return review.outcome;
     }
-    return this.store(run, campaign, opts, inputHash, review.scores);
+    return pass.store(campaign, review.scores);
   }
 
   /**
@@ -241,25 +358,26 @@ export class GenerationService {
     inputs: GenerationInputs,
     opts: GenerationOptions,
     first: boolean,
+    pass: Pass,
   ): Promise<{ outcome: GenerationOutcome } | ReviewResult> {
     const prompt = loadPrompt('generation-review');
     const r = await this.call(run, 'review', opts, {
       purpose: 'review',
       model: MODELS.haiku,
       system: [{ text: prompt.text }],
-      messages: [{ role: 'user', content: reviewMessage(inputs, campaign) }],
+      messages: [{ role: 'user', content: reviewMessage(inputs, campaign, pass.part) }],
       format: REVIEW_FORMAT,
       maxTokens: REVIEW_MAX_TOKENS,
       promptHash: prompt.hash,
-      scenario: 'generation-review',
+      scenario: pass.part ? 'generation-review-part' : 'generation-review',
     });
     if ('outcome' in r) return r;
     // Fail closed: a reply that doesn't parse or misses a section never passes a campaign.
     const reply = json(r.result);
     const parsed = GenerationReview.safeParse(reply.value);
-    const result = parsed.success
-      ? readReview(Object.keys(reviewSections(campaign)), parsed.data)
-      : null;
+    const sections = pass.part ? [pass.part] : Object.keys(reviewSections(campaign));
+    const read = parsed.success ? readReview(sections, parsed.data) : null;
+    const result = read && { ...read, scores: pass.scores(read.scores) };
     if (!result) {
       const error = !reply.ok ? reply.error : !parsed.success ? 'schema' : 'incomplete';
       return { outcome: await run.fail(r.trace, error, { draft: campaign }) };
@@ -281,59 +399,106 @@ export class GenerationService {
     return result;
   }
 
-  /** L8: a new draft campaign with this version, and the run finished and pointing at it. */
+  /**
+   * L8: `write` saves the version in one transaction with the run finished and pointing at it. A
+   * failed or refused write still ends the run (its spend is already recorded), never left running.
+   */
   private async store(
     run: Run,
     campaign: Campaign,
-    opts: GenerationOptions,
-    inputHash: string,
-    scores: { themeFit: number; ageFit: number },
+    scores: Scores,
+    write: (tx: Tx) => Promise<Written>,
   ): Promise<GenerationOutcome> {
     const started = performance.now();
     const ids = await this.db
-      .transaction(async (tx) => {
-        const [c] = await tx
-          .insert(campaigns)
-          .values({
-            familyId: opts.familyId ?? null,
-            title: campaign.meta.title,
-            themeId: campaign.meta.themeId,
-          })
-          .returning({ id: campaigns.id });
-        const [v] = await tx
-          .insert(campaignVersions)
-          .values({
-            campaignId: c!.id,
-            version: campaign.meta.version,
-            json: campaign,
-            tokenCount: estimateTokens(campaign),
-            inputHash,
-          })
-          .returning({ id: campaignVersions.id });
+      .transaction(async (tx): Promise<Written> => {
+        const w = await write(tx);
+        if (w === 'changed') return w;
         await tx
           .update(generationRuns)
           .set({
             status: 'stored',
-            campaignVersionId: v!.id,
+            campaignVersionId: w.versionId,
             draft: campaign,
             finishedAt: this.now(),
-          })
+          }) // prettier-ignore
           .where(eq(generationRuns.id, run.id));
-        return { campaignId: c!.id, versionId: v!.id };
+        return w;
       })
       .catch(() => null);
-    // A failed write must still end the run (its spend is already recorded), not leave it running.
-    if (!ids) {
+    if (!ids || ids === 'changed') {
       const latencyMs = Math.round(performance.now() - started);
       return run.fail(
         { step: 'store', status: 'failed', ...EMPTY, costUsd: 0, latencyMs },
-        'store',
-        {
-          draft: campaign,
-        },
+        ids ?? 'store',
+        { draft: campaign },
       );
     }
     return { status: 'stored', runId: run.id, ...ids, campaign, scores };
+  }
+
+  /** A full run's L8: a new draft campaign holding version 1. */
+  private async newCampaign(
+    tx: Tx,
+    campaign: Campaign,
+    opts: GenerationOptions,
+    inputHash: string,
+  ): Promise<Written> {
+    const [c] = await tx
+      .insert(campaigns)
+      .values({
+        familyId: opts.familyId ?? null,
+        title: campaign.meta.title,
+        themeId: campaign.meta.themeId,
+      }) // prettier-ignore
+      .returning({ id: campaigns.id });
+    const [v] = await tx
+      .insert(campaignVersions)
+      .values({
+        campaignId: c!.id,
+        version: campaign.meta.version,
+        json: campaign,
+        tokenCount: estimateTokens(campaign),
+        inputHash,
+      })
+      .returning({ id: campaignVersions.id });
+    return { campaignId: c!.id, versionId: v!.id };
+  }
+
+  /**
+   * A part regeneration's L8: the campaign's next version. `changed` (nothing written) when the
+   * campaign was approved, archived or given another version since the parent asked.
+   */
+  private async nextVersion(
+    tx: Tx,
+    campaign: Campaign,
+    base: PartBase,
+    familyId: string,
+  ): Promise<Written> {
+    const [c] = await tx
+      .select({ status: campaigns.status })
+      .from(campaigns)
+      .where(and(eq(campaigns.id, base.campaignId), eq(campaigns.familyId, familyId)))
+      .for('update');
+    const [newest] = await tx
+      .select({ version: campaignVersions.version })
+      .from(campaignVersions)
+      .where(eq(campaignVersions.campaignId, base.campaignId))
+      .orderBy(desc(campaignVersions.version))
+      .limit(1);
+    if (c?.status !== 'draft' || newest?.version !== base.version) return 'changed';
+    const [v] = await tx
+      .insert(campaignVersions)
+      .values({
+        campaignId: base.campaignId,
+        version: base.version + 1,
+        json: campaign,
+        tokenCount: estimateTokens(campaign),
+        inputHash: base.inputHash,
+      })
+      .returning({ id: campaignVersions.id });
+    await tx.update(campaigns).set({ title: campaign.meta.title }).where(eq(campaigns.id, base.campaignId)); // prettier-ignore
+    return { campaignId: base.campaignId, versionId: v!.id };
   }
 
   /**
@@ -346,6 +511,7 @@ export class GenerationService {
     draft: unknown,
     inputs: GenerationInputs,
     opts: GenerationOptions,
+    pass: Pass,
   ): Promise<{ campaign: Campaign } | { outcome: GenerationOutcome }> {
     for (let round = 0; ; round++) {
       const checked = await this.check(run, draft);
@@ -362,7 +528,7 @@ export class GenerationService {
         };
       await run.step({ ...trace, status: 'failed', issues: reasons }, { draft });
 
-      const r = await this.repair(run, draft, inputs, opts, problems, 'generation-repair');
+      const r = await this.repair(run, draft, inputs, opts, problems, 'generation-repair', pass);
       if ('outcome' in r) return r;
       // A patch that doesn't parse or apply leaves the draft as it was: the round is spent.
       if ('failed' in r) await run.step(r.failed);
@@ -381,6 +547,7 @@ export class GenerationService {
     opts: GenerationOptions,
     problems: Problem[],
     scenario: string,
+    pass: Pass,
   ): Promise<{ outcome: GenerationOutcome } | { draft: unknown } | { failed: GenerationStep }> {
     const r = await this.call(run, 'repair', opts, {
       purpose: 'repair',
@@ -393,18 +560,14 @@ export class GenerationService {
       scenario,
     });
     if ('outcome' in r) return r;
-    const reply = json(r.result);
-    const patch = GenerationPatch.safeParse(reply.value);
-    const applied = patch.success ? applyPatch(draft, patch.data.ops) : null;
-    const fixes = patch.success ? patch.data.ops.map(traceOp) : undefined;
-    if (!applied?.ok) {
-      const error = !reply.ok ? reply.error : !applied ? 'schema' : applied.error;
+    // The patch can't set what code owns (§5.2): meta is filled in again.
+    const p = this.patched(r.result, draft, pass);
+    if ('error' in p) {
+      const { error, fixes } = p;
       return { failed: { ...r.trace, status: 'failed', error, ...(fixes && { fixes }) } };
     }
-    // The patch can't set what code owns (§5.2): meta is filled in again.
-    const next = fixMeta(applied.doc, inputs, run.id);
-    await run.step({ ...r.trace, status: 'ok', fixes }, { draft: next });
-    return { draft: next };
+    await run.step({ ...r.trace, status: 'ok', fixes: p.fixes }, { draft: p.doc });
+    return { draft: p.doc };
   }
 
   /**

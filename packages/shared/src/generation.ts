@@ -197,3 +197,44 @@ export type FamilyGenerationRun = {
   campaignId: string | null;
   scores: { themeFit: number; ageFit: number } | null;
 };
+
+// The approval screen (spec §4.4, F73, DECISIONS 93): a family's own campaign, its spoilers behind
+// the parent PIN, part regeneration (H6) and Approve.
+
+/** `GET /api/family/campaigns/:id`: the newest version, player-safe fields only. */
+export type FamilyCampaignView = {
+  id: string;
+  status: 'draft' | 'approved';
+  version: number;
+  title: string;
+  themeId: string;
+  length: Campaign['meta']['length'];
+  ageRange: { min: number; max: number };
+  tone: string;
+  /** `meta.summary.public`. */
+  hook: string;
+  chapters: number;
+  /** The review's theme and age fit (1–5) for this version; null when it has none. */
+  scores: { themeFit: number; ageFit: number } | null;
+};
+
+/** `POST /api/family/campaigns/:id/spoilers` (needs the PIN): every section with its text. */
+export type CampaignSpoilers = {
+  version: number;
+  /** The review's sections (`world`, `chapters.0`, `npcs.2`…), in reading order. */
+  sections: { key: string; value: unknown }[];
+};
+
+/** A section a parent may have rewritten: every reviewed one but the heroes, whose stats are fixed. */
+export const isCampaignPart = (key: string): boolean => key !== 'archetypes';
+
+/** `POST /api/family/campaigns/:id/parts`: rewrite one part of the version the parent saw. */
+export const RegeneratePart = z.strictObject({
+  part: z.string().regex(/^[a-z]+(\.\d{1,3})?$/),
+  version: z.int().min(1),
+});
+export type RegeneratePart = z.infer<typeof RegeneratePart>;
+
+/** `POST /api/family/campaigns/:id/approve`: approves the version the parent saw. */
+export const ApproveCampaign = z.strictObject({ version: z.int().min(1) });
+export type ApproveCampaign = z.infer<typeof ApproveCampaign>;

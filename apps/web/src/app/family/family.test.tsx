@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { pinMessage } from './family-panel';
 import { nicknameOk } from './kid-fields';
+import { sectionLabel } from './generate/approval-panel';
 import { EndingCard, endingText, Phases } from './generate/generate-panel';
 import { KidForm } from './kids/[id]/kid-editor';
 
@@ -74,11 +75,32 @@ describe('/family/generate', () => {
     expect(dup).toContain('The &lt;b&gt;Pearl&lt;/b&gt;'); // model text stays a text node
     expect(dup).toContain('href="/family/library"');
     const ready = renderToStaticMarkup(
-      <EndingCard ending={{ status: 'stored', scores: { themeFit: 4.5, ageFit: 4 } }} />,
+      <EndingCard
+        ending={{
+          status: 'stored',
+          campaignId: '00000000-0000-4000-8000-000000000001',
+          scores: { themeFit: 4.5, ageFit: 4 },
+        }}
+      />,
     );
     expect(ready).toContain('Theme fit 4.5 / 5 · Age fit 4.0 / 5');
+    // Ready goes to the approval screen.
+    expect(ready).toContain(
+      'href="/family/generate?campaign=00000000-0000-4000-8000-000000000001"',
+    );
+    expect(ready).toContain('Look it over and approve');
     expect(renderToStaticMarkup(<EndingCard ending={{ status: 'paused' }} />)).not.toContain(
       'href=',
     );
+  });
+});
+
+describe('approval screen', () => {
+  it('labels each spoiler section by its kind, number and name', () => {
+    expect(sectionLabel('chapters.0', { title: 'To the Cave' })).toBe('Chapter 1: To the Cave');
+    expect(sectionLabel('npcs.2', { name: 'Baker Bun' })).toBe('Character 3: Baker Bun');
+    expect(sectionLabel('encounters.0', { id: 'e1' })).toBe('Fight 1');
+    expect(sectionLabel('world', { name: 'Crumbly' })).toBe('World');
+    expect(sectionLabel('meta', { title: 'The Pearl' })).toBe('Title and summary');
   });
 });

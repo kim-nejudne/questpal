@@ -1,0 +1,14 @@
+{
+  "description": "Part regeneration (H6): a patch that also touches another part (world), which code refuses.",
+  "calls": [
+    {
+      "json": {
+        "ops": [
+          { "op": "replace", "path": "/npcs/0/public/short", "value": "\"A sleepy baker.\"" },
+          { "op": "replace", "path": "/world/name", "value": "\"Elsewhere\"" }
+        ]
+      },
+      "outputTokens": 80
+    }
+  ]
+}

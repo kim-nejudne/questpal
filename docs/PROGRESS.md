@@ -113,8 +113,67 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
   - **Generate:** Actions → Evals → Run workflow, suite `memory-gen` (model is ignored; Haiku). The run passes (exit 0), and the ledger rises by about $0.50 or less. Download the `evals-memory-gen-sonnet` artifact. In it, `memory/sessions-{5,30,100}.json` say `"source": "haiku"`. Skim every `parentLog` and fact: everything should be invented and fit for kids, with no real people, brands, places or contact details. Check 5 questions' answers by hand (`session` is 1-based, `fact` 0-based). Copy the three files over `evals/memory/` and commit (`chore: F71 Haiku memories`).
   - **Measure:** after that commit, Run workflow with suite `memory`. The log lists 3 lines, `<n> sessions: recall@8 h/20, …`. Look for recall@8 ≥ 18/20 (90%) at **both** 30 and 100 sessions, and `pass soft rag-recall`. Exit 2 "Inconclusive" means a Voyage call failed (key or rate limit): fix the cause and rerun. /lab shows a `memory` card with `rag-recall`.
 - [ ] F72: after the deploy, with family play and generation on in `/admin`, sign in as the F53 parent on a real phone (say which) and open `/family` → **Make a campaign**. Pick a theme, Short, an age group and a one-line idea, then **Make my campaign** · within a few seconds the Progress card shows Outline working, then World and Chapters together, Rules check, Safety review; the URL gains `?run=`. Leave the page and reopen that URL · it picks the run up again. When it ends · an ntfy alert "QuestPal: your new campaign is ready" on Kim's phone (no title or idea in it), the page says it is ready with theme and age fit, and `/family/library` has a Draft card. Press **Make my campaign** again with the same choices · "You already made a campaign from these choices: <title>", no new spend in `/admin`. Watch `/admin`'s family spend: one run is about $1–2. While a run goes, a table's turns on the TV laptop stay smooth (no multi-second stalls during the Rules check)
+- [ ] F73: generate one campaign with your kid on the live site. After the deploy, on a real phone signed in as the F53 parent: set a parent PIN on `/family` if there is none. **Make a campaign** together with your kid; when it is ready, press **Look it over and approve** · the screen shows the title, the hook, theme, length, ages, chapter count, "Theme fit x / 5 · Age fit y / 5" and "Draft, version 1", and nothing secret. Press **Show spoilers (grown-ups only)**, enter a wrong PIN · "That PIN isn't right. 4 tries left."; then the right one · every part opens as text (Chapter 1: …, Character 1: …), Heroes has no Rewrite button. Pick a part your kid would change and press **Rewrite this part** · "Rewriting …" for a minute or two, then "Rewritten. You're looking at version 2." with that part's new text and the rest unchanged; `/admin`'s family spend rose by about $0.03–0.10 for it. Press **Approve** · "Approved! It's in your family library, ready to play."; `/family/library` shows it Approved with **Start new playthrough**. Also look at the screen at 390×844: nothing scrolls sideways and the spoiler text wraps
 
 <!-- entries below, newest first -->
+
+## F73 — Approval, part regeneration and versions (2026-12-06)
+**What changed:**
+- **API** (`apps/api/src/generation/approval.ts`, under `/api/family/campaigns/:id`, FamilyGuard's family; only the family's own draft or approved campaigns):
+  - `GET`: the newest version's player-safe summary (title, theme, length, ages, tone, public summary, chapter count) with the theme-fit and age-fit scores of the run that made it.
+  - `POST spoilers {pin}`: every review section with its `dmOnly` text, only after `FamilyService.verifyPin` (same lockout). **No PIN set is 409 `no_pin`.**
+  - `POST parts {part, version}`: rewrites one part (any review section but the heroes) of the version the parent saw, in the background on the family budget, sharing F72's one-run-per-family slot; answers `running` with the run id.
+  - `POST approve {version}`: under the campaign's row lock, approves the newest version (`approved_by` the parent's user id, `meta.approval` `{approvedBy: 'parent'}`) and the campaign, so the library offers Start. A stale version or an approved campaign is 409.
+  - FamilyGuard also sets `res.locals.userId` (`ParentId`).
+- **Pipeline** (`GenerationService.regenerate`, H6): L3–L7 scoped to the part.
+  - L3: one Opus JSON Patch (new prompt `generation-part` v1, the expansion's cached prefix).
+  - Every patch, repairs included, must stay inside the part, else `scope` (`inPart`).
+  - L4–L6 check the whole campaign; L7 reviews only the part (`reviewMessage(…, part)`).
+  - `meta` stays the previous version's but for title, summary and `version + 1` (`keepMeta`).
+  - L8 stores version N + 1 of the same campaign, under its row lock, only if it is still a draft at N (else the run fails `changed`).
+  - The version's scores fold the part's review into the previous ones (`blendScores`).
+  - The full run and the part run share L4–L8 through a small `Pass` (code's meta fix, the part, the scores and the L8 write); `store` now takes the write.
+- **Fakes**: `generation-part` (rewrites the baker), `generation-part-outside` (also touches `/world`), `generation-review-part` (the baker alone, theme fit 4).
+- **Web**: the approval screen at `/family/generate?campaign=<id>` (`approval-panel.tsx`):
+  - summary card with scores and "Draft, version N";
+  - **Show spoilers (grown-ups only)** asks for the PIN, then lists each section as a disclosure with its JSON as text, labelled ("Chapter 1: To the Cave"), each with **Rewrite this part** on a draft;
+  - a rewrite is followed by polling (`&run=` in the URL), then the new version and its spoilers are shown;
+  - **Approve** (xl primary) and, once approved, the library link.
+  - F72's ready card now links "Look it over and approve" (closes F72's note), and the library's Draft card has the same link.
+
+**Tests:**
+- `apps/api/src/generation/approval.test.ts` (9):
+  - pure: **a part's patch stays inside it** (below it or replacing it; not a sibling, `/npcs/01`, `/npcs/10`, or adding/removing the part); the blended scores; `keepMeta`;
+  - HTTP + PGlite + the fake pipeline: **the player-safe summary with scores** (no `dmOnly`, no idea; 401 signed out, 404 another family);
+  - **spoilers need the PIN**: 409 with no PIN set, 400 without one, 403 wrong (no spoiler in the body), 404 for another family with its own right PIN, 200 with the `dmOnly` text and `private, no-store`;
+  - **a regenerated part bumps the version and keeps the rest**: version 2 differs from 1 only in `npcs[0]` and `meta.version`, same input hash, unapproved, scores 4.9/5, a family run with `expansion, validate, balance, review`, family-only ledger, still one Draft in the library;
+  - **a patch outside the part fails the run (`scope`) and stores nothing**;
+  - stale version, unknown part, the heroes, a bad key, another family, and `family_enabled` off (`paused`) are refused;
+  - **Approve saves the version the parent saw**: 404 another family, 409 stale, then approved (`approved_at`, `approved_by`, `meta.approval`), Approved in the library, a playthrough starts, then no more rewrites or approvals.
+- `apps/web/src/app/family/family.test.tsx` (+1, +1 assertion): the section labels; the ready card links the approval screen.
+- Playtest `family-approve` (new, route-mocked parent, as F72's): signed out; the summary with the title as text and no spoilers; a wrong PIN then the right one; the heroes without a rewrite button; a rewrite followed to version 2 with the part still open and `run=` leaving the URL; Hide; 360×640; Approve with the version sent; an unknown campaign; 48 px targets and no sideways scroll at 390 and 360; no console errors. `family-generate` (now asserting the approval link) and `library` pass again.
+
+**Decisions:** DECISIONS 93 covers:
+- the route;
+- what the summary shows;
+- spoilers behind the PIN, and 409 without one;
+- what a part is;
+- the scoped L3, the scope rule and the scoped review;
+- the blended scores (shortcut);
+- the version write and `changed`;
+- the shared run slot and no alert;
+- Approve with the version seen.
+
+**New dependencies:** none
+
+**Notes for next session:**
+- Playtests ran against `pnpm --filter ./apps/web start` (the production build). Older `apps/api run dev` processes hold port 3001, and `pnpm dev` 500s here: Next takes `/home/kim`'s stray `pnpm-workspace.yaml` as the root. The family scenarios mock `/api/family*`, so the old API only answers `/api/health`.
+- The admin route has no part regeneration (not asked for); a library one-shot is regenerated whole.
+
+**How to try it:**
+- Run `pnpm exec vitest run apps/api/src/generation/approval.test.ts`.
+- Run `pnpm build`, then `pnpm --filter ./apps/web start`, then `PLAYTEST_URL=http://localhost:3000 pnpm playtest family-approve`. Screenshots are in `.playtest/family-approve/`.
+- Live: Kim check F73.
 
 ## F72 — Generation inputs and progress (2026-12-06)
 **What changed:**

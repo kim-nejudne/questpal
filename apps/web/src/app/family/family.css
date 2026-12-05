@@ -230,3 +230,45 @@
 .generate-phase[data-state='waiting'] {
   color: var(--color-text-muted);
 }
+/* The approval screen (F73): one disclosure per spoiler section, its text wrapped (no sideways scroll). */
+.approval-sections {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.approval-section {
+  border-radius: var(--radius-control);
+  background: var(--color-surface-raised);
+  padding: 0 var(--space-3);
+}
+.approval-section[open] {
+  padding-bottom: var(--space-3);
+}
+.approval-section summary {
+  min-height: var(--tap-min);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  cursor: pointer;
+  font-weight: var(--weight-bold);
+  overflow-wrap: anywhere;
+}
+.approval-section summary:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.approval-section pre {
+  margin: 0 0 var(--space-3);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+}
+/* `display: flex` drops the browser's triangle: a word-free +/– marker instead. */
+.approval-section summary::before {
+  content: '+';
+  inline-size: 1.5ch;
+}
+.approval-section[open] > summary::before {
+  content: '–';
+}

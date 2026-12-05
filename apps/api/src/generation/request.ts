@@ -168,3 +168,21 @@ export function fixMeta(draft: unknown, i: GenerationInputs, runId: string): unk
     },
   };
 }
+
+/**
+ * After a part regeneration's patch (H6): `meta` stays the previous version's, with the next version
+ * number; only the title and summary, which the model writes, may change (when the part is `meta`).
+ */
+export function keepMeta(draft: unknown, meta: Campaign['meta'], version: number): unknown {
+  if (typeof draft !== 'object' || draft === null) return draft;
+  const d = draft as { meta?: Partial<Campaign['meta']> };
+  return {
+    ...d,
+    meta: {
+      ...meta,
+      title: d.meta?.title ?? meta.title,
+      summary: d.meta?.summary ?? meta.summary,
+      version,
+    },
+  };
+}

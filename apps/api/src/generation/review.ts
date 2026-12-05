@@ -37,8 +37,12 @@ export function reviewSections(c: Campaign): Record<string, unknown> {
   };
 }
 
-/** L7's user message: the request, the theme and age rules worked out in code, then the sections. */
-export function reviewMessage(i: GenerationInputs, c: Campaign): string {
+/**
+ * L7's user message: the request, the theme and age rules worked out in code, then the sections
+ * (only `part`'s for a part regeneration, H6).
+ */
+export function reviewMessage(i: GenerationInputs, c: Campaign, part?: string): string {
+  const sections = reviewSections(c);
   const t = THEMES[i.themeId];
   const age = AGE_GROUPS[i.ageGroup];
   return [
@@ -47,7 +51,7 @@ export function reviewMessage(i: GenerationInputs, c: Campaign): string {
       `Theme: ${t.name}. Framing: ${t.framing}. Safety rules: ${t.safetyRules.join('; ')}.`,
       `Ages ${age.minAge}–${age.maxAge}. Scariness: ${age.scariness.text}.${age.monsterNote ? ` ${age.monsterNote}.` : ''} Tone: ${i.tone}.`,
     ].join('\n'),
-    `<campaign_sections>\n${escapeTags(JSON.stringify(reviewSections(c)))}\n</campaign_sections>`,
+    `<campaign_sections>\n${escapeTags(JSON.stringify(part ? { [part]: sections[part] } : sections))}\n</campaign_sections>`,
   ]
     .filter(Boolean)
     .join('\n\n');
@@ -83,4 +87,18 @@ export function readReview(sections: string[], r: GenerationReview): ReviewResul
   const avg = (k: 'themeFit' | 'ageFit') =>
     Math.round((r.sections.reduce((t, s) => t + s[k], 0) / r.sections.length) * 10) / 10;
   return { problems, scores: { themeFit: avg('themeFit'), ageFit: avg('ageFit') } };
+}
+
+/**
+ * A part regeneration's version scores: the part's review folded into the previous version's, with
+ * the part as one section of `sections` (one decimal). shortcut: assumes the replaced section scored
+ * the old average, since only averages are stored; store per-section scores if that ever misleads.
+ */
+export function blendScores(
+  before: ReviewResult['scores'],
+  part: ReviewResult['scores'],
+  sections: number,
+): ReviewResult['scores'] {
+  const mix = (a: number, b: number) => Math.round(((a * (sections - 1) + b) / sections) * 10) / 10;
+  return { themeFit: mix(before.themeFit, part.themeFit), ageFit: mix(before.ageFit, part.ageFit) };
 }

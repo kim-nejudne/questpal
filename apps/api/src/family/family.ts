@@ -109,9 +109,16 @@ export class FamilyGuard implements CanActivate {
       .where(eq(familyMembers.userId, found.user.id));
     if (!member) throw new ForbiddenException({ error: 'no_family' });
     http.getResponse<Response>().locals.familyId = member.familyId;
+    http.getResponse<Response>().locals.userId = found.user.id;
     return true;
   }
 }
+
+/** The signed-in parent's user id, as FamilyGuard resolved it. */
+export const ParentId = createParamDecorator(
+  (_: unknown, ctx: ExecutionContext) =>
+    ctx.switchToHttp().getResponse<Response>().locals.userId as string,
+);
 
 /** The signed-in parent's family id, as FamilyGuard resolved it. */
 export const FamilyId = createParamDecorator(

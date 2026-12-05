@@ -34,13 +34,13 @@ async function fetchLibrary(): Promise<Load> {
   return { state: 'ready', view: r.body as LibraryView };
 }
 
-const LENGTH_LABEL: Record<CampaignLength, string> = { 'one-shot': 'One-shot', short: 'Short', full: 'Full campaign' }; // prettier-ignore
+export const LENGTH_LABEL: Record<CampaignLength, string> = { 'one-shot': 'One-shot', short: 'Short', full: 'Full campaign' }; // prettier-ignore
 const STATUS: Record<LibraryStatus, { icon: IconName; label: string }> = {
   draft: { icon: 'writing-hand', label: 'Draft' },
   approved: { icon: 'check', label: 'Approved' },
   'in-progress': { icon: 'map', label: 'In progress' },
 };
-const themeName = (id: string) => THEMES[id as ThemeId]?.name ?? id;
+export const themeName = (id: string) => THEMES[id as ThemeId]?.name ?? id;
 const started = (iso: string) =>
   new Date(iso).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); // prettier-ignore
 
@@ -202,9 +202,18 @@ export function CampaignCard({
         </p>
         <p>{card.hook}</p>
         {card.status === 'draft' ? (
-          <p className="account-help">
-            <Icon name="lock" /> A draft: approve it before it can be played.
-          </p>
+          <>
+            <p className="account-help">
+              <Icon name="lock" /> A draft: approve it before it can be played.
+            </p>
+            <Link
+              className="btn"
+              href={`/family/generate?campaign=${encodeURIComponent(card.id)}`}
+              aria-describedby={titleId}
+            >
+              <Icon name="eyes" /> Look it over and approve
+            </Link>
+          </>
         ) : (
           <Button
             variant="primary"
