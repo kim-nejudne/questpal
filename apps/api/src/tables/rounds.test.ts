@@ -153,7 +153,7 @@ describe('gathered rounds', () => {
     expect(opening!.actions).toEqual([]);
     expect((await replies(t.id))[0]!.text).toMatch(/^The old gate creaks open\./);
     const heroes = Object.fromEntries(t.seats.map((s) => [s.heroId, 'thinking']));
-    expect(rounds.view(t.id)).toEqual({ type: 'round', endsAt: '2027-03-10T12:01:00.000Z', heroes }); // prettier-ignore
+    expect(rounds.view(t.id)).toEqual({ type: 'round', endsAt: '2027-03-10T12:01:00.000Z', heroes, mode: 'party' }); // prettier-ignore
     expect(timers.filter((x) => x.live).map((x) => x.ms)).toEqual([60_000]);
     const [row] = await database.db.select().from(tables).where(eq(tables.id, t.id));
     expect(row!.status).toBe('playing'); // the typed code stops joining

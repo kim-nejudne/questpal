@@ -100,8 +100,64 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 - [ ] F59: after the deploy, on a laptop plugged into the TV by HDMI (or desktop Chrome cast to the TV as a tab), sign in with the F53 parent account, open a table as in the F57 check and press F11 for full screen · the lobby fills the screen with no scrollbar: title, "Session 1", a big QR and the 4-letter code in gold tiles, "Waiting for players… · 0 of 4 joined", open seats along the bottom. From the couch, point a phone's camera at the QR · it opens `/join/<code>` and lets you join (the address bar loses the `#…` part); the TV shows "📱 Someone joined Seat n" and that seat as ✅ Joined. Read the title, the code and the seat cards from the couch · all legible without leaning in. Open **Settings**, pick 150%, **Done** · still no scrollbar, the waiting row and the seat cards fully on screen; set it back to 100%. Tap **Reading aloud** · it turns to "Read aloud off", and the family dashboard's table read-aloud setting shows off after a reload; turn it back on. In Settings, **Remove** the seat you joined · the phone is told it's no longer at the table. Note: no server code sends the story, round or "DM is writing" messages yet (F61 and F64 do), so the narration, typewriter, spoken-sentence underline, 60 s ring and hero cards can only be seen live once F61 lands; until then they are covered by the `table` playtest (see the screenshots in `.playtest/table/` after `pnpm playtest table`)
 - [ ] F60: after the deploy, in `/family` turn the mic on for one kid (read the one-time notice). Open a table on a laptop (F59 check) and, once that kid's hero has a seat (F64; until then a hero-less seat has no mic), join from the kid's phone or tablet (say which: iPhone Safari, Android Chrome, iPad). On `/seat` tap **Tap to talk**, allow the mic, and have the kid say "I sneak behind the goblin and grab his keys" · the words appear in the box as they speak and can be fixed by typing; the halo pulses while listening; tapping again stops; a denied mic shows "The mic is blocked. Ask a grown-up to allow it, or type instead."; a kid with the mic off sees no mic, only "Type what you do…". Note the browser and whether Chrome's `chrome://on-device-internals` (or Settings → Accessibility → Live Caption language) shows English installed, which makes recognition run on the device (DECISIONS 80)
 - [ ] F61: needs heroes at a table, so try it once F64 lands (a library start has no heroes until then), with family play switched on in `/admin`. Open a table on the TV laptop (F59 check) and join two phones to the two hero seats · the TV types out the DM's opening scene and reads it aloud, then the 60 s ring starts and both phones show "The DM asks everyone: What do you do?" with the seconds left. On phone A type "I open the gate" and tap **I'm ready!** · within a second the TV's waiting row shows 1 of 2 ready and phone B shows "Wren is ready"-style thinking line without A's words. On phone B type something and tap Ready · the TV shows the quill ("The DM is writing…"), both drafts clear, and a few seconds later the reply types out on the TV and is spoken **only after** it appears (nothing is spoken or shown before), with up to 3 suggestion buttons on the phones. Next round, type on phone A only and don't tap Ready · after 60 s the DM answers using A's words. In `/admin` LLM calls for that turn · one `dm` call per round (plus the output check and one classifier per draft). Leave both phones untouched for 2 minutes · no new `dm` calls appear (the ring just restarts)
+- [ ] F62: needs heroes at a table, so try it once F64 lands, with family play on in `/admin`. Open a table on the TV laptop (F59 check), join two phones (A, B) to two hero seats, and play until the DM starts a fight (say "we attack the goblins!") · the TV's waiting row turns into a gold "⚔️ <hero>'s turn!" banner with "Order: … → Goblin", that hero's card lifts with a gold border, the other cards and the dashed goblin cards fade, and the goblins show a word (💪 Fine / 🩹 Scratched / 😵 Wobbly / 🏃 Ready to run), never an HP number. On the phone whose turn it isn't · the "⚔️ <hero>'s turn" card with "You're next!" (or "Watch the fight") and the order pills, a small mic, and a greyed "🔒 Send on your turn"; type a move there · it stays in the box when the other hero's turn goes to the DM. When the turn comes to that phone · "Your turn!" pops up for about 1.5 s and an Android phone buzzes briefly (iPhones don't vibrate from the web), then **Send my move** sends the move you typed while waiting. From the couch, check the faded cards' "⏳ Next" / "👀 Watching" lines are still readable. Outside a fight, when the DM turns to one hero ("Wren, what do you do?"), the TV may show "🔦 Spotlight: Wren" with the others "👀 Listening", and only Wren's phone can send. After ~10 rounds where one kid answers every time and the other rarely, the DM should start inviting the quiet kid in (the spotlight hint)
 
 <!-- entries below, newest first -->
+
+## F62 — Combat order and spotlight (2026-12-06)
+**What changed:**
+- **API** (`apps/api/src/tables/turn-order.ts`, new and pure; `rounds.ts`): every round now has a `mode` and the heroes it asks. In a fight (`state.combat`), the asked hero is the first seated, standing hero from the engine's `order[turn]` on. A monster's or companion's turn goes to the next device, whose DM call plays them first, and `TurnService`'s existing `next_turn` moves the order on. Otherwise `end_turn.next.mode = spotlight` asks the named heroes; failing that, the round is a party round.
+  - Ready from a hero who isn't asked is 409 `not_your_turn`. That hero's draft is kept anyway, carried un-ready from round to round, and used on their turn, including by the 60 s timer. Only the asked heroes' drafts reach the guardrails and the DM.
+  - 60 s with no draft: a fight waits on the same hero (no model call). A spotlight nobody took becomes a party round.
+  - **Spotlight hints**: `tables.spotlight_counts` (already in migration 0012, so no new migration) gets +1 per hero whose action reached the DM. Before each round's DM call, seated, standing heroes 2+ rounds behind the busiest are named in the turn message's existing hint line, through the new `TurnOptions.spotlight` → `buildTurnContext`.
+- **Shared**: `RoundMode`; `round.mode` (absent = party). `RoundHeroState` `waiting` now means "not asked".
+- **Web, TV** (`table-screen.tsx`, `tv.ts`: `turnOf`, `cardState`, `orderNames`):
+  - In a fight the waiting row is the gold "⚔️ Wren's turn!" banner and "Order: Wren → Bramble → Pip → Goblin" (one name per run of the same monster).
+  - The card on turn lifts with ▶ Your turn; ⏳ Next and 👀 Watching cards dim to 60%.
+  - Dashed monster cards show the condition in words (💪 🩹 😵 🏃), never HP. Open seats leave the strip during a fight.
+  - Spotlight: the ring plus "🔦 Spotlight: Bramble", with the other cards 👀 Listening.
+- **Web, seat** (`seat-screen.tsx`, `seat.ts`: `askOf` gains `mode`/`mine`/`asked`/`next`, plus `orderPills`):
+  - A device that isn't asked shows the lock card (mock `seat.html?state=locked`): "⚔️ Bramble's turn" or "🔦 Spotlight: Ash", "You're next!", order pills (✓ went, ▶ on now, You), "📝 Plan your move while you wait", the 72 px mic beside the draft ("Sends when it's your turn") and a disabled "🔒 Send on your turn".
+  - Drafts still go to the round un-ready, and survive `writing` unless this device's own round went to the DM. A knocked-out device's draft clears.
+  - When a fight or spotlight turn comes to the device: "Your turn!" for 1.5 s and `navigator.vibrate(200)`, then **Send my move**.
+- 6 new Noto icons (⏳ ▶️ 📝 👺 😵 🩹, same pinned commit). CI runs the new `combat` playtest.
+- **Tests**:
+  - `combat-turns.test.ts` (7, PGlite + fake LLM):
+    - **Only the hero on turn sends**: an out-of-turn Ready is 409 `not_your_turn` and its draft is kept. Wren's Send resolves with Wren's action only. Ash's kept draft is what the 60 s resolve with on Ash's turn, and Pip's two-rounds-old draft on Pip's. After the heroes, the monsters' turn hands back to Wren.
+    - No draft at 60 s waits on the same hero with no DM call.
+    - The DM's spotlight (`eval-spotlight`) asks only Ash; Wren's Ready is refused, and nobody taking it at 60 s opens a party round.
+    - **Counts per hero and the hint in the DM's prompt**: "Spotlight hint: give Ash, Pip a moment to shine.", then only Pip once Ash catches up.
+    - `whoActs`/`quietHeroes`/`countSpotlight` units.
+  - `tv.test.ts` (+3): on turn / next (wrapping past monsters) / watching; the order line; spotlight vs party states.
+  - `seat.test.ts` (+3): locked vs mine and "next"; pills including "You ✓"; spotlight.
+  - `rounds.test.ts`: its exact `view()` assertion now includes `mode: 'party'`.
+  - Playtest `combat` (TV 1920×1080 + two 390×844 seats, route-mocked like `table`/`seat`):
+    - TV: the banner and order, the lifted card (transform) and 60% opacity, goblins with words and no digits, no ring, fits at 100% and 150%, then the spotlight.
+    - Bramble's phone: locked on Wren's turn with "You're next!" and pills, Send disabled, a draft sent un-ready, kept through `writing`, "Your turn!" plus exactly one 200 ms buzz, the banner gone after 1.5 s, Send my move sends the kept draft.
+    - Wren's phone: sends, its draft clears, then locked with "You ✓".
+  - `table` playtest: its party round no longer marks a hero `waiting`.
+
+**Decisions:** DECISIONS 82 covers:
+- who a round asks, and monster and companion turns;
+- out-of-turn drafts kept on the server;
+- 60 s with no draft, in a fight and in a spotlight;
+- the TV and seat states;
+- "Send my move";
+- spotlight counting, the gap of 2, and the hint line;
+- what is left for F63 and the backlog.
+
+**New dependencies:** none
+
+**Notes for next session:**
+- **F63** adds the device actions. Gate them by the round: a device may use them when `RoundService.view(tableId).heroes[heroId] !== 'waiting'`, i.e. it's asked; add a small `RoundService.asked(tableId, heroId)` for that. F63 also adds the locked layout's disabled 🧪 Potion / ⭐ Token / move row (mock `seat.html?state=locked`), which F62 left out. The lock card, small mic and "🔒 Send on your turn" are already there.
+- A hero who never acts stalls a fight (no spend). A parent freeing their seat moves the turn on at the next 60 s. This is deliberate for now; see DECISIONS 82.
+- The DM suite's spotlight eval cases are still skipped; the turn-share assertion is in the Backlog.
+- Reviews: spec, engine/spend, kid-safety and UI. No Must-fix beyond the paperwork.
+  - Should-fix applied: an out-of-turn Ready keeps its words; a knocked-out device clears its draft; the paused branch's comment; "Your turn!" as `role="status"`; the small mic has a fixed name with `aria-pressed`; padding for the mic halo and the draft's focus ring; at 150% the strip keeps words whole, and monster cards keep their content width.
+  - Not applied: notifying devices when a freed seat flips a round to party (the next send or round shows it); tokens for the banner's 48 px, the 16 px lift and the pill padding, which DESIGN.md and the mock name as literal sizes, as in F59; the 60% dim, which follows DESIGN.md (contrast is in the Kim check).
+- Playtests ran on `pnpm build` + `next start` with the already-running API on port 3001, as before.
+
+**How to try it:** `pnpm exec vitest run apps/api/src/tables apps/web/src/lib/tv.test.ts apps/web/src/lib/seat.test.ts`; `pnpm build`, start the API and `next start`, then `PLAYTEST_URL=http://localhost:3000 pnpm playtest combat` (screenshots in `.playtest/combat/`). Live: Kim check F62 (after F64).
 
 ## F61 — Gathered rounds and family output check (2026-12-06)
 **What changed:**

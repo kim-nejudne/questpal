@@ -4,7 +4,8 @@
 // the API host) carries the table's messages projected for this seat's hero, reduced by `seatAfter`.
 // The kid drafts an action by mic (only when the parent enabled it, §10.4) or by typing, can tap a
 // suggestion, and taps "I'm ready!"; the draft and Ready go to the round (`POST /api/seat/action`,
-// F61). SPEC-QUESTION: DECISIONS 80, 81.
+// F61). In a fight or a spotlight only the asked devices send; the others draft for their turn
+// (F62, mock `seat.html?state=locked`). SPEC-QUESTION: DECISIONS 80, 81, 82.
 import {
   DEMO_TEXT_MAX,
   skinFor,
@@ -24,7 +25,7 @@ import { Portrait } from '../../components/portrait';
 import { TextSizeControl } from '../../components/text-size-control';
 import { seatStreamUrl } from '../../lib/join';
 import { listen, useListen } from '../../lib/listen';
-import { askOf, myHero, seatAfter, seatStart, thinkingLine, type Seat } from '../../lib/seat';
+import { askOf, myHero, orderPills, seatAfter, seatStart, thinkingLine, type Seat } from '../../lib/seat'; // prettier-ignore
 import { secondsLeft } from '../../lib/tv';
 import { useNow } from '../../lib/use-now';
 import { ARCHETYPE, portraitOf } from '../demo/archetypes';
@@ -237,6 +238,9 @@ const PROBLEM = {
 };
 
 const SEND_AFTER_MS = 600;
+/** §4.8 "Your turn on a device". */
+const YOUR_TURN_MS = 1500;
+const YOUR_TURN_BUZZ_MS = 200;
 
 /** The seat's draft and Ready for the open round; false when refused (the DM is writing) or lost. */
 async function sendAction(text: string, ready: boolean, signal: AbortSignal): Promise<boolean> {
@@ -267,17 +271,39 @@ function Turn({ info, s, heroName }: { info: SeatInfo; s: Seat; heroName?: strin
   const box = useRef<HTMLTextAreaElement>(null);
   const showMic = info.mic && mic.available;
 
-  // The round went to the DM (or the session ended): this round's draft is done with.
-  const done = s.writing || s.ended;
+  // Whether the newest round asked this device; kept through `writing` (which clears the round).
+  const asked = s.round ? s.round.heroes[info.heroId ?? ''] !== 'waiting' : null;
+  const [wasAsked, setWasAsked] = useState(true);
+  if (asked !== null && asked !== wasAsked) setWasAsked(asked);
+
+  // The round went to the DM (or the session ended, or the hero is knocked out): its draft is done
+  // with. A device the round didn't ask keeps its draft for its own turn.
+  const out = ask.kind === 'out';
+  const done = s.writing || s.ended || out;
   const [wasDone, setWasDone] = useState(done);
   if (done !== wasDone) {
     setWasDone(done);
-    if (done) {
+    if (done && (wasAsked || s.ended || out)) {
       setDraft('');
       setReady(false);
       setMissed(false);
     }
   }
+
+  // "Your turn!" for 1.5 s and a 200 ms buzz when a fight or a spotlight comes to this device.
+  const myTurn = ask.kind === 'asking' && ask.mine && ask.mode !== 'party';
+  const [turnShown, setTurnShown] = useState(false);
+  const [banner, setBanner] = useState(false);
+  if (myTurn !== turnShown) {
+    setTurnShown(myTurn);
+    if (myTurn) setBanner(true);
+  }
+  useEffect(() => {
+    if (!banner) return;
+    navigator.vibrate?.(YOUR_TURN_BUZZ_MS);
+    const t = setTimeout(() => setBanner(false), YOUR_TURN_MS);
+    return () => clearTimeout(t);
+  }, [banner]);
   useEffect(() => {
     if (done && info.mic) listen().stop();
   }, [done, info.mic]);
@@ -359,9 +385,132 @@ function Turn({ info, s, heroName }: { info: SeatInfo; s: Seat; heroName?: strin
     );
 
   const asking = ask.kind === 'asking';
-  const lead = asking ? 'The DM asks everyone:' : ask.kind === 'writing' ? 'The DM is writing…' : 'The DM is telling the story'; // prettier-ignore
+  const locked = asking && !ask.mine;
+  const lead = !asking
+    ? ask.kind === 'writing' ? 'The DM is writing…' : 'The DM is telling the story'
+    : ask.mode === 'combat' ? 'It’s your turn in the fight!'
+    : ask.mode === 'spotlight' ? 'The spotlight is on you!'
+    : 'The DM asks everyone:'; // prettier-ignore
+  const draftBox = (
+    <div className="seat-draft">
+      <textarea
+        ref={box}
+        className="field"
+        rows={2}
+        value={draft}
+        maxLength={DEMO_TEXT_MAX}
+        aria-label="What you do. You can fix it before sending."
+        aria-describedby="seat-count"
+        placeholder={showMic ? 'Tap the mic, or type what you do…' : 'Type what you do…'}
+        onChange={(e) => edit(e.target.value)}
+      />
+      <div className="seat-draft-row">
+        {draft && (
+          <>
+            <Button size="sm" icon="pencil" onClick={fix}>
+              Fix a word
+            </Button>
+            <Button
+              size="sm"
+              icon="wastebasket"
+              onClick={() => {
+                rec()?.stop();
+                edit('');
+              }}
+            >
+              Clear
+            </Button>
+          </>
+        )}
+        <small id="seat-count" className="seat-count">
+          {locked ? 'Sends when it’s your turn · ' : ''}
+          {draft.length}/{DEMO_TEXT_MAX}
+        </small>
+      </div>
+    </div>
+  );
+  const micButton = showMic && (
+    <button
+      type="button"
+      className={`seat-mic${mic.listening ? ' seat-mic-on' : ''}${locked ? ' seat-mic-small' : ''}`}
+      aria-pressed={mic.listening}
+      aria-label={locked ? 'Tap to talk' : undefined} // a fixed name: aria-pressed says listening
+      onClick={talk}
+    >
+      <Icon name="mic" size={locked ? 28 : 44} />
+      {!locked && (mic.listening ? 'Listening… tap to stop' : 'Tap to talk')}
+    </button>
+  );
+  const micProblem = showMic && mic.problem && (
+    <p className="seat-note" role="alert">
+      <Icon name="raised-hand" /> {PROBLEM[mic.problem]}
+    </p>
+  );
+
+  // Not this device's turn (a fight's order, or another hero's spotlight): plan the move.
+  if (locked) {
+    const pills = orderPills(s, info.heroId);
+    const who = ask.asked.join(' and ');
+    return (
+      <>
+        <Panel as="section" className="seat-ask seat-lock" role="status" aria-label="The DM">
+          <h2 className="seat-lock-title">
+            {ask.mode === 'combat' ? (
+              <>
+                <Icon name="swords" /> {who}’s turn
+              </>
+            ) : (
+              <>
+                <Icon name="flashlight" /> Spotlight: {who}
+              </>
+            )}
+          </h2>
+          <p className="seat-lock-sub">
+            {ask.next
+              ? 'You’re next!'
+              : ask.mode === 'combat'
+                ? 'Watch the fight'
+                : `Listen to ${who}`}
+          </p>
+          {pills.length > 0 && (
+            <ul className="seat-order" aria-label="Fight order">
+              {pills.map((p, i) => (
+                <li
+                  key={`${p.name}-${i}`}
+                  className={`seat-pill${p.now ? ' seat-pill-now' : ''}${p.me ? ' seat-pill-me' : ''}`}
+                >
+                  {p.now && <Icon name="play" />} {p.me ? 'You' : p.name}
+                  {p.done && ' ✓'}
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+        <p className="seat-note">
+          <Icon name="memo" /> Plan your move while you wait
+        </p>
+        <div className="seat-locked-draft">
+          {micButton}
+          {draftBox}
+        </div>
+        {micProblem}
+        <div className="seat-spacer" />
+        <div className="seat-ready">
+          <Button variant="primary" size="xl" icon="lock" disabled>
+            Send on your turn
+          </Button>
+        </div>
+      </>
+    );
+  }
+
   return (
     <>
+      {banner && (
+        <p className="seat-yourturn" role="status">
+          Your turn!
+        </p>
+      )}
       <Panel as="section" className="seat-ask" aria-label="The DM">
         <small>
           <Icon name="scroll" /> {lead}
@@ -381,58 +530,9 @@ function Turn({ info, s, heroName }: { info: SeatInfo; s: Seat; heroName?: strin
         </small>
       </Panel>
 
-      {showMic && (
-        <button
-          type="button"
-          className={mic.listening ? 'seat-mic seat-mic-on' : 'seat-mic'}
-          aria-pressed={mic.listening}
-          onClick={talk}
-        >
-          <Icon name="mic" size={44} />
-          {mic.listening ? 'Listening… tap to stop' : 'Tap to talk'}
-        </button>
-      )}
-      {showMic && mic.problem && (
-        <p className="seat-note" role="alert">
-          <Icon name="raised-hand" /> {PROBLEM[mic.problem]}
-        </p>
-      )}
-
-      <div className="seat-draft">
-        <textarea
-          ref={box}
-          className="field"
-          rows={2}
-          value={draft}
-          maxLength={DEMO_TEXT_MAX}
-          aria-label="What you do. You can fix it before sending."
-          aria-describedby="seat-count"
-          placeholder={showMic ? 'Tap the mic, or type what you do…' : 'Type what you do…'}
-          onChange={(e) => edit(e.target.value)}
-        />
-        <div className="seat-draft-row">
-          {draft && (
-            <>
-              <Button size="sm" icon="pencil" onClick={fix}>
-                Fix a word
-              </Button>
-              <Button
-                size="sm"
-                icon="wastebasket"
-                onClick={() => {
-                  rec()?.stop();
-                  edit('');
-                }}
-              >
-                Clear
-              </Button>
-            </>
-          )}
-          <small id="seat-count" className="seat-count">
-            {draft.length}/{DEMO_TEXT_MAX}
-          </small>
-        </div>
-      </div>
+      {micButton}
+      {micProblem}
+      {draftBox}
 
       {asking &&
         s.choices.map((c) => (
@@ -451,11 +551,14 @@ function Turn({ info, s, heroName }: { info: SeatInfo; s: Seat; heroName?: strin
         // Sticky, so the main action stays on screen when the Turn tab scrolls (150% text).
         <div className="seat-ready">
           {!draft.trim() && (
-            <p className="seat-note">Say or type what you do, then tap I’m ready.</p>
+            <p className="seat-note">
+              Say or type what you do, then tap {ask.mode === 'party' ? 'I’m ready' : 'Send'}.
+            </p>
           )}
           {missed && (
             <p className="seat-note" role="status">
-              <Icon name="raised-hand" /> The DM didn’t get that. Tap I’m ready again.
+              <Icon name="raised-hand" /> The DM didn’t get that. Tap{' '}
+              {ask.mode === 'party' ? 'I’m ready' : 'Send'} again.
             </p>
           )}
           {/* The label says the state, so no aria-pressed as well (it would be announced twice). */}
@@ -469,7 +572,13 @@ function Turn({ info, s, heroName }: { info: SeatInfo; s: Seat; heroName?: strin
               setReady((r) => !r);
             }}
           >
-            {ready ? 'Ready! Tap to change' : 'I’m ready!'}
+            {ask.mode === 'party'
+              ? ready
+                ? 'Ready! Tap to change'
+                : 'I’m ready!'
+              : ready
+                ? 'Sent! Tap to change'
+                : 'Send my move'}
           </Button>
         </div>
       )}

@@ -14,7 +14,7 @@ import { fakeSpeech } from './demo-play.ts';
 import { layout } from './family-setup.ts';
 import type { Harness } from './harness.ts';
 
-const PLAYTHROUGH = '00000000-0000-4000-8000-000000000001';
+export const PLAYTHROUGH = '00000000-0000-4000-8000-000000000001';
 const HEROES = [
   { id: 'h1', name: 'Wren', archetype: 'sharpshooter', hp: 9, hpMax: 12, tokens: 1 },
   { id: 'h2', name: 'Bramble', archetype: 'protector', hp: 12, hpMax: 12, tokens: 0 },
@@ -34,7 +34,7 @@ const TABLE: TableView = {
 const hero = (h: (typeof HEROES)[number]) => ({ ...h, stats: { strong: 1, quick: 3, clever: 2 }, defense: 11, moves: [], items: [], gold: 5, level: 1, levelUps: 0 }); // prettier-ignore
 const arch = (archetype: string, themedName: string) => ({ archetype, themedName, description: '', stats: {}, hp: 10, defense: 11, moves: [], startingGear: [], startingGold: 0 }); // prettier-ignore
 /** The player projection of a game at the Goblin Gate, as F61 will send it. */
-const GAME = {
+export const GAME = {
   campaign: {
     meta: { id: 'c', version: 1, title: 'Dragonfall Keep', themeId: 'fantasy', length: 'one-shot', tone: 'silly', ageRange: { min: 6, max: 12 }, summary: '' }, // prettier-ignore
     archetypes: [
@@ -65,7 +65,7 @@ const SENTENCE_1 = 'The castle gate creaks open.';
 const REPLY = `${SENTENCE_1} Warm smoke curls over the wall, and somewhere far above, Ember the dragon snores like a kettle. A goblin guard snorts awake. “Who goes there?” he squeaks, and drops his keys. What do you do, heroes?`; // prettier-ignore
 
 /** One table session as the API would stream it: every message, in order, with its SSE id. */
-function fakeApi() {
+export function fakeApi() {
   const log: string[] = [];
   const sent: { method: string; path: string; body: unknown }[] = [];
   const push = (...msgs: object[]) => msgs.forEach((m) => log.push(JSON.stringify(m)));
@@ -110,7 +110,7 @@ function fakeApi() {
 }
 
 /** The TV at its size never scrolls, and nothing sticks out past the screen. */
-async function fitsScreen(page: Page, what: string): Promise<void> {
+export async function fitsScreen(page: Page, what: string): Promise<void> {
   const l = await page.evaluate(() => ({
     w: document.documentElement.scrollWidth,
     h: document.documentElement.scrollHeight,
@@ -125,7 +125,8 @@ async function fitsScreen(page: Page, what: string): Promise<void> {
   assert.deepEqual(l.out, [], `${what}: everything on screen`);
 }
 
-const party = (page: Page) => page.getByRole('list', { name: 'Party' }).getByRole('listitem');
+export const party = (page: Page) =>
+  page.getByRole('list', { name: 'Party' }).getByRole('listitem');
 
 export default async function table(h: Harness): Promise<void> {
   const visitor = await h.openRole('visitor', 'phone', `/table/${PLAYTHROUGH}`);
@@ -204,7 +205,7 @@ export default async function table(h: Harness): Promise<void> {
   await h.screenshot('explore');
 
   // 150% text from the table's settings: still no page scroll.
-  api.push({ type: 'round', endsAt: new Date(Date.now() + 50_000).toISOString(), heroes: { h1: 'thinking', h2: 'waiting' } }); // prettier-ignore
+  api.push({ type: 'round', endsAt: new Date(Date.now() + 50_000).toISOString(), heroes: { h1: 'thinking', h2: 'thinking' } }); // prettier-ignore
   await tv.getByRole('button', { name: 'Settings' }).click();
   const dialog = tv.getByRole('dialog', { name: 'Table settings' });
   await dialog.getByRole('button', { name: '150%' }).click();

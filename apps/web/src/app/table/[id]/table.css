@@ -452,3 +452,50 @@
     align-items: stretch;
   }
 }
+
+/* Combat (F62, mock `table.html?state=combat`): the turn banner, the lifted card, dimmed others,
+   dashed monster cards with their condition in words. */
+.tv-banner {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-family: var(--font-display);
+  font-size: calc(48px * var(--font-display-scale) * var(--text-scale));
+  font-weight: var(--font-display-weight);
+  color: var(--color-on-accent);
+  background: var(--color-accent);
+  border-radius: var(--radius-card);
+  padding: 6px 28px;
+  box-shadow: var(--shadow-raise);
+}
+.tv-hero {
+  transition: transform var(--dur-slow) var(--ease-out); /* --dur-slow is 0 under reduced motion */
+}
+.tv-active {
+  transform: translateY(-16px);
+  border: 3px solid var(--color-rule);
+  box-shadow:
+    0 0 0 6px color-mix(in srgb, var(--color-rule) 20%, transparent),
+    var(--shadow-raise);
+}
+.tv-dim {
+  opacity: 0.6;
+}
+.tv-monster {
+  flex: none; /* its name and condition, never squeezed; the heroes take the rest */
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border-style: dashed;
+}
+.tv-monster h3 {
+  font-size: calc(24px * var(--text-scale));
+}
+/* At 150% in a fight the strip is tight: words stay whole on their lines. */
+.tv-hpline > span,
+.tv-state {
+  white-space: nowrap;
+}
+.tv-monster .portrait {
+  box-shadow: none;
+}

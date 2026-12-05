@@ -95,8 +95,17 @@ export type SeatInfo = {
   seats: SeatView[];
 };
 
-/** A hero's part in the gathered round, for the TV's hero cards (§4.8 TV cues). */
+/**
+ * A hero's part in the round, for the TV's hero cards (§4.8 TV cues): `waiting` may only draft
+ * (not their combat turn, or another hero has the spotlight); the others may send.
+ */
 export type RoundHeroState = 'waiting' | 'thinking' | 'ready';
+
+/**
+ * Who a round asks (§4.6, F62): `party` everyone; `spotlight` the heroes the DM's `end_turn` named;
+ * `combat` the hero whose turn it is in the fight's fixed order.
+ */
+export type RoundMode = 'party' | 'spotlight' | 'combat';
 
 /**
  * One message of a table session's stream (§7.13). `tool_event`: one row of the session's event log,
@@ -105,14 +114,15 @@ export type RoundHeroState = 'waiting' | 'thinking' | 'ready';
  * `state` the projected game now; `writing` a round went to the DM; `reply` a DM reply, sent only
  * after it passed the output check (§7.10), so the TV may reveal and speak it, with the DM's
  * `choices` (`end_turn`, checked with it) for the devices' suggestion buttons (F60); `round` who the
- * open round waits for, until `endsAt` (60 s after it opened).
+ * open round waits for, until `endsAt` (60 s after it opened), and whom it asks (`mode`; absent is
+ * `party`).
  */
 export type TableStreamEvent =
   | { type: 'tool_event'; event: PlayerEvent }
   | { type: 'state'; state: PlayerGame }
   | { type: 'writing' }
   | { type: 'reply'; text: string; choices?: TurnChoice[] }
-  | { type: 'round'; endsAt: string; heroes: Record<string, RoundHeroState> };
+  | { type: 'round'; endsAt: string; heroes: Record<string, RoundHeroState>; mode?: RoundMode };
 
 /** `/join/<code>#<token>`, the QR's link. */
 export const joinPath = (code: string, token: string): string => `/join/${code}#${token}`;

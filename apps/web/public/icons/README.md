@@ -54,6 +54,12 @@ the last commit whose repository license is Apache-2.0. Renamed to the names `<I
 | dizzy        | 💫    | 1f4ab     |
 | muscle       | 💪    | 1f4aa     |
 | brain        | 🧠    | 1f9e0     |
+| hourglass    | ⏳    | 23f3      |
+| play         | ▶️    | 25b6      |
+| memo         | 📝    | 1f4dd     |
+| goblin       | 👺    | 1f47a     |
+| dizzy-face   | 😵    | 1f635     |
+| bandage      | 🩹    | 1fa79     |
 
 ## Skin art
 

@@ -1,6 +1,15 @@
 import type { PlayerGame, TableStreamEvent, TableView } from '@questpal/shared';
 import { describe, expect, it } from 'vitest';
-import { roundLine, secondsLeft, tvAfter, tvStart, type Tv } from './tv';
+import {
+  cardState,
+  orderNames,
+  roundLine,
+  secondsLeft,
+  turnOf,
+  tvAfter,
+  tvStart,
+  type Tv,
+} from './tv';
 
 const table: TableView = {
   id: 't1',
@@ -124,5 +133,49 @@ describe('the 60 s ring', () => {
     expect(secondsLeft('2026-12-05T17:59:00.000Z', now)).toBe(0);
     expect(secondsLeft('2026-12-05T18:05:00.000Z', now)).toBe(60);
     expect(secondsLeft('nonsense', now)).toBe(0);
+  });
+});
+
+describe('combat and spotlight on the TV (F62)', () => {
+  const fight = {
+    ...game,
+    heroes: [
+      { id: 'h1', name: 'Wren', hp: 9 },
+      { id: 'h2', name: 'Bramble', hp: 10 },
+      { id: 'h3', name: 'Pip', hp: 0 },
+    ],
+    combat: {
+      order: ['h1', 'h2', 'h3', 'm1', 'm2', 'm3'],
+      turn: 0,
+      monsters: [
+        { id: 'm1', monsterId: 'goblin', status: 'active', condition: 'Wobbly' },
+        { id: 'm2', monsterId: 'goblin', status: 'active', condition: 'Fine' },
+        { id: 'm3', monsterId: 'goblin', status: 'fled', condition: 'Fine' },
+      ],
+    },
+  } as unknown as PlayerGame;
+  const at = (heroes: Record<string, 'waiting' | 'thinking' | 'ready'>, mode: 'combat' | 'spotlight') =>
+    run([{ type: 'state', state: fight }, { type: 'round', endsAt: '2026-12-05T18:01:00.000Z', heroes, mode }]); // prettier-ignore
+
+  it('the hero on turn, who is next, and the rest watching', () => {
+    const tv = at({ h1: 'thinking', h2: 'waiting' }, 'combat');
+    expect(turnOf(tv)).toEqual({ mode: 'combat', asked: ['h1'], next: 'h2' });
+    expect([cardState(tv, 'h1'), cardState(tv, 'h2')]).toEqual(['turn', 'next']);
+    const later = at({ h1: 'waiting', h2: 'thinking' }, 'combat');
+    expect(turnOf(later)!.next).toBe('h1'); // the order wraps past the monsters
+    expect(roundLine(later)).toEqual({ waiting: ['Bramble'], ready: 0, total: 1 });
+  });
+
+  it('the order line: standing heroes and monsters, a run of one kind named once', () => {
+    expect(orderNames(fight)).toEqual(['Wren', 'Bramble', 'Goblin archer']);
+    expect(orderNames({ ...game, combat: null })).toEqual([]);
+  });
+
+  it('a spotlight: its heroes lit, the others listening; a party round keeps the plain states', () => {
+    const tv = at({ h1: 'waiting', h2: 'thinking' }, 'spotlight');
+    expect([cardState(tv, 'h1'), cardState(tv, 'h2')]).toEqual(['listening', 'spotlight']);
+    const party = run([{ type: 'round', endsAt: '2026-12-05T18:01:00.000Z', heroes: { h1: 'ready', h2: 'thinking' } }]); // prettier-ignore
+    expect(turnOf(party)!.mode).toBe('party');
+    expect([cardState(party, 'h1'), cardState(party, 'h2'), cardState(party, 'h9')]).toEqual(['ready', 'thinking', null]); // prettier-ignore
   });
 });

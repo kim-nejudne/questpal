@@ -168,13 +168,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F61 Gathered rounds and family output check
 
-- [ ] F62 Combat order and spotlight
-  - Spec: 4. Screens (4.6 Play, 4.8 Look); 8. Measurement plan
-  - Depends: F61
-  - Done when:
-    - Combat: fixed order, only the active device sends and uses device actions, others draft (mic and text) and Send unlocks on their turn with the 1.5 s "Your turn!" banner and a 200 ms vibration; TV shows the combat state from `table.html?state=combat` (active card lifted, others at 60%, monsters with condition words, the turn banner and order)
-    - Spotlight hints: spotlight counts per hero feed the session block; TV shows "🔦 Spotlight: Wren" and "👀 Listening"
-  - Tests: `combat-turns.test.ts` — out-of-turn sends rejected, drafts kept; playtest `combat` with table + 2 seats
+- [x] F62 Combat order and spotlight
 
 - [ ] F63 Device actions and player tabs
   - Spec: 4. Screens (4.6 Play, 4.8 Look); 7. AI engineering (7.5 Tool definitions)
@@ -334,6 +328,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 ## Backlog
 
+- Spotlight eval (F62): turn on the DM suite's two `spotlight` cases (`evals/suites/dm.json`, skipped since F41) with §8's turn-share assertion (max/min rounds acted over 10 rounds of a scripted 2-player party). Needs the runner to play per-hero actions and read `tables.spotlight_counts`-style counts (DECISIONS 63, 82)
 - Join limiter (F57): key IPv6 addresses by their /64 and keep the count in Postgres under the salted IP hash, so a restart or a second container doesn't reset it (DECISIONS 77)
 - Generation (F47): L5's `autoTune` runs on the API's event loop (about 0.15 s an encounter, up to several seconds while tuning a full campaign), stalling live turns meanwhile. Move it to a `worker_threads` worker, or a queue, before a route lets families start runs (F49's admin route is acceptable at Kim's own pace)
 - Generation (F46 review): two identical requests at once (a double-click) both run L2–L3; caps hold, but F49's button should disable while a run is `running`, or the service should skip when a recent `running` run has the same hash and family

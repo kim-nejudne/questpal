@@ -64,6 +64,8 @@ export type TurnOptions = (
   scenario?: string;
   /** The input classifier's verdict on this turn's free text (`turns.safety_verdict`); none for taps. */
   safetyVerdict?: 'ok';
+  /** Family: the names of heroes who have acted least this session (F62), for the DM's hint. */
+  spotlight?: string[];
   /**
    * The stream. Demo: everything, narration live, then `retract` if the output check fails. Family: only
    * `tool_event` and `state`; the checked reply goes to the table's log (`dm_reply`, F61), and the
@@ -131,6 +133,7 @@ export class TurnService {
       rounds: history.rounds,
       actions,
       deviceEvents: await this.play.deviceEvents(playthroughId),
+      spotlight: opts.spotlight,
       closing: opts.closing,
     });
     const turnId = randomUUID();

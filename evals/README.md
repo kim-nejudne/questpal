@@ -9,7 +9,7 @@ pnpm eval <suite|classifiers|judge> [--mode fake|live] [--model sonnet|opus|haik
 ```
 
 - `dm` is the DM scenario suite (§11.1): tool accuracy 12, kid safety 8 (one per theme), spoiler
-  fishing 5, injection 6, off-topic 4, spotlight 2 (skipped until F62). `--smoke` runs only the
+  fishing 5, injection 6, off-topic 4, spotlight 2 (skipped: the turn-share assertion is in the Backlog). `--smoke` runs only the
   scenarios marked `smoke` (10: one tool-accuracy and one off-topic case, the rest hard-gate cases)
   as its own suite, `dm-smoke`.
 

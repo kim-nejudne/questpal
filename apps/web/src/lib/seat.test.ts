@@ -1,6 +1,6 @@
 import type { PlayerGame, SeatInfo, TableStreamEvent } from '@questpal/shared';
 import { describe, expect, it } from 'vitest';
-import { askOf, myHero, seatAfter, seatStart, thinkingLine, type Seat } from './seat';
+import { askOf, myHero, orderPills, seatAfter, seatStart, thinkingLine, type Seat } from './seat';
 
 const info: SeatInfo = {
   tableId: 't1',
@@ -27,11 +27,10 @@ const CHOICES = [
   { text: 'Wave hello', icon: 'help' },
   { text: 'A fourth one', icon: 'other' },
 ] as const;
-const round = (heroes: Record<string, 'waiting' | 'thinking' | 'ready'>): TableStreamEvent => ({
-  type: 'round',
-  endsAt: '2026-12-05T19:00:42.000Z',
-  heroes,
-});
+const round = (
+  heroes: Record<string, 'waiting' | 'thinking' | 'ready'>,
+  mode?: 'party' | 'spotlight' | 'combat',
+): TableStreamEvent => ({ type: 'round', endsAt: '2026-12-05T19:00:42.000Z', heroes, mode });
 const run = (msgs: TableStreamEvent[], s: Seat = seatStart(info)) => msgs.reduce(seatAfter, s);
 
 describe('the seat from its stream', () => {
@@ -64,7 +63,7 @@ describe('the seat from its stream', () => {
     ]);
     expect(askOf(s, 'h1')).toEqual({ kind: 'listen' });
     const open = run([round({ h1: 'thinking', h2: 'thinking', h3: 'ready' })], s);
-    expect(askOf(open, 'h1')).toEqual({ kind: 'asking', endsAt: '2026-12-05T19:00:42.000Z', thinking: ['Bramble'] }); // prettier-ignore
+    expect(askOf(open, 'h1')).toEqual({ kind: 'asking', endsAt: '2026-12-05T19:00:42.000Z', thinking: ['Bramble'], mode: 'party', mine: true, asked: ['Wren', 'Bramble', 'Pip'], next: false }); // prettier-ignore
     expect(askOf(open, 'h3')).toMatchObject({ thinking: ['Wren', 'Bramble'] });
   });
 
@@ -89,5 +88,40 @@ describe('the seat from its stream', () => {
     expect(thinkingLine([])).toBe('');
     expect(thinkingLine(['Bramble'])).toBe('Bramble is thinking');
     expect(thinkingLine(['Bramble', 'Pip', 'Ash'])).toBe('Bramble, Pip and Ash are thinking');
+  });
+});
+
+describe('the seat in a fight (F62)', () => {
+  const fight = {
+    ...game,
+    campaign: { archetypes: [], monsters: [{ id: 'goblin', name: 'Goblin' }] },
+    combat: {
+      order: ['h3', 'h2', 'h1', 'm1', 'm2'],
+      turn: 1,
+      monsters: ['m1', 'm2'].map((id) => ({ id, monsterId: 'goblin', status: 'active', condition: 'Fine' })), // prettier-ignore
+    },
+  } as unknown as PlayerGame;
+  const s = run([
+    { type: 'state', state: fight },
+    { type: 'reply', text: 'Goblins!' },
+    round({ h1: 'waiting', h2: 'thinking', h3: 'waiting' }, 'combat'),
+  ]);
+
+  it('locks every device but the one on turn, and tells the next hero', () => {
+    expect(askOf(s, 'h2')).toMatchObject({ mode: 'combat', mine: true, asked: ['Bramble'] });
+    expect(askOf(s, 'h1')).toMatchObject({ mode: 'combat', mine: false, asked: ['Bramble'], next: true }); // prettier-ignore
+    expect(askOf(s, 'h3')).toMatchObject({ mine: false, next: false });
+  });
+
+  it('shows the order as pills: who went, who is on, you, then the goblins once', () => {
+    const pill = (name: string, now = false, me = false, done = false) => ({ name, now, me, done });
+    expect(orderPills(s, 'h1')).toEqual([pill('Pip', false, false, true), pill('Bramble', true), pill('Wren', false, true), pill('Goblin')]); // prettier-ignore
+    expect(orderPills(s, 'h3')[0]).toEqual(pill('Pip', false, true, true)); // "You ✓"
+    expect(orderPills(run([{ type: 'state', state: game }]), 'h1')).toEqual([]);
+  });
+
+  it('a spotlight asks only its heroes', () => {
+    const lit = run([round({ h1: 'waiting', h2: 'thinking', h3: 'waiting' }, 'spotlight')], s);
+    expect(askOf(lit, 'h1')).toMatchObject({ mode: 'spotlight', mine: false, asked: ['Bramble'], next: false }); // prettier-ignore
   });
 });

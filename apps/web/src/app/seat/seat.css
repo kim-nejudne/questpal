@@ -174,6 +174,77 @@
   }
 }
 
+/* Combat-locked (F62, mock `seat.html?state=locked`): the lock card with the order pills, the mic
+   at 72 px beside the draft, Send locked. */
+.seat-lock {
+  padding: var(--space-4);
+  border: 2px solid var(--color-rule);
+}
+.seat-lock-title {
+  font-family: var(--font-display);
+  font-weight: var(--font-display-weight);
+  font-size: calc(var(--text-xl) * var(--font-display-scale));
+}
+.seat-lock-sub {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+}
+.seat-order {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.seat-pill {
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border);
+}
+.seat-pill-now {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  border-color: transparent;
+}
+.seat-pill-me {
+  border: 2px solid var(--color-focus);
+}
+.seat-locked-draft {
+  flex: none;
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  padding: var(
+    --space-2
+  ); /* room for the mic's 8 px halo and the focus ring inside the scrolling tab */
+}
+.seat-locked-draft .seat-draft {
+  flex: 1;
+  min-width: 0;
+}
+.seat-mic-small {
+  --mic-size: 72px;
+  margin: 0;
+}
+/* "Your turn!" for 1.5 s (no motion: it simply appears and goes). */
+.seat-yourturn {
+  position: fixed;
+  inset: 35% var(--space-4) auto;
+  z-index: 10;
+  padding: var(--space-4);
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: calc(var(--text-2xl) * var(--font-display-scale));
+  color: var(--color-on-accent);
+  background: var(--color-accent);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-raise);
+}
+
 /* The draft: sunken, editable. */
 .seat-draft {
   flex: none;

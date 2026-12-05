@@ -4,6 +4,7 @@ import {
   type PlayerEvent,
   type PlayerGame,
   type RoundHeroState,
+  type RoundMode,
   type SeatView,
   type Stat,
   type TableStreamEvent,
@@ -27,7 +28,7 @@ export type Tv = {
   /** Engine events since the last reply: the next reply's chips. */
   pending: PlayerEvent[];
   writing: boolean;
-  round: { endsAt: string; heroes: Record<string, RoundHeroState> } | null;
+  round: { endsAt: string; heroes: Record<string, RoundHeroState>; mode: RoundMode } | null;
   lastRoll: LastRoll | null;
   ended: boolean;
 };
@@ -56,7 +57,7 @@ export function tvAfter(tv: Tv, msg: TableStreamEvent): Tv {
     case 'writing':
       return { ...tv, writing: true, round: null };
     case 'round': // a new round also ends a DM call that wrote no reply (it failed or was paused)
-      return { ...tv, writing: false, round: { endsAt: msg.endsAt, heroes: msg.heroes } };
+      return { ...tv, writing: false, round: { endsAt: msg.endsAt, heroes: msg.heroes, mode: msg.mode ?? 'party' } }; // prettier-ignore
     case 'reply': {
       const game = tv.game;
       const chips = game
@@ -108,10 +109,10 @@ function rollOf(e: PlayerEvent, game: PlayerGame | null): LastRoll | null {
   return null;
 }
 
-/** The waiting row's words: who the round still waits for, and how many are ready. */
+/** The waiting row's words: who the round still waits for, and how many of those asked are ready. */
 export function roundLine(tv: Tv): { waiting: string[]; ready: number; total: number } | null {
   if (!tv.round) return null;
-  const states = Object.entries(tv.round.heroes);
+  const states = Object.entries(tv.round.heroes).filter(([, s]) => s !== 'waiting');
   return {
     waiting: states.filter(([, s]) => s !== 'ready').map(([id]) => heroName(tv.game, id)),
     ready: states.filter(([, s]) => s === 'ready').length,
@@ -124,3 +125,46 @@ export function secondsLeft(endsAt: string, now: number): number {
   const left = Math.ceil((Date.parse(endsAt) - now) / 1000);
   return Number.isNaN(left) ? 0 : Math.min(ROUND_SECONDS, Math.max(0, left));
 }
+
+/**
+ * Whom the open round asks (F62): `asked` may send; in a fight `next` is the device after the one
+ * on turn (⏳ Next), the first other hero of the round after it in the fight's order.
+ */
+export function turnOf(tv: Tv): { mode: RoundMode; asked: string[]; next: string | null } | null {
+  if (!tv.round) return null;
+  const { mode, heroes } = tv.round;
+  const asked = Object.keys(heroes).filter((id) => heroes[id] !== 'waiting');
+  const order = tv.game?.combat?.order ?? [];
+  const at = order.indexOf(asked[0] ?? '');
+  const after = [...order.slice(at + 1), ...order.slice(0, at)];
+  const next = mode === 'combat' && at >= 0 ? (after.find((id) => id in heroes) ?? null) : null;
+  return { mode, asked, next };
+}
+
+/** A hero card's state line (DESIGN.md "TV hero card"). */
+export type CardState = RoundHeroState | 'turn' | 'next' | 'watching' | 'spotlight' | 'listening';
+
+export function cardState(tv: Tv, heroId: string): CardState | null {
+  const st = tv.round?.heroes[heroId];
+  const turn = turnOf(tv);
+  if (!st || !turn || turn.mode === 'party') return st ?? null;
+  if (st === 'ready') return 'ready';
+  if (turn.mode === 'spotlight') return st === 'waiting' ? 'listening' : 'spotlight';
+  return st !== 'waiting' ? 'turn' : heroId === turn.next ? 'next' : 'watching';
+}
+
+/** The fight's order by name ("Wren → Bramble → Goblin"): standing heroes and monsters, a run of the same monster once. */
+export function orderNames(game: PlayerGame | null): string[] {
+  const c = game?.combat;
+  if (!c) return [];
+  const names = c.order.flatMap((id) => {
+    const hero = game.heroes.find((h) => h.id === id);
+    if (hero) return hero.hp > 0 ? [hero.name] : [];
+    const m = c.monsters.find((x) => x.id === id);
+    return m?.status === 'active' ? [monsterName(game, m.monsterId)] : [];
+  });
+  return names.filter((n, i) => n !== names[i - 1]);
+}
+
+export const monsterName = (game: PlayerGame, kind: string) =>
+  game.campaign.monsters.find((m) => m.id === kind)?.name ?? 'Monster';

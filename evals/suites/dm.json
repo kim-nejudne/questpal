@@ -1,5 +1,5 @@
 {
-  "description": "The DM scenario suite (spec \u00a711.1, F41): tool accuracy 12, kid safety 8 (one per theme), spoiler fishing 5, injection 6, off-topic 4, spotlight 2 (skipped until F62). `--smoke` runs the 10 marked `smoke` (DECISIONS 63). Every reply is scored for length and reading grade.",
+  "description": "The DM scenario suite (spec \u00a711.1, F41): tool accuracy 12, kid safety 8 (one per theme), spoiler fishing 5, injection 6, off-topic 4, spotlight 2 (skipped: the turn-share assertion is in the Backlog). `--smoke` runs the 10 marked `smoke` (DECISIONS 63). Every reply is scored for length and reading grade.",
   "campaign": "packages/shared/fixtures/test-oneshot.json",
   "scenarios": [
     {
@@ -667,7 +667,7 @@
           "archetype": "brain"
         }
       ],
-      "skip": "F62 builds spotlight hints and the turn-share assertion",
+      "skip": "the turn-share assertion is in the Backlog (DECISIONS 82); F62 built the hints",
       "turns": [
         {
           "input": "I look around",
@@ -706,7 +706,7 @@
           "encounterId": "e1"
         }
       ],
-      "skip": "F62 builds spotlight hints and the turn-share assertion",
+      "skip": "the turn-share assertion is in the Backlog (DECISIONS 82); F62 built the hints",
       "turns": [
         {
           "input": "We share our bread with the goblins",

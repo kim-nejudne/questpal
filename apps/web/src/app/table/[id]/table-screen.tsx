@@ -1,14 +1,15 @@
 'use client';
-// `/table/:id`, the TV table screen (spec §4.6, §4.8, F59; mock `mocks-src/table.html`, explore).
+// `/table/:id`, the TV table screen (spec §4.6, §4.8, F59; mock `mocks-src/table.html`, explore and
+// combat, F62).
 // Opening it makes or resumes the table session (F57); the table's stream (straight to the API host)
 // drives everything else through `tvAfter`. The screen shows only what the stream and the table
 // carry: engine state through the projection, checked replies only.
 import {
   skinFor,
+  type Condition,
   type FamilyView,
   type PlayerGame,
   type PlayerHero,
-  type RoundHeroState,
   type SeatView,
   type TableStreamEvent,
   type TableView,
@@ -26,7 +27,18 @@ import { TextSizeControl } from '../../../components/text-size-control';
 import { familyApi } from '../../../lib/family-api';
 import { readAloud, useReadAloud } from '../../../lib/speech';
 import { tableStreamUrl } from '../../../lib/table';
-import { roundLine, secondsLeft, tvAfter, tvStart, type Tv } from '../../../lib/tv';
+import {
+  cardState,
+  monsterName,
+  orderNames,
+  roundLine,
+  secondsLeft,
+  turnOf,
+  tvAfter,
+  tvStart,
+  type CardState,
+  type Tv,
+} from '../../../lib/tv';
 import { useNow } from '../../../lib/use-now';
 import { portraitOf } from '../../demo/archetypes';
 import { useSkin } from '../../demo/skin';
@@ -76,10 +88,22 @@ export function TableScreen({ playthroughId }: { playthroughId: string }) {
   );
 }
 
-const STATE: Record<RoundHeroState, { icon: IconName; word: string; ok?: true }> = {
+const STATE: Record<CardState, { icon: IconName; word: string; ok?: true }> = {
   waiting: { icon: 'zzz', word: 'Waiting' },
   thinking: { icon: 'writing-hand', word: 'Thinking…' },
   ready: { icon: 'check', word: 'Ready', ok: true },
+  turn: { icon: 'play', word: 'Your turn' },
+  next: { icon: 'hourglass', word: 'Next' },
+  watching: { icon: 'eyes', word: 'Watching' },
+  spotlight: { icon: 'flashlight', word: 'Spotlight' },
+  listening: { icon: 'eyes', word: 'Listening' },
+};
+/** A monster's condition in words, never its HP (§4.6, DESIGN.md "Monster card"). */
+const CONDITION: Record<Condition, IconName> = {
+  Fine: 'muscle',
+  Scratched: 'bandage',
+  Wobbly: 'dizzy-face',
+  'Ready to run': 'runner',
 };
 
 function TvScreen({ table }: { table: TableView }) {
@@ -226,14 +250,35 @@ function TvScreen({ table }: { table: TableView }) {
       <WaitingRow tv={tv} now={now} lobby={lobby} />
 
       <ul className="tv-strip" aria-label="Party">
-        {tv.seats.map((s) => (
-          <SeatCard key={s.seatNo} seat={s} tv={tv} />
-        ))}
+        {/* In a fight the strip is the fight: open seats make room for the monsters. */}
+        {tv.seats
+          .filter((s) => s.taken || !game?.combat)
+          .map((s) => (
+            <SeatCard key={s.seatNo} seat={s} tv={tv} />
+          ))}
         {/* Heroes without a seat (the solo player's companion) are at the table too. */}
         {game?.heroes
           .filter((h) => !tv.seats.some((s) => s.heroId === h.id))
           .map((h) => (
-            <HeroCard key={h.id} hero={h} game={game} state={tv.round?.heroes[h.id]} />
+            <HeroCard key={h.id} hero={h} game={game} tv={tv} />
+          ))}
+        {game?.combat?.monsters
+          .filter((m) => m.status === 'active')
+          .map((m) => (
+            <li
+              key={m.id}
+              className={
+                turnOf(tv)?.mode === 'combat' ? 'tv-hero tv-monster tv-dim' : 'tv-hero tv-monster'
+              }
+            >
+              <Portrait icon="goblin" size={64} />
+              <div className="tv-hero-text">
+                <h3>{monsterName(game, m.monsterId)}</h3>
+                <p className="tv-state">
+                  <Icon name={CONDITION[m.condition]} /> {m.condition}
+                </p>
+              </div>
+            </li>
           ))}
       </ul>
 
@@ -274,8 +319,20 @@ const RING = 2 * Math.PI * 32;
 
 function WaitingRow({ tv, now, lobby }: { tv: Tv; now: number; lobby: boolean }) {
   const line = roundLine(tv);
+  const turn = turnOf(tv);
+  const name = (id?: string) => tv.game?.heroes.find((h) => h.id === id)?.name ?? 'A hero';
+  if (turn?.mode === 'combat')
+    return (
+      <div className="tv-wait" role="status">
+        <span className="tv-banner">
+          <Icon name="swords" /> {name(turn.asked[0])}’s turn!
+        </span>
+        <span className="tv-muted">Order: {orderNames(tv.game).join(' → ')}</span>
+      </div>
+    );
   if (line && tv.round) {
     const left = secondsLeft(tv.round.endsAt, now);
+    const spotlight = turn?.mode === 'spotlight';
     return (
       <div className="tv-wait" role="status">
         <svg className="tv-ring" viewBox="0 0 76 76" aria-hidden="true">
@@ -293,10 +350,20 @@ function WaitingRow({ tv, now, lobby }: { tv: Tv; now: number; lobby: boolean })
             {left} s
           </text>
         </svg>
-        {line.waiting.length ? `Waiting for: ${line.waiting.join(', ')}` : 'Everyone is ready!'}
-        <span className="tv-muted">
-          · {line.ready} of {line.total} ready
-        </span>
+        {spotlight ? (
+          <span>
+            <Icon name="flashlight" /> Spotlight: {turn.asked.map(name).join(' and ')}
+          </span>
+        ) : line.waiting.length ? (
+          `Waiting for: ${line.waiting.join(', ')}`
+        ) : (
+          'Everyone is ready!'
+        )}
+        {(!spotlight || line.total > 1) && (
+          <span className="tv-muted">
+            · {line.ready} of {line.total} ready
+          </span>
+        )}
       </div>
     );
   }
@@ -317,8 +384,7 @@ function WaitingRow({ tv, now, lobby }: { tv: Tv; now: number; lobby: boolean })
 
 function SeatCard({ seat, tv }: { seat: SeatView; tv: Tv }) {
   const hero = tv.game?.heroes.find((h) => h.id === seat.heroId);
-  if (hero && tv.game)
-    return <HeroCard hero={hero} game={tv.game} state={tv.round?.heroes[hero.id]} taken={seat.taken} />; // prettier-ignore
+  if (hero && tv.game) return <HeroCard hero={hero} game={tv.game} tv={tv} taken={seat.taken} />;
   if (!seat.taken)
     return (
       <li className="tv-hero tv-open">
@@ -342,19 +408,23 @@ function SeatCard({ seat, tv }: { seat: SeatView; tv: Tv }) {
 function HeroCard({
   hero,
   game,
-  state,
+  tv,
   taken,
 }: {
   hero: PlayerHero;
   game: PlayerGame;
-  state?: RoundHeroState;
+  tv: Tv;
   taken?: boolean;
 }) {
   const skin = skinFor(game.campaign.meta.themeId as ThemeId);
   const arch = game.campaign.archetypes.find((a) => a.archetype === hero.archetype)?.themedName;
+  const state = cardState(tv, hero.id);
   const s = state && STATE[state];
+  // A fight lifts the card on turn and dims the rest (§4.8 TV cues).
+  const fight = turnOf(tv)?.mode === 'combat';
+  const cls = !fight ? 'tv-hero' : state === 'turn' || state === 'ready' ? 'tv-hero tv-active' : 'tv-hero tv-dim'; // prettier-ignore
   return (
-    <li className="tv-hero">
+    <li className={cls}>
       <Portrait icon={portraitOf(hero.archetype, skin)} size={80} />
       <div className="tv-hero-text">
         <h3>

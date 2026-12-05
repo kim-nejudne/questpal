@@ -1,8 +1,8 @@
 // The player device's view (spec §4.6, F60): the seat's own stream, reduced by the TV's `tvAfter`
 // (the same messages, already projected for this seat's hero), plus the DM's suggestions for the
 // open round. Pure, so the screen only draws it.
-import { CHOICE_ICONS, type PlayerHero, type SeatInfo, type TableStreamEvent, type TurnChoice } from '@questpal/shared'; // prettier-ignore
-import { tvAfter, tvStart, type Tv } from './tv';
+import { CHOICE_ICONS, type PlayerHero, type RoundMode, type SeatInfo, type TableStreamEvent, type TurnChoice } from '@questpal/shared'; // prettier-ignore
+import { orderNames, turnOf, tvAfter, tvStart, type Tv } from './tv';
 
 export type Seat = Tv & {
   /** The newest reply's suggestion buttons (≤3); gone once the round goes to the DM. */
@@ -32,7 +32,18 @@ export const myHero = (s: Seat, heroId: string | null): PlayerHero | null =>
 /** What the DM-asks card says (DESIGN.md "/seat" states). */
 export type Ask =
   | { kind: 'ended' | 'lobby' | 'writing' | 'listen' | 'out' }
-  | { kind: 'asking'; endsAt: string; thinking: string[] };
+  | {
+      kind: 'asking';
+      endsAt: string;
+      thinking: string[];
+      mode: RoundMode;
+      /** This device may send now (everyone may in a party round). */
+      mine: boolean;
+      /** Who the round asks, by name (the lock card: "⚔️ Bramble's turn", "🔦 Spotlight: Ash"). */
+      asked: string[];
+      /** In a fight: this hero goes next. */
+      next: boolean;
+    };
 
 export function askOf(s: Seat, heroId: string | null): Ask {
   if (s.ended) return { kind: 'ended' };
@@ -45,7 +56,28 @@ export function askOf(s: Seat, heroId: string | null): Ask {
   const thinking = Object.entries(s.round.heroes)
     .filter(([id, st]) => id !== heroId && st === 'thinking')
     .map(([id]) => s.game?.heroes.find((h) => h.id === id)?.name ?? 'A hero');
-  return { kind: 'asking', endsAt: s.round.endsAt, thinking };
+  const turn = turnOf(s)!;
+  return {
+    kind: 'asking',
+    endsAt: s.round.endsAt,
+    thinking,
+    mode: turn.mode,
+    mine: !!heroId && turn.asked.includes(heroId),
+    asked: turn.asked.map((id) => s.game?.heroes.find((h) => h.id === id)?.name ?? 'A hero'),
+    next: !!heroId && turn.next === heroId,
+  };
+}
+
+/** The lock card's order pills (mock `seat.html?state=locked`): who is on now, which is you, who went. */
+export type Pill = { name: string; now: boolean; me: boolean; done: boolean };
+
+export function orderPills(s: Seat, heroId: string | null): Pill[] {
+  const me = s.game?.heroes.find((h) => h.id === heroId)?.name;
+  const now = s.game?.heroes.find((h) => h.id === turnOf(s)?.asked[0])?.name;
+  if (!s.game?.combat || !now) return [];
+  const names = orderNames(s.game);
+  const at = names.indexOf(now);
+  return names.map((name, i) => ({ name, now: i === at, me: name === me, done: i < at }));
 }
 
 /** "Bramble is thinking", "Bramble and Pip are thinking". */

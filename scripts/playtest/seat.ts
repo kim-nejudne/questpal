@@ -18,7 +18,7 @@ const HEROES = [
   { id: 'h1', name: 'Wren', archetype: 'sharpshooter', hp: 9, hpMax: 12, tokens: 1 },
   { id: 'h2', name: 'Bramble', archetype: 'protector', hp: 12, hpMax: 12, tokens: 0 },
 ];
-const INFO: SeatInfo = {
+export const INFO: SeatInfo = {
   tableId: '00000000-0000-4000-8000-0000000000b1',
   seatNo: 1,
   heroId: 'h1',
@@ -61,7 +61,7 @@ const CHOICES = [
 ];
 
 /** One seat's API: its info and its stream, every message in order with its SSE id. */
-function fakeSeat(info: SeatInfo) {
+export function fakeSeat(info: SeatInfo) {
   const log: string[] = [];
   let removed = false;
   const push = (...msgs: object[]) => msgs.forEach((m) => log.push(JSON.stringify(m)));
@@ -97,7 +97,7 @@ function fakeSeat(info: SeatInfo) {
  * Replaces `SpeechRecognition` with a fake: `window.__rec.hear(text, final)` and `.end()` play the
  * browser's events on the newest recognizer; `.local` is what it was asked for `processLocally`.
  */
-async function fakeRecognition(page: Page): Promise<void> {
+export async function fakeRecognition(page: Page): Promise<void> {
   await page.context().addInitScript(() => {
     (globalThis as unknown as { __name: unknown }).__name ??= (f: unknown) => f;
     type R = { onstart?: () => void; onresult?: (e: unknown) => void; onend?: () => void; processLocally?: boolean }; // prettier-ignore
@@ -137,7 +137,7 @@ async function fakeRecognition(page: Page): Promise<void> {
 }
 
 /** The phone shows one screen: no page scroll, nothing wider than the phone. */
-async function fitsPhone(page: Page, width: number, what: string): Promise<void> {
+export async function fitsPhone(page: Page, width: number, what: string): Promise<void> {
   await layout(page, width, what);
   const h = await page.evaluate(() => [document.documentElement.scrollHeight, innerHeight]);
   assert.ok(h[0]! <= h[1]!, `${what}: no page scroll (${h[0]} > ${h[1]})`);
@@ -146,7 +146,7 @@ async function fitsPhone(page: Page, width: number, what: string): Promise<void>
 /** The draft box holds `value` (React renders after the recognizer's event, so wait for it). */
 const hasValue = (page: Page, value: string) =>
   page.waitForFunction((v) => document.querySelector('textarea')?.value === v, value, { timeout: 5000 }); // prettier-ignore
-const draft = (page: Page) => page.getByRole('textbox', { name: /What you do/ });
+export const draft = (page: Page) => page.getByRole('textbox', { name: /What you do/ });
 const tabs = (page: Page) => page.getByRole('navigation', { name: 'Sections' });
 
 export default async function seat(h: Harness): Promise<void> {

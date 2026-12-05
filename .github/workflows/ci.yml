@@ -74,6 +74,7 @@ jobs:
           pnpm playtest table || { cat "$RUNNER_TEMP/start.log"; exit 1; }
           pnpm playtest join || { cat "$RUNNER_TEMP/start.log"; exit 1; }
           pnpm playtest seat || { cat "$RUNNER_TEMP/start.log"; exit 1; }
+          pnpm playtest combat || { cat "$RUNNER_TEMP/start.log"; exit 1; }
           pnpm playtest demo-paused || { cat "$RUNNER_TEMP/start.log"; exit 1; }
           pnpm playtest privacy || { cat "$RUNNER_TEMP/start.log"; exit 1; }
           pnpm playtest skins || { cat "$RUNNER_TEMP/start.log"; exit 1; }
