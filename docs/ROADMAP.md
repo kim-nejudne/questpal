@@ -194,12 +194,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 ## M13 — Family campaign generation
 
-- [ ] F72 Generation inputs and progress
-  - Spec: 4. Screens (4.4 Pick or generate a campaign); 7. AI engineering (7.7 Generation pipeline)
-  - Depends: F49, F55
-  - Done when:
-    - `/family/generate`: theme (10 or "Other…"), length, age group, tone, party size, optional idea (≤200); input gate; background job with live progress (Outline → World → Chapters → Rules check → Safety review); an ntfy alert when done; duplicates offer the existing campaign; uses the family budget and respects `generation_enabled`
-  - Tests: playtest `family-generate` with the fake pipeline
+- [x] F72 Generation inputs and progress
 
 - [ ] F73 Approval, part regeneration and versions
   - Spec: 4. Screens (4.4 Pick or generate a campaign); 7. AI engineering (7.7 Generation pipeline)
@@ -288,9 +283,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 - Change my hero (F64): before Start, let a seat redo its hero (today a seat with a hero gets 409 `has_hero`; a parent can remove the seat, which deletes the draft, and the kid joins again)
 - Spotlight eval (F62): turn on the DM suite's two `spotlight` cases (`evals/suites/dm.json`, skipped since F41) with §8's turn-share assertion (max/min rounds acted over 10 rounds of a scripted 2-player party). Needs the runner to play per-hero actions and read `tables.spotlight_counts`-style counts (DECISIONS 63, 82)
 - Join limiter (F57): key IPv6 addresses by their /64 and keep the count in Postgres under the salted IP hash, so a restart or a second container doesn't reset it (DECISIONS 77)
-- Generation (F47): L5's `autoTune` runs on the API's event loop (about 0.15 s an encounter, up to several seconds while tuning a full campaign), stalling live turns meanwhile. Move it to a `worker_threads` worker, or a queue, before a route lets families start runs (F49's admin route is acceptable at Kim's own pace)
-- Generation (F46 review): two identical requests at once (a double-click) both run L2–L3; caps hold, but F49's button should disable while a run is `running`, or the service should skip when a recent `running` run has the same hash and family
-- Generation (F46 review): `generation_runs` (the family's idea in `inputs`, and the outline and draft) is not yet in retention (deleting a family cascades to it since F53). This must be closed before any family generation route exists
+- Generation (F46 review): two identical admin requests at once both run L2–L3; caps hold. Families have one run at a time since F72 (DECISIONS 92); see F49's single-flight item for `/admin/generate`
 - Invites (F53 review): a revoke button and a list of pending invites on `/admin`; `invites` rows (hashes only) aren't in the retention job; `POST /api/invites/redeem` has no per-IP limiter (dead tokens are cheap, a live one is single use)
 - Generation (F46 review): a step that ends in `timeout`/`connection` records `costUsd: 0` while the ledger still holds its reservation (swept at the worst case), so `generation_runs.cost_usd` can read low; the ledger is the truth
 - `pnpm dev` (seen F44, earlier too): Turbopack can't resolve `packages/shared/src/index.ts`'s `./x.js` re-exports, so every page answers 500 in dev; `pnpm start` works. Try `turbopack.resolveExtensions`/`extensionAlias` or `transpilePackages` in `apps/web/next.config.ts`

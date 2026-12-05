@@ -1,7 +1,7 @@
 import { monsterBand, type Campaign } from '@questpal/shared';
 import { describe, expect, test } from 'vitest';
 import { keep } from './dragonfall.fixture.js';
-import { autoTune, balanceReport, simulateEncounter } from './simulate.js';
+import { autoTune, balanceReport, simulateEncounter, tuneSteps } from './simulate.js';
 
 // One encounter of Dragonfall Keep with one monster's numbers changed.
 const only = (
@@ -94,6 +94,22 @@ describe('autoTune', () => {
       expect(c.to).toBe(c.from + 1);
       expect(c.to).toBeLessThanOrEqual(band[c.field].max);
     }
+  });
+
+  test("tuneSteps pauses after every simulation and ends with autoTune's result", () => {
+    const hard = only('e-bramble-wolves', 'bramble-wolf', { hp: 10, damage: 3 });
+    const opts = { fights: 100 };
+    const steps = tuneSteps(hard, opts);
+    let pauses = 0;
+    let r = steps.next();
+    while (!r.done) {
+      pauses++;
+      r = steps.next();
+    }
+    const tuned = autoTune(hard, opts);
+    expect(r.value).toEqual(tuned);
+    // One per encounter at the start, then per candidate step and per re-check of a tuned step.
+    expect(pauses).toBeGreaterThan(tuned.changes.length * 2);
   });
 
   test('stops after maxSteps and reports the fight still out of band', () => {

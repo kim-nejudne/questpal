@@ -17,6 +17,9 @@ export default function FamilyPage() {
       <Link className="btn" href="/family/library">
         <Icon name="book" /> Family library
       </Link>
+      <Link className="btn" href="/family/generate">
+        <Icon name="sparkles" /> Make a campaign
+      </Link>
       <FamilyPanel />
       <Link href="/login">Account and log out</Link>
     </main>

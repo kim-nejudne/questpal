@@ -200,3 +200,33 @@
   background: var(--chip-map-bg);
   color: var(--chip-map-fg);
 }
+/* `/family/generate` (F72): the choices as one column, then the five phases as rows. */
+.family-fields {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.generate-phases {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.generate-phase {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-raised);
+}
+.generate-phase[data-state='waiting'] {
+  color: var(--color-text-muted);
+}

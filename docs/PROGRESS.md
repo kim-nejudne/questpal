@@ -112,8 +112,80 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 - [ ] F71: in GitHub → Settings → Secrets → Actions, add `VOYAGE_API_KEY` (a Voyage key on an account with a payment method: the free tier's 3 requests a minute is too few). Then:
   - **Generate:** Actions → Evals → Run workflow, suite `memory-gen` (model is ignored; Haiku). The run passes (exit 0), and the ledger rises by about $0.50 or less. Download the `evals-memory-gen-sonnet` artifact. In it, `memory/sessions-{5,30,100}.json` say `"source": "haiku"`. Skim every `parentLog` and fact: everything should be invented and fit for kids, with no real people, brands, places or contact details. Check 5 questions' answers by hand (`session` is 1-based, `fact` 0-based). Copy the three files over `evals/memory/` and commit (`chore: F71 Haiku memories`).
   - **Measure:** after that commit, Run workflow with suite `memory`. The log lists 3 lines, `<n> sessions: recall@8 h/20, …`. Look for recall@8 ≥ 18/20 (90%) at **both** 30 and 100 sessions, and `pass soft rag-recall`. Exit 2 "Inconclusive" means a Voyage call failed (key or rate limit): fix the cause and rerun. /lab shows a `memory` card with `rag-recall`.
+- [ ] F72: after the deploy, with family play and generation on in `/admin`, sign in as the F53 parent on a real phone (say which) and open `/family` → **Make a campaign**. Pick a theme, Short, an age group and a one-line idea, then **Make my campaign** · within a few seconds the Progress card shows Outline working, then World and Chapters together, Rules check, Safety review; the URL gains `?run=`. Leave the page and reopen that URL · it picks the run up again. When it ends · an ntfy alert "QuestPal: your new campaign is ready" on Kim's phone (no title or idea in it), the page says it is ready with theme and age fit, and `/family/library` has a Draft card. Press **Make my campaign** again with the same choices · "You already made a campaign from these choices: <title>", no new spend in `/admin`. Watch `/admin`'s family spend: one run is about $1–2. While a run goes, a table's turns on the TV laptop stay smooth (no multi-second stalls during the Rules check)
 
 <!-- entries below, newest first -->
+
+## F72 — Generation inputs and progress (2026-12-06)
+**What changed:**
+- **API** (`apps/api/src/generation/family-generation.ts`, under `/api/family`, so FamilyGuard's family):
+  - `POST generate`: `GenerationInputs` on the `family` category (family budget and generation floor). It waits for the input gate, then answers `running` with the run id, and the rest of the pipeline goes on in the background. A run that ends before that is the answer: `duplicate` (the existing campaign's id and title), `rejected`, `paused` (`generation_enabled`/`family_enabled` off) or `failed` (`budget` when a cap stopped it).
+  - One run per family at a time (in memory): a second POST is 409 `generation_running` with the running run's id.
+  - `GET generation-runs/:id`: the family's own run only (another family's is 404), as five phases plus the status, `budget`, the campaign id and fit scores once stored. No step codes, costs, call ids or fixes.
+  - Errors in the background run are caught: the row is marked `failed`, and the POST still answers. A run still `running` 20 minutes after it began (lost to a restart) reads as `failed`.
+  - `AlertService.generationDone(ready)`: an ntfy alert when a run that went to the background ends. It names no title, theme or idea.
+- **Shared**: `generationPhases(steps, status)` (pure) maps the trace to Outline → World → Chapters → Rules check → Safety review (`done`/`active`/`waiting`/`stopped`). World and Chapters are the one L3 call, so they move together. The new types are `FamilyGenerationStart` and `FamilyGenerationRun`.
+- **Rules**: `tuneSteps`, a pure generator that pauses after each 1,000-fight simulation; `autoTune` drains it, with the same result. `GenerationService` drains it with `await setImmediate()` between pauses, so L5 no longer blocks the event loop for seconds (closes the F47 Backlog item before families can start runs).
+- **Web**:
+  - `/family/generate` holds the form (theme 10 + "Other…", length, age group, tone, party size, idea with a 0/200 counter), locked while a run goes.
+  - The Progress card has five rows, each with an icon and a word. It polls every 2 s with `?run=<uuid>` in the URL, so a parent can come back.
+  - Ending cards: ready (fit scores and a library link), duplicate (names the campaign and links the library), rejected, paused, budget, failed, and a run that isn't found.
+  - Links from `/family` ("Make a campaign") and `/family/library`.
+  - The admin form's fields moved to `components/generation-fields.tsx` and are shared.
+- **Backlog**: the F47 event-loop item and the F46 retention item are closed (family data is kept until the family is deleted, §10.4, and runs cascade with it). The F46 double-click item now covers the admin route only.
+
+**Tests:**
+- `packages/shared/src/generation.test.ts` (4): the phase mapping: outline active past the gate; **World and Chapters active and done together**; checks and repairs count as the rules check until the first review, a later repair as safety; **a run that ends early stops at its phase** (failed, paused).
+- `packages/rules/src/simulate.test.ts` (+1): **`tuneSteps` pauses after every simulation and ends with `autoTune`'s result**.
+- `apps/api/src/generation/family-generation.test.ts` (8, HTTP + PGlite + the fake pipeline):
+  - only a family's parent (401 signed out, 403 for the admin with no family);
+  - **past the gate the run goes on in the background: all five phases done, stored with scores, no codes or costs in the GET, the run and every ledger row on the `family` category, a Draft in the family library, one "ready" alert with no idea text, another family's GET 404, the same inputs (case and spaces aside) a `duplicate` with no new run or spend, and another family runs its own**;
+  - **a second request while one runs is 409 `generation_running`, then allowed once it ended**;
+  - **a rejected idea is answered at once, never stored and never alerted**;
+  - **a stale run (20 minutes) shows as failed**;
+  - **an error while answering still answers and frees the family**;
+  - **`generation_enabled` off: `paused`, no run row**;
+  - **a family budget under the generation floor: `failed` with `budget`, Outline stopped, a "didn't finish" alert**.
+- `apps/web/src/app/family/family.test.tsx` (+2): every phase row has an icon and a word; the ending texts; a duplicate's title stays a text node; the ready card's scores and library link.
+- Playtest `family-generate` (new, route-mocked parent, as F55's): signed out; dashboard link; 11 theme options and "Other…" opening its field; the counter; **the phases advancing one poll at a time with World and Chapters together**, the form locked, `?run=` in the URL; ready with scores and the library link; the exact body sent; reopening `?run=` follows it; duplicate, rejected, paused and budget; a 409 follows the running run; no horizontal scroll and 48 px targets at 390 and 360; an unknown run id; no console errors. `admin-generate` and `library` pass again.
+
+**Decisions:** DECISIONS 92 covers:
+- the gate-then-background split and the POST's answers;
+- the in-memory single flight per family;
+- the phases and the World/Chapters SPEC-QUESTION;
+- what the GET exposes;
+- polling with `?run=`;
+- the alert (one topic, as DECISIONS 87; no text);
+- the stale-run read;
+- `tuneSteps` instead of a worker;
+- retention;
+- the shared form.
+
+Approval, spoilers behind the PIN and part regeneration are F73.
+
+**New dependencies:** none
+
+**Notes for next session:**
+- Reviews: spec, engine/spend, kid-safety and UI.
+  - Must-fix (applied): the paperwork; an error thrown after the run (while reading the answer) escaped as an unhandled rejection and left the POST hanging. Now one try/catch, with a test.
+  - Should-fix applied:
+    - a stale `running` row reads as failed;
+    - `?run=` must be a UUID;
+    - the scores are in body text, not the inspector mono;
+    - a "choices stay locked" line while a run goes;
+    - the ready and duplicate text has `role="status"`.
+  - Not applied:
+    - the links' 48 px (they already are: `.account-page a` has `min-height: var(--tap-min)`, and the playtest checks it);
+    - muted-on-raised contrast (an existing pair in `contrast.ts`, ≥4.5:1 in every skin);
+    - the alert's "your library" wording to the one operator topic (kept, as `kidWorry`'s "your family table");
+    - a duplicate title from an unreviewed version (only L8 writes family versions today; F73's part regeneration must keep that true).
+- F73: the stored outcome links to the library's Draft card for now; point it at the approval screen.
+- After Submit on a phone, the Progress card is below the fold (the button shows its spinner and the form is locked). Scroll it into view if that's felt.
+
+**How to try it:**
+- Run `pnpm exec vitest run apps/api/src/generation/family-generation.test.ts packages/shared/src/generation.test.ts`.
+- Run `pnpm build`, then `pnpm start`, then `PLAYTEST_URL=http://localhost:3000 pnpm playtest family-generate`. Screenshots are in `.playtest/family-generate/`.
+- Live: Kim check F72.
 
 ## F71 — Memory eval suite (2026-12-06)
 **What changed:**

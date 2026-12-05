@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { pinMessage } from './family-panel';
 import { nicknameOk } from './kid-fields';
+import { EndingCard, endingText, Phases } from './generate/generate-panel';
 import { KidForm } from './kids/[id]/kid-editor';
 
 const kid: KidProfile = {
@@ -40,5 +41,44 @@ describe('/family', () => {
     expect(html).toMatch(/aria-pressed="false"[^>]*><span>Microphone/);
     expect(html).not.toContain('Before you turn on the mic');
     expect(html).toContain('value="Pip"');
+  });
+});
+
+describe('/family/generate', () => {
+  it('names each phase with an icon and a word, never color alone', () => {
+    const html = renderToStaticMarkup(
+      <Phases
+        phases={[
+          { phase: 'outline', state: 'done' },
+          { phase: 'world', state: 'active' },
+          { phase: 'chapters', state: 'active' },
+          { phase: 'rules', state: 'waiting' },
+          { phase: 'safety', state: 'stopped' },
+        ]}
+      />,
+    );
+    for (const text of ['Outline', 'World', 'Chapters', 'Rules check', 'Safety review'])
+      expect(html).toContain(text);
+    for (const text of ['Done', 'Working…', 'Waiting', 'Stopped']) expect(html).toContain(text);
+    expect(html.match(/<svg|<img/g)?.length).toBe(5);
+  });
+
+  it('says how a run ended; a duplicate names the existing campaign and links the library', () => {
+    expect(endingText({ status: 'failed', budget: true })).toContain('budget');
+    expect(endingText({ status: 'failed', budget: false })).toContain('nothing was added');
+    expect(endingText({ status: 'paused' })).toContain('paused');
+    expect(endingText({ status: 'rejected' })).toContain('Try different words');
+    const dup = renderToStaticMarkup(
+      <EndingCard ending={{ status: 'duplicate', campaignId: 'c1', title: 'The <b>Pearl</b>' }} />,
+    );
+    expect(dup).toContain('The &lt;b&gt;Pearl&lt;/b&gt;'); // model text stays a text node
+    expect(dup).toContain('href="/family/library"');
+    const ready = renderToStaticMarkup(
+      <EndingCard ending={{ status: 'stored', scores: { themeFit: 4.5, ageFit: 4 } }} />,
+    );
+    expect(ready).toContain('Theme fit 4.5 / 5 · Age fit 4.0 / 5');
+    expect(renderToStaticMarkup(<EndingCard ending={{ status: 'paused' }} />)).not.toContain(
+      'href=',
+    );
   });
 });

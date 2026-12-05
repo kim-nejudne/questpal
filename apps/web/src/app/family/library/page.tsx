@@ -14,6 +14,7 @@ export default function LibraryPage() {
       <Ornament />
       <h1>Family library</h1>
       <LibraryPanel />
+      <Link href="/family/generate">Make a new campaign</Link>
       <Link href="/family">Back to your family</Link>
     </main>
   );

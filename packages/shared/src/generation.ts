@@ -144,3 +144,56 @@ export type WorkshopCampaign = {
   steps: WorkshopStep[];
 };
 export type WorkshopData = { campaigns: WorkshopCampaign[] };
+
+/** The progress a family sees (§4.4): the trace's steps grouped into five phases. */
+export const GENERATION_PHASES = ['outline', 'world', 'chapters', 'rules', 'safety'] as const;
+export type GenerationPhase = (typeof GENERATION_PHASES)[number];
+export type PhaseState = 'done' | 'active' | 'waiting' | 'stopped';
+export type RunStatus = AdminGenerationRun['status'];
+
+/**
+ * Outline is L2; World and Chapters are both the one L3 expansion call, so they run and finish
+ * together; Rules check is L4–L6 until the first review; Safety review is L7 (with its repair) and L8.
+ * SPEC-QUESTION: §4.4 lists World and Chapters as two steps of one model call (DECISIONS 92).
+ */
+export function generationPhases(
+  steps: GenerationStep[],
+  status: RunStatus,
+): { phase: GenerationPhase; state: PhaseState }[] {
+  const ok = (name: GenerationStep['step']) => steps.some((s) => s.step === name && s.status === 'ok'); // prettier-ignore
+  const done =
+    status === 'stored'
+      ? 5
+      : steps.some((s) => s.step === 'review')
+        ? 4
+        : ok('expansion')
+          ? 3
+          : ok('outline')
+            ? 1
+            : 0;
+  const now: PhaseState = status === 'running' || status === 'expanded' ? 'active' : 'stopped';
+  return GENERATION_PHASES.map((phase, i) => ({
+    phase,
+    state: i < done ? 'done' : i === done || (done === 1 && i === 2) ? now : 'waiting',
+  }));
+}
+
+/** `POST /api/family/generate` (F72): past the input gate the run goes on in the background. */
+export type FamilyGenerationStart =
+  | { status: 'running'; runId: string }
+  /** The family already has a campaign from these inputs (§4.4, H8). */
+  | { status: 'duplicate'; campaignId: string; title: string }
+  | { status: 'rejected' }
+  | { status: 'paused' }
+  /** `budget`: the family's monthly spend cap stopped it. */
+  | { status: 'failed'; budget: boolean };
+
+/** `GET /api/family/generation-runs/:id`: a family's own run, as phases (no codes or numbers). */
+export type FamilyGenerationRun = {
+  status: 'running' | 'stored' | 'failed' | 'paused' | 'rejected';
+  phases: { phase: GenerationPhase; state: PhaseState }[];
+  budget: boolean;
+  /** Set once stored. */
+  campaignId: string | null;
+  scores: { themeFit: number; ageFit: number } | null;
+};

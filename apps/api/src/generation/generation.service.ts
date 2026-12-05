@@ -9,7 +9,8 @@ import {
   GenerationReview,
   loadPrompt,
 } from '@questpal/prompts';
-import { autoTune } from '@questpal/rules';
+import { tuneSteps } from '@questpal/rules';
+import { setImmediate as nextTick } from 'node:timers/promises';
 import {
   Campaign,
   estimateTokens,
@@ -434,10 +435,16 @@ export class GenerationService {
       return { problems: issues.map(issueProblem), draft: campaign, trace: validated(fixes) };
     await run.step(validated(fixes));
 
-    // shortcut: 1,000 fights per encounter run on the event loop (~0.15 s each, up to a few seconds
-    // with tuning); move L5 to a worker thread before a route lets families start runs (Backlog).
+    // 1,000 fights per encounter (~0.15 s each, seconds with tuning): yield to the event loop after
+    // each simulation, so live turns and other requests wait at most one encounter (DECISIONS 92).
     const balanceStart = performance.now();
-    const tuned = autoTune(campaign);
+    const steps = tuneSteps(campaign);
+    let next = steps.next();
+    while (!next.done) {
+      await nextTick();
+      next = steps.next();
+    }
+    const tuned = next.value;
     const trace: GenerationStep = {
       step: 'balance',
       status: 'ok',

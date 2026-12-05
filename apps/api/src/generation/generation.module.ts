@@ -1,12 +1,13 @@
 import { Module } from '@nestjs/common';
 import { AdminGenerationController, AdminGenerationService } from './admin-generation.js';
+import { FamilyGenerationController, FamilyGenerationService } from './family-generation.js';
 import { GenerationService } from './generation.service.js';
 import { WorkshopController, WorkshopService } from './workshop.js';
 
-// `/admin/generate` (F49) and the public `/workshop` (F50) are here; the family screens call the service.
+// `/admin/generate` (F49), the public `/workshop` (F50) and `/family/generate` (F72).
 @Module({
-  controllers: [AdminGenerationController, WorkshopController],
-  providers: [GenerationService, AdminGenerationService, WorkshopService],
+  controllers: [AdminGenerationController, WorkshopController, FamilyGenerationController],
+  providers: [GenerationService, AdminGenerationService, WorkshopService, FamilyGenerationService],
   exports: [GenerationService],
 })
 export class GenerationModule {}

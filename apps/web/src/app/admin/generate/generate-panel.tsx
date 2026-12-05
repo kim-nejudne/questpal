@@ -2,21 +2,19 @@
 // `/admin/generate` (F49, DECISIONS 71). The run streams over SSE from a POST; if the stream is cut,
 // the page follows the run by polling it, since the run itself keeps going on the server.
 import {
-  CUSTOM_THEME_MAX,
   DEMO_THEME_SLUGS,
-  GENERATION_IDEA_MAX,
   THEMES,
-  ThemeId,
+  type ThemeId,
   type AdminApproval,
   type AdminCampaignView,
   type AdminGenerationRun,
   type GenerationEvent,
-  type GenerationInputs,
   type GenerationStep,
 } from '@questpal/shared';
 import Link from 'next/link';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Button } from '../../../components/button';
+import { GenerationFields, inputsFrom } from '../../../components/generation-fields';
 import { Icon } from '../../../components/icon';
 import { Panel } from '../../../components/panel';
 import { sseFrames } from '../../../lib/sse';
@@ -24,17 +22,6 @@ import { usd } from '../../demo/end/end-card';
 import { download } from '../replay-export';
 import { STATUS, STEP, STEP_ICON } from './step-labels';
 
-const LENGTHS = [
-  ['one-shot', 'One-shot'],
-  ['short', 'Short'],
-  ['full', 'Full'],
-] as const;
-const AGES = ['6-8', '9-10', '11-12'] as const;
-const TONES = [
-  ['silly', 'Silly'],
-  ['adventurous', 'Adventurous'],
-  ['mysterious', 'Mysterious'],
-] as const;
 /** The spoiler sections, in reading order. */
 const SECTIONS = [
   ['world', 'World'],
@@ -60,25 +47,8 @@ async function getJson<T>(path: string): Promise<T> {
   return (await r.json()) as T;
 }
 
-/** The request body from the form's fields: free text only when filled in. */
-export function inputsFrom(form: FormData): GenerationInputs {
-  const text = (name: string) => String(form.get(name) ?? '').trim() || undefined;
-  const themeId = ThemeId.parse(form.get('themeId'));
-  return {
-    themeId,
-    ...(themeId === 'other' && { customTheme: text('customTheme') }),
-    length: form.get('length') as GenerationInputs['length'],
-    ageGroup: form.get('ageGroup') as GenerationInputs['ageGroup'],
-    tone: form.get('tone') as GenerationInputs['tone'],
-    partySize: Number(form.get('partySize')),
-    ...(text('idea') && { idea: text('idea') }),
-  };
-}
-
 export function GeneratePanel() {
   const [access, setAccess] = useState<Access>('checking');
-  const [themeId, setThemeId] = useState<ThemeId>('scifi');
-  const [idea, setIdea] = useState('');
   const [running, setRunning] = useState(false);
   const [steps, setSteps] = useState<GenerationStep[]>([]);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
@@ -252,73 +222,7 @@ export function GeneratePanel() {
           <p className="account-help">
             Paid from the reserve key ($3 lifetime). Every step is shown as it finishes.
           </p>
-          <div className="account-field">
-            <label htmlFor="gen-theme">Theme</label>
-            <select
-              id="gen-theme"
-              name="themeId"
-              className="field"
-              value={themeId}
-              onChange={(e) => setThemeId(e.target.value as ThemeId)}
-            >
-              {ThemeId.options.map((id) => (
-                <option key={id} value={id}>
-                  {THEMES[id].name}
-                  {DEMO_THEME_SLUGS[id] ? ' (demo)' : ''}
-                </option>
-              ))}
-            </select>
-          </div>
-          {themeId === 'other' && (
-            <div className="account-field">
-              <label htmlFor="gen-custom">Your theme</label>
-              <input
-                id="gen-custom"
-                name="customTheme"
-                className="field"
-                required
-                maxLength={CUSTOM_THEME_MAX}
-              />
-            </div>
-          )}
-          <Select id="gen-length" name="length" label="Length" options={LENGTHS} />
-          <Select
-            id="gen-age"
-            name="ageGroup"
-            label="Age group"
-            options={AGES.map((a) => [a, a.replace('-', '–')] as const)}
-            defaultValue="9-10"
-          />
-          <Select
-            id="gen-tone"
-            name="tone"
-            label="Tone"
-            options={TONES}
-            defaultValue="adventurous"
-          />
-          <Select
-            id="gen-party"
-            name="partySize"
-            label="Party size"
-            options={['1', '2', '3', '4'].map((n) => [n, n] as const)}
-            defaultValue="2"
-          />
-          <div className="account-field">
-            <label htmlFor="gen-idea">Idea (optional)</label>
-            <textarea
-              id="gen-idea"
-              name="idea"
-              className="field"
-              rows={3}
-              maxLength={GENERATION_IDEA_MAX}
-              value={idea}
-              onChange={(e) => setIdea(e.target.value)}
-              aria-describedby="gen-idea-count"
-            />
-            <p id="gen-idea-count" className="account-help">
-              {idea.length} / {GENERATION_IDEA_MAX}
-            </p>
-          </div>
+          <GenerationFields defaultTheme="scifi" demoMarks />
         </fieldset>
         <Button type="submit" variant="primary" size="xl" loading={running} disabled={running}>
           Generate
@@ -345,33 +249,6 @@ export function GeneratePanel() {
         />
       )}
     </>
-  );
-}
-
-function Select({
-  id,
-  name,
-  label,
-  options,
-  defaultValue,
-}: {
-  id: string;
-  name: string;
-  label: string;
-  options: readonly (readonly [string, string])[];
-  defaultValue?: string;
-}) {
-  return (
-    <div className="account-field">
-      <label htmlFor={id}>{label}</label>
-      <select id={id} name={name} className="field" defaultValue={defaultValue}>
-        {options.map(([value, text]) => (
-          <option key={value} value={value}>
-            {text}
-          </option>
-        ))}
-      </select>
-    </div>
   );
 }
 

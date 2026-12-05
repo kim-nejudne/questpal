@@ -230,11 +230,37 @@ const withStat = (
 export function autoTune(
   campaign: Campaign,
   opts: { fights?: number; seed?: number; maxSteps?: number } = {},
-): { campaign: Campaign; report: EncounterBalance[]; changes: TuneChange[]; ok: boolean } {
+): TuneResult {
+  const steps = tuneSteps(campaign, opts);
+  for (;;) {
+    const r = steps.next();
+    if (r.done) return r.value;
+  }
+}
+
+export type TuneResult = {
+  campaign: Campaign;
+  report: EncounterBalance[];
+  changes: TuneChange[];
+  ok: boolean;
+};
+
+/**
+ * `autoTune` as a generator that pauses after each encounter's simulation (~0.15 s at 1,000 fights),
+ * so a caller can yield to its event loop between them. Same result as `autoTune`.
+ */
+export function* tuneSteps(
+  campaign: Campaign,
+  opts: { fights?: number; seed?: number; maxSteps?: number } = {},
+): Generator<void, TuneResult, void> {
   const maxSteps = opts.maxSteps ?? 60;
   let current = campaign;
   const changes: TuneChange[] = [];
-  let report = balanceReport(current, opts);
+  let report: EncounterBalance[] = [];
+  for (const e of current.encounters) {
+    report.push(judge(e, simulateEncounter(current, e.id, opts)));
+    yield;
+  }
   const stuck = new Set<string>(); // no step left inside the bands: structural repair's job (L6 → Opus)
   for (let n = 0; n < maxSteps; n++) {
     const off = report.find((r) => !r.ok && !stuck.has(r.encounterId));
@@ -252,6 +278,7 @@ export function autoTune(
         if (to < band[field].min || to > band[field].max) continue;
         const c = withStat(current, monsterId, field, to);
         const dist = Math.abs(simulateEncounter(c, enc.id, opts).winRate - goal);
+        yield;
         if (!best || dist < best.dist)
           best = { c, change: { monsterId, field, from: m[field], to }, dist };
       }
@@ -263,12 +290,16 @@ export function autoTune(
     current = best.c;
     changes.push(best.change);
     const changed = best.change.monsterId;
-    report = report.map((r, i) => {
+    const next: EncounterBalance[] = [];
+    for (const [i, r] of report.entries()) {
       const e = current.encounters[i]!;
-      return e.monsters.some((m) => m.monsterId === changed)
-        ? judge(e, simulateEncounter(current, e.id, opts))
-        : r;
-    });
+      if (!e.monsters.some((m) => m.monsterId === changed)) next.push(r);
+      else {
+        next.push(judge(e, simulateEncounter(current, e.id, opts)));
+        yield;
+      }
+    }
+    report = next;
   }
   return { campaign: current, report, changes, ok: report.every((r) => r.ok) };
 }

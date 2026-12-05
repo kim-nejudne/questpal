@@ -2,7 +2,8 @@ import { Campaign, type AdminCampaignView, type GenerationStep } from '@questpal
 import oneShot from '@questpal/shared/fixtures/test-oneshot.json' with { type: 'json' };
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { CampaignResult, inputsFrom, OutcomeNote, StepList } from './generate-panel';
+import { inputsFrom } from '../../../components/generation-fields';
+import { CampaignResult, OutcomeNote, StepList } from './generate-panel';
 
 const campaign = Campaign.parse(oneShot);
 const view = (over: Partial<AdminCampaignView> = {}): AdminCampaignView => ({

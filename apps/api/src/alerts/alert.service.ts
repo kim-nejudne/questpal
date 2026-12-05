@@ -95,6 +95,24 @@ export class AlertService {
     });
   }
 
+  /**
+   * A family's campaign generation finished in the background (§4.4). No title, theme or idea: the
+   * title is model text and the idea is the family's words. Same one topic as `kidWorry` (DECISIONS 92).
+   */
+  generationDone(ready: boolean): void {
+    this.send(
+      ready
+        ? {
+            title: 'QuestPal: your new campaign is ready',
+            body: 'It is waiting in your family library as a draft for a grown-up to look over.',
+          }
+        : {
+            title: 'QuestPal: your new campaign didn’t finish',
+            body: 'Nothing was added to your library. You can try again from Make a campaign.',
+          },
+    );
+  }
+
   /** Counts a failed LLM call; at ERROR_SPIKE.count inside the window, alerts (then not for an hour). */
   llmError(category: SpendCategory, code: string): void {
     const at = this.now().getTime();
