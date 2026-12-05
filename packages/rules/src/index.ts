@@ -2,6 +2,7 @@
 export * from './rng.js';
 export * from './state.js';
 export * from './apply.js';
+export * from './simulate.js';
 // Only the read-only parts of combat: its state changes go through apply().
 export {
   monsterCondition,

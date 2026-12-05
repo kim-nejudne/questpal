@@ -118,13 +118,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 ## M8 — Generation pipeline
 
-- [ ] F45 Balance simulator and auto-tune
-  - Spec: 7. AI engineering (7.7 Generation pipeline); 5. Campaign format (5.2 Schema)
-  - Depends: F12
-  - Done when:
-    - `packages/rules/src/simulate.ts`: 1,000 seeded fights per encounter with a simple party policy, win rate and average rounds per age group; auto-tune adjusts monster numbers (HP, hit, damage) inside their bands until normal fights win 75–95% and bosses 55–85% (lower allowed with `alternativeSolutions`)
-    - Dragonfall Keep's encounters sit inside the targets unchanged (thresholds calibrated on it, recorded in DECISIONS)
-  - Tests: `simulate.test.ts` — deterministic win rates for a seed; auto-tune moves a too-hard fixture inside the band; Dragonfall needs no tuning
+- [x] F45 Balance simulator and auto-tune
 
 - [ ] F46 Generation: input gate, outline and expansion
   - Spec: 7. AI engineering (7.7 Generation pipeline); 4. Screens (4.4 Pick or generate a campaign)

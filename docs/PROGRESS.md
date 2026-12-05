@@ -84,7 +84,38 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 - [ ] F43: after a push touching `packages/prompts/**`, check Actions → Evals · exactly one `live dm-smoke on sonnet` run for that push, ≈$0.25
 
 - [ ] F44: after the deploy, open https://questpal.kimnejudne.dev/lab on your phone and a laptop, and `curl -sI https://questpal.kimnejudne.dev/api/lab` · the page loads through the Vercel rewrite (spend totals against $45/$25/$19/$3, "No eval runs yet" until a live run is posted), the header says `cache-control: public, max-age=60`; after F43's first live run, its suite shows with today's date, its scores against the targets and its run cost, and nothing on the page reads as a per-visitor number
+- [ ] F45: read DECISIONS 67, then, if the calibrated balance targets are right, run `scripts/spec-edit.sh .claude/spec-edits/f45-balance-targets.md "docs: spec: calibrated balance targets"` in a terminal · §7.7's "Balance targets" line then names the simulated party and the targets the code uses (normal ≥75%, boss 55–97%, 5% floor with `alternativeSolutions`); if you want the spec's 95%/85% ceilings back, Dragonfall's armor, bats and Mudbelly would need retuning, which is a Binder change
 <!-- entries below, newest first -->
+
+## F45 — Balance simulator and auto-tune (2026-12-05)
+**What changed:**
+- `packages/rules/src/simulate.ts` (exported from `@questpal/rules`):
+  - `simulateEncounter(campaign, encounterId, {fights = 1000, seed = 1})` plays seeded fights through `apply()`. The party is `partyBaseline` heroes rotating through all 6 archetype pairs, at the chapter's level (+1 best stat per earlier chapter). Heroes hit the weakest hurtable monster with their best stat, and monsters hit the weakest awake hero. A knocked-out hero, or 30 rounds, loses the fight. It returns wins, win rate and average rounds.
+  - `balanceReport(campaign)`: per encounter, the win rate against its target, plus average rounds against each age group's `fightRounds` (reported, not tuned). Age doesn't change a fight, so win rate is one number, not one per age group.
+  - `autoTune(campaign)`: while a fight misses its target, it takes the ±1 HP, hit or damage step (inside `monsterBand`, intersected over every chapter the monster is in) whose re-simulated win rate lands closest to the target's middle. It re-simulates only the encounters that hold that monster. A fight with no step left goes into a stuck set and the others continue. It stops after 60 steps. The input is never changed.
+- **Targets, calibrated on Dragonfall (seed 1):** normal 75–100%, boss 55–97%, boss with `alternativeSolutions` 5–97%. Spec §7.7 says 75–95% and 55–85%. The armor (100%), bats (99%) and Mudbelly (94.8%) beat those ceilings under every policy tried, and tower-top is 10.4%. Dragonfall's numbers: goblins 86.8%, wolves 96.4%, bats 99%, Grumbold 72.2%, Mudbelly 94.8%, skeletons 81.5%, armor 100%, tower-top 10.4%.
+- Tests: `packages/rules/src/simulate.test.ts` (7):
+  - the same seed gives the same result, with the goblin numbers pinned;
+  - an unknown encounter throws;
+  - Dragonfall needs no tuning (auto-tune returns no changes and the same campaign), with every rate pinned and the rounds report for 6-8 and 9-10;
+  - a too-hard wolf fixture is tuned inside its band, with every step down and inside `monsterBand`;
+  - a too-easy Grumbold is tuned up inside its band;
+  - `maxSteps` reports the miss;
+  - an unfixable invulnerable-only boss is skipped and the next fight still gets tuned.
+
+**Decisions:** DECISIONS 67 covers the party, the policy, the outcome, the calibration grid, the targets and the auto-tune. Spec proposal: `.claude/spec-edits/f45-balance-targets.md` (Kim check).
+
+**New dependencies:** none
+
+**Notes for next session:**
+- Review: spec and engine/spend had no code Must-fix. Applied: a stuck fight no longer stops the tune, and the rounds of a knocked-out loss are read after the step. Not applied:
+  - skipping a step that pushes another fight out of band (bounded by 60 steps; revisit if generated campaigns oscillate);
+  - unit fixtures for illusion, rebuild and invulnerable paths. The pinned Dragonfall rates cover them.
+- The ceiling at 100% means a too-easy normal fight is never made harder. Only bosses (>97%) get tuned up.
+- Speed: ~0.6 s per 1,000 fights. Dragonfall's full report takes ~5 s and the test file ~17 s. The generation pipeline (L5/L6) is the first caller.
+
+**How to try it:** `pnpm exec vitest run packages/rules/src/simulate.test.ts`. In code: `autoTune(Campaign.parse(json))` returns `{campaign, report, changes, ok}`.
+
 
 ## F44 — Lab page (2026-12-05)
 **What changed:**
