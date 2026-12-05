@@ -22,29 +22,8 @@ import { Panel } from '../../../components/panel';
 import { sseFrames } from '../../../lib/sse';
 import { usd } from '../../demo/end/end-card';
 import { download } from '../replay-export';
+import { STATUS, STEP, STEP_ICON } from './step-labels';
 
-const STEP: Record<GenerationStep['step'], string> = {
-  gate: 'Idea safety check',
-  outline: 'Outline',
-  expansion: 'Full campaign',
-  validate: 'Code checks',
-  balance: 'Balance',
-  repair: 'Repair',
-  review: 'Safety and fit review',
-  store: 'Save',
-};
-const STATUS: Record<GenerationStep['status'], string> = {
-  ok: 'Done',
-  skipped: 'Skipped',
-  rejected: 'Turned away',
-  failed: 'Failed',
-};
-const STEP_ICON = {
-  ok: 'check',
-  skipped: 'zzz',
-  rejected: 'raised-hand',
-  failed: 'raised-hand',
-} as const;
 const LENGTHS = [
   ['one-shot', 'One-shot'],
   ['short', 'Short'],

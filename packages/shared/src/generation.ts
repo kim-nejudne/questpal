@@ -124,3 +124,23 @@ export type AdminCampaignView = {
 
 /** `POST /api/admin/campaigns/:id/approve`. */
 export type AdminApproval = { status: 'approved'; slug: string | null };
+
+/**
+ * `GET /api/workshop` (F50, public): how each approved library one-shot was generated. A whitelist:
+ * the public summary and the step trace (numbers and codes), never `dmOnly` text, the admin's idea,
+ * an LLM call id or a monster's numbers (DECISIONS 72).
+ */
+export type WorkshopStep = Omit<GenerationStep, 'llmCallId'>; // built field by field (publicStep)
+export type WorkshopCampaign = {
+  title: string;
+  themeId: string;
+  ageRange: { min: number; max: number };
+  length: Campaign['meta']['length'];
+  tone: Campaign['meta']['tone'];
+  /** `meta.summary.public`. */
+  summary: string;
+  approvedAt: string;
+  costUsd: number;
+  steps: WorkshopStep[];
+};
+export type WorkshopData = { campaigns: WorkshopCampaign[] };

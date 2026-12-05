@@ -128,12 +128,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F49 Admin generation screen
 
-- [ ] F50 Campaign Workshop
-  - Spec: 4. Screens (4.1 Screen list); 7. AI engineering (7.7 Generation pipeline)
-  - Depends: F49
-  - Done when:
-    - `/workshop` (public): the generation traces of library one-shots (steps, tokens, cost, latency, patches, review verdicts) with player-safe summaries only (no `dmOnly` text)
-  - Tests: `workshop.test.ts` — the public API never returns `dmOnly` fields
+- [x] F50 Campaign Workshop
 
 - [ ] F51 Sci-fi and pirates skins
   - Spec: 4. Screens (4.8 Look); 10. Safety and privacy (10.1 Content policy)
