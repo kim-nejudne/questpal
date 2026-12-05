@@ -94,3 +94,75 @@ export type FamilySettings = {
 
 /** `GET /api/family`. */
 export type FamilyView = { settings: FamilySettings; kids: KidProfile[] };
+
+// ---- Transcripts, export and deletion (spec §10.2, §6 "Deletion", F76).
+
+/** A hard delete: the parent PIN when the family has set one. */
+export const DeleteFamilyData = z.strictObject({ pin: Pin.optional() });
+export type DeleteFamilyData = z.infer<typeof DeleteFamilyData>;
+
+export const EXPORT_FORMATS = ['md', 'json'] as const;
+export type ExportFormat = (typeof EXPORT_FORMATS)[number];
+/** One transcript export per family per minute (§6). */
+export const EXPORT_EVERY_S = 60;
+
+export type TranscriptHero = {
+  id: string;
+  name: string;
+  /** The campaign's name for the hero's class ("Knight"). */
+  className: string;
+  /** The kid who plays it; null for the AI companion or a deleted kid's seat. */
+  kid: string | null;
+  isCompanion: boolean;
+  level: number;
+  hpNow: number;
+  hpMax: number;
+  gold: number;
+  tokens: number;
+  items: { name: string; qty: number }[];
+};
+
+/** One playthrough in `GET /api/family/transcripts`. */
+export type TranscriptSummary = {
+  id: string;
+  campaignId: string;
+  title: string;
+  themeId: string;
+  status: 'active' | 'finished';
+  startedAt: string;
+  heroes: TranscriptHero[];
+  sessionCount: number;
+  flagCount: number;
+};
+export type TranscriptList = { playthroughs: TranscriptSummary[] };
+
+export type TranscriptTurnLine = {
+  round: number;
+  actions: { hero: string; text: string }[];
+  narration: string;
+};
+
+export type TranscriptSession = {
+  sessionNo: number;
+  startedAt: string;
+  endedAt: string | null;
+  /** "Last time on…" for the kids; null before the recap or when it failed its check. */
+  kidRecap: string | null;
+  /** The grown-ups' Binder session log, secret DM notes included; null before the recap. */
+  parentLog: string | null;
+  turns: TranscriptTurnLine[];
+};
+
+/** A safety flag as the parent sees it: codes only, never the blocked words. */
+export type TranscriptFlag = {
+  kind: 'input' | 'name' | 'output';
+  verdict: string;
+  hero: string | null;
+  at: string;
+};
+
+/** `GET /api/family/transcripts/:id`, and the JSON export. */
+export type PlaythroughTranscript = TranscriptSummary & {
+  sessions: TranscriptSession[];
+  flags: TranscriptFlag[];
+};

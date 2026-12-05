@@ -11,12 +11,14 @@ import {
   type KidProfile,
 } from '@questpal/shared';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Button } from '../../components/button';
 import { Icon } from '../../components/icon';
 import { Panel } from '../../components/panel';
 import { Portrait } from '../../components/portrait';
 import { familyApi } from '../../lib/family-api';
+import { DeleteButton } from './delete-button';
 import {
   AGE_LABEL,
   AgeGroupField,
@@ -81,6 +83,7 @@ export function pinMessage(status: number | undefined, body: unknown): string {
 }
 
 export function FamilyPanel() {
+  const router = useRouter();
   const [load, setLoad] = useState<Load>({ state: 'loading' });
   const refresh = async () => setLoad(await fetchFamily());
 
@@ -97,6 +100,13 @@ export function FamilyPanel() {
       <Kids kids={kids} onAdded={refresh} />
       <PinCard settings={settings} onSet={setSettings} />
       <PlaySettings settings={settings} onSaved={setSettings} />
+      <Panel as="section" className="family-card" aria-labelledby="family-delete">
+        <h2 id="family-delete">Delete your family</h2>
+        <DeleteButton path="" label="Delete family" onDeleted={() => router.push('/')}>
+          This deletes your family for good: every kid, campaign, adventure, transcript and memory,
+          and the parent accounts, which are logged out.
+        </DeleteButton>
+      </Panel>
     </>
   );
 }

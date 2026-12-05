@@ -1,7 +1,9 @@
-import type { KidProfile } from '@questpal/shared';
+import type { KidProfile, PlaythroughTranscript } from '@questpal/shared';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { DeleteButton } from './delete-button';
 import { pinMessage } from './family-panel';
+import { TranscriptBody } from './transcripts/transcripts-panel';
 import { nicknameOk } from './kid-fields';
 import { sectionLabel } from './generate/approval-panel';
 import { EndingCard, endingText, Phases } from './generate/generate-panel';
@@ -102,5 +104,57 @@ describe('approval screen', () => {
     expect(sectionLabel('encounters.0', { id: 'e1' })).toBe('Fight 1');
     expect(sectionLabel('world', { name: 'Crumbly' })).toBe('World');
     expect(sectionLabel('meta', { title: 'The Pearl' })).toBe('Title and summary');
+  });
+});
+
+describe('/family/transcripts', () => {
+  const t: PlaythroughTranscript = {
+    id: 'p1',
+    campaignId: 'c1',
+    title: 'Test Trail',
+    themeId: 'fantasy',
+    status: 'active',
+    startedAt: '2026-12-05T17:00:00.000Z',
+    heroes: [],
+    sessionCount: 2,
+    flagCount: 1,
+    sessions: [
+      {
+        sessionNo: 1,
+        startedAt: '2026-12-05T17:00:00.000Z',
+        endedAt: '2026-12-05T17:45:00.000Z',
+        kidRecap: 'You opened the gate!',
+        parentLog: 'SESSION 1\nDM notes (secret): the bell is in the cave',
+        turns: [{ round: 1, actions: [{ hero: 'Wren', text: '<b>I open it</b>' }], narration: 'It creaks.' }], // prettier-ignore
+      },
+      { sessionNo: 2, startedAt: '2026-12-06T17:00:00.000Z', endedAt: null, kidRecap: null, parentLog: null, turns: [] }, // prettier-ignore
+    ],
+    flags: [
+      { kind: 'input', verdict: 'personal-info', hero: 'Wren', at: '2026-12-05T17:10:00.000Z' },
+    ],
+  };
+
+  it('shows each session’s recap, the grown-up log closed, the transcript as text, and flags as codes', () => {
+    const html = renderToStaticMarkup(<TranscriptBody t={t} />);
+    expect(html).toContain('You opened the gate!');
+    // The log (with its secret DM notes) sits in a closed disclosure.
+    expect(html).toMatch(/<details class="approval-section"><summary>Grown-up log \(has spoilers\)<\/summary><pre>SESSION 1/); // prettier-ignore
+    // Player and model text render as text, never markup.
+    expect(html).toContain('&lt;b&gt;I open it&lt;/b&gt;');
+    expect(html).toContain('It creaks.');
+    expect(html).toContain('The session log comes when the session ends.');
+    expect(html).toContain('Words held back: personal info');
+    expect(html).toContain('· Wren');
+  });
+
+  it('a delete starts as a labelled button, before any confirm step', () => {
+    const html = renderToStaticMarkup(
+      <DeleteButton path="/kids/k1" label="Delete Pip" onDeleted={() => {}}>
+        Pip’s adventures go too.
+      </DeleteButton>,
+    );
+    expect(html).toContain('Delete Pip');
+    expect(html).toContain('btn-delete');
+    expect(html).not.toContain('Delete forever');
   });
 });

@@ -22,6 +22,7 @@ import { LAB } from './lab.ts';
 import { fakeLibrary } from './library.ts';
 import { GAME as SEAT_GAME, INFO, fakeRecognition, fakeSeat } from './seat.ts';
 import { GAME, PLAYTHROUGH, fakeApi as fakeTable } from './table.ts';
+import { PLAYTHROUGH as TRANSCRIPT, fakeTranscripts } from './transcripts.ts';
 import { WORKSHOP } from './workshop.ts';
 
 const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
@@ -115,6 +116,21 @@ const ROUTES: Route[] = [
     ready: (p) => p.getByRole('article').first().waitFor(),
   },
   { path: '/family/generate', setup: (page) => fakeFamily(page).install() },
+  {
+    path: '/family/transcripts',
+    setup: (page) => fakeTranscripts(page).install(),
+    ready: (p) => p.getByRole('article').first().waitFor(),
+  },
+  {
+    path: `/family/transcripts?playthrough=${TRANSCRIPT}`,
+    setup: (page) => fakeTranscripts(page).install(),
+    // With the grown-up log open and the delete's confirm step showing.
+    ready: async (p) => {
+      await p.locator('summary', { hasText: 'Grown-up log' }).click();
+      await p.getByRole('button', { name: 'Delete adventure' }).click();
+      await p.getByRole('button', { name: 'Delete forever' }).waitFor();
+    },
+  },
   {
     path: `/family/generate?campaign=${APPROVAL_ID}`,
     setup: (page) => fakeApproval(page).install(),

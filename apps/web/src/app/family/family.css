@@ -272,3 +272,51 @@
 .approval-section[open] > summary::before {
   content: '–';
 }
+/* F76: hard deletes use the HP chip colors (DESIGN.md: no danger token), always with a label and a
+   confirm step; the transcripts view's sessions, turns and flags. */
+.family-page .btn-delete {
+  background: var(--chip-hp-bg);
+  color: var(--chip-hp-fg);
+  border-color: var(--chip-hp-fg);
+  justify-content: center;
+}
+.delete-confirm p:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.transcript-turns {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.transcript-turn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--color-surface-sunken);
+  overflow-wrap: anywhere;
+}
+.transcript-turn p {
+  margin: 0;
+}
+.transcript-dm {
+  font-style: italic;
+}
+.transcript-list {
+  margin: 0;
+  padding-left: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  overflow-wrap: anywhere;
+}
+.transcript-export {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: var(--space-3);
+}

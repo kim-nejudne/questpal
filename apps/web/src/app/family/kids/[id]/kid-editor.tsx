@@ -2,12 +2,14 @@
 // One kid's profile (spec §4.1, §10.2, F54): nickname, age group, avatar, strictness, mic and real
 // dice. The mic turns on only after the parent has read the one-time voice notice (§10.4).
 import type { KidProfile, Strictness } from '@questpal/shared';
+import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Button } from '../../../../components/button';
 import { Icon } from '../../../../components/icon';
 import { Panel } from '../../../../components/panel';
 import { Portrait } from '../../../../components/portrait';
 import { errorOf, familyApi } from '../../../../lib/family-api';
+import { DeleteButton } from '../../delete-button';
 import { fetchFamily, NotReady } from '../../family-panel';
 import {
   AgeGroupField,
@@ -43,6 +45,7 @@ const STRICTNESS: { id: Strictness; label: string }[] = [
 ];
 
 export function KidEditor({ id }: { id: string }) {
+  const router = useRouter();
   const [load, setLoad] = useState<Load>({ state: 'loading' });
   const retry = async () => setLoad(await fetchKid(id));
 
@@ -57,7 +60,22 @@ export function KidEditor({ id }: { id: string }) {
       </Panel>
     );
   if (load.state !== 'ready') return <NotReady load={load} retry={retry} />;
-  return <KidForm kid={load.kid} noticeSeen={load.noticeSeen} />;
+  return (
+    <>
+      <KidForm kid={load.kid} noticeSeen={load.noticeSeen} />
+      <Panel as="section" className="family-card" aria-labelledby="kid-delete">
+        <h2 id="kid-delete">Delete {load.kid.nickname}</h2>
+        <DeleteButton
+          path={`/kids/${encodeURIComponent(id)}`}
+          label={`Delete ${load.kid.nickname}`}
+          onDeleted={() => router.push('/family')}
+        >
+          This deletes {load.kid.nickname}’s profile and every adventure their hero played, with its
+          transcript, for the whole table.
+        </DeleteButton>
+      </Panel>
+    </>
+  );
 }
 
 export function KidForm({ kid, noticeSeen }: { kid: KidProfile; noticeSeen: boolean }) {

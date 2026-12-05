@@ -43,4 +43,8 @@ describe('/family/library cards', () => {
     expect(h).toContain('href="/table/p1"');
     expect(h).toContain('Start new playthrough');
   });
+  it('only the family’s own campaigns can be deleted', () => {
+    expect(html({ source: 'family' })).toContain('Delete campaign');
+    expect(html({ source: 'library' })).not.toContain('Delete campaign');
+  });
 });

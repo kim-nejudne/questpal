@@ -204,12 +204,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F75 Accessibility pass
 
-- [ ] F76 Transcripts, export and deletion
-  - Spec: 10. Safety and privacy (10.2 Parent controls, 10.4 Data handling); 6. Data model
-  - Depends: F69, F67
-  - Done when:
-    - `/family/transcripts`: transcripts with recaps and flags, export as Binder-template Markdown or JSON (1 per minute), hard delete of a family, kid, campaign or playthrough cascading through heroes, events, turns, recaps, facts (vectors) and seats
-  - Tests: `delete.test.ts` — cascade leaves no rows; export matches the Binder template
+- [x] F76 Transcripts, export and deletion
 
 - [ ] F77 Backups to B2
   - Spec: 13. Tech stack (intro)
@@ -259,6 +254,9 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 ## Backlog
 
+- F76: a DM call whose turn row was never written keeps its `tool_calls` after a hard delete (nothing links it to the family). Add a nullable `playthrough_id` to `llm_calls` and clear by it.
+- F76: the export's 1-a-minute limit lives in memory; move it to the database if the API ever runs more than one container.
+- F76: transcripts page polish: chips (icon + number) for hero HP, gold and tokens and an icon on each flag line; `en-US` dates across the family screens.
 - Accessibility playtest (F75 review): check the Tab order against the visual order and that focus can't get trapped; run the 150% text pass at 360×640 and on the tablet too; drop the per-screen `:focus-visible` rules that now repeat the base ring (`landing.css`, `demo.css`, `family.css`, `play.css`)
 - A parent's own ntfy topic for worry alerts (F67): the alert goes to the one configured `NTFY_TOPIC` (Kim's); give each family a topic in its settings before invited families play (DECISIONS 87)
 - Hero-name flags scoped to the playthrough (F67): a hero's name, look or pet name blocked at creation writes a flag without `playthrough_id`, so F76's parent view won't list it; pass the seat's playthrough to the guard (DECISIONS 87)

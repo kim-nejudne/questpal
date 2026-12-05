@@ -2,7 +2,11 @@
 // session cookie rides along, and the API takes the family from it.
 import type { ApiReply } from './demo-api';
 
-export async function familyApi(path: string, body?: unknown, method?: 'PATCH'): Promise<ApiReply> {
+export async function familyApi(
+  path: string,
+  body?: unknown,
+  method?: 'PATCH' | 'DELETE',
+): Promise<ApiReply> {
   const res = await fetch(`/api/family${path}`, {
     method: method ?? (body === undefined ? 'GET' : 'POST'),
     cache: 'no-store',

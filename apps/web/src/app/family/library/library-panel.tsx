@@ -19,6 +19,7 @@ import { Button } from '../../../components/button';
 import { Icon, type IconName } from '../../../components/icon';
 import { Panel } from '../../../components/panel';
 import { familyApi } from '../../../lib/family-api';
+import { DeleteButton } from '../delete-button';
 import { NotReady } from '../family-panel';
 import { AGE_LABEL } from '../kid-fields';
 
@@ -241,6 +242,15 @@ export function CampaignCard({
         <p className={failed ? 'account-error' : 'account-help'} role="status">
           {message}
         </p>
+        {card.source === 'family' && (
+          <DeleteButton
+            path={`/campaigns/${encodeURIComponent(card.id)}`}
+            label="Delete campaign"
+            onDeleted={() => void onStarted()}
+          >
+            This deletes {card.title} and every adventure played from it, with their transcripts.
+          </DeleteButton>
+        )}
       </Panel>
     </li>
   );
