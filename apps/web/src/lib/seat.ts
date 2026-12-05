@@ -2,6 +2,7 @@
 // (the same messages, already projected for this seat's hero), plus the DM's suggestions for the
 // open round. Pure, so the screen only draws it.
 import { CHOICE_ICONS, type PlayerGame, type PlayerHero, type RoundMode, type SeatInfo, type TableStreamEvent, type TurnChoice } from '@questpal/shared'; // prettier-ignore
+import { STAT } from '../app/demo/play/chips';
 import { orderNames, turnOf, tvAfter, tvStart, type Tv } from './tv';
 
 export type Seat = Tv & {
@@ -162,4 +163,26 @@ export function rollAsk(game: PlayerGame | null, heroId: string | null) {
     check: check && !check.rolled ? { stat: check.stat, bonus: me.stats[check.stat], advantage: check.advantage } : null, // prettier-ignore
     canReroll: me.tokens > 0 && game.canReroll.includes(me.id),
   };
+}
+
+/**
+ * The device's level-up card (F65, §4.6 Chapter end): the engine already added +2 max HP; the kid
+ * owes one pick, +1 to a stat or one more use of a once-per-rest move. Null when nothing is owed or
+ * the adventure is over (no more rounds to choose in).
+ */
+export function levelUpOf(game: PlayerGame | null, hero: PlayerHero | null) {
+  if (!game || !hero || hero.levelUps < 1 || game.finished) return null;
+  const stats = (Object.keys(STAT) as (keyof typeof STAT)[]).map((stat) => ({
+    key: `stat:${stat}`,
+    label: `+1 ${STAT[stat]} (now ${hero.stats[stat]})`,
+    choice: { kind: 'stat' as const, stat },
+  }));
+  const moves = movesOf(game, hero)
+    .filter((m) => hero.moves.find((x) => x.id === m.id)?.usage === 'per-rest')
+    .map((m) => ({
+      key: `move:${m.id}`,
+      label: `${m.name}: ${m.max + 1} uses per rest`,
+      choice: { kind: 'move' as const, moveId: m.id },
+    }));
+  return { level: hero.level, hpMax: hero.hpMax, options: [...stats, ...moves] };
 }

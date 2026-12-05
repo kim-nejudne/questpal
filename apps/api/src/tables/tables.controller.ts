@@ -27,6 +27,7 @@ import {
   projectGame,
   SeatAction,
   SeatDevice,
+  SeatLevelUp,
   SeatRoll,
   StartTable,
   type DemoRollResult,
@@ -68,6 +69,7 @@ class JoinSeatBody extends zodDto(JoinSeat) {}
 class SeatActionBody extends zodDto(SeatAction) {}
 class SeatRollBody extends zodDto(SeatRoll) {}
 class SeatDeviceBody extends zodDto(SeatDevice) {}
+class SeatLevelUpBody extends zodDto(SeatLevelUp) {}
 class CreateHeroBody extends zodDto(CreateHero) {}
 class StartTableBody extends zodDto(StartTable) {}
 
@@ -349,6 +351,13 @@ export class JoinController {
   @HttpCode(204)
   async device(@Body() body: SeatDeviceBody, @Req() req: Request): Promise<void> {
     await this.actions.device(await this.mySeat(req), body);
+  }
+
+  /** The chapter-end level-up choice (F65): 204, or 409 while the DM writes or when refused. */
+  @Post('seat/level-up')
+  @HttpCode(204)
+  async levelUp(@Body() body: SeatLevelUpBody, @Req() req: Request): Promise<void> {
+    await this.actions.levelUp(await this.mySeat(req), body);
   }
 
   /** What a seat may make its hero from (F64): the archetype cards and the family's free kids. */

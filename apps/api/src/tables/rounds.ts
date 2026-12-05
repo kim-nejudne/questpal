@@ -109,6 +109,12 @@ export class RoundService implements OnModuleDestroy {
     return (asked ? r.actors : r.heroes).includes(heroId) ? r.playthroughId : null;
   }
 
+  /** The playthrough while any round is open on the table (not the DM writing): F65's level-up. */
+  between(tableId: string): string | null {
+    const r = this.rounds.get(tableId);
+    return r?.phase === 'open' ? r.playthroughId : null;
+  }
+
   /**
    * After a device action: a potion drunk in a fight ends the hero's turn in the engine, so the open
    * round moves on to whoever the fight asks now. Drafts are kept (un-ready), as between rounds.

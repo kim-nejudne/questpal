@@ -516,6 +516,14 @@ describe('tables, seats and device streams', () => {
       expect((await request('seat/device', { body: { action: 'potion', heroId: ash }, cookie: wrenSeat })).status).toBe(400); // prettier-ignore
       expect((await request('seat/device', { body: { action: 'potion' }, cookie: wrenSeat, headers: { origin: 'https://evil.example' } })).status).toBe(403); // prettier-ignore
       expect((await request('seat/roll', { body: {}, cookie: wrenSeat })).status).toBe(409); // no check asked
+      // F65's level-up: the same checks, and 409 with no choice owed.
+      const up = { choice: { kind: 'stat', stat: 'quick' } };
+      expect((await request('seat/level-up', { body: up, cookie: '' })).status).toBe(401);
+      expect((await request('seat/level-up', { body: { choice: { kind: 'stat', stat: 'luck' } }, cookie: wrenSeat })).status).toBe(400); // prettier-ignore
+      expect((await request('seat/level-up', { body: { ...up, heroId: ash }, cookie: wrenSeat })).status).toBe(400); // prettier-ignore
+      expect((await request('seat/level-up', { body: up, cookie: wrenSeat, headers: { origin: 'https://evil.example' } })).status).toBe(403); // prettier-ignore
+      const owed = await request('seat/level-up', { body: up, cookie: wrenSeat });
+      expect([owed.status, ((await owed.json()) as { error?: string }).error]).toEqual([409, 'no_level_up']); // prettier-ignore
 
       expect((await act(wrenSeat, { text: 'I talk to the troll fake:dm=family-fallback', ready: true })).status).toBe(204); // prettier-ignore
       await tv.until(() => {

@@ -3,7 +3,7 @@
 // (advantage) and 🛡️ Shield Up. They go straight to the rules engine, never through the DM. The hero
 // comes from the seat token; the round says when (DECISIONS 83).
 import { ConflictException, Inject, Injectable, Logger } from '@nestjs/common';
-import type { DemoRollResult, SeatDevice, SeatRoll } from '@questpal/shared';
+import type { DemoRollResult, SeatDevice, SeatLevelUp, SeatRoll } from '@questpal/shared';
 import type { Command, Rng } from '@questpal/rules';
 import { realD20, rerollFor, rollFor } from '../play/dice.js';
 import { PlayRepository } from '../play/play.repository.js';
@@ -69,6 +69,22 @@ export class SeatActions {
     // A potion in a fight is the hero's turn (the engine moved the order on). The action is done
     // either way: a failed refresh leaves the round as it was, for its 60 s.
     await this.rounds.refresh(seat.tableId).catch((e: Error) => this.logger.warn(`Round refresh for table ${seat.tableId} failed: ${e.name}`)); // prettier-ignore
+  }
+
+  /**
+   * The chapter-end level-up choice (F65, §4.6): whenever a round is open, also off the hero's turn or
+   * knocked out (it changes the sheet, not the round), never while the DM writes. The engine refuses
+   * a hero with no choice owed (`no_level_up`) or a move that isn't once per rest. DECISIONS 85.
+   */
+  async levelUp(seat: SeatSession, body: SeatLevelUp): Promise<void> {
+    const heroId = this.hero(seat);
+    const command: Command = { type: 'choose_level_up', heroId, choice: body.choice };
+    await this.once(heroId, async () => {
+      const playthroughId = this.rounds.between(seat.tableId);
+      if (!playthroughId) throw new ConflictException({ error: NOT_IN_ROUND });
+      const r = await this.play.apply(playthroughId, command, this.rng, { tableId: seat.tableId });
+      if ('rejected' in r) throw new ConflictException({ error: r.rejected, message: r.reason });
+    });
   }
 
   private hero(seat: SeatSession): string {

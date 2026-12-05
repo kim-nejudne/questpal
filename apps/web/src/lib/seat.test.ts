@@ -1,7 +1,7 @@
 import { projectGame, type Campaign, type PlayerGame, type ProjectableState, type SeatInfo, type TableStreamEvent } from '@questpal/shared'; // prettier-ignore
 import dragonfall from '@questpal/shared/fixtures/dragonfall-keep.json' with { type: 'json' };
 import { describe, expect, it } from 'vitest';
-import { askOf, gearOf, movesOf, myHero, orderPills, questOf, rollAsk, seatAfter, seatStart, thinkingLine, withMove, type Seat } from './seat'; // prettier-ignore
+import { askOf, gearOf, levelUpOf, movesOf, myHero, orderPills, questOf, rollAsk, seatAfter, seatStart, thinkingLine, withMove, type Seat } from './seat'; // prettier-ignore
 
 const info: SeatInfo = {
   tableId: 't1',
@@ -213,6 +213,26 @@ describe('the hero, gear, rolls and quest log (F63)', () => {
     expect(quest.chapter).toMatchObject({ number: 1 });
     expect(quest.place).toBeTruthy();
     expect(quest.clues.length).toBeGreaterThan(0);
+  });
+
+  it('the level-up card: +1 to each stat or one more use of a once-per-rest move, only while owed (F65)', () => {
+    expect(levelUpOf(game, hero)).toBeNull(); // nothing owed
+    const owed = { ...hero, level: 2, hpMax: 14, levelUps: 1 };
+    const up = levelUpOf(game, owed)!;
+    expect(up).toMatchObject({ level: 2, hpMax: 14 });
+    expect(up.options.map((o) => o.label)).toEqual([
+      '+1 Strong (now 3)',
+      '+1 Quick (now 1)',
+      '+1 Clever (now 0)',
+      `${movesOf(game, hero)[0]!.name}: 2 uses per rest`, // Shield Up! is once per fight: not offered
+    ]);
+    expect(up.options.map((o) => o.choice)).toEqual([
+      { kind: 'stat', stat: 'strong' },
+      { kind: 'stat', stat: 'quick' },
+      { kind: 'stat', stat: 'clever' },
+      { kind: 'move', moveId: 'mighty-swing' },
+    ]);
+    expect(levelUpOf({ ...game, finished: true }, owed)).toBeNull(); // the adventure is over
   });
 
   it('keeps the whole story, not only the last three replies', () => {

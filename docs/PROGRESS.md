@@ -103,8 +103,63 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 - [ ] F62: needs heroes at a table, so try it once F64 lands, with family play on in `/admin`. Open a table on the TV laptop (F59 check), join two phones (A, B) to two hero seats, and play until the DM starts a fight (say "we attack the goblins!") · the TV's waiting row turns into a gold "⚔️ <hero>'s turn!" banner with "Order: … → Goblin", that hero's card lifts with a gold border, the other cards and the dashed goblin cards fade, and the goblins show a word (💪 Fine / 🩹 Scratched / 😵 Wobbly / 🏃 Ready to run), never an HP number. On the phone whose turn it isn't · the "⚔️ <hero>'s turn" card with "You're next!" (or "Watch the fight") and the order pills, a small mic, and a greyed "🔒 Send on your turn"; type a move there · it stays in the box when the other hero's turn goes to the DM. When the turn comes to that phone · "Your turn!" pops up for about 1.5 s and an Android phone buzzes briefly (iPhones don't vibrate from the web), then **Send my move** sends the move you typed while waiting. From the couch, check the faded cards' "⏳ Next" / "👀 Watching" lines are still readable. Outside a fight, when the DM turns to one hero ("Wren, what do you do?"), the TV may show "🔦 Spotlight: Wren" with the others "👀 Listening", and only Wren's phone can send. After ~10 rounds where one kid answers every time and the other rarely, the DM should start inviting the quiet kid in (the spotlight hint)
 - [ ] F63: needs heroes at a table, so try it once F64 lands, with family play on in `/admin`. In `/family/kids/<id>` turn **Real dice** on for one kid (A) and leave it off for the other (B); open a table on the TV laptop and join both phones to their heroes. When the DM asks A for a roll · A's Turn tab shows "Roll your d20 and tap the number you got" and twenty number buttons, no on-screen die; roll a real d20, tap the number · the card shows "<n> + <bonus> <Stat> = <total> · Need <target> · Success!/…", and the TV's Last roll card matches your number. On B's phone the same request shows the 🎲 **Roll d20 + <Stat>** button and a tumbling die. On B's My hero tab · stat tiles, HP bar, Defense, the moves with gold pips for uses left ("once per rest"), the gear line and "🧪 Potions 1". Start a fight and hurt B ("a rock falls on me!"): on A's turn B's 🧪 Potion / ⭐ Token / move buttons are greyed with "Potions and tokens unlock on your turn or when the DM asks."; on B's turn tap 🧪 Potion · B's HP goes up on the phone and the TV, the potion is gone, and the turn moves to the next hero without the DM writing. Tap a move button (e.g. "Mighty Swing") · "I use Mighty Swing." appears in the draft. The Protector's 🛡️ Shield Up! button shows only in a fight. Story tab · the chapter, its goal, where you are, the clues and people found and every DM reply so far, with no DM secrets. Try 150% text on a 390-px-wide phone and on a tablet (on a tablet the roll card stays in the left column)
 - [ ] F64: after the deploy, with family play on in `/admin`. In `/family/library` start a campaign and open its table on the TV laptop; scan the QR with a real phone (say which: iPhone Safari, Android Chrome) and join a seat · the phone shows "Create your hero": "Who's playing?" with your kids' nicknames and "A friend", then the four cards by the theme's names (Knight, Ranger, Rogue, Wizard for fantasy). Pick a kid, the Ranger, type a name, a look ("red cape and muddy boots") and a pet name, tap **This is my hero!** · the phone says "You're <name>!" and the TV's seat card shows the name. Join a second phone, but don't make its hero yet · the first phone shows "Waiting for Seat n to make a hero…"; make it · the first phone shows **Everyone's here: start!**; tap it · the TV types out the DM's opening scene (Chapter 1) and the typed code no longer joins. Then, on a new library start with one phone only · the phone offers **Start with an AI friend** and **Start on my own**; with the AI friend the TV shows the companion's card (e.g. the Knight) next to the kid's. Look at the form and the Start panel at 390 px wide and at 150% text. Also try a look with a link ("see www.example.com") · "Let's use different words here." under the look
+- [ ] F65: after the deploy, with family play on in `/admin`, a two-chapter-or-longer campaign (Dragonfall Keep once F56 is approved, or a generated one) at a table on the TV laptop with two real phones (say which). Whenever a kid rolls (or a monster attacks) · a 200 px die with the number pops up in the middle of the TV for about 2 s, then fades, and the Last roll card keeps the sum in words; ⭐ Hero Tokens show on each TV hero card and in each phone's header. Play to the end of Chapter 1 (or ask the DM to wrap up the chapter) · both heroes' HP max goes up by 2 on the TV and phones; the TV's side column shows "✨ Chapter 1 complete!", "Everyone levels up: ❤️ +2 max HP." and "✍️ 2 of 2 picking a level-up on their device: …" in place of the map; each phone's Turn tab shows "✨ Level up! You're level 2" and the Turn button at the bottom shows ✨. On phone A tap "+1 Quick" · it says "✔ … · Picked" and nothing is sent until **Level up!**; tap it · the card goes and My hero shows the new stat; the TV's line drops to "1 of 2". On phone B pick a move's extra use · My hero shows "2 per rest". With both picked · the map is back. Later, when the party sleeps at an inn (a long rest) · the move pips refill. Look at the TV card from the couch, and at the phone card at 390 px and 150% text
 
 <!-- entries below, newest first -->
+
+## F65 — Chapters, level-up, rests and tokens (2026-12-06)
+**What changed:**
+- **API**:
+  - `POST /api/seat/level-up {choice: {kind: 'stat', stat} | {kind: 'move', moveId}}` → 204 (`SeatActions.levelUp`, `SeatLevelUp` in shared). It uses the seat cookie, same origin and strict Zod, and the hero comes from the seat token.
+  - The route applies the engine's `choose_level_up`, whose refusals are 409 with its sentence (`no_level_up`, `not_a_rest_move`, `unknown_move`).
+  - It works whenever a round is open (`RoundService.between`), also off the hero's turn and when knocked out, but never while the DM writes (409 `not_in_round`).
+  - The engine already had the chapter end (+2 max HP, one owed pick), the rests and the tokens (DECISIONS 35).
+- **Device**:
+  - A "✨ Level up! You're level n" card at the top of the Turn column (`LevelUpCard`, `levelUpOf`) while a pick is owed. It shows "+2 max HP: now x" and one button per stat ("+1 Quick (now 1)") and per once-per-rest move ("Mighty Swing: 2 uses per rest").
+  - A tap only picks (✔ "· Picked"); the xl **Level up!** sends. While the DM writes the button reads "Wait for the DM…".
+  - The bottom Turn tab shows ✨ ("Turn, level up waiting") while a pick is owed.
+- **TV**:
+  - Each roll on the Last roll card also shows a 200 px die in the middle of the screen for 2 s (scale-in and fade; a 150 ms fade with reduced motion), counted by `Tv.rolls`.
+  - While a seated kid still owes a pick, a "✨ Chapter n complete!" card ("Everyone levels up: ❤️ +2 max HP.", "✍️ n of m picking a level-up on their device: …") takes the map's place (`chapterEnd`). It steps aside at 150%.
+  - Tokens were already on the TV cards and the seat header.
+- **Tests**:
+  - `level-up.test.ts` (4, PGlite + fake LLM, a two-chapter copy of the test one-shot):
+    - the chapter end gives +2 max HP and one owed pick each, and each seat picks once (a second pick is `no_level_up`, and the third kid's pick stays owed);
+    - only once-per-rest moves (`not_a_rest_move`, `unknown_move`) and the Zod body;
+    - no pick with no round or while the DM writes, but a pick off turn in a fight works;
+    - **a long rest refills a once-per-rest move's uses, including the level-up's extra one**.
+  - `tables.test.ts` (+route: 401, 400, 403, 409 `no_level_up`).
+  - `seat.test.ts` (+1 `levelUpOf`) and `tv.test.ts` (+1 `chapterEnd`, including skipped chapter numbers and the companion; `rolls` counting).
+  - New playtest `chapter-end` (added to CI):
+    - TV: the big die's size and number and that it goes after ~2 s, the Last roll words, tokens on the cards, the chapter card replacing the map with "2 of 2" then "1 of 2" then gone, a fit at 100% and 150%.
+    - Two phones: the tap-then-send picks (Quick and Mighty Swing), the Turn-tab cue, "Wait for the DM…" while writing, the card going on the engine's state, the pips refilling after a long rest.
+
+**Decisions:** DECISIONS 85 covers:
+- the route and when it works;
+- the tap-then-send card and what it offers;
+- that the last chapter's level-up is never chosen (the adventure is over);
+- the TV card, its place and its 150% behaviour;
+- that the companion isn't waited for;
+- the big die;
+- that a reload shows the newest die again.
+
+**New dependencies:** none
+
+**Notes for next session:**
+- The AI companion's owed pick is never made; it gets the +2 HP only. Auto-picking for it is in the Backlog.
+- On a page load the TV replays the session, so the newest roll's center die shows once more (`shortcut:` in `table-screen.tsx`, Backlog: a replay marker on the stream).
+- Reviews: spec, engine/spend, kid-safety and UI.
+  - Must-fix (all fixed): the paperwork; the picked option said in words, not by color alone; the TV card title on the `--text-tv-heading` token with the display scale.
+  - Should-fix applied: the chapter before the current one by number order; a test with no round; the "n of m" count; a fresh entrance for each roll's die (`key`); the Turn-tab cue; a 150% check.
+  - Not applied:
+    - the engine's refusal sentence passed to the device, as F63 does (fixed engine text, no model text);
+    - the die's literal `size={200}`, as the 120 px card die (DESIGN.md names the sizes);
+    - reserving room for the card's rare error line.
+
+**How to try it:**
+- Run `pnpm exec vitest run apps/api/src/tables/level-up.test.ts apps/web/src/lib`.
+- For the playtest: `pnpm build`, then `next start`, then `PLAYTEST_URL=http://localhost:3000 pnpm playtest chapter-end` (screenshots in `.playtest/chapter-end/`).
+- Live: Kim check F65.
 
 ## F64 — Hero creation and AI companion (2026-12-06)
 **What changed:**

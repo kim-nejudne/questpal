@@ -4,12 +4,18 @@
 // setting a picker for the number they rolled. 🧪 potion, ⭐ token and 🛡️ Shield Up go straight to
 // the rules engine on the hero's turn; other moves add "I use <move>" to the draft. Everything shown
 // comes from the engine's projected state on the seat's stream. SPEC-QUESTION: DECISIONS 83.
-import type { DemoRollResult, PlayerGame, PlayerHero, SeatDevice } from '@questpal/shared';
+import type {
+  DemoRollResult,
+  PlayerGame,
+  PlayerHero,
+  SeatDevice,
+  SeatLevelUp,
+} from '@questpal/shared';
 import { useCallback, useState, useSyncExternalStore } from 'react';
 import { Button } from '../../components/button';
 import { Icon } from '../../components/icon';
 import { Panel } from '../../components/panel';
-import { gearOf, movesOf, rollAsk } from '../../lib/seat';
+import { gearOf, levelUpOf, movesOf, rollAsk } from '../../lib/seat';
 import { STAT } from '../demo/play/chips';
 import { RollCard, ROLL_MIN_MS, type RollUi } from '../demo/play/roll-card';
 
@@ -129,6 +135,81 @@ export function useSeatActions(
     note,
     repick,
   };
+}
+
+/**
+ * The chapter end's level-up choice (F65, §4.6; DESIGN.md seat "level-up choice"). A tap only picks
+ * (the choice is for good, and a mis-tap is easy); the xl button sends it straight to the engine.
+ * It can be sent whenever a round is open (`open`), not while the DM writes.
+ */
+export function LevelUpCard({
+  game,
+  hero,
+  open,
+}: {
+  game: PlayerGame | null;
+  hero: PlayerHero | null;
+  open: boolean;
+}) {
+  const up = levelUpOf(game, hero);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
+  if (!up) return null;
+  const pick = up.options.find((o) => o.key === picked);
+  const send = async (choice: SeatLevelUp['choice']) => {
+    setBusy(true);
+    setNote(null);
+    const r = await post('level-up', { choice });
+    setBusy(false);
+    if (r.ok) setPicked(null);
+    else setNote(r.message);
+  };
+  return (
+    <Panel
+      accent
+      className="roll-card seat-levelup"
+      role="group"
+      aria-labelledby="seat-levelup-title"
+    >
+      <h2 className="roll-title" id="seat-levelup-title">
+        <Icon name="sparkles" /> Level up! You’re level {up.level}
+      </h2>
+      <p className="roll-reason">
+        <Icon name="heart" /> +2 max HP: now {up.hpMax}. Pick one more thing:
+      </p>
+      <div className="seat-levelup-picks">
+        {up.options.map((o) => (
+          <button
+            key={o.key}
+            type="button"
+            className="btn"
+            aria-pressed={picked === o.key}
+            onClick={() => setPicked(o.key)}
+          >
+            {/* Not color alone: the pick says so in words. */}
+            {picked === o.key && <Icon name="check" />} {o.label}
+            {picked === o.key && ' · Picked'}
+          </button>
+        ))}
+      </div>
+      {note && (
+        <p className="seat-note" role="alert">
+          <Icon name="raised-hand" /> {note}
+        </p>
+      )}
+      <Button
+        variant="primary"
+        size="xl"
+        icon="sparkles"
+        disabled={!pick || !open}
+        loading={busy}
+        onClick={() => pick && !busy && void send(pick.choice)}
+      >
+        {!open ? 'Wait for the DM…' : pick ? 'Level up!' : 'Tap your pick'}
+      </Button>
+    </Panel>
+  );
 }
 
 /** The roll card, or the real-dice picker while the device needs the number rolled. */

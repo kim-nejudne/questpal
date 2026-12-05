@@ -30,6 +30,8 @@ export type Tv = {
   writing: boolean;
   round: { endsAt: string; heroes: Record<string, RoundHeroState>; mode: RoundMode } | null;
   lastRoll: LastRoll | null;
+  /** Rolls seen so far: each new one shows the TV's big center die for 2 s (F65). */
+  rolls: number;
   ended: boolean;
 };
 
@@ -47,6 +49,7 @@ export const tvStart = (table: Pick<TableView, 'seats' | 'status'>): Tv => ({
   writing: false,
   round: null,
   lastRoll: null,
+  rolls: 0,
   ended: table.status === 'ended',
 });
 
@@ -74,7 +77,9 @@ export function tvAfter(tv: Tv, msg: TableStreamEvent): Tv {
         const next = seatsAfter(tv.seats, e);
         return { ...tv, seats: next.seats, notice: next.notice ?? tv.notice };
       }
-      return { ...tv, pending: [...tv.pending, e], lastRoll: rollOf(e, tv.game) ?? tv.lastRoll };
+      const roll = rollOf(e, tv.game);
+      const pending = [...tv.pending, e];
+      return roll ? { ...tv, pending, lastRoll: roll, rolls: tv.rolls + 1 } : { ...tv, pending };
     }
   }
 }
@@ -168,3 +173,23 @@ export function orderNames(game: PlayerGame | null): string[] {
 
 export const monsterName = (game: PlayerGame, kind: string) =>
   game.campaign.monsters.find((m) => m.id === kind)?.name ?? 'Monster';
+
+/**
+ * The TV's chapter-end card (F65, §4.6 Chapter end): while a seated kid still owes the chapter's
+ * level-up choice (engine state), the chapter just finished and who is choosing. The AI companion
+ * has no device, so it isn't waited for. Null after the last chapter: the adventure is over.
+ */
+export function chapterEnd(
+  tv: Tv,
+): { number: number; title: string; choosing: string[]; seated: number } | null {
+  const game = tv.game;
+  if (!game || game.finished) return null;
+  const seated = new Set(tv.seats.filter((s) => s.taken).map((s) => s.heroId));
+  const kids = game.heroes.filter((h) => seated.has(h.id));
+  const choosing = kids.filter((h) => h.levelUps > 0);
+  // The chapter before the current one in number order (numbers may skip).
+  const chapters = [...game.campaign.chapters].sort((a, b) => a.number - b.number);
+  const done = chapters[chapters.findIndex((c) => c.id === game.chapterId) - 1];
+  if (!choosing.length || !done) return null;
+  return { number: done.number, title: done.title, choosing: choosing.map((h) => h.name), seated: kids.length }; // prettier-ignore
+}

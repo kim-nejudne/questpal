@@ -1,6 +1,6 @@
 // Tables, seats and joins (spec §4.5 join security, §7.13 streams, F57; DECISIONS 77).
 import { z } from 'zod';
-import { ArchetypeId } from './campaign.js';
+import { ArchetypeId, Stat } from './campaign.js';
 import { DEMO_TEXT_MAX, HeroName, type DemoHeroCard } from './demo.js';
 import type { AvatarId } from './family.js';
 import type { SkinId } from './themes.js';
@@ -63,6 +63,18 @@ export type SeatRoll = z.infer<typeof SeatRoll>;
 export const SEAT_DEVICE_ACTIONS = ['potion', 'token', 'shield'] as const;
 export const SeatDevice = z.strictObject({ action: z.enum(SEAT_DEVICE_ACTIONS) });
 export type SeatDevice = z.infer<typeof SeatDevice>;
+
+/**
+ * `POST /api/seat/level-up` (F65): the hero's owed chapter-end choice (§4.6), +1 to a stat or one
+ * more use of a once-per-rest move. The engine checks that a choice is owed and the move is its own.
+ */
+export const SeatLevelUp = z.strictObject({
+  choice: z.discriminatedUnion('kind', [
+    z.strictObject({ kind: z.literal('stat'), stat: Stat }),
+    z.strictObject({ kind: z.literal('move'), moveId: z.string().min(1).max(64) }),
+  ]),
+});
+export type SeatLevelUp = z.infer<typeof SeatLevelUp>;
 
 /** A hero's look, as the kid describes it (§4.5). */
 export const HERO_LOOK_MAX = 80;

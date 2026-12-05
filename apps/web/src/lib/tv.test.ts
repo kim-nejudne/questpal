@@ -2,6 +2,7 @@ import type { PlayerGame, TableStreamEvent, TableView } from '@questpal/shared';
 import { describe, expect, it } from 'vitest';
 import {
   cardState,
+  chapterEnd,
   orderNames,
   roundLine,
   secondsLeft,
@@ -111,6 +112,37 @@ describe('the TV from its stream', () => {
     expect(monster.lastRoll).toEqual({ die: 9, line: 'Goblin archer: 9', detail: 'Needed 13 to hit Bramble · Miss!' }); // prettier-ignore
     const auto = tvAfter(monster, ev({ type: 'check_resolved', heroId: 'h1', stat: 'quick', d20: null, total: null, target: 10, success: true })); // prettier-ignore
     expect(auto.lastRoll).toBe(monster.lastRoll);
+    // Each roll counts once, for the big center die (F65); a chip that isn't a roll doesn't.
+    expect([check.rolls, attack.rolls, monster.rolls, auto.rolls]).toEqual([1, 2, 3, 3]);
+    expect(tvAfter(auto, ev({ type: 'gold_changed', heroId: 'h1', delta: 1, gold: 1 })).rolls).toBe(3); // prettier-ignore
+  });
+
+  it('the chapter end: the finished chapter and the seated kids still picking a level-up (F65)', () => {
+    const chapters = [
+      { id: 'ch1', number: 1, title: 'The Goblin Gate' },
+      { id: 'ch2', number: 2, title: 'The Swamp' },
+    ];
+    const at = (levelUps: number[], extra: object = {}) =>
+      ({
+        ...game,
+        chapterId: 'ch2',
+        finished: false,
+        campaign: { ...game.campaign, chapters },
+        heroes: [...game.heroes, { id: 'c1', name: 'Knight Friend' }].map((h, i) => ({ ...h, levelUps: levelUps[i] ?? 0 })), // prettier-ignore
+        ...extra,
+      }) as unknown as PlayerGame;
+    const seated = run([ev({ type: 'seat_joined', seatNo: 1, heroId: 'h1', name: 'Wren' }), ev({ type: 'seat_joined', seatNo: 2, heroId: 'h2', name: 'Bramble' })]); // prettier-ignore
+    const end = (g: PlayerGame) => chapterEnd(tvAfter(seated, { type: 'state', state: g }));
+    expect(end(at([1, 1, 1]))).toEqual({ number: 1, title: 'The Goblin Gate', choosing: ['Wren', 'Bramble'], seated: 2 }); // prettier-ignore
+    // Chapter numbers may skip: the one before in number order.
+    const skips = at([1, 1], { campaign: { ...game.campaign, chapters: [{ ...chapters[1], number: 5 }, { ...chapters[0], number: 2 }] } }); // prettier-ignore
+    expect(end(skips)?.number).toBe(2);
+    expect(end(at([0, 1, 1]))?.choosing).toEqual(['Bramble']);
+    // The companion has no device to pick on; it isn't waited for.
+    expect(end(at([0, 0, 1]))).toBeNull();
+    expect(end(at([1, 1], { chapterId: 'ch1' }))).toBeNull(); // no chapter before the first
+    expect(end(at([1, 1], { finished: true }))).toBeNull(); // the adventure is over
+    expect(chapterEnd(tvStart(table))).toBeNull();
   });
 
   it('the round: who it waits for, how many are ready; writing closes it', () => {

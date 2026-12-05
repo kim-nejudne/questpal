@@ -401,9 +401,69 @@
   margin-top: var(--space-6);
 }
 
+/* F65: the chapter end (who still picks a level-up) and the big center die for each roll. */
+.tv-side > .tv-levelup {
+  flex: 1 1 0;
+  justify-content: center;
+  min-height: 0;
+  overflow: hidden;
+}
+/* At 150% the side column has no room left (the map steps aside too); the phones carry the pick. */
+@container style(--text-scale: 1.5) {
+  .tv-levelup {
+    display: none !important;
+  }
+}
+.tv-levelup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-size: var(--text-tv-body);
+}
+.tv-levelup-title {
+  font-family: var(--font-display);
+  font-weight: var(--font-display-weight);
+  font-size: calc(var(--text-tv-heading) * var(--font-display-scale));
+}
+.tv-levelup .tv-muted {
+  font-size: var(--text-xl);
+}
+.tv-bigdie {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  animation: tv-bigdie var(--dur-big-die) var(--ease-out) both;
+}
+@keyframes tv-bigdie {
+  0% {
+    opacity: 0;
+    transform: scale(0.6) rotate(-90deg);
+  }
+  20%,
+  85% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes tv-bigdie-fade {
+  from {
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .tv-ring-fill {
     transition: none;
+  }
+  /* Dice results use a plain 150 ms fade (DESIGN.md "Motion"). */
+  .tv-bigdie {
+    animation: tv-bigdie-fade var(--dur-fast) linear both;
   }
 }
 

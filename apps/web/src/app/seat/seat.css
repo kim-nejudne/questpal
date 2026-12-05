@@ -508,3 +508,17 @@
     font-size: var(--text-sm);
   }
 }
+
+/* F65: the chapter end's level-up choice, at the top of the Turn column. */
+.seat-levelup {
+  flex: none;
+}
+.seat-levelup-picks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10em), 1fr));
+  gap: var(--space-2);
+}
+.seat-levelup-picks .btn {
+  justify-content: center;
+  min-width: 0;
+}

@@ -176,12 +176,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F64 Hero creation and AI companion
 
-- [ ] F65 Chapters, level-up, rests and tokens
-  - Spec: 4. Screens (4.6 Play); 7. AI engineering (7.6 Rules engine)
-  - Depends: F64
-  - Done when:
-    - Chapter end runs level-up on each device (+2 HP automatically, then +1 stat or +1 move use), rests reset uses, Hero Tokens show on devices and the TV, the "Last roll" card and the big center die for 2 s on the TV
-  - Tests: playtest `chapter-end` — two seats each choose a level-up; `level-up.test.ts`
+- [x] F65 Chapters, level-up, rests and tokens
 
 - [ ] F66 Chapter map with fog of war
   - Spec: 4. Screens (4.1 Screen list, 4.8 Look)
@@ -364,3 +359,5 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 - Demo hero names (F22): accept the curly `’` that phone keyboards type for `'`, as kid nicknames now do (`StartDemoSession.name` refuses "O’Neil" today)
 - Roll card motion (F63 UI review): the tumble, burst and wobble durations in `roll-card.css` (0.35 s, 0.9 s, 0.6 s, carried over from `play.css`) as `--dur-*` tokens zeroed under reduced motion like `--dur-roll-min`
 - Seat tablet segments (F60/F63 UI review): keep "Story so far" on one line in the 820 px segmented control (equal-width columns that fit their labels)
+- Companion level-up (F65): pick the AI companion's owed chapter-end choice for it (e.g. +1 to its best stat) in the API when `chapter_completed` lands, so a solo kid's friend keeps pace (DECISIONS 85)
+- TV big die on reload (F65): a replay marker on the table stream (e.g. a `live` event after the replayed rows) so a page load doesn't show the newest roll's center die again (DECISIONS 85)

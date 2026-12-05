@@ -26,14 +26,21 @@ import { Portrait } from '../../components/portrait';
 import { TextSizeControl } from '../../components/text-size-control';
 import { seatStreamUrl } from '../../lib/join';
 import { listen, useListen } from '../../lib/listen';
-import { askOf, gearOf, movesOf, myHero, orderPills, questOf, seatAfter, seatStart, thinkingLine, withMove, type Seat } from '../../lib/seat'; // prettier-ignore
+import { askOf, gearOf, levelUpOf, movesOf, myHero, orderPills, questOf, seatAfter, seatStart, thinkingLine, withMove, type Seat } from '../../lib/seat'; // prettier-ignore
 import { secondsLeft } from '../../lib/tv';
 import { useNow } from '../../lib/use-now';
 import { ARCHETYPE, portraitOf } from '../demo/archetypes';
 import { STAT } from '../demo/play/chips';
 import { useSkin } from '../demo/skin';
 import { HeroCreate } from './hero-create';
-import { ActNote, ActionRow, RollArea, useSeatActions, type SeatActs } from './seat-actions';
+import {
+  ActNote,
+  ActionRow,
+  LevelUpCard,
+  RollArea,
+  useSeatActions,
+  type SeatActs,
+} from './seat-actions';
 
 type Load = { state: 'loading' | 'gone' | 'error' } | { state: 'ready'; info: SeatInfo };
 
@@ -154,6 +161,7 @@ function SeatDevice({ info, onGone }: { info: SeatInfo; onGone: () => void }) {
   const ask = askOf(s, info.heroId);
   const acts = useSeatActions(s.game, info.heroId, info.realDice, ask.kind === 'asking');
   const mine = ask.kind === 'asking' && ask.mine;
+  const owed = !!levelUpOf(s.game, hero);
   const arch = hero
     ? (s.game?.campaign.archetypes.find((a) => a.archetype === hero.archetype)?.themedName ?? ARCHETYPE[hero.archetype]) // prettier-ignore
     : null;
@@ -200,6 +208,7 @@ function SeatDevice({ info, onGone }: { info: SeatInfo; onGone: () => void }) {
           className={tab === 'turn' ? 'seat-turn seat-on' : 'seat-turn'}
           aria-label="Your turn"
         >
+          <LevelUpCard game={s.game} hero={hero} open={!!s.round} />
           <Turn info={info} s={s} heroName={hero?.name} acts={acts} />
         </section>
         <section
@@ -233,12 +242,16 @@ function SeatDevice({ info, onGone }: { info: SeatInfo; onGone: () => void }) {
             key={t.id}
             type="button"
             className="seat-tab"
-            aria-label={t.long ?? t.label}
+            aria-label={`${t.long ?? t.label}${t.id === 'turn' && owed ? ', level up waiting' : ''}`}
             aria-pressed={tab === t.id}
             onClick={() => pick(t.id)}
           >
             <Icon name={t.icon} size={22} />
-            {t.label}
+            {/* The level-up card is in the Turn tab: a cue from the other tabs. */}
+            <span>
+              {t.label}
+              {t.id === 'turn' && owed && <Icon name="sparkles" size={16} />}
+            </span>
           </button>
         ))}
       </nav>

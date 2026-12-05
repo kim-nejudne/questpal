@@ -29,6 +29,7 @@ import { readAloud, useReadAloud } from '../../../lib/speech';
 import { tableStreamUrl } from '../../../lib/table';
 import {
   cardState,
+  chapterEnd,
   monsterName,
   orderNames,
   roundLine,
@@ -106,6 +107,9 @@ const CONDITION: Record<Condition, IconName> = {
   'Ready to run': 'runner',
 };
 
+/** DESIGN.md "Die": the TV center die stays 2 s (`--dur-big-die`). */
+const BIG_DIE_MS = 2000;
+
 function TvScreen({ table }: { table: TableView }) {
   const [tv, dispatch] = useReducer(tvAfter, table, tvStart);
   const [link, setLink] = useState<'connecting' | 'live' | 'reconnecting'>('connecting');
@@ -157,7 +161,22 @@ function TvScreen({ table }: { table: TableView }) {
     if (newest && setting) readAloud().pass(newest.text);
   }, [newest, setting]);
 
+  // Each new roll shows the big center die for 2 s (DESIGN.md "Die"); the Last roll card has its words.
+  // shortcut: a page load replays the session, so its newest roll shows again; add a replay marker to the stream if that bothers.
+  const [dieFor, setDieFor] = useState(0);
+  const [bigDie, setBigDie] = useState(false);
+  if (tv.rolls !== dieFor) {
+    setDieFor(tv.rolls);
+    setBigDie(true);
+  }
+  useEffect(() => {
+    if (!bigDie) return;
+    const t = setTimeout(() => setBigDie(false), BIG_DIE_MS);
+    return () => clearTimeout(t);
+  }, [bigDie, dieFor]);
+
   const chapter = game?.campaign.chapters.find((c) => c.id === game.chapterId);
+  const ended = chapterEnd(tv);
   const open = !tv.ended && tv.seats.some((s) => !s.taken);
   const lobby = !tv.replies.length && !tv.writing;
   const speaker = speech.on && !speech.blocked;
@@ -226,7 +245,23 @@ function TvScreen({ table }: { table: TableView }) {
           }
         />
         <aside className="tv-side">
-          <MapCard game={game} />
+          {/* The chapter end takes the map's place until everyone has picked (the side column is full). */}
+          {ended ? (
+            <Panel accent as="section" className="tv-card tv-levelup" aria-labelledby="tv-levelup">
+              <h2 id="tv-levelup" className="tv-levelup-title">
+                <Icon name="sparkles" /> Chapter {ended.number} complete!
+              </h2>
+              <p>
+                Everyone levels up: <Icon name="heart" /> +2 max HP.
+              </p>
+              <p className="tv-muted">
+                <Icon name="writing-hand" /> {ended.choosing.length} of {ended.seated} picking a
+                level-up on their device: {ended.choosing.join(', ')}
+              </p>
+            </Panel>
+          ) : (
+            <MapCard game={game} />
+          )}
           <Panel as="section" className="tv-card tv-dice" aria-labelledby="tv-roll">
             <Die value={tv.lastRoll?.die ?? '?'} size={120} />
             <div>
@@ -281,6 +316,12 @@ function TvScreen({ table }: { table: TableView }) {
             </li>
           ))}
       </ul>
+
+      {bigDie && tv.lastRoll && (
+        <div key={dieFor} className="tv-bigdie" aria-hidden="true">
+          <Die value={tv.lastRoll.die} size={200} />
+        </div>
+      )}
 
       <Settings
         ref={settings}
