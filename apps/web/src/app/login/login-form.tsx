@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Button } from '../../components/button';
 import { Panel } from '../../components/panel';
@@ -13,7 +14,8 @@ const MESSAGES: Record<number, string> = {
 
 /**
  * Signed out: the email and password form. Signed in: who is signed in, and Log out.
- * shortcut: no redirect after sign-in yet; /admin (F37) and /family (F53) don't exist.
+ * An admin gets a link to /admin; no redirect, so this page keeps Log out (DECISIONS 59).
+ * shortcut: parents get no link until /family (F53) exists.
  */
 export function LoginForm() {
   const [user, setUser] = useState<SignedIn | null | undefined>(undefined);
@@ -55,6 +57,11 @@ export function LoginForm() {
           You’re signed in as <strong>{user.email}</strong>
           {user.role === 'admin' ? ' (admin)' : ''}.
         </p>
+        {user.role === 'admin' && (
+          <Link className="btn btn-primary" href="/admin">
+            Open admin
+          </Link>
+        )}
         <Button onClick={signOut} loading={busy}>
           Log out
         </Button>

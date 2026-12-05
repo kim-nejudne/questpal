@@ -62,8 +62,53 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 - [ ] F36: open that link on your phone within 24 h, set a password (12+ characters), tap Log in, sign in at `/login` · "You're signed in as <email> (admin)."; opening the link again says it has expired or was already used
 - [ ] F36: signed in, open `https://questpal.kimnejudne.dev/api/admin/me` and `https://api.questpal.kimnejudne.dev/api/admin/me` · both show `{"email":…,"role":"admin"}` (the cookie reaches the API subdomain); in desktop devtools the `__Secure-better-auth.session_token` cookie has Domain `questpal.kimnejudne.dev`, HttpOnly and Secure. After Log out both answer 401
 - [ ] F36: on `/login`, enter a wrong password 6 times · the 6th says "Too many tries. Wait 15 minutes, then try again." (the email stays locked for 15 minutes, even with the right password)
+- [ ] F37: signed in as the admin on your phone, open https://questpal.kimnejudne.dev/admin (or tap "Open admin" on `/login`) · three big toggles read "Demo: 💤 OFF", "Family play: 💤 OFF", "Generation: 💤 OFF" on a fresh database; spend cards show demo lifetime, this month and today, and family, testing and reserve lifetime, each "$spent / $cap · n%" with a bar; "Demo today (UTC)" shows sessions, completions and flags; Database ✅ OK; nothing scrolls sideways
+- [ ] F37: after F31 is approved and deployed, tap Demo on `/admin` (it turns "Demo: ✅ ON" and "Demo is now ON." appears; an ntfy alert "QuestPal kill switch: demo_enabled on" arrives), play https://questpal.kimnejudne.dev/demo on your phone to the end, then tap Refresh on `/admin` · the demo's spend and today's sessions and completions went up; then decide whether to leave the demo on
+- [ ] F37: with a demo open in another tab, turn Demo OFF on `/admin`, then tap a choice in the demo tab within a few seconds · the demo goes to `/demo/paused`
 
 <!-- entries below, newest first -->
+
+## F37 — Admin spend and kill switches (2026-12-05)
+**What changed:**
+- API: a new `admin` module (`apps/api/src/admin/admin.module.ts`) behind F36's global `AdminGuard`:
+  - `GET /api/admin/overview` (`AdminOverview` in `packages/shared/src/admin.ts`) returns spend for each category against each of its caps (demo lifetime, month and day; family, testing and reserve lifetime), counted as the caps count it. It also returns today's demo numbers (sessions, completions and flags, for the UTC day) and the three switches.
+  - `POST /api/admin/flags {key, value}` (a strict Zod body) goes through `FlagsService.set()`: on at once on this instance, within 5 s on another, with the kill-switch alert on a real change.
+  - Both send `Cache-Control: private, no-store`.
+- `SpendService.totals(category)`: the cap periods' sums, read-only, through the same `spent()` the caps use.
+- `AdminGuard` now refuses (403) a POST, PUT, PATCH or DELETE under `/api/admin` whose `Origin` isn't `WEB_ORIGIN`. A sibling `*.kimnejudne.dev` site is same-site, so the Lax session cookie would ride along.
+- `FLAG_KEYS` and `SetFlag` are in `packages/shared` for the web. `db/schema.ts` keeps its own copy so drizzle-kit loads no workspace package, and the admin module type-checks that the two match.
+- Web: `/admin` (noindex, one column, phone-friendly):
+  - The kill switches are xl toggles with `aria-pressed`, showing "Demo: ✅ ON" / "💤 OFF". A status line says "Saving…", then "Demo is now ON." or "Couldn't change …"; after a failure the page reloads the real state.
+  - Spend cards in the inspector register: "$spent / $cap · n%" with a bar that turns orange and adds "· near cap" from 80%.
+  - "Demo today (UTC)" shows sessions, completions and flags, plus the Database line from `/api/health/db` (✅ OK / Not reachable).
+  - A Refresh button. It doesn't poll, so an open tab doesn't keep Neon awake.
+  - Signed out: "Log in to see this page." For a parent: "This page is for the QuestPal admin." Both link to `/login`.
+- `/login` signed in as an admin shows "Open admin" (there is still no redirect).
+- Tests:
+  - `admin.test.ts` (7):
+    - Spend per category and period: reserved counts, released doesn't, and last month's row is outside the month.
+    - Demo stats: sessions created today; completions ended today, not counting a 3-strike end; flags today. Yesterday's rows are left out.
+    - 401 without a session, including the `ADMIN`/`Admin/…/` spellings, and 403 for a parent.
+    - **Toggling `demo_enabled` turns the demo on (200) and off (503 `{paused: true}`) on the very next request, with the two alerts.**
+    - Another instance's `FlagsService` sees the switch within `FLAG_CACHE_MS` (5 s).
+    - A switch posted from another origin is refused (403) even with the cookie.
+    - An unknown key, a non-boolean value or an extra field is 400.
+  - `admin-panel.test.tsx` (3): toggles with their state word and icon, cap text and the 80% mark, today's numbers and the database line.
+  - Playtest `admin` (added to CI) at 390×844: signed out against the real dev API, then route-mocked 403, the admin view, toggling Demo on and off, and a failed change. It checks 48 px targets and that nothing scrolls sideways. `login` and `smoke` still pass.
+
+**Decisions:** DECISIONS 59: the routes, which caps are shown, what "today", "completions" and "flags" count, the page calling `/api/health/db` itself, no polling, the toggle's pattern (the state word `aria-hidden`, no confirm step), decorative bars with the numbers as text, the Origin check, and "Open admin" on `/login`.
+
+**New dependencies:** none
+
+**Notes for next session:**
+- `pnpm dev`'s web server answered 500 on every page in this session ("Can't resolve './age-groups.js'" from `packages/shared/src/index.ts`, Turbopack). The production build was fine, so the playtests ran on `pnpm build && pnpm start`, as CI does. Clearing `apps/web/.next/dev` was not possible here (no `rm -rf`); try that first if it recurs.
+- §7.11 lists more for `/admin` (trace search, generation runs, invites); later features (F53+, generation) add them as cards on this page.
+- Review: spec-checker (paperwork, now done); engine/spend, kid-safety and UI passed with Should-fix items. Applied: Cache-Control on the admin routes; the Origin check with its test; the path-spelling test; ON/OFF icons; "near cap" in words; tokens for the bar; the status line's reserved height; "Saving…"; the loading status. Not changed:
+  - `/api/health/db` stays public (DECISIONS 26).
+  - `set()` on an unseeded key does nothing; the first migration seeds all three.
+  - The state word stays `aria-hidden`; the status line announces changes.
+
+**How to try it:** `pnpm exec vitest run apps/api/src/admin apps/web/src/app/admin`. `pnpm build && pnpm start`, then `pnpm playtest admin` (screenshots in `.playtest/admin/`). A real sign-in needs an account: on a file-backed PGlite run `node apps/api/dist/cli/create-admin.js you@example.com`, open the printed link, set a password, log in, then open http://localhost:3000/admin.
 
 ## F36 — Admin login (2026-12-05)
 **What changed:**

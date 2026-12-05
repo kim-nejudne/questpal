@@ -1,0 +1,105 @@
+/* `/admin` (DESIGN.md "Parent and admin screens"): one column, the kill switches as large toggles
+   with a text state, the numbers in the inspector register. */
+.admin-page h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+}
+.admin-switches {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.admin-page .admin-switch {
+  justify-content: space-between;
+  font-weight: var(--weight-bold);
+}
+.admin-switch-state {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  text-align: right;
+  color: var(--color-text-muted);
+}
+.admin-switch-label::after {
+  content: ':';
+}
+.admin-switch[aria-pressed='true'] .admin-switch-state {
+  color: var(--color-ok);
+}
+/* Holds its line, so a message doesn't push the cards down. */
+.admin-switches [role='status'] {
+  min-height: 1lh;
+}
+.admin-card {
+  border-radius: var(--radius-card);
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.admin-category {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.admin-category h3 {
+  margin: 0;
+  font-size: inherit;
+  font-weight: var(--weight-bold);
+}
+.admin-cap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.admin-cap-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.admin-bar {
+  height: var(--space-2);
+  border-radius: var(--space-1);
+  background: var(--insp-bg);
+  border: 1px solid var(--insp-border);
+  overflow: hidden;
+}
+.admin-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--insp-accent);
+}
+/* 80% and up: the alert threshold; the percentage beside it says the same in words. */
+.admin-bar > span[data-high] {
+  background: var(--insp-reject);
+}
+.admin-stats {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-3);
+}
+.admin-stats dd {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+}
+.admin-db {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.admin-ok {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--insp-ok);
+}
+.admin-down {
+  color: var(--insp-reject);
+}
+.admin-page > .btn {
+  justify-content: center;
+}

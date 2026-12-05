@@ -110,6 +110,12 @@ export class SpendService implements OnApplicationBootstrap, OnModuleDestroy {
     return cap === 'lifetime' || cap === 'monthly' || cap === 'daily' ? cap : undefined;
   }
 
+  /** A category's spend by cap period right now, for /admin's cap bars. */
+  async totals(category: SpendCategory): Promise<Record<'lifetime' | 'monthly' | 'daily', number>> {
+    const { lifetime, monthly, daily } = await this.spent(this.db, category, this.now());
+    return { lifetime, monthly, daily };
+  }
+
   /** Spend in a category so far (reserved and settled), by cap period, as the caps count it. */
   private async spent(
     q: Pick<Db, 'select'>,

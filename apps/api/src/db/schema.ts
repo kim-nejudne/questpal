@@ -18,6 +18,8 @@ import {
 } from 'drizzle-orm/pg-core';
 
 // Kill switches (spec §6, §9.5). Seeded off by the first migration; FlagsService reads them.
+// Kept here, not imported from @questpal/shared, so drizzle-kit loads no workspace package at
+// run time; packages/shared/src/admin.ts repeats it and the admin module checks they match.
 export const FLAG_KEYS = ['demo_enabled', 'family_enabled', 'generation_enabled'] as const;
 export type FlagKey = (typeof FLAG_KEYS)[number];
 export const flags = pgTable('flags', {

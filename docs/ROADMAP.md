@@ -98,13 +98,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F36 Admin login
 
-- [ ] F37 Admin spend and kill switches
-  - Spec: 9. Public demo (9.5 Kill switch and fallback); 7. AI engineering (7.11 Observability)
-  - Depends: F36, F17
-  - Done when:
-    - `/admin` (phone-friendly): spend per category with cap bars (lifetime, month, day), demo stats (sessions, completions, flags today), the three kill switches as large toggles with text state, `/api/health/db` status
-    - Kim check: after F31 is approved and deployed, play the demo on your phone with the demo switched on, then decide whether to leave it on
-  - Tests: `admin.test.ts` — toggling a flag pauses the demo within 5 s; playtest `admin` at 390×844
+- [x] F37 Admin spend and kill switches
 
 - [ ] F38 Fallback replay and outage handling
   - Spec: 9. Public demo (9.5 Kill switch and fallback); 4. Screens (4.1 Screen list)

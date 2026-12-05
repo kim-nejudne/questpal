@@ -65,6 +65,12 @@ export class AdminGuard implements CanActivate {
     const req = http.getRequest<Request>();
     // `i`: Express routes /api/ADMIN/me to the same handler.
     if (!/^\/api\/admin(\/|$)/i.test(req.path)) return true;
+    // A sibling *.kimnejudne.dev site is same-site, so SameSite=Lax still sends the cookie on its
+    // POSTs: a state change must come from our own origin (browsers always send Origin on a POST).
+    const origin = req.headers.origin;
+    if (req.method !== 'GET' && req.method !== 'HEAD' && origin !== undefined)
+      if (origin !== new URL(String(this.auth.options.baseURL)).origin)
+        throw new ForbiddenException();
     const found = await this.auth.api.getSession({ headers: fromNodeHeaders(req.headers) });
     if (!found) throw new UnauthorizedException();
     if (found.user.role !== 'admin') throw new ForbiddenException();

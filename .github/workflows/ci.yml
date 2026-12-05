@@ -55,6 +55,7 @@ jobs:
           pnpm playtest demo-retract || { cat "$RUNNER_TEMP/start.log"; exit 1; }
           pnpm playtest demo-panel || { cat "$RUNNER_TEMP/start.log"; exit 1; }
           pnpm playtest login || { cat "$RUNNER_TEMP/start.log"; exit 1; }
+          pnpm playtest admin || { cat "$RUNNER_TEMP/start.log"; exit 1; }
       - name: playtest screenshots
         if: failure()
         uses: actions/upload-artifact@v7

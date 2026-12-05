@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { Module, type DynamicModule } from '@nestjs/common';
+import { AdminModule } from './admin/admin.module.js';
 import { AlertsModule } from './alerts/alerts.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import type { AuthConfig } from './auth/auth.js';
@@ -54,6 +55,7 @@ export class AppModule {
         TurnsModule,
         DemoModule.forRoot(cookieSecret, turnstileSecret, demo.limits),
         AuthModule.forRoot(auth),
+        AdminModule,
       ],
     };
   }
