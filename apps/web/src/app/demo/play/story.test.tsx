@@ -16,8 +16,10 @@ const done: StoryTurn = {
   ],
 };
 
-/** The text of the `aria-live` region. */
-function announced(turns: StoryTurn[], live: StoryTurn | null): string {
+/** The text of the `aria-live` region, without its alternating no-break space. */
+const announced = (turns: StoryTurn[], live: StoryTurn | null) =>
+  liveRegion(turns, live).replace(/\u00a0$/, '');
+function liveRegion(turns: StoryTurn[], live: StoryTurn | null): string {
   const html = renderToStaticMarkup(
     <Story turns={turns} live={live} waitingText="The DM is writing…" reducedMotion={false} />,
   );
@@ -27,6 +29,14 @@ function announced(turns: StoryTurn[], live: StoryTurn | null): string {
 }
 
 describe('Story', () => {
+  it('a repeated line (the same redirect twice) still changes the live region, so it is read again', () => {
+    const redirect: StoryTurn = { parts: [{ text: 'The ancient rules glow.' }] };
+    const once = liveRegion([opening, redirect], null);
+    const twice = liveRegion([opening, redirect, redirect], null);
+    expect(once).not.toBe(twice);
+    expect(announced([opening, redirect, redirect], null)).toBe('The ancient rules glow.');
+  });
+
   it('offers Hear again under the newest finished reply, never under a streaming one', () => {
     const render = (live: StoryTurn | null, onHearAgain?: () => void) =>
       renderToStaticMarkup(<Story turns={[opening, done]} live={live} waitingText="…" reducedMotion={false} onHearAgain={onHearAgain} />); // prettier-ignore

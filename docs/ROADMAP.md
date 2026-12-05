@@ -90,12 +90,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F32 Turnstile, visitor limits and rate limits
 
-- [ ] F33 Input guardrails and strikes
-  - Spec: 7. AI engineering (7.10 Guardrails); 9. Public demo (9.4 Abuse handling); 10. Safety and privacy (10.1 Content policy)
-  - Depends: F23
-  - Done when:
-    - Layer 1 code checks (length, URLs, code blocks, known injection phrases); layer 2 Haiku classifier on free text only (`ok / off-topic / unsafe / injection / personal-info`, fake in tests); in-character redirects; demo strikes (2 = one gentle in-story warning, 3 = the session ends gracefully); `safety_flags` rows; blocked personal info stored only as its verdict
-  - Tests: `guardrails.test.ts` — each code-layer rule; classifier verdicts route correctly; strike counting; a blocked input never reaches the DM context or the database text columns
+- [x] F33 Input guardrails and strikes
 
 - [ ] F34 Output check with stream and retract
   - Spec: 7. AI engineering (7.10 Guardrails); 4. Screens (4.8 Look); 9. Public demo (9.1a Read-aloud)

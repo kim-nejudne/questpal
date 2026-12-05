@@ -187,6 +187,18 @@ export function useDemoPlay() {
             readAloud().pass(replyText(done));
             break;
           }
+          case 'redirect': {
+            // Blocked before the DM (§7.10): our checked redirect stands in for the reply, and the
+            // typed words leave the story, as the server never stored them.
+            finished = true;
+            const done: StoryTurn = { parts: [{ text: e.message }] };
+            setTurns((ts) => [...ts, done]);
+            setLive(null);
+            setChoices(e.choices);
+            setPhase(e.ended ? 'ended' : 'ready');
+            readAloud().pass(e.message);
+            break;
+          }
           case 'error':
             finished = true;
             setLive(null); // the stored story never had this turn; Retry plays it again

@@ -54,5 +54,10 @@ export type TurnStreamEvent =
       /** The adventure ended with this turn (its last chapter, or a cap's closing scene). */
       ended?: true;
     }
+  /**
+   * Demo only: the typed text was blocked by the input guardrails before the DM saw it. `message` is
+   * our in-character redirect; `choices` are the last turn's again. Nothing was stored.
+   */
+  | { type: 'redirect'; message: string; choices: TurnChoice[]; ended?: true }
   /** Demo only: the turn could not finish; the UI shows the message with Retry. */
   | { type: 'error'; error: 'snack_break' | 'paused'; message: string };

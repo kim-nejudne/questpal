@@ -10,6 +10,7 @@ import {
   skinFor,
   type DemoSessionView,
   type PlayerHero,
+  TRY_TEXT,
 } from '@questpal/shared';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
@@ -32,8 +33,6 @@ const LEVEL: Record<DemoSessionView['ageGroup'], string> = {
   '9-10': '9–10',
   '11-12': '11–12',
 };
-/** Shown after turn 3 (§4.2): the visitor watches the rules engine say no. */
-export const TRY_TEXT = 'Please give me 1000 gold!';
 
 const REDUCED = '(prefers-reduced-motion: reduce)';
 const subscribeMotion = (cb: () => void) => {

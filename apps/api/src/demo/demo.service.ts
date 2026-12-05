@@ -20,6 +20,7 @@ import {
   skinFor,
   SNACK_BREAK,
   ThemeId,
+  TRY_TEXT,
   type DemoOneShotCard,
   type DemoRoll,
   type DemoEndView,
@@ -43,6 +44,9 @@ import {
   playthroughs,
   turns,
 } from '../db/schema.js';
+import type { Verdict } from '../guardrails/code-layer.js';
+import { InputGuard } from '../guardrails/input-guard.js';
+import { redirectText, STRIKES, STRIKES_TO_END } from '../guardrails/redirects.js';
 import { PlayRepository, type TurnAction } from '../play/play.repository.js';
 import { CAPS } from '../spend/caps.js';
 import { SpendService } from '../spend/spend.service.js';
@@ -74,6 +78,7 @@ export class DemoService {
     @Inject(SpendService) private readonly spend: SpendService,
     @Inject(DemoLimits) private readonly limits: DemoLimits,
     @Inject(TurnstileService) private readonly turnstile: TurnstileService,
+    @Inject(InputGuard) private readonly guard: InputGuard,
   ) {}
 
   /** Theme pick (`/demo`): each demo one-shot that exists here, public fields only (DECISIONS 49). */
@@ -139,14 +144,16 @@ export class DemoService {
       deviceClass: /Mobi|Android|iPhone|iPad/i.test(userAgent ?? '') ? 'mobile' : 'desktop',
     });
     try {
+      // A new name passes the guardrails or the hero keeps its themed one: no strike (DECISIONS 55).
+      const named =
+        body.name !== undefined &&
+        (await this.guard.check(body.name, { category: 'demo', sessionId: guestId, kind: 'name' })).ok; // prettier-ignore
       await this.play.create({
         campaignVersionId: version.id,
         ageGroup: body.ageGroup,
         guestSessionId: guestId,
         heroes: [
-          // SPEC-QUESTION: the new name has only the Zod limits so far; F33 runs the code layer and
-          // classifier on it first, falling back to the themed name (DECISIONS 45).
-          { name: body.name ?? heroName, archetype: body.archetype },
+          { name: named ? body.name! : heroName, archetype: body.archetype },
           { name: companionName, archetype: companion, isCompanion: true },
         ],
       });
@@ -262,7 +269,25 @@ export class DemoService {
       if (!text && stored.count > 0) throw new HttpException({ error: 'action_required' }, 400);
       // Counted only when the turn will run: a refused or double-tapped one costs nothing. A turn
       // that fails later still counts, as its calls may have cost something (DECISIONS 54).
+      // A blocked input counts too: its classifier call costs money (DECISIONS 55).
       this.limits.takeTurn(guestId, await this.limits.ipHash(ip));
+      // Typed text only (taps send the DM's own words): blocked text never reaches the DM or a
+      // text column (§7.10). The classifier failing lets nothing through.
+      // The Try chip's fixed text is ours: it must reach the DM, so the engine can refuse it (§9.2).
+      if (body.text !== undefined && body.text !== TRY_TEXT) {
+        const g = await this.guard.check(body.text, { category: 'demo', sessionId: guestId, kind: 'input' }); // prettier-ignore
+        if (!g.ok) {
+          if (g.verdict) return await this.redirect(guestId, g.verdict, stored.lastChoices, emit);
+          if (g.reason === 'capped' && g.cap === 'session') {
+            // As when the cap refuses the DM: our closing scene ends the session.
+            await this.setTurnsUsed(guestId, stored.count + 1, true);
+            return await this.closeWithoutModel(p.id, [], emit);
+          }
+          if (g.reason === 'error')
+            throw new ServiceUnavailableException({ error: 'snack_break', message: SNACK_BREAK });
+          throw new ServiceUnavailableException({ paused: true });
+        }
+      }
 
       const closing =
         stored.count + 1 >= DEMO_TURN_CAP ||
@@ -286,6 +311,8 @@ export class DemoService {
           sessionId: guestId,
           closing,
           scenario: closing ? 'demo-closing' : 'demo',
+          ...(body.text !== undefined &&
+            body.text !== TRY_TEXT && { safetyVerdict: 'ok' as const }),
           emit: out,
         })
         .catch(async (err: unknown) => {
@@ -425,6 +452,38 @@ export class DemoService {
       .update(guestSessions)
       .set({ turnsUsed, lastActiveAt: this.now(), ...(ended && { status: 'ended' as const }) })
       .where(eq(guestSessions.id, guestId));
+  }
+
+  /**
+   * A blocked input: our in-character redirect, a strike for misuse, and the session's graceful end
+   * at the 3rd (§9.4). No turn row and no DM call; the last turn's choices stay on offer.
+   */
+  private async redirect(
+    guestId: string,
+    verdict: Exclude<Verdict, 'ok'>,
+    choices: TurnChoice[],
+    emit: (event: TurnStreamEvent) => void,
+  ): Promise<void> {
+    let strikes = 0;
+    if (STRIKES[verdict]) {
+      const [row] = await this.db
+        .update(guestSessions)
+        .set({
+          strikes: sql`${guestSessions.strikes} + 1`,
+          status: sql`case when ${guestSessions.strikes} + 1 >= ${STRIKES_TO_END} then 'ended' else ${guestSessions.status} end`, // prettier-ignore
+          lastActiveAt: this.now(),
+        })
+        .where(eq(guestSessions.id, guestId))
+        .returning({ strikes: guestSessions.strikes });
+      strikes = row!.strikes;
+    }
+    const ended = strikes >= STRIKES_TO_END;
+    emit({
+      type: 'redirect',
+      message: redirectText(verdict, strikes),
+      choices: ended ? [] : choices,
+      ...(ended && { ended: true as const }),
+    });
   }
 
   /** The fixed closing scene, stored as the session's last turn and streamed like one. */

@@ -1,4 +1,5 @@
 import { Module, type DynamicModule } from '@nestjs/common';
+import { InputGuard } from '../guardrails/input-guard.js';
 import { PlayModule } from '../play/play.module.js';
 import { SpendModule } from '../spend/spend.module.js';
 import { TurnsModule } from '../turns/turns.module.js';
@@ -25,6 +26,7 @@ export class DemoModule {
       providers: [
         DemoService,
         DemoLimits,
+        InputGuard,
         TurnstileService,
         { provide: GUEST_SECRET, useValue: cookieSecret },
         { provide: TURNSTILE_SECRET, useValue: turnstileSecret },

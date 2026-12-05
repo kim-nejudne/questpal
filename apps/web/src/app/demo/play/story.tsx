@@ -96,9 +96,10 @@ export function Story({ turns, live, waitingText, reducedMotion, onHearAgain }: 
           ↓ New story
         </Button>
       )}
-      {/* Whole replies only (I-1): a streaming reply joins this only once it is done. */}
+      {/* Whole replies only (I-1): a streaming reply joins this only once it is done. The
+          alternating no-break space makes a repeated line (the same redirect twice) a change. */}
       <p className="sr-only" aria-live="polite" data-testid="story-live">
-        {newest ? replyText(newest) : ''}
+        {newest ? replyText(newest) + (turns.length % 2 ? '\u00a0' : '') : ''}
       </p>
     </div>
   );

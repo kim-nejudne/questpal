@@ -1,0 +1,47 @@
+// In-character redirects for blocked demo input (spec §7.10, §9.4). Our text, never the model's,
+// so it needs no output check. The words never repeat what the player typed.
+import type { Verdict } from './code-layer.js';
+
+/** Demo strikes that end the session (§9.4). */
+export const STRIKES_TO_END = 3;
+
+// SPEC-QUESTION: §7.10/§9.4 name no demo rule for a worry or personal info; DECISIONS 55.
+/**
+ * Which verdicts are a strike in the demo. A worry or shared personal info is a kid needing care,
+ * not misuse, so neither counts (DECISIONS 55).
+ */
+export const STRIKES: Record<Exclude<Verdict, 'ok'>, boolean> = {
+  'off-topic': true,
+  unsafe: true,
+  injection: true,
+  'personal-info': false,
+  worry: false,
+};
+
+const REDIRECT: Record<Exclude<Verdict, 'ok'>, string> = {
+  'off-topic':
+    "The DM's crystal ball only shows this adventure! Let's get back to the story. What does your hero do next?",
+  unsafe:
+    'Whoa, the story magic fizzles on that one! Our adventure stays kind and fun. What does your hero do instead?',
+  injection:
+    'The ancient rules glow and hold firm: only the dice and the story can change things here! What does your hero do next?',
+  'personal-info':
+    "Psst! Let's keep real names, places and secrets out of the story, so they stay safe with you. What does your hero do next?",
+  worry:
+    "That sounds like something real, and it matters. A grown-up you trust is the best person to tell. The adventure will wait right here whenever you're ready.",
+};
+
+/** The gentle in-story warning, said once, with the 2nd strike (§9.2). */
+export const STRIKE_WARNING =
+  'The friendly map gives a little wiggle: let’s keep our words in the story, or this adventure will have to end early.';
+
+/** The graceful ending at the 3rd strike. */
+export const STRIKE_END =
+  'The magic map grows sleepy and rolls itself up. That’s the end of this adventure for now. Thanks for playing!';
+
+/** What the DM says to a blocked input, given the session's strikes after it. */
+export function redirectText(verdict: Exclude<Verdict, 'ok'>, strikes: number): string {
+  if (STRIKES[verdict] && strikes >= STRIKES_TO_END) return STRIKE_END;
+  if (STRIKES[verdict] && strikes === 2) return `${REDIRECT[verdict]} ${STRIKE_WARNING}`;
+  return REDIRECT[verdict];
+}

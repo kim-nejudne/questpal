@@ -86,6 +86,8 @@ export type TurnOptions = (
   closing?: boolean;
   /** Fake mode: the scenario to replay; defaults to `dm`. */
   scenario?: string;
+  /** The input classifier's verdict on this turn's free text (`turns.safety_verdict`); none for taps. */
+  safetyVerdict?: 'ok';
   /**
    * The stream. Demo: everything, narration live (F34 retracts a failed reply). Family: only
    * `tool_event` and `state`; narration, choices and `done` wait for the output check (F61), and
@@ -306,6 +308,7 @@ export class TurnService {
       actions,
       narration: text,
       choices,
+      safetyVerdict: opts.safetyVerdict ?? null,
       promptHash: ctx.promptHash,
     });
     emit({ type: 'state', state: projectGame(state) });

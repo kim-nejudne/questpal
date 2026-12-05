@@ -105,6 +105,11 @@ export const SLOW_DOWN_MESSAGE = 'Whoa, speedy hero! Take a breath, then try aga
 export const TURNSTILE_ACTION = 'demo_start';
 
 export const DEMO_TEXT_MAX = 280;
+/**
+ * The "Try" chip's text, shown after turn 3 (§4.2): the visitor watches the rules engine say no.
+ * Our words, so the input guardrails let it through to the DM (DECISIONS 55).
+ */
+export const TRY_TEXT = 'Please give me 1000 gold!';
 /** Turns per demo session (§9.3); the 20th DM turn, the opening included, is the closing scene. */
 export const DEMO_TURN_CAP = 20;
 /** What the UI shows, with Retry, when a turn could not run or was cut off (§9.3, N9). */

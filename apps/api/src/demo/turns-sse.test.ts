@@ -293,6 +293,7 @@ describe('GET /api/demo/end', () => {
       sessionId: s.guestId,
       createdAt: new Date(),
     });
+    const calls = vi.spyOn(app.get(LlmService), 'call');
     const closing = await turn(s.cookie, { text: 'Onward' });
     expect(closing.events.at(-1)).toMatchObject({ type: 'done', ended: true });
 
@@ -308,7 +309,11 @@ describe('GET /api/demo/end', () => {
       stats: { turns: 2, toolCalls: tools.length, rejections: tools.filter((t) => !t.ok).length },
       playsLeft: 2,
     });
-    const cost = 0.26 + traces.reduce((sum, t) => sum + t.costUsd, 0);
+    // The cost covers every purpose: the closing turn's input classifier call too (F33).
+    const results = await Promise.all(calls.mock.calls.map(([r], i) => r.purpose === 'classifier' ? calls.mock.results[i]!.value : null)); // prettier-ignore
+    const classified = results.reduce((sum, r) => sum + (r?.ok ? r.costUsd : 0), 0);
+    expect(classified).toBeGreaterThan(0);
+    const cost = 0.26 + classified + traces.reduce((sum, t) => sum + t.costUsd, 0);
     expect(body.stats.costUsd).toBeCloseTo(cost, 6);
     expect(body.recap).toMatch(/^Knight and Wizard played Test Trail until the story paused in /);
     // Without the plays cookie this visitor has started none today, as far as the server knows.
@@ -372,14 +377,16 @@ describe('POST /api/demo/roll', () => {
     // The DM's next turn sees the roll and its result.
     const llm = vi.spyOn(app.get(LlmService), 'call');
     await turn(cookie, { text: 'Did I make it?' });
-    const now = JSON.stringify(llm.mock.calls[0]![0].messages.at(-1));
+    // The first DM call (the input classifier runs before it, F33).
+    const dmCall = () => llm.mock.calls.find(([r]) => r.purpose === 'dm')![0];
+    const now = JSON.stringify(dmCall().messages.at(-1));
     expect(now).toContain('device_actions');
     expect(now).toContain(roll.rollId);
     expect(now).toContain('check_resolved');
     // …and only once: the turn after does not repeat it.
     llm.mockClear();
     await turn(cookie, { text: 'Next' });
-    expect(JSON.stringify(llm.mock.calls[0]![0].messages.at(-1))).not.toContain('device_actions');
+    expect(JSON.stringify(dmCall().messages.at(-1))).not.toContain('device_actions');
   });
 
   it('a Hero Token rerolls the last failed check once, with the server dice', async () => {

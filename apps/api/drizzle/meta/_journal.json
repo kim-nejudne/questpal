@@ -43,6 +43,13 @@
       "when": 1796454135069,
       "tag": "0005_visitor_limits",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796455086854,
+      "tag": "0006_safety_flags",
+      "breakpoints": true
     }
   ]
 }

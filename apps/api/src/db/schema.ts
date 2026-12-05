@@ -311,3 +311,24 @@ export const turns = pgTable(
   },
   (t) => [index('turns_playthrough_idx').on(t.playthroughId, t.roundNo)],
 );
+
+// §6/§10.1: one row per blocked input (and, from F34, failed output). Codes only: `details` never
+// holds player or model text, so blocked personal info is kept only as its verdict (§7.10).
+// `ref` is split into typed columns (DECISIONS 55); a guest's flags go with its session (§9.6).
+export const safetyFlags = pgTable(
+  'safety_flags',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    guestSessionId: uuid('guest_session_id').references(() => guestSessions.id, fk),
+    turnId: uuid('turn_id'),
+    kind: text('kind', { enum: ['input', 'name', 'output'] }).notNull(),
+    verdict: text('verdict').notNull(),
+    details: jsonb('details').$type<{ stage: 'code' | 'classifier'; rule?: string; llmCallId?: string }>(), // prettier-ignore
+    reviewedAt: at('reviewed_at'),
+    createdAt: at('created_at').notNull().defaultNow(),
+  },
+  (t) => [
+    index('safety_flags_guest_idx').on(t.guestSessionId),
+    index('safety_flags_created_idx').on(t.createdAt),
+  ],
+);
