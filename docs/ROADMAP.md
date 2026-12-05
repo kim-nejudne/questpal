@@ -114,12 +114,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F43 Evals workflow
 
-- [ ] F44 Lab page
-  - Spec: 11. Eval plan (11.2 Pass thresholds); 8. Measurement plan; 4. Screens (4.1 Screen list)
-  - Depends: F43
-  - Done when:
-    - `/lab` (public): latest score per suite and model against its threshold, score history per prompt version, spend per category (totals only), live cache hit rate; data from public `GET /api/lab` (no transcripts, no costs per visitor)
-  - Tests: `lab.test.ts` — the API returns only aggregates; playtest `lab` at 390×844 and 1280×800
+- [x] F44 Lab page
 
 ## M8 — Generation pipeline
 
@@ -420,6 +415,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 ## Backlog
 
+- `pnpm dev` (seen F44, earlier too): Turbopack can't resolve `packages/shared/src/index.ts`'s `./x.js` re-exports, so every page answers 500 in dev; `pnpm start` works. Try `turbopack.resolveExtensions`/`extensionAlias` or `transpilePackages` in `apps/web/next.config.ts`
 - Autopilot morning report (F43, Kim: sessions may not edit `scripts/autopilot.sh`): list failed `evals.yml` runs since the last report, as §11.3 says (today they show only in the Actions tab)
 - Evals (F40): `pnpm eval --post <results.json>` to re-post a live run whose ingest failed (today Kim posts its fields by hand), and a server-side rate limit on the eval token routes if the token is ever short-lived or shared
 - `/admin` testing card (F40): show the eval ledger (sum of `eval_runs.cost_usd`) instead of the API's own `testing` spend, which is always $0

@@ -14,6 +14,7 @@ import { DemoModule } from './demo/demo.module.js';
 import type { DemoLimitsConfig } from './demo/limits.js';
 import { TEST_SECRET_PASS } from './demo/turnstile.js';
 import { FlagsModule } from './flags/flags.module.js';
+import { LabModule } from './lab/lab.module.js';
 import { HealthController } from './health.controller.js';
 import { LlmModule } from './llm/llm.module.js';
 import { PlayModule } from './play/play.module.js';
@@ -62,6 +63,7 @@ export class AppModule {
         AuthModule.forRoot(auth),
         AdminModule,
         EvalsModule.forRoot(evalIngestToken),
+        LabModule,
         ScheduleModule.forRoot(),
         RetentionModule,
       ],

@@ -83,7 +83,40 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 - [ ] F43: Actions → Evals → Run workflow, suite `classifiers` · ≈$0.03; injection and personal-info recall ≥0.95 and false positives ≤0.05 in the log (soft, they show but don't fail)
 - [ ] F43: after a push touching `packages/prompts/**`, check Actions → Evals · exactly one `live dm-smoke on sonnet` run for that push, ≈$0.25
 
+- [ ] F44: after the deploy, open https://questpal.kimnejudne.dev/lab on your phone and a laptop, and `curl -sI https://questpal.kimnejudne.dev/api/lab` · the page loads through the Vercel rewrite (spend totals against $45/$25/$19/$3, "No eval runs yet" until a live run is posted), the header says `cache-control: public, max-age=60`; after F43's first live run, its suite shows with today's date, its scores against the targets and its run cost, and nothing on the page reads as a per-visitor number
 <!-- entries below, newest first -->
+
+## F44 — Lab page (2026-12-05)
+**What changed:**
+- **`GET /api/lab`**: public, no cookie, `Cache-Control: public, max-age=60`, served by a new `apps/api/src/lab/lab.module.ts`. Its type is `LabData` in `packages/shared/src/evals.ts`. It returns:
+  - `suites`: per (suite, model), one entry per prompt hash, newest first, each with its newest run's scores, run cost, git sha and date plus the run count. `versions[0]` is the latest score;
+  - `spend`: lifetime total per category against its lifetime cap. Testing is the eval ledger (the sum of `eval_runs.cost_usd`);
+  - `cache`: the cached share of DM input tokens over the last 7 days, or null with no DM call.
+- `LabService` keeps its answer in memory for 60 s (from `CLOCK`), so the anonymous route reaches the database at most once a minute. Metric keys that are no longer in `EVAL_METRICS` are dropped.
+- **`/lab`** (`apps/web/src/app/lab/`): the account layout with the numbers in the inspector register.
+  - **Latest scores:** each metric shows pass ✅ or fail ✋ in words, then value, target (≥/≤ from §11.2, or "shown only"), n, and the previous prompt version's value as "was …".
+  - **History by prompt version:** per version, its 8-character hash, date, runs, pass count and run cost.
+  - **Spend per category:** "$x of $cap" with a bar.
+  - **Prompt cache:** the hit rate.
+  - It has loading, error with Try again, and empty ("No eval runs yet", "No DM calls yet") states.
+- Tests:
+  - `apps/api/src/lab/lab.test.ts` (4): the HTTP reply is exactly the aggregates (latest per suite and model, history per version with run counts, released spend not counted, the 7-day DM-only cache rate); no session id, tool name or argument, model text or per-call cost appears in it; the empty database; the 60 s memo and the unknown-metric filter.
+  - `apps/web/src/app/lab/lab-panel.test.tsx` (5).
+- Playtest `scripts/playtest/lab.ts` at 390×844 and 1280×800: the landing's /lab link, the real API's empty state, a route-mocked populated view, no horizontal scroll, 48 px targets, the error and retry, and no console errors.
+
+**Decisions:** DECISIONS 66 covers the endpoint and its cache, what a prompt version is, before/after as "was", which spend numbers are public, how the cache rate is computed and what the reply never carries.
+
+**New dependencies:** none
+
+**Notes for next session:**
+- Review: spec, engine/spend, kid-safety and UI reviews had no Must-fix. Applied: the in-process 60 s memo (an anonymous route could otherwise keep Neon awake), testing spend from `eval_runs` alone (matches the runner's ledger, so nothing is counted twice), and dropping unknown metric keys. Not applied:
+  - rounding the public demo spend (§8 asks for totals);
+  - hiding the hit rate at very low call counts (no ids or text, so low risk);
+  - `--insp-font-size` not scaling with text size (a shared token, which also affects the landing and the 🔧 panel).
+- `pnpm dev` still serves 500 on every page (Turbopack and `packages/shared`'s `.js` re-exports). The playtest ran against `pnpm start`, as CI does. This is in Backlog.
+- The `/admin` testing card still shows the API's own testing spend (Backlog, F40). `/lab` shows the eval ledger.
+
+**How to try it:** `pnpm build && pnpm start`, then open http://localhost:3000/lab (empty until a run is posted) and run `curl -s localhost:3000/api/lab`. To see it populated: `pnpm playtest lab` writes screenshots to `.playtest/lab/`. Tests: `pnpm exec vitest run apps/api/src/lab apps/web/src/app/lab`.
 
 ## F43 — Evals workflow (2026-12-05)
 **What changed:**

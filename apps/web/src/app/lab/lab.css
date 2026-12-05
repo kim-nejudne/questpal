@@ -1,0 +1,86 @@
+/* /lab (DESIGN.md "Parent and admin screens"): one column in the account layout; scores, spend and
+   the cache rate in the inspector register. */
+.lab-page > a {
+  min-height: 48px;
+  display: inline-flex;
+  align-items: center;
+}
+.lab-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.lab-section h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-tight);
+}
+.lab-card {
+  margin: 0;
+  border-radius: var(--radius-card);
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.lab-card h3 {
+  margin: 0;
+  font-size: inherit;
+  font-weight: var(--weight-bold);
+}
+.lab-meta {
+  color: var(--insp-muted);
+  overflow-wrap: anywhere;
+}
+.lab-scores,
+.lab-versions,
+.lab-spend {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.lab-scores li,
+.lab-versions li,
+.lab-spend li {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.lab-metric {
+  font-family: var(--font-body);
+  font-weight: var(--weight-bold);
+}
+.lab-ok,
+.lab-fail {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-weight: var(--weight-bold);
+}
+.lab-ok {
+  color: var(--insp-ok);
+}
+.lab-fail {
+  color: var(--insp-reject);
+}
+.lab-bar {
+  display: block;
+  height: var(--space-2);
+  border-radius: var(--space-1);
+  background: var(--insp-bg);
+  border: 1px solid var(--insp-border);
+  overflow: hidden;
+}
+.lab-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--insp-accent);
+}
+.lab-big {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+}

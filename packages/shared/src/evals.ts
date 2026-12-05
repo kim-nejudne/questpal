@@ -1,6 +1,6 @@
 // Eval metrics, their §11.2 thresholds, and what an eval run posts to the API (spec §11, §7.14).
 import { z } from 'zod';
-import { MODELS } from './models.js';
+import { MODELS, type ModelId } from './models.js';
 
 export type EvalGate = 'hard' | 'soft' | 'report';
 
@@ -67,3 +67,29 @@ export type EvalRunIngest = z.infer<typeof EvalRunIngest>;
 
 /** `GET /api/admin/eval-runs/ledger`: testing spend so far, summed from `eval_runs`. */
 export type EvalLedger = { spentUsd: number; capUsd: number };
+
+/** One prompt version of a suite on a model: its newest run, and how many runs it had. */
+export type LabVersion = {
+  promptHash: string;
+  runs: number;
+  /** ISO time of the newest run. */
+  lastRunAt: string;
+  /** What the newest run cost (the eval's own cost, never a visitor's). */
+  costUsd: number;
+  gitSha: string;
+  scores: Partial<Record<EvalMetric, EvalScore>>;
+};
+
+/** `GET /api/lab` (public, spec §4.1, §8): aggregates only, no transcript and no per-visitor cost. */
+export type LabData = {
+  /** `versions` newest first, so `versions[0]` is the latest score. */
+  suites: { suite: string; model: ModelId; versions: LabVersion[] }[];
+  /** Lifetime totals per category against its lifetime cap. */
+  spend: {
+    category: 'demo' | 'family' | 'testing' | 'reserve';
+    spentUsd: number;
+    capUsd: number;
+  }[];
+  /** Cached share of DM input tokens over the last `days` days; null with no DM calls. */
+  cache: { days: number; calls: number; hitRate: number | null };
+};
