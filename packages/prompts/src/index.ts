@@ -11,6 +11,7 @@ export const PROMPT_NAMES = [
   'output-check',
   'summary',
   'recap',
+  'memory-gen',
   'judge',
   'generation-gate',
   'generation',

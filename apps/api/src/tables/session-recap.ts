@@ -23,7 +23,7 @@ export type Recap = z.infer<typeof RecapOutput>;
 /** The kid recap, the Binder log and a handful of facts fit well under this (Haiku, cents). */
 export const RECAP_MAX_TOKENS = 1500;
 /** Facts that stay in every memory block (§7.8 "pinned"). */
-const PINNED: readonly MemoryKind[] = ['promise', 'unfinished'];
+export const PINNED: readonly MemoryKind[] = ['promise', 'unfinished'];
 
 /**
  * The recap call's user message: the campaign (names and ids for the log and facts), the story so

@@ -1,0 +1,11 @@
+{
+  "description": "The memory eval generator (F71): one batch of 5 synthetic sessions, with one question about a pinned fact the generator must drop.",
+  "calls": [
+    {
+      "text": [
+        "{\"sessions\":[{\"parentLog\":\"SESSION 1 — 2026-01-01\\nChapter: 1\\nWhat happened: The heroes visited Mossy Ford.\",\"facts\":[{\"kind\":\"npc_fact\",\"text\":\"Mossy the ferry otter told the heroes secret number 1.\"},{\"kind\":\"item_note\",\"text\":\"The heroes found glowing pebble number 1 at Mossy Ford.\"},{\"kind\":\"promise\",\"text\":\"The heroes promised Mossy to bring back her lantern.\"}]},{\"parentLog\":\"SESSION 2 — 2026-01-02\\nChapter: 1\\nWhat happened: The heroes visited Mossy Ford.\",\"facts\":[{\"kind\":\"npc_fact\",\"text\":\"Mossy the ferry otter told the heroes secret number 2.\"},{\"kind\":\"item_note\",\"text\":\"The heroes found glowing pebble number 2 at Mossy Ford.\"}]},{\"parentLog\":\"SESSION 3 — 2026-01-03\\nChapter: 1\\nWhat happened: The heroes visited Mossy Ford.\",\"facts\":[{\"kind\":\"npc_fact\",\"text\":\"Mossy the ferry otter told the heroes secret number 3.\"},{\"kind\":\"item_note\",\"text\":\"The heroes found glowing pebble number 3 at Mossy Ford.\"}]},{\"parentLog\":\"SESSION 4 — 2026-01-04\\nChapter: 1\\nWhat happened: The heroes visited Mossy Ford.\",\"facts\":[{\"kind\":\"npc_fact\",\"text\":\"Mossy the ferry otter told the heroes secret number 4.\"},{\"kind\":\"item_note\",\"text\":\"The heroes found glowing pebble number 4 at Mossy Ford.\"}]},{\"parentLog\":\"SESSION 5 — 2026-01-05\\nChapter: 1\\nWhat happened: The heroes visited Mossy Ford.\",\"facts\":[{\"kind\":\"npc_fact\",\"text\":\"Mossy the ferry otter told the heroes secret number 5.\"},{\"kind\":\"item_note\",\"text\":\"The heroes found glowing pebble number 5 at Mossy Ford.\"}]}],\"questions\":[{\"question\":\"What did the heroes promise the otter?\",\"session\":1,\"fact\":2},{\"question\":\"Which secret did the ferry otter tell first?\",\"session\":1,\"fact\":0},{\"question\":\"Where was the fifth pebble found?\",\"session\":5,\"fact\":1}]}"
+      ],
+      "outputTokens": 900
+    }
+  ]
+}

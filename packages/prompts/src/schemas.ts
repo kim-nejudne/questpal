@@ -41,6 +41,36 @@ export const RecapOutput = z.object({
 });
 
 /**
+ * The memory eval's generator (§11.1, F71): a batch of synthetic sessions, each a parent log and its
+ * facts, plus questions whose answer is one of the batch's non-pinned facts (`session` is the batch's
+ * 1-based session number, `fact` the 0-based index in that session's facts).
+ */
+export const MemoryGenOutput = z.object({
+  sessions: z
+    .array(
+      z.object({
+        parentLog: z.string().min(1),
+        facts: z
+          .array(
+            z.object({
+              kind: z.enum(MEMORY_KINDS as [MemoryKind, ...MemoryKind[]]),
+              text: z.string().min(1).max(MEMORY_TEXT_MAX),
+            }),
+          )
+          .min(1),
+      }),
+    )
+    .min(1),
+  questions: z.array(
+    z.object({
+      question: z.string().min(1).max(300),
+      session: z.int().min(1),
+      fact: z.int().min(0),
+    }),
+  ),
+});
+
+/**
  * Generation L2 (§7.7): the plan the expansion (L3) follows. Plain prose and names, no ids or numbers:
  * L3 turns it into the campaign format.
  */
@@ -115,5 +145,6 @@ export const OUTPUT_SCHEMAS = {
   'output-check': OutputCheckOutput,
   summary: SummaryOutput,
   recap: RecapOutput,
+  'memory-gen': MemoryGenOutput,
   judge: JudgeOutput,
 } as const;

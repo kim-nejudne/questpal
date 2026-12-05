@@ -1,0 +1,2332 @@
+{
+  "description": "100 synthetic sessions from the seeded template (pnpm eval memory-gen), the stand-in until the Haiku dispatch job's output is committed.",
+  "source": "template",
+  "sessions": [
+    {
+      "parentLog": "SESSION 1 — 2026-01-10\nChapter: 1\nWhat happened: The heroes travelled to Lantern Hill. They met Wick Fernwhistle the squirrel postmaster and Puddle Stillwater the fox tailor. The heroes found a tiny bell made of ice at Puddlebrook bridge; it glows when danger is near. They faced a gang of mischievous crows and talked their way past with a joke.\nWhere we stopped: At the edge of Lantern Hill, the heroes were about to return a borrowed umbrella.\nHero — Wren, protector, level 1 | HP 7/12 | gold 29 | Hero Tokens 1\nHero — Juniper, trickster, level 1 | HP 6/10 | gold 35 | Hero Tokens 0\nItems and potions: a never-empty biscuit tin, 1 healing potion\nFriends made / enemies met: Wick Fernwhistle, Puddle Stillwater; a bossy scarecrow\nUnfinished business: none\nDM notes (secret): something is watching from Lantern Hill: a sulky troll.",
+      "facts": [
+        {
+          "kind": "item_note",
+          "text": "The heroes found a tiny bell made of ice at Puddlebrook bridge; it glows when danger is near."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Puddle Stillwater is the older cousin of Fenn Honeyrind and visits every market day."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Thistle Stillwater is the older cousin of Mossy Pebbletoe and visits every market day."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Fenn Gladhand collects seashells and keeps them in the bathtub."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 2 — 2026-01-17\nChapter: 1\nWhat happened: The heroes travelled to Starfall Meadow. They met Bram Mudlark the mole miner and Tansy Stillwater the mole miner. The way into the Old Quarry is guarded by a sleepy dragon, who let in only travellers who sing. They faced a sleepy dragon and talked their way past with a joke.\nWhere we stopped: At the edge of the Snoring Woods, the heroes were about to fix the broken windmill sail.\nHero — Wren, protector, level 1 | HP 12/12 | gold 38 | Hero Tokens 2\nHero — Juniper, trickster, level 1 | HP 11/10 | gold 39 | Hero Tokens 0\nItems and potions: a humming teapot, 1 healing potion\nFriends made / enemies met: Bram Mudlark, Tansy Stillwater; a sulky troll\nUnfinished business: Nobody knows yet who left a feather quill that writes by itself on the doorstep at Starfall Meadow.\nDM notes (secret): something is watching from the Old Quarry: three pie goblins.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "The way into the Old Quarry is guarded by a sleepy dragon, who let in only travellers who sing."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Tansy Stillwater knows the secret password to the Snoring Woods: \"blackberry tarts at midnight\"."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Hazel Fernwhistle is the older cousin of Bobbin Stillwater and visits every market day."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Bobbin Copperkettle is the older cousin of Quill Copperkettle and visits every market day."
+        },
+        {
+          "kind": "unfinished",
+          "text": "Nobody knows yet who left a feather quill that writes by itself on the doorstep at Starfall Meadow."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 3 — 2026-01-24\nChapter: 1\nWhat happened: The heroes travelled to Oakhollow market. They met Fenn Stillwater the toad innkeeper and Tansy Gladhand the heron lighthouse keeper. Fenn Stillwater collects seashells and keeps them in the bathtub. They faced a hungry swamp eel and talked their way past with a joke.\nWhere we stopped: At the edge of Cobweb Tower, the heroes were about to find the missing bridge plank.\nHero — Wren, protector, level 1 | HP 9/12 | gold 8 | Hero Tokens 0\nHero — Juniper, trickster, level 1 | HP 8/10 | gold 19 | Hero Tokens 2\nItems and potions: a humming teapot, 1 healing potion\nFriends made / enemies met: Fenn Stillwater, Tansy Gladhand; a bossy scarecrow\nUnfinished business: none\nDM notes (secret): something is watching from the Sunken Library: a sleepy dragon.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Fenn Stillwater collects seashells and keeps them in the bathtub."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Tansy Gladhand knows the secret password to the Old Quarry: \"plum pies at midnight\"."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Marlo Mudlark is scared of deep water and hides on the highest shelf whenever it comes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Dot Gladhand is the older cousin of Wick Fernwhistle and visits every market day."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 4 — 2026-01-31\nChapter: 1\nWhat happened: The heroes travelled to the Sunken Library. They met Bobbin Fernwhistle the toad innkeeper and Wick Gladhand the owl librarian. Bobbin Fernwhistle is scared of geese and hides up the nearest tree whenever it comes. They faced a sleepy dragon and talked their way past with a joke.\nWhere we stopped: At the edge of the Whistling Mill, the heroes were about to return a borrowed umbrella.\nHero — Wren, protector, level 1 | HP 7/12 | gold 19 | Hero Tokens 2\nHero — Juniper, trickster, level 1 | HP 6/10 | gold 12 | Hero Tokens 1\nItems and potions: a brass compass that points to lost things, 1 healing potion\nFriends made / enemies met: Bobbin Fernwhistle, Wick Gladhand; a sulky troll\nUnfinished business: none\nDM notes (secret): something is watching from the Clockwork Barn: a hungry swamp eel.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Bobbin Fernwhistle is scared of geese and hides up the nearest tree whenever it comes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Wick Gladhand owes the heroes a favour for rescuing a homesick snail near Gooseberry Island."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Quill Underbough collects bottle caps and keeps them in a boot."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Pip Honeyrind knows the secret password to the Sunken Library: \"acorn bread at midnight\"."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 5 — 2026-02-07\nChapter: 1\nWhat happened: The heroes travelled to Starfall Meadow. They met Puddle Pebbletoe the heron lighthouse keeper and Wick Pebbletoe the hedgehog baker. Puddle Pebbletoe bakes honey buns every morning and leaves one on the windowsill for the heroes. They faced a gang of mischievous crows and talked their way past with a joke.\nWhere we stopped: At the edge of Lantern Hill, the heroes were about to deliver a letter to the lighthouse.\nHero — Wren, protector, level 1 | HP 9/12 | gold 26 | Hero Tokens 2\nHero — Juniper, trickster, level 1 | HP 8/10 | gold 14 | Hero Tokens 1\nItems and potions: a never-empty biscuit tin, 1 healing potion\nFriends made / enemies met: Puddle Pebbletoe, Wick Pebbletoe; a sleepy dragon\nUnfinished business: none\nDM notes (secret): something is watching from the Snoring Woods: a gang of mischievous crows.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Puddle Pebbletoe bakes honey buns every morning and leaves one on the windowsill for the heroes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Wick Pebbletoe collects pressed flowers and keeps them in a heavy book."
+        },
+        {
+          "kind": "item_note",
+          "text": "Hazel Mudlark gave the heroes a tiny bell made of ice, which shrinks to fit in a pocket."
+        },
+        {
+          "kind": "item_note",
+          "text": "Tansy Honeyrind gave the heroes a spoon that sings lullabies, which whispers the way home."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 6 — 2026-02-14\nChapter: 1\nWhat happened: The heroes travelled to the Snoring Woods. They met Tilly Stillwater the rabbit gardener and Tilly Fernwhistle the mole miner. Tilly Stillwater bakes acorn bread every morning and leaves one on the windowsill for the heroes. They faced a sulky troll and talked their way past with a joke.\nWhere we stopped: At the edge of Mossy Ford, the heroes were about to find out who keeps ringing the bell at night.\nHero — Wren, protector, level 1 | HP 9/12 | gold 2 | Hero Tokens 2\nHero — Juniper, trickster, level 1 | HP 8/10 | gold 8 | Hero Tokens 2\nItems and potions: a feather quill that writes by itself, 1 healing potion\nFriends made / enemies met: Tilly Stillwater, Tilly Fernwhistle; a hungry swamp eel\nUnfinished business: none\nDM notes (secret): something is watching from Puddlebrook bridge: a sulky troll.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Tilly Stillwater bakes acorn bread every morning and leaves one on the windowsill for the heroes."
+        },
+        {
+          "kind": "item_note",
+          "text": "Tilly Fernwhistle gave the heroes a never-empty biscuit tin, which warms cold hands."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Pip Stillwater knows the secret password to Oakhollow market: \"plum pies at midnight\"."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Pip Gladhand knows the secret password to Starfall Meadow: \"cheese scones at midnight\"."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 7 — 2026-02-21\nChapter: 1\nWhat happened: The heroes travelled to Lantern Hill. They met Pip Mudlark the owl librarian and Tilly Copperkettle the hedgehog baker. The heroes found a glowing pebble at Bramble Cave; it whispers the way home. They faced a bossy scarecrow and talked their way past with a joke.\nWhere we stopped: At the edge of Oakhollow market, the heroes were about to find the missing bridge plank.\nHero — Wren, protector, level 1 | HP 10/12 | gold 21 | Hero Tokens 2\nHero — Juniper, trickster, level 1 | HP 9/10 | gold 1 | Hero Tokens 1\nItems and potions: a tiny bell made of ice, 1 healing potion\nFriends made / enemies met: Pip Mudlark, Tilly Copperkettle; three pie goblins\nUnfinished business: Nobody knows yet who left a jar of captured moonlight on the doorstep at Lantern Hill.\nDM notes (secret): something is watching from the Clockwork Barn: three pie goblins.",
+      "facts": [
+        {
+          "kind": "item_note",
+          "text": "The heroes found a glowing pebble at Bramble Cave; it whispers the way home."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "The way into Lantern Hill is guarded by three pie goblins, who let in only travellers who sing."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "The way into the Snoring Woods is guarded by a gang of mischievous crows, who let in only travellers who sing."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Clover Mudlark owes the heroes a favour for rescuing a stuck kitten near Cobweb Tower."
+        },
+        {
+          "kind": "unfinished",
+          "text": "Nobody knows yet who left a jar of captured moonlight on the doorstep at Lantern Hill."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 8 — 2026-02-28\nChapter: 1\nWhat happened: The heroes travelled to the Glass Marsh. They met Nettle Underbough the otter ferry keeper and Bram Honeyrind the fox tailor. The way into Cobweb Tower is guarded by a bossy scarecrow, who let in only travellers who sing. They faced a hungry swamp eel and talked their way past with a joke.\nWhere we stopped: At the edge of the Snoring Woods, the heroes were about to find the missing bridge plank.\nHero — Wren, protector, level 1 | HP 9/12 | gold 16 | Hero Tokens 1\nHero — Juniper, trickster, level 1 | HP 8/10 | gold 19 | Hero Tokens 1\nItems and potions: a jar of captured moonlight, 1 healing potion\nFriends made / enemies met: Nettle Underbough, Bram Honeyrind; three pie goblins\nUnfinished business: The heroes promised Nettle Underbough to bring back a lost lantern.\nDM notes (secret): something is watching from the Old Quarry: a sleepy dragon.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "The way into Cobweb Tower is guarded by a bossy scarecrow, who let in only travellers who sing."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Bram Honeyrind owes the heroes a favour for rescuing a homesick snail near Oakhollow market."
+        },
+        {
+          "kind": "item_note",
+          "text": "The heroes found a silver acorn at the Sunken Library; it makes the holder float a little."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Hazel Stillwater collects old keys and keeps them in a velvet bag."
+        },
+        {
+          "kind": "promise",
+          "text": "The heroes promised Nettle Underbough to bring back a lost lantern."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 9 — 2026-03-07\nChapter: 2\nWhat happened: The heroes travelled to the Snoring Woods. They met Hazel Gladhand the mole miner and Quill Copperkettle the heron lighthouse keeper. Hazel Gladhand gave the heroes a tiny bell made of ice, which warms cold hands. They faced a hungry swamp eel and talked their way past with a joke.\nWhere we stopped: At the edge of the Snoring Woods, the heroes were about to deliver a letter to the lighthouse.\nHero — Wren, protector, level 1 | HP 7/12 | gold 4 | Hero Tokens 0\nHero — Juniper, trickster, level 1 | HP 6/10 | gold 3 | Hero Tokens 2\nItems and potions: a tiny bell made of ice, 1 healing potion\nFriends made / enemies met: Hazel Gladhand, Quill Copperkettle; a sulky troll\nUnfinished business: none\nDM notes (secret): something is watching from Starfall Meadow: three pie goblins.",
+      "facts": [
+        {
+          "kind": "item_note",
+          "text": "Hazel Gladhand gave the heroes a tiny bell made of ice, which warms cold hands."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Quill Copperkettle is scared of the dark and hides behind the bakery ovens whenever it comes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "The way into Oakhollow market is guarded by a sleepy dragon, who let in only travellers who sing."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "The way into Mossy Ford is guarded by a sleepy dragon, who let in only travellers who sing."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 10 — 2026-03-14\nChapter: 2\nWhat happened: The heroes travelled to Lantern Hill. They met Bram Fernwhistle the owl librarian and Bobbin Pebbletoe the owl librarian. Bram Fernwhistle gave the heroes a pair of squeaky boots, which turns rain into soap bubbles. They faced a sleepy dragon and talked their way past with a joke.\nWhere we stopped: At the edge of Gooseberry Island, the heroes were about to find the missing bridge plank.\nHero — Wren, protector, level 1 | HP 8/12 | gold 25 | Hero Tokens 0\nHero — Juniper, trickster, level 1 | HP 7/10 | gold 5 | Hero Tokens 0\nItems and potions: a humming teapot, 1 healing potion\nFriends made / enemies met: Bram Fernwhistle, Bobbin Pebbletoe; a hungry swamp eel\nUnfinished business: none\nDM notes (secret): something is watching from Lantern Hill: a sulky troll.",
+      "facts": [
+        {
+          "kind": "item_note",
+          "text": "Bram Fernwhistle gave the heroes a pair of squeaky boots, which turns rain into soap bubbles."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Bobbin Pebbletoe is the older cousin of Sage Pebbletoe and visits every market day."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Fenn Fernwhistle collects seashells and keeps them in the bathtub."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Bobbin Gladhand bakes acorn bread every morning and leaves one on the windowsill for the heroes."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 11 — 2026-03-21\nChapter: 2\nWhat happened: The heroes travelled to Puddlebrook bridge. They met Thistle Pebbletoe the squirrel postmaster and Wick Mudlark the toad innkeeper. Thistle Pebbletoe is scared of thunder and hides under the dock whenever it comes. They faced a bossy scarecrow and talked their way past with a joke.\nWhere we stopped: At the edge of Oakhollow market, the heroes were about to fix the broken windmill sail.\nHero — Wren, protector, level 1 | HP 10/12 | gold 25 | Hero Tokens 2\nHero — Juniper, trickster, level 1 | HP 9/10 | gold 21 | Hero Tokens 1\nItems and potions: a brass compass that points to lost things, 1 healing potion\nFriends made / enemies met: Thistle Pebbletoe, Wick Mudlark; a gang of mischievous crows\nUnfinished business: The heroes promised Thistle Pebbletoe to deliver a letter to the lighthouse.\nDM notes (secret): something is watching from Lantern Hill: a gang of mischievous crows.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Thistle Pebbletoe is scared of thunder and hides under the dock whenever it comes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Wick Mudlark is the older cousin of Puddle Pebbletoe and visits every market day."
+        },
+        {
+          "kind": "item_note",
+          "text": "Bobbin Pebbletoe gave the heroes a pair of squeaky boots, which warms cold hands."
+        },
+        {
+          "kind": "item_note",
+          "text": "Mossy Fernwhistle gave the heroes a spoon that sings lullabies, which opens any wooden door."
+        },
+        {
+          "kind": "promise",
+          "text": "The heroes promised Thistle Pebbletoe to deliver a letter to the lighthouse."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 12 — 2026-03-28\nChapter: 2\nWhat happened: The heroes travelled to Puddlebrook bridge. They met Quill Honeyrind the otter ferry keeper and Rook Underbough the toad innkeeper. Quill Honeyrind is the older cousin of Mossy Honeyrind and visits every market day. They faced three pie goblins and talked their way past with a joke.\nWhere we stopped: At the edge of the Glass Marsh, the heroes were about to find out who keeps ringing the bell at night.\nHero — Wren, protector, level 2 | HP 7/12 | gold 29 | Hero Tokens 1\nHero — Juniper, trickster, level 2 | HP 6/10 | gold 4 | Hero Tokens 0\nItems and potions: a silver acorn, 1 healing potion\nFriends made / enemies met: Quill Honeyrind, Rook Underbough; a sleepy dragon\nUnfinished business: none\nDM notes (secret): something is watching from the Clockwork Barn: a sleepy dragon.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Quill Honeyrind is the older cousin of Mossy Honeyrind and visits every market day."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Rook Underbough knows the secret password to the Sunken Library: \"cheese scones at midnight\"."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Sage Stillwater collects lost socks and keeps them in the chimney."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Nettle Fernwhistle collects pressed flowers and keeps them in a heavy book."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 13 — 2026-04-04\nChapter: 2\nWhat happened: The heroes travelled to the Snoring Woods. They met Thistle Mudlark the fox tailor and Wick Pebbletoe the hedgehog baker. The way into Puddlebrook bridge is guarded by a sleepy dragon, who let in only travellers who sing. They faced a gang of mischievous crows and talked their way past with a joke.\nWhere we stopped: At the edge of the Clockwork Barn, the heroes were about to fix the broken windmill sail.\nHero — Wren, protector, level 2 | HP 7/12 | gold 1 | Hero Tokens 1\nHero — Juniper, trickster, level 2 | HP 6/10 | gold 4 | Hero Tokens 0\nItems and potions: a humming teapot, 1 healing potion\nFriends made / enemies met: Thistle Mudlark, Wick Pebbletoe; a hungry swamp eel\nUnfinished business: none\nDM notes (secret): something is watching from Puddlebrook bridge: a hungry swamp eel.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "The way into Puddlebrook bridge is guarded by a sleepy dragon, who let in only travellers who sing."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Wick Pebbletoe knows the secret password to the Clockwork Barn: \"blackberry tarts at midnight\"."
+        },
+        {
+          "kind": "item_note",
+          "text": "Marlo Honeyrind gave the heroes a silver acorn, which makes the holder float a little."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Ember Pebbletoe is scared of deep water and hides on the highest shelf whenever it comes."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 14 — 2026-04-11\nChapter: 2\nWhat happened: The heroes travelled to Oakhollow market. They met Sorrel Copperkettle the badger blacksmith and Mossy Underbough the mole miner. The heroes found a never-empty biscuit tin at Starfall Meadow; it lets the holder talk to frogs. They faced a sulky troll and talked their way past with a joke.\nWhere we stopped: At the edge of Starfall Meadow, the heroes were about to find the missing bridge plank.\nHero — Wren, protector, level 2 | HP 8/12 | gold 40 | Hero Tokens 1\nHero — Juniper, trickster, level 2 | HP 7/10 | gold 30 | Hero Tokens 0\nItems and potions: a never-empty biscuit tin, 1 healing potion\nFriends made / enemies met: Sorrel Copperkettle, Mossy Underbough; a bossy scarecrow\nUnfinished business: none\nDM notes (secret): something is watching from Gooseberry Island: a sulky troll.",
+      "facts": [
+        {
+          "kind": "item_note",
+          "text": "The heroes found a never-empty biscuit tin at Starfall Meadow; it lets the holder talk to frogs."
+        },
+        {
+          "kind": "item_note",
+          "text": "Mossy Underbough gave the heroes a never-empty biscuit tin, which lets the holder talk to frogs."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Clover Stillwater is scared of the dark and hides behind the bakery ovens whenever it comes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Quill Pebbletoe is the older cousin of Wick Mudlark and visits every market day."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 15 — 2026-04-18\nChapter: 2\nWhat happened: The heroes travelled to the Old Quarry. They met Clover Copperkettle the fox tailor and Thistle Honeyrind the heron lighthouse keeper. Clover Copperkettle collects bottle caps and keeps them in a boot. They faced a sleepy dragon and talked their way past with a joke.\nWhere we stopped: At the edge of Puddlebrook bridge, the heroes were about to fix the broken windmill sail.\nHero — Wren, protector, level 2 | HP 7/12 | gold 4 | Hero Tokens 1\nHero — Juniper, trickster, level 2 | HP 6/10 | gold 23 | Hero Tokens 1\nItems and potions: a kite that flies without wind, 1 healing potion\nFriends made / enemies met: Clover Copperkettle, Thistle Honeyrind; a gang of mischievous crows\nUnfinished business: none\nDM notes (secret): something is watching from Mossy Ford: a hungry swamp eel.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Clover Copperkettle collects bottle caps and keeps them in a boot."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Thistle Honeyrind collects pressed flowers and keeps them in a heavy book."
+        },
+        {
+          "kind": "item_note",
+          "text": "The heroes found a jar of captured moonlight at Cobweb Tower; it lets the holder talk to frogs."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "The way into the Glass Marsh is guarded by a hungry swamp eel, who let in only travellers who sing."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 16 — 2026-04-25\nChapter: 2\nWhat happened: The heroes travelled to Oakhollow market. They met Thistle Honeyrind the heron lighthouse keeper and Bram Stillwater the heron lighthouse keeper. Thistle Honeyrind knows the secret password to the Clockwork Barn: \"acorn bread at midnight\". They faced a bossy scarecrow and talked their way past with a joke.\nWhere we stopped: At the edge of Kettle Falls, the heroes were about to return a borrowed umbrella.\nHero — Wren, protector, level 2 | HP 9/12 | gold 12 | Hero Tokens 1\nHero — Juniper, trickster, level 2 | HP 8/10 | gold 3 | Hero Tokens 0\nItems and potions: a glowing pebble, 1 healing potion\nFriends made / enemies met: Thistle Honeyrind, Bram Stillwater; a sulky troll\nUnfinished business: none\nDM notes (secret): something is watching from Kettle Falls: three pie goblins.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Thistle Honeyrind knows the secret password to the Clockwork Barn: \"acorn bread at midnight\"."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Bram Stillwater knows the secret password to the Sunken Library: \"honey buns at midnight\"."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Tilly Fernwhistle is scared of loud bells and hides in a hollow log whenever it comes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Wick Stillwater is the older cousin of Mossy Honeyrind and visits every market day."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 17 — 2026-05-02\nChapter: 3\nWhat happened: The heroes travelled to Starfall Meadow. They met Hazel Honeyrind the badger blacksmith and Thistle Honeyrind the heron lighthouse keeper. Hazel Honeyrind knows the secret password to Puddlebrook bridge: \"plum pies at midnight\". They faced a sulky troll and talked their way past with a joke.\nWhere we stopped: At the edge of the Glass Marsh, the heroes were about to find the missing bridge plank.\nHero — Wren, protector, level 2 | HP 9/12 | gold 25 | Hero Tokens 0\nHero — Juniper, trickster, level 2 | HP 8/10 | gold 12 | Hero Tokens 1\nItems and potions: a spoon that sings lullabies, 1 healing potion\nFriends made / enemies met: Hazel Honeyrind, Thistle Honeyrind; a hungry swamp eel\nUnfinished business: none\nDM notes (secret): something is watching from Mossy Ford: a sulky troll.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Hazel Honeyrind knows the secret password to Puddlebrook bridge: \"plum pies at midnight\"."
+        },
+        {
+          "kind": "item_note",
+          "text": "Thistle Honeyrind gave the heroes a feather quill that writes by itself, which lets the holder talk to frogs."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Marlo Gladhand owes the heroes a favour for rescuing a runaway goat near Mossy Ford."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Hazel Underbough owes the heroes a favour for rescuing a runaway goat near the Whistling Mill."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 18 — 2026-05-09\nChapter: 3\nWhat happened: The heroes travelled to Mossy Ford. They met Mossy Honeyrind the rabbit gardener and Fenn Stillwater the toad innkeeper. Mossy Honeyrind bakes plum pies every morning and leaves one on the windowsill for the heroes. They faced a hungry swamp eel and talked their way past with a joke.\nWhere we stopped: At the edge of Lantern Hill, the heroes were about to fix the broken windmill sail.\nHero — Wren, protector, level 2 | HP 9/12 | gold 17 | Hero Tokens 0\nHero — Juniper, trickster, level 2 | HP 8/10 | gold 35 | Hero Tokens 1\nItems and potions: a jar of captured moonlight, 1 healing potion\nFriends made / enemies met: Mossy Honeyrind, Fenn Stillwater; three pie goblins\nUnfinished business: none\nDM notes (secret): something is watching from Oakhollow market: three pie goblins.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Mossy Honeyrind bakes plum pies every morning and leaves one on the windowsill for the heroes."
+        },
+        {
+          "kind": "item_note",
+          "text": "The heroes found a glowing pebble at the Snoring Woods; it makes the holder float a little."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Thistle Stillwater is scared of thunder and hides under the dock whenever it comes."
+        },
+        {
+          "kind": "item_note",
+          "text": "Sage Gladhand gave the heroes a silver acorn, which glows when danger is near."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 19 — 2026-05-16\nChapter: 3\nWhat happened: The heroes travelled to Starfall Meadow. They met Marlo Honeyrind the rabbit gardener and Fenn Pebbletoe the otter ferry keeper. The heroes found a map drawn on a leaf at the Clockwork Barn; it opens any wooden door. They faced a sulky troll and talked their way past with a joke.\nWhere we stopped: At the edge of Bramble Cave, the heroes were about to find out who keeps ringing the bell at night.\nHero — Wren, protector, level 2 | HP 11/12 | gold 16 | Hero Tokens 1\nHero — Juniper, trickster, level 2 | HP 10/10 | gold 26 | Hero Tokens 2\nItems and potions: a feather quill that writes by itself, 1 healing potion\nFriends made / enemies met: Marlo Honeyrind, Fenn Pebbletoe; a gang of mischievous crows\nUnfinished business: none\nDM notes (secret): something is watching from the Old Quarry: a gang of mischievous crows.",
+      "facts": [
+        {
+          "kind": "item_note",
+          "text": "The heroes found a map drawn on a leaf at the Clockwork Barn; it opens any wooden door."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Fenn Pebbletoe owes the heroes a favour for rescuing a homesick snail near Lantern Hill."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Fenn Honeyrind is the older cousin of Clover Gladhand and visits every market day."
+        },
+        {
+          "kind": "item_note",
+          "text": "The heroes found a jar of captured moonlight at the Whistling Mill; it whispers the way home."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 20 — 2026-05-23\nChapter: 3\nWhat happened: The heroes travelled to Starfall Meadow. They met Bram Honeyrind the fox tailor and Ember Stillwater the otter ferry keeper. Bram Honeyrind gave the heroes a never-empty biscuit tin, which glows when danger is near. They faced a gang of mischievous crows and talked their way past with a joke.\nWhere we stopped: At the edge of the Snoring Woods, the heroes were about to find out who keeps ringing the bell at night.\nHero — Wren, protector, level 2 | HP 7/12 | gold 11 | Hero Tokens 1\nHero — Juniper, trickster, level 2 | HP 6/10 | gold 13 | Hero Tokens 0\nItems and potions: a humming teapot, 1 healing potion\nFriends made / enemies met: Bram Honeyrind, Ember Stillwater; three pie goblins\nUnfinished business: none\nDM notes (secret): something is watching from the Snoring Woods: a sulky troll.",
+      "facts": [
+        {
+          "kind": "item_note",
+          "text": "Bram Honeyrind gave the heroes a never-empty biscuit tin, which glows when danger is near."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "The way into Bramble Cave is guarded by three pie goblins, who let in only travellers who sing."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Wick Honeyrind is scared of geese and hides up the nearest tree whenever it comes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Wick Underbough is the older cousin of Pip Fernwhistle and visits every market day."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 21 — 2026-05-30\nChapter: 3\nWhat happened: The heroes travelled to Cobweb Tower. They met Fenn Honeyrind the squirrel postmaster and Mossy Gladhand the otter ferry keeper. Fenn Honeyrind gave the heroes a humming teapot, which whispers the way home. They faced three pie goblins and talked their way past with a joke.\nWhere we stopped: At the edge of Mossy Ford, the heroes were about to find the missing bridge plank.\nHero — Wren, protector, level 2 | HP 7/12 | gold 25 | Hero Tokens 2\nHero — Juniper, trickster, level 2 | HP 6/10 | gold 17 | Hero Tokens 2\nItems and potions: a brass compass that points to lost things, 1 healing potion\nFriends made / enemies met: Fenn Honeyrind, Mossy Gladhand; a sulky troll\nUnfinished business: Nobody knows yet who left a kite that flies without wind on the doorstep at Cobweb Tower.\nDM notes (secret): something is watching from Kettle Falls: a sleepy dragon.",
+      "facts": [
+        {
+          "kind": "item_note",
+          "text": "Fenn Honeyrind gave the heroes a humming teapot, which whispers the way home."
+        },
+        {
+          "kind": "item_note",
+          "text": "The heroes found a never-empty biscuit tin at Lantern Hill; it shrinks to fit in a pocket."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Puddle Copperkettle is the older cousin of Bram Copperkettle and visits every market day."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Pip Stillwater is the older cousin of Rook Stillwater and visits every market day."
+        },
+        {
+          "kind": "unfinished",
+          "text": "Nobody knows yet who left a kite that flies without wind on the doorstep at Cobweb Tower."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 22 — 2026-06-06\nChapter: 3\nWhat happened: The heroes travelled to the Whistling Mill. They met Ember Honeyrind the toad innkeeper and Sage Mudlark the badger blacksmith. The way into Kettle Falls is guarded by three pie goblins, who let in only travellers who sing. They faced a sleepy dragon and talked their way past with a joke.\nWhere we stopped: At the edge of the Whistling Mill, the heroes were about to find out who keeps ringing the bell at night.\nHero — Wren, protector, level 2 | HP 7/12 | gold 20 | Hero Tokens 0\nHero — Juniper, trickster, level 2 | HP 6/10 | gold 40 | Hero Tokens 1\nItems and potions: a spoon that sings lullabies, 1 healing potion\nFriends made / enemies met: Ember Honeyrind, Sage Mudlark; a gang of mischievous crows\nUnfinished business: Nobody knows yet who left a silver acorn on the doorstep at the Whistling Mill.\nDM notes (secret): something is watching from the Sunken Library: a gang of mischievous crows.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "The way into Kettle Falls is guarded by three pie goblins, who let in only travellers who sing."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Sage Mudlark knows the secret password to Bramble Cave: \"honey buns at midnight\"."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Clover Gladhand bakes blackberry tarts every morning and leaves one on the windowsill for the heroes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Pip Stillwater owes the heroes a favour for rescuing a stuck kitten near the Whistling Mill."
+        },
+        {
+          "kind": "unfinished",
+          "text": "Nobody knows yet who left a silver acorn on the doorstep at the Whistling Mill."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 23 — 2026-06-13\nChapter: 3\nWhat happened: The heroes travelled to Oakhollow market. They met Rook Fernwhistle the otter ferry keeper and Thistle Pebbletoe the squirrel postmaster. Rook Fernwhistle collects lost socks and keeps them in the chimney. They faced a sulky troll and talked their way past with a joke.\nWhere we stopped: At the edge of Cobweb Tower, the heroes were about to find the missing bridge plank.\nHero — Wren, protector, level 2 | HP 10/12 | gold 27 | Hero Tokens 2\nHero — Juniper, trickster, level 2 | HP 9/10 | gold 37 | Hero Tokens 1\nItems and potions: a never-empty biscuit tin, 1 healing potion\nFriends made / enemies met: Rook Fernwhistle, Thistle Pebbletoe; a bossy scarecrow\nUnfinished business: The heroes promised Rook Fernwhistle to find the missing bridge plank.\nDM notes (secret): something is watching from Puddlebrook bridge: a bossy scarecrow.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Rook Fernwhistle collects lost socks and keeps them in the chimney."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Thistle Pebbletoe bakes acorn bread every morning and leaves one on the windowsill for the heroes."
+        },
+        {
+          "kind": "item_note",
+          "text": "The heroes found a spoon that sings lullabies at the Old Quarry; it glows when danger is near."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Ember Gladhand owes the heroes a favour for rescuing a stuck kitten near Starfall Meadow."
+        },
+        {
+          "kind": "promise",
+          "text": "The heroes promised Rook Fernwhistle to find the missing bridge plank."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 24 — 2026-06-20\nChapter: 3\nWhat happened: The heroes travelled to the Glass Marsh. They met Rook Honeyrind the hedgehog baker and Quill Stillwater the badger blacksmith. Rook Honeyrind bakes acorn bread every morning and leaves one on the windowsill for the heroes. They faced a gang of mischievous crows and talked their way past with a joke.\nWhere we stopped: At the edge of the Sunken Library, the heroes were about to fix the broken windmill sail.\nHero — Wren, protector, level 3 | HP 7/12 | gold 31 | Hero Tokens 1\nHero — Juniper, trickster, level 3 | HP 6/10 | gold 32 | Hero Tokens 1\nItems and potions: a map drawn on a leaf, 1 healing potion\nFriends made / enemies met: Rook Honeyrind, Quill Stillwater; three pie goblins\nUnfinished business: The heroes promised Rook Honeyrind to bring back a lost lantern.\nDM notes (secret): something is watching from Kettle Falls: a gang of mischievous crows.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Rook Honeyrind bakes acorn bread every morning and leaves one on the windowsill for the heroes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Quill Stillwater is the older cousin of Fenn Underbough and visits every market day."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Tansy Pebbletoe knows the secret password to the Snoring Woods: \"blackberry tarts at midnight\"."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Wick Stillwater bakes cheese scones every morning and leaves one on the windowsill for the heroes."
+        },
+        {
+          "kind": "promise",
+          "text": "The heroes promised Rook Honeyrind to bring back a lost lantern."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 25 — 2026-06-27\nChapter: 4\nWhat happened: The heroes travelled to Puddlebrook bridge. They met Ember Underbough the heron lighthouse keeper and Wick Underbough the rabbit gardener. Ember Underbough owes the heroes a favour for rescuing a runaway goat near the Sunken Library. They faced a hungry swamp eel and talked their way past with a joke.\nWhere we stopped: At the edge of the Snoring Woods, the heroes were about to return a borrowed umbrella.\nHero — Wren, protector, level 3 | HP 11/12 | gold 14 | Hero Tokens 1\nHero — Juniper, trickster, level 3 | HP 10/10 | gold 40 | Hero Tokens 0\nItems and potions: a feather quill that writes by itself, 1 healing potion\nFriends made / enemies met: Ember Underbough, Wick Underbough; a hungry swamp eel\nUnfinished business: The heroes promised Ember Underbough to bring back a lost lantern.\nDM notes (secret): something is watching from Gooseberry Island: three pie goblins.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Ember Underbough owes the heroes a favour for rescuing a runaway goat near the Sunken Library."
+        },
+        {
+          "kind": "item_note",
+          "text": "Wick Underbough gave the heroes a never-empty biscuit tin, which warms cold hands."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Clover Fernwhistle is scared of spiders and hides in the attic whenever it comes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Nettle Copperkettle collects old keys and keeps them in a velvet bag."
+        },
+        {
+          "kind": "promise",
+          "text": "The heroes promised Ember Underbough to bring back a lost lantern."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 26 — 2026-07-04\nChapter: 4\nWhat happened: The heroes travelled to the Whistling Mill. They met Clover Mudlark the squirrel postmaster and Tilly Copperkettle the hedgehog baker. Clover Mudlark collects blue buttons and keeps them in a biscuit tin. They faced a hungry swamp eel and talked their way past with a joke.\nWhere we stopped: At the edge of Mossy Ford, the heroes were about to fix the broken windmill sail.\nHero — Wren, protector, level 3 | HP 10/12 | gold 31 | Hero Tokens 0\nHero — Juniper, trickster, level 3 | HP 9/10 | gold 25 | Hero Tokens 1\nItems and potions: a map drawn on a leaf, 1 healing potion\nFriends made / enemies met: Clover Mudlark, Tilly Copperkettle; a sleepy dragon\nUnfinished business: The heroes promised Clover Mudlark to find the missing bridge plank.\nDM notes (secret): something is watching from Gooseberry Island: a hungry swamp eel.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Clover Mudlark collects blue buttons and keeps them in a biscuit tin."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Tilly Copperkettle bakes honey buns every morning and leaves one on the windowsill for the heroes."
+        },
+        {
+          "kind": "item_note",
+          "text": "Quill Mudlark gave the heroes a jar of captured moonlight, which turns rain into soap bubbles."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Sorrel Gladhand is the older cousin of Marlo Mudlark and visits every market day."
+        },
+        {
+          "kind": "promise",
+          "text": "The heroes promised Clover Mudlark to find the missing bridge plank."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 27 — 2026-07-11\nChapter: 4\nWhat happened: The heroes travelled to the Whistling Mill. They met Thistle Underbough the owl librarian and Marlo Honeyrind the rabbit gardener. Thistle Underbough knows the secret password to the Snoring Woods: \"carrot cake at midnight\". They faced a sulky troll and talked their way past with a joke.\nWhere we stopped: At the edge of the Snoring Woods, the heroes were about to find the missing bridge plank.\nHero — Wren, protector, level 3 | HP 10/12 | gold 33 | Hero Tokens 2\nHero — Juniper, trickster, level 3 | HP 9/10 | gold 40 | Hero Tokens 0\nItems and potions: a brass compass that points to lost things, 1 healing potion\nFriends made / enemies met: Thistle Underbough, Marlo Honeyrind; a hungry swamp eel\nUnfinished business: The heroes promised Thistle Underbough to bring back a lost lantern.\nDM notes (secret): something is watching from Mossy Ford: a hungry swamp eel.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Thistle Underbough knows the secret password to the Snoring Woods: \"carrot cake at midnight\"."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Marlo Honeyrind bakes cheese scones every morning and leaves one on the windowsill for the heroes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Rook Honeyrind is scared of geese and hides up the nearest tree whenever it comes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Hazel Pebbletoe is the older cousin of Puddle Mudlark and visits every market day."
+        },
+        {
+          "kind": "promise",
+          "text": "The heroes promised Thistle Underbough to bring back a lost lantern."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 28 — 2026-07-18\nChapter: 4\nWhat happened: The heroes travelled to Gooseberry Island. They met Bram Underbough the hedgehog baker and Sorrel Gladhand the squirrel postmaster. Bram Underbough is scared of spiders and hides in the attic whenever it comes. They faced a sleepy dragon and talked their way past with a joke.\nWhere we stopped: At the edge of the Glass Marsh, the heroes were about to fix the broken windmill sail.\nHero — Wren, protector, level 3 | HP 9/12 | gold 40 | Hero Tokens 2\nHero — Juniper, trickster, level 3 | HP 8/10 | gold 35 | Hero Tokens 0\nItems and potions: a brass compass that points to lost things, 1 healing potion\nFriends made / enemies met: Bram Underbough, Sorrel Gladhand; a bossy scarecrow\nUnfinished business: none\nDM notes (secret): something is watching from the Snoring Woods: three pie goblins.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Bram Underbough is scared of spiders and hides in the attic whenever it comes."
+        },
+        {
+          "kind": "item_note",
+          "text": "Sorrel Gladhand gave the heroes a feather quill that writes by itself, which opens any wooden door."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Sage Honeyrind knows the secret password to Starfall Meadow: \"acorn bread at midnight\"."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Puddle Underbough is the older cousin of Mossy Mudlark and visits every market day."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 29 — 2026-07-25\nChapter: 4\nWhat happened: The heroes travelled to the Snoring Woods. They met Ember Underbough the heron lighthouse keeper and Bobbin Underbough the squirrel postmaster. Ember Underbough is the older cousin of Quill Stillwater and visits every market day. They faced a bossy scarecrow and talked their way past with a joke.\nWhere we stopped: At the edge of the Sunken Library, the heroes were about to return a borrowed umbrella.\nHero — Wren, protector, level 3 | HP 11/12 | gold 40 | Hero Tokens 1\nHero — Juniper, trickster, level 3 | HP 10/10 | gold 19 | Hero Tokens 1\nItems and potions: a glowing pebble, 1 healing potion\nFriends made / enemies met: Ember Underbough, Bobbin Underbough; a gang of mischievous crows\nUnfinished business: none\nDM notes (secret): something is watching from the Old Quarry: three pie goblins.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Ember Underbough is the older cousin of Quill Stillwater and visits every market day."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Bobbin Underbough knows the secret password to the Clockwork Barn: \"plum pies at midnight\"."
+        },
+        {
+          "kind": "item_note",
+          "text": "The heroes found a kite that flies without wind at Oakhollow market; it warms cold hands."
+        },
+        {
+          "kind": "item_note",
+          "text": "Pip Pebbletoe gave the heroes a map drawn on a leaf, which shrinks to fit in a pocket."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 30 — 2026-08-01\nChapter: 4\nWhat happened: The heroes travelled to Starfall Meadow. They met Dot Honeyrind the squirrel postmaster and Clover Underbough the heron lighthouse keeper. Dot Honeyrind knows the secret password to the Whistling Mill: \"blackberry tarts at midnight\". They faced three pie goblins and talked their way past with a joke.\nWhere we stopped: At the edge of Mossy Ford, the heroes were about to find the missing bridge plank.\nHero — Wren, protector, level 3 | HP 7/12 | gold 21 | Hero Tokens 2\nHero — Juniper, trickster, level 3 | HP 6/10 | gold 33 | Hero Tokens 2\nItems and potions: a tiny bell made of ice, 1 healing potion\nFriends made / enemies met: Dot Honeyrind, Clover Underbough; a bossy scarecrow\nUnfinished business: none\nDM notes (secret): something is watching from Gooseberry Island: a bossy scarecrow.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Dot Honeyrind knows the secret password to the Whistling Mill: \"blackberry tarts at midnight\"."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Clover Underbough collects old keys and keeps them in a velvet bag."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Thistle Fernwhistle is scared of geese and hides up the nearest tree whenever it comes."
+        },
+        {
+          "kind": "item_note",
+          "text": "Wick Copperkettle gave the heroes a tiny bell made of ice, which glows when danger is near."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 31 — 2026-08-08\nChapter: 4\nWhat happened: The heroes travelled to Bramble Cave. They met Marlo Underbough the mole miner and Thistle Copperkettle the hedgehog baker. Marlo Underbough bakes blackberry tarts every morning and leaves one on the windowsill for the heroes. They faced a sleepy dragon and talked their way past with a joke.\nWhere we stopped: At the edge of Cobweb Tower, the heroes were about to fix the broken windmill sail.\nHero — Wren, protector, level 3 | HP 7/12 | gold 28 | Hero Tokens 2\nHero — Juniper, trickster, level 3 | HP 6/10 | gold 34 | Hero Tokens 0\nItems and potions: a pair of squeaky boots, 1 healing potion\nFriends made / enemies met: Marlo Underbough, Thistle Copperkettle; a gang of mischievous crows\nUnfinished business: Nobody knows yet who left a map drawn on a leaf on the doorstep at Bramble Cave.\nDM notes (secret): something is watching from Puddlebrook bridge: a sleepy dragon.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Marlo Underbough bakes blackberry tarts every morning and leaves one on the windowsill for the heroes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Thistle Copperkettle owes the heroes a favour for rescuing a grumpy tortoise near the Snoring Woods."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Marlo Gladhand knows the secret password to the Snoring Woods: \"plum pies at midnight\"."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Pip Mudlark bakes plum pies every morning and leaves one on the windowsill for the heroes."
+        },
+        {
+          "kind": "unfinished",
+          "text": "Nobody knows yet who left a map drawn on a leaf on the doorstep at Bramble Cave."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 32 — 2026-08-15\nChapter: 4\nWhat happened: The heroes travelled to Cobweb Tower. They met Marlo Fernwhistle the fox tailor and Bobbin Pebbletoe the owl librarian. Marlo Fernwhistle knows the secret password to Gooseberry Island: \"blackberry tarts at midnight\". They faced a sleepy dragon and talked their way past with a joke.\nWhere we stopped: At the edge of the Old Quarry, the heroes were about to fix the broken windmill sail.\nHero — Wren, protector, level 3 | HP 12/12 | gold 6 | Hero Tokens 1\nHero — Juniper, trickster, level 3 | HP 11/10 | gold 24 | Hero Tokens 2\nItems and potions: a never-empty biscuit tin, 1 healing potion\nFriends made / enemies met: Marlo Fernwhistle, Bobbin Pebbletoe; three pie goblins\nUnfinished business: none\nDM notes (secret): something is watching from the Whistling Mill: a bossy scarecrow.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Marlo Fernwhistle knows the secret password to Gooseberry Island: \"blackberry tarts at midnight\"."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Bobbin Pebbletoe owes the heroes a favour for rescuing a grumpy tortoise near the Sunken Library."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Pip Underbough is scared of spiders and hides in the attic whenever it comes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Marlo Honeyrind collects lost socks and keeps them in the chimney."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 33 — 2026-08-22\nChapter: 5\nWhat happened: The heroes travelled to the Old Quarry. They met Clover Pebbletoe the badger blacksmith and Rook Mudlark the badger blacksmith. Clover Pebbletoe bakes acorn bread every morning and leaves one on the windowsill for the heroes. They faced a sulky troll and talked their way past with a joke.\nWhere we stopped: At the edge of Mossy Ford, the heroes were about to find the missing bridge plank.\nHero — Wren, protector, level 3 | HP 9/12 | gold 5 | Hero Tokens 2\nHero — Juniper, trickster, level 3 | HP 8/10 | gold 32 | Hero Tokens 0\nItems and potions: a tiny bell made of ice, 1 healing potion\nFriends made / enemies met: Clover Pebbletoe, Rook Mudlark; a sulky troll\nUnfinished business: none\nDM notes (secret): something is watching from the Glass Marsh: a gang of mischievous crows.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Clover Pebbletoe bakes acorn bread every morning and leaves one on the windowsill for the heroes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Rook Mudlark knows the secret password to the Whistling Mill: \"plum pies at midnight\"."
+        },
+        {
+          "kind": "item_note",
+          "text": "Bram Mudlark gave the heroes a map drawn on a leaf, which whispers the way home."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Marlo Stillwater is the older cousin of Sage Pebbletoe and visits every market day."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 34 — 2026-08-29\nChapter: 5\nWhat happened: The heroes travelled to Gooseberry Island. They met Clover Gladhand the hedgehog baker and Sage Honeyrind the hedgehog baker. Clover Gladhand is scared of spiders and hides in the attic whenever it comes. They faced a hungry swamp eel and talked their way past with a joke.\nWhere we stopped: At the edge of Gooseberry Island, the heroes were about to deliver a letter to the lighthouse.\nHero — Wren, protector, level 3 | HP 12/12 | gold 38 | Hero Tokens 1\nHero — Juniper, trickster, level 3 | HP 11/10 | gold 11 | Hero Tokens 0\nItems and potions: a kite that flies without wind, 1 healing potion\nFriends made / enemies met: Clover Gladhand, Sage Honeyrind; three pie goblins\nUnfinished business: none\nDM notes (secret): something is watching from Puddlebrook bridge: a hungry swamp eel.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Clover Gladhand is scared of spiders and hides in the attic whenever it comes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Sage Honeyrind bakes blackberry tarts every morning and leaves one on the windowsill for the heroes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Nettle Stillwater is scared of thunder and hides under the dock whenever it comes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Wick Copperkettle collects lost socks and keeps them in the chimney."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 35 — 2026-09-05\nChapter: 5\nWhat happened: The heroes travelled to Oakhollow market. They met Quill Stillwater the badger blacksmith and Mossy Copperkettle the owl librarian. Quill Stillwater gave the heroes a humming teapot, which warms cold hands. They faced a sleepy dragon and talked their way past with a joke.\nWhere we stopped: At the edge of Kettle Falls, the heroes were about to return a borrowed umbrella.\nHero — Wren, protector, level 3 | HP 11/12 | gold 28 | Hero Tokens 2\nHero — Juniper, trickster, level 3 | HP 10/10 | gold 32 | Hero Tokens 0\nItems and potions: a feather quill that writes by itself, 1 healing potion\nFriends made / enemies met: Quill Stillwater, Mossy Copperkettle; a gang of mischievous crows\nUnfinished business: The heroes promised Quill Stillwater to fix the broken windmill sail.\nDM notes (secret): something is watching from the Snoring Woods: a bossy scarecrow.",
+      "facts": [
+        {
+          "kind": "item_note",
+          "text": "Quill Stillwater gave the heroes a humming teapot, which warms cold hands."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Mossy Copperkettle bakes plum pies every morning and leaves one on the windowsill for the heroes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Puddle Fernwhistle is scared of spiders and hides in the attic whenever it comes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "The way into Gooseberry Island is guarded by a gang of mischievous crows, who let in only travellers who sing."
+        },
+        {
+          "kind": "promise",
+          "text": "The heroes promised Quill Stillwater to fix the broken windmill sail."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 36 — 2026-09-12\nChapter: 5\nWhat happened: The heroes travelled to the Snoring Woods. They met Puddle Fernwhistle the hedgehog baker and Sorrel Honeyrind the fox tailor. Puddle Fernwhistle collects pressed flowers and keeps them in a heavy book. They faced three pie goblins and talked their way past with a joke.\nWhere we stopped: At the edge of the Clockwork Barn, the heroes were about to deliver a letter to the lighthouse.\nHero — Wren, protector, level 4 | HP 12/12 | gold 20 | Hero Tokens 2\nHero — Juniper, trickster, level 4 | HP 11/10 | gold 38 | Hero Tokens 2\nItems and potions: a never-empty biscuit tin, 1 healing potion\nFriends made / enemies met: Puddle Fernwhistle, Sorrel Honeyrind; a gang of mischievous crows\nUnfinished business: Nobody knows yet who left a map drawn on a leaf on the doorstep at the Snoring Woods.\nDM notes (secret): something is watching from Gooseberry Island: three pie goblins.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Puddle Fernwhistle collects pressed flowers and keeps them in a heavy book."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Sorrel Honeyrind is scared of spiders and hides in the attic whenever it comes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Clover Mudlark knows the secret password to the Sunken Library: \"carrot cake at midnight\"."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Tansy Honeyrind knows the secret password to the Old Quarry: \"blackberry tarts at midnight\"."
+        },
+        {
+          "kind": "unfinished",
+          "text": "Nobody knows yet who left a map drawn on a leaf on the doorstep at the Snoring Woods."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 37 — 2026-09-19\nChapter: 5\nWhat happened: The heroes travelled to the Snoring Woods. They met Clover Fernwhistle the rabbit gardener and Bram Mudlark the mole miner. Clover Fernwhistle bakes honey buns every morning and leaves one on the windowsill for the heroes. They faced a gang of mischievous crows and talked their way past with a joke.\nWhere we stopped: At the edge of the Glass Marsh, the heroes were about to find out who keeps ringing the bell at night.\nHero — Wren, protector, level 4 | HP 11/12 | gold 27 | Hero Tokens 0\nHero — Juniper, trickster, level 4 | HP 10/10 | gold 6 | Hero Tokens 2\nItems and potions: a pair of squeaky boots, 1 healing potion\nFriends made / enemies met: Clover Fernwhistle, Bram Mudlark; a sleepy dragon\nUnfinished business: none\nDM notes (secret): something is watching from Gooseberry Island: a bossy scarecrow.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Clover Fernwhistle bakes honey buns every morning and leaves one on the windowsill for the heroes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Bram Mudlark owes the heroes a favour for rescuing a runaway goat near Bramble Cave."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Bram Fernwhistle is scared of spiders and hides in the attic whenever it comes."
+        },
+        {
+          "kind": "item_note",
+          "text": "Bram Gladhand gave the heroes a never-empty biscuit tin, which opens any wooden door."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 38 — 2026-09-26\nChapter: 5\nWhat happened: The heroes travelled to Puddlebrook bridge. They met Mossy Mudlark the heron lighthouse keeper and Sage Underbough the toad innkeeper. Mossy Mudlark owes the heroes a favour for rescuing a runaway goat near the Old Quarry. They faced a sulky troll and talked their way past with a joke.\nWhere we stopped: At the edge of Kettle Falls, the heroes were about to find the missing bridge plank.\nHero — Wren, protector, level 4 | HP 10/12 | gold 38 | Hero Tokens 2\nHero — Juniper, trickster, level 4 | HP 9/10 | gold 39 | Hero Tokens 1\nItems and potions: a never-empty biscuit tin, 1 healing potion\nFriends made / enemies met: Mossy Mudlark, Sage Underbough; three pie goblins\nUnfinished business: none\nDM notes (secret): something is watching from Starfall Meadow: a gang of mischievous crows.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Mossy Mudlark owes the heroes a favour for rescuing a runaway goat near the Old Quarry."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Sage Underbough collects pressed flowers and keeps them in a heavy book."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Wick Fernwhistle knows the secret password to the Old Quarry: \"honey buns at midnight\"."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Fenn Mudlark collects bottle caps and keeps them in a boot."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 39 — 2026-10-03\nChapter: 5\nWhat happened: The heroes travelled to the Old Quarry. They met Tansy Gladhand the heron lighthouse keeper and Pip Mudlark the owl librarian. Tansy Gladhand owes the heroes a favour for rescuing a runaway goat near Cobweb Tower. They faced a gang of mischievous crows and talked their way past with a joke.\nWhere we stopped: At the edge of the Sunken Library, the heroes were about to fix the broken windmill sail.\nHero — Wren, protector, level 4 | HP 7/12 | gold 35 | Hero Tokens 0\nHero — Juniper, trickster, level 4 | HP 6/10 | gold 7 | Hero Tokens 2\nItems and potions: a jar of captured moonlight, 1 healing potion\nFriends made / enemies met: Tansy Gladhand, Pip Mudlark; three pie goblins\nUnfinished business: none\nDM notes (secret): something is watching from Cobweb Tower: a gang of mischievous crows.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Tansy Gladhand owes the heroes a favour for rescuing a runaway goat near Cobweb Tower."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Pip Mudlark is scared of loud bells and hides in a hollow log whenever it comes."
+        },
+        {
+          "kind": "item_note",
+          "text": "Tilly Underbough gave the heroes a kite that flies without wind, which lets the holder talk to frogs."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Dot Fernwhistle bakes acorn bread every morning and leaves one on the windowsill for the heroes."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 40 — 2026-10-10\nChapter: 5\nWhat happened: The heroes travelled to Starfall Meadow. They met Rook Copperkettle the squirrel postmaster and Bram Pebbletoe the rabbit gardener. Rook Copperkettle collects blue buttons and keeps them in a biscuit tin. They faced a sleepy dragon and talked their way past with a joke.\nWhere we stopped: At the edge of Puddlebrook bridge, the heroes were about to bring back a lost lantern.\nHero — Wren, protector, level 4 | HP 7/12 | gold 5 | Hero Tokens 0\nHero — Juniper, trickster, level 4 | HP 6/10 | gold 20 | Hero Tokens 0\nItems and potions: a map drawn on a leaf, 1 healing potion\nFriends made / enemies met: Rook Copperkettle, Bram Pebbletoe; three pie goblins\nUnfinished business: none\nDM notes (secret): something is watching from the Sunken Library: three pie goblins.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Rook Copperkettle collects blue buttons and keeps them in a biscuit tin."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Bram Pebbletoe bakes carrot cake every morning and leaves one on the windowsill for the heroes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Rook Mudlark owes the heroes a favour for rescuing a homesick snail near Mossy Ford."
+        },
+        {
+          "kind": "item_note",
+          "text": "The heroes found a kite that flies without wind at the Glass Marsh; it turns rain into soap bubbles."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 41 — 2026-10-17\nChapter: 6\nWhat happened: The heroes travelled to Bramble Cave. They met Sorrel Underbough the hedgehog baker and Wick Stillwater the badger blacksmith. Sorrel Underbough bakes honey buns every morning and leaves one on the windowsill for the heroes. They faced a bossy scarecrow and talked their way past with a joke.\nWhere we stopped: At the edge of the Old Quarry, the heroes were about to find the missing bridge plank.\nHero — Wren, protector, level 4 | HP 8/12 | gold 26 | Hero Tokens 0\nHero — Juniper, trickster, level 4 | HP 7/10 | gold 22 | Hero Tokens 2\nItems and potions: a humming teapot, 1 healing potion\nFriends made / enemies met: Sorrel Underbough, Wick Stillwater; a gang of mischievous crows\nUnfinished business: none\nDM notes (secret): something is watching from the Glass Marsh: a hungry swamp eel.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Sorrel Underbough bakes honey buns every morning and leaves one on the windowsill for the heroes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Wick Stillwater is scared of loud bells and hides in a hollow log whenever it comes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Hazel Mudlark is the older cousin of Bram Underbough and visits every market day."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Tilly Stillwater owes the heroes a favour for rescuing a stuck kitten near Bramble Cave."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 42 — 2026-10-24\nChapter: 6\nWhat happened: The heroes travelled to Oakhollow market. They met Thistle Honeyrind the heron lighthouse keeper and Clover Underbough the heron lighthouse keeper. Thistle Honeyrind bakes acorn bread every morning and leaves one on the windowsill for the heroes. They faced a bossy scarecrow and talked their way past with a joke.\nWhere we stopped: At the edge of Oakhollow market, the heroes were about to return a borrowed umbrella.\nHero — Wren, protector, level 4 | HP 9/12 | gold 16 | Hero Tokens 1\nHero — Juniper, trickster, level 4 | HP 8/10 | gold 31 | Hero Tokens 1\nItems and potions: a jar of captured moonlight, 1 healing potion\nFriends made / enemies met: Thistle Honeyrind, Clover Underbough; a bossy scarecrow\nUnfinished business: none\nDM notes (secret): something is watching from Cobweb Tower: three pie goblins.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Thistle Honeyrind bakes acorn bread every morning and leaves one on the windowsill for the heroes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Clover Underbough is the older cousin of Bram Pebbletoe and visits every market day."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Ember Fernwhistle is scared of thunder and hides under the dock whenever it comes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Tilly Gladhand knows the secret password to the Snoring Woods: \"cheese scones at midnight\"."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 43 — 2026-10-31\nChapter: 6\nWhat happened: The heroes travelled to the Old Quarry. They met Clover Copperkettle the fox tailor and Mossy Mudlark the heron lighthouse keeper. Clover Copperkettle owes the heroes a favour for rescuing a runaway goat near Cobweb Tower. They faced a sleepy dragon and talked their way past with a joke.\nWhere we stopped: At the edge of Mossy Ford, the heroes were about to fix the broken windmill sail.\nHero — Wren, protector, level 4 | HP 10/12 | gold 21 | Hero Tokens 1\nHero — Juniper, trickster, level 4 | HP 9/10 | gold 35 | Hero Tokens 0\nItems and potions: a map drawn on a leaf, 1 healing potion\nFriends made / enemies met: Clover Copperkettle, Mossy Mudlark; three pie goblins\nUnfinished business: none\nDM notes (secret): something is watching from the Old Quarry: three pie goblins.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Clover Copperkettle owes the heroes a favour for rescuing a runaway goat near Cobweb Tower."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Mossy Mudlark is the older cousin of Clover Underbough and visits every market day."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Rook Gladhand bakes honey buns every morning and leaves one on the windowsill for the heroes."
+        },
+        {
+          "kind": "item_note",
+          "text": "Ember Fernwhistle gave the heroes a pair of squeaky boots, which whispers the way home."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 44 — 2026-11-07\nChapter: 6\nWhat happened: The heroes travelled to Cobweb Tower. They met Sorrel Mudlark the mole miner and Clover Copperkettle the fox tailor. Sorrel Mudlark collects blue buttons and keeps them in a biscuit tin. They faced a gang of mischievous crows and talked their way past with a joke.\nWhere we stopped: At the edge of Oakhollow market, the heroes were about to find the missing bridge plank.\nHero — Wren, protector, level 4 | HP 7/12 | gold 17 | Hero Tokens 1\nHero — Juniper, trickster, level 4 | HP 6/10 | gold 38 | Hero Tokens 1\nItems and potions: a silver acorn, 1 healing potion\nFriends made / enemies met: Sorrel Mudlark, Clover Copperkettle; three pie goblins\nUnfinished business: none\nDM notes (secret): something is watching from Bramble Cave: a bossy scarecrow.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Sorrel Mudlark collects blue buttons and keeps them in a biscuit tin."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Clover Copperkettle bakes honey buns every morning and leaves one on the windowsill for the heroes."
+        },
+        {
+          "kind": "item_note",
+          "text": "Nettle Copperkettle gave the heroes a kite that flies without wind, which lets the holder talk to frogs."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Mossy Pebbletoe is scared of geese and hides up the nearest tree whenever it comes."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 45 — 2026-11-14\nChapter: 6\nWhat happened: The heroes travelled to the Sunken Library. They met Thistle Stillwater the rabbit gardener and Bram Honeyrind the fox tailor. Thistle Stillwater collects bottle caps and keeps them in a boot. They faced a bossy scarecrow and talked their way past with a joke.\nWhere we stopped: At the edge of Mossy Ford, the heroes were about to return a borrowed umbrella.\nHero — Wren, protector, level 4 | HP 12/12 | gold 35 | Hero Tokens 2\nHero — Juniper, trickster, level 4 | HP 11/10 | gold 23 | Hero Tokens 1\nItems and potions: a spoon that sings lullabies, 1 healing potion\nFriends made / enemies met: Thistle Stillwater, Bram Honeyrind; a sulky troll\nUnfinished business: none\nDM notes (secret): something is watching from Kettle Falls: a bossy scarecrow.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Thistle Stillwater collects bottle caps and keeps them in a boot."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Bram Honeyrind bakes blackberry tarts every morning and leaves one on the windowsill for the heroes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Quill Gladhand is the older cousin of Puddle Fernwhistle and visits every market day."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Thistle Honeyrind owes the heroes a favour for rescuing a runaway goat near Cobweb Tower."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 46 — 2026-11-21\nChapter: 6\nWhat happened: The heroes travelled to Mossy Ford. They met Rook Fernwhistle the otter ferry keeper and Clover Copperkettle the fox tailor. Rook Fernwhistle is the older cousin of Pip Underbough and visits every market day. They faced a gang of mischievous crows and talked their way past with a joke.\nWhere we stopped: At the edge of the Clockwork Barn, the heroes were about to deliver a letter to the lighthouse.\nHero — Wren, protector, level 4 | HP 8/12 | gold 26 | Hero Tokens 1\nHero — Juniper, trickster, level 4 | HP 7/10 | gold 5 | Hero Tokens 0\nItems and potions: a silver acorn, 1 healing potion\nFriends made / enemies met: Rook Fernwhistle, Clover Copperkettle; a bossy scarecrow\nUnfinished business: none\nDM notes (secret): something is watching from Oakhollow market: a sulky troll.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Rook Fernwhistle is the older cousin of Pip Underbough and visits every market day."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "The way into Starfall Meadow is guarded by three pie goblins, who let in only travellers who sing."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Pip Underbough collects seashells and keeps them in the bathtub."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Rook Gladhand owes the heroes a favour for rescuing a grumpy tortoise near Puddlebrook bridge."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 47 — 2026-11-28\nChapter: 6\nWhat happened: The heroes travelled to Gooseberry Island. They met Clover Pebbletoe the badger blacksmith and Mossy Honeyrind the rabbit gardener. The way into the Sunken Library is guarded by three pie goblins, who let in only travellers who sing. They faced a sulky troll and talked their way past with a joke.\nWhere we stopped: At the edge of the Sunken Library, the heroes were about to find out who keeps ringing the bell at night.\nHero — Wren, protector, level 4 | HP 8/12 | gold 27 | Hero Tokens 2\nHero — Juniper, trickster, level 4 | HP 7/10 | gold 20 | Hero Tokens 1\nItems and potions: a jar of captured moonlight, 1 healing potion\nFriends made / enemies met: Clover Pebbletoe, Mossy Honeyrind; a gang of mischievous crows\nUnfinished business: none\nDM notes (secret): something is watching from Gooseberry Island: a bossy scarecrow.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "The way into the Sunken Library is guarded by three pie goblins, who let in only travellers who sing."
+        },
+        {
+          "kind": "item_note",
+          "text": "Mossy Honeyrind gave the heroes a map drawn on a leaf, which warms cold hands."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Bobbin Fernwhistle knows the secret password to Gooseberry Island: \"cheese scones at midnight\"."
+        },
+        {
+          "kind": "item_note",
+          "text": "Marlo Pebbletoe gave the heroes a never-empty biscuit tin, which turns rain into soap bubbles."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 48 — 2026-12-05\nChapter: 6\nWhat happened: The heroes travelled to Bramble Cave. They met Sorrel Pebbletoe the rabbit gardener and Sorrel Honeyrind the fox tailor. Sorrel Pebbletoe collects seashells and keeps them in the bathtub. They faced a sleepy dragon and talked their way past with a joke.\nWhere we stopped: At the edge of Cobweb Tower, the heroes were about to deliver a letter to the lighthouse.\nHero — Wren, protector, level 5 | HP 10/12 | gold 35 | Hero Tokens 0\nHero — Juniper, trickster, level 5 | HP 9/10 | gold 16 | Hero Tokens 0\nItems and potions: a tiny bell made of ice, 1 healing potion\nFriends made / enemies met: Sorrel Pebbletoe, Sorrel Honeyrind; three pie goblins\nUnfinished business: none\nDM notes (secret): something is watching from the Clockwork Barn: a gang of mischievous crows.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Sorrel Pebbletoe collects seashells and keeps them in the bathtub."
+        },
+        {
+          "kind": "item_note",
+          "text": "Sorrel Honeyrind gave the heroes a tiny bell made of ice, which makes the holder float a little."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Fenn Mudlark owes the heroes a favour for rescuing a grumpy tortoise near Cobweb Tower."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Sorrel Pebbletoe is scared of deep water and hides on the highest shelf whenever it comes."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 49 — 2026-12-12\nChapter: 7\nWhat happened: The heroes travelled to the Glass Marsh. They met Thistle Copperkettle the hedgehog baker and Mossy Pebbletoe the toad innkeeper. The heroes found a brass compass that points to lost things at Gooseberry Island; it whispers the way home. They faced a sleepy dragon and talked their way past with a joke.\nWhere we stopped: At the edge of the Whistling Mill, the heroes were about to return a borrowed umbrella.\nHero — Wren, protector, level 5 | HP 7/12 | gold 13 | Hero Tokens 2\nHero — Juniper, trickster, level 5 | HP 6/10 | gold 22 | Hero Tokens 1\nItems and potions: a pair of squeaky boots, 1 healing potion\nFriends made / enemies met: Thistle Copperkettle, Mossy Pebbletoe; a hungry swamp eel\nUnfinished business: The heroes promised Thistle Copperkettle to find the missing bridge plank.\nDM notes (secret): something is watching from Puddlebrook bridge: a sulky troll.",
+      "facts": [
+        {
+          "kind": "item_note",
+          "text": "The heroes found a brass compass that points to lost things at Gooseberry Island; it whispers the way home."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Mossy Pebbletoe collects lost socks and keeps them in the chimney."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Mossy Copperkettle is the older cousin of Mossy Stillwater and visits every market day."
+        },
+        {
+          "kind": "item_note",
+          "text": "The heroes found a spoon that sings lullabies at Kettle Falls; it turns rain into soap bubbles."
+        },
+        {
+          "kind": "promise",
+          "text": "The heroes promised Thistle Copperkettle to find the missing bridge plank."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 50 — 2026-12-19\nChapter: 7\nWhat happened: The heroes travelled to Mossy Ford. They met Bram Copperkettle the badger blacksmith and Wick Stillwater the badger blacksmith. Bram Copperkettle is the older cousin of Bram Stillwater and visits every market day. They faced a sleepy dragon and talked their way past with a joke.\nWhere we stopped: At the edge of Gooseberry Island, the heroes were about to fix the broken windmill sail.\nHero — Wren, protector, level 5 | HP 10/12 | gold 33 | Hero Tokens 1\nHero — Juniper, trickster, level 5 | HP 9/10 | gold 8 | Hero Tokens 0\nItems and potions: a silver acorn, 1 healing potion\nFriends made / enemies met: Bram Copperkettle, Wick Stillwater; a bossy scarecrow\nUnfinished business: Nobody knows yet who left a glowing pebble on the doorstep at Mossy Ford.\nDM notes (secret): something is watching from Bramble Cave: three pie goblins.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Bram Copperkettle is the older cousin of Bram Stillwater and visits every market day."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Wick Stillwater collects seashells and keeps them in the bathtub."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Tilly Honeyrind bakes cheese scones every morning and leaves one on the windowsill for the heroes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Wick Copperkettle is scared of the dark and hides behind the bakery ovens whenever it comes."
+        },
+        {
+          "kind": "unfinished",
+          "text": "Nobody knows yet who left a glowing pebble on the doorstep at Mossy Ford."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 51 — 2026-12-26\nChapter: 7\nWhat happened: The heroes travelled to Lantern Hill. They met Pip Gladhand the rabbit gardener and Mossy Honeyrind the rabbit gardener. Pip Gladhand is scared of geese and hides up the nearest tree whenever it comes. They faced a sleepy dragon and talked their way past with a joke.\nWhere we stopped: At the edge of Cobweb Tower, the heroes were about to find the missing bridge plank.\nHero — Wren, protector, level 5 | HP 11/12 | gold 14 | Hero Tokens 2\nHero — Juniper, trickster, level 5 | HP 10/10 | gold 13 | Hero Tokens 0\nItems and potions: a kite that flies without wind, 1 healing potion\nFriends made / enemies met: Pip Gladhand, Mossy Honeyrind; a hungry swamp eel\nUnfinished business: Nobody knows yet who left a pair of squeaky boots on the doorstep at Lantern Hill.\nDM notes (secret): something is watching from the Clockwork Barn: a bossy scarecrow.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Pip Gladhand is scared of geese and hides up the nearest tree whenever it comes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Mossy Honeyrind owes the heroes a favour for rescuing a lost duckling near Lantern Hill."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Pip Gladhand collects lost socks and keeps them in the chimney."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Marlo Honeyrind is the older cousin of Nettle Fernwhistle and visits every market day."
+        },
+        {
+          "kind": "unfinished",
+          "text": "Nobody knows yet who left a pair of squeaky boots on the doorstep at Lantern Hill."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 52 — 2027-01-02\nChapter: 7\nWhat happened: The heroes travelled to the Glass Marsh. They met Ember Stillwater the otter ferry keeper and Tilly Stillwater the rabbit gardener. The heroes found a glowing pebble at Mossy Ford; it lets the holder talk to frogs. They faced a sulky troll and talked their way past with a joke.\nWhere we stopped: At the edge of Cobweb Tower, the heroes were about to return a borrowed umbrella.\nHero — Wren, protector, level 5 | HP 12/12 | gold 27 | Hero Tokens 2\nHero — Juniper, trickster, level 5 | HP 11/10 | gold 31 | Hero Tokens 2\nItems and potions: a brass compass that points to lost things, 1 healing potion\nFriends made / enemies met: Ember Stillwater, Tilly Stillwater; three pie goblins\nUnfinished business: The heroes promised Ember Stillwater to bring back a lost lantern.\nDM notes (secret): something is watching from the Whistling Mill: three pie goblins.",
+      "facts": [
+        {
+          "kind": "item_note",
+          "text": "The heroes found a glowing pebble at Mossy Ford; it lets the holder talk to frogs."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Tilly Stillwater is scared of the dark and hides behind the bakery ovens whenever it comes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "The way into the Whistling Mill is guarded by a sleepy dragon, who let in only travellers who sing."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Tansy Copperkettle collects seashells and keeps them in the bathtub."
+        },
+        {
+          "kind": "promise",
+          "text": "The heroes promised Ember Stillwater to bring back a lost lantern."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 53 — 2027-01-09\nChapter: 7\nWhat happened: The heroes travelled to Kettle Falls. They met Pip Copperkettle the otter ferry keeper and Clover Copperkettle the fox tailor. Pip Copperkettle knows the secret password to Kettle Falls: \"blackberry tarts at midnight\". They faced a sulky troll and talked their way past with a joke.\nWhere we stopped: At the edge of the Glass Marsh, the heroes were about to deliver a letter to the lighthouse.\nHero — Wren, protector, level 5 | HP 12/12 | gold 21 | Hero Tokens 1\nHero — Juniper, trickster, level 5 | HP 11/10 | gold 9 | Hero Tokens 1\nItems and potions: a pair of squeaky boots, 1 healing potion\nFriends made / enemies met: Pip Copperkettle, Clover Copperkettle; a hungry swamp eel\nUnfinished business: none\nDM notes (secret): something is watching from Lantern Hill: a bossy scarecrow.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Pip Copperkettle knows the secret password to Kettle Falls: \"blackberry tarts at midnight\"."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Clover Copperkettle knows the secret password to Kettle Falls: \"cheese scones at midnight\"."
+        },
+        {
+          "kind": "item_note",
+          "text": "Mossy Pebbletoe gave the heroes a feather quill that writes by itself, which opens any wooden door."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Quill Copperkettle knows the secret password to the Sunken Library: \"carrot cake at midnight\"."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 54 — 2027-01-16\nChapter: 7\nWhat happened: The heroes travelled to the Old Quarry. They met Dot Honeyrind the squirrel postmaster and Tansy Stillwater the mole miner. Dot Honeyrind bakes honey buns every morning and leaves one on the windowsill for the heroes. They faced three pie goblins and talked their way past with a joke.\nWhere we stopped: At the edge of the Sunken Library, the heroes were about to return a borrowed umbrella.\nHero — Wren, protector, level 5 | HP 8/12 | gold 2 | Hero Tokens 2\nHero — Juniper, trickster, level 5 | HP 7/10 | gold 11 | Hero Tokens 0\nItems and potions: a pair of squeaky boots, 1 healing potion\nFriends made / enemies met: Dot Honeyrind, Tansy Stillwater; a sleepy dragon\nUnfinished business: The heroes promised Dot Honeyrind to find out who keeps ringing the bell at night.\nDM notes (secret): something is watching from Oakhollow market: a bossy scarecrow.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Dot Honeyrind bakes honey buns every morning and leaves one on the windowsill for the heroes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Tansy Stillwater bakes carrot cake every morning and leaves one on the windowsill for the heroes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Wick Mudlark knows the secret password to Cobweb Tower: \"acorn bread at midnight\"."
+        },
+        {
+          "kind": "item_note",
+          "text": "Dot Copperkettle gave the heroes a silver acorn, which opens any wooden door."
+        },
+        {
+          "kind": "promise",
+          "text": "The heroes promised Dot Honeyrind to find out who keeps ringing the bell at night."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 55 — 2027-01-23\nChapter: 7\nWhat happened: The heroes travelled to the Snoring Woods. They met Sorrel Underbough the hedgehog baker and Fenn Fernwhistle the heron lighthouse keeper. Sorrel Underbough gave the heroes a kite that flies without wind, which lets the holder talk to frogs. They faced a hungry swamp eel and talked their way past with a joke.\nWhere we stopped: At the edge of Bramble Cave, the heroes were about to fix the broken windmill sail.\nHero — Wren, protector, level 5 | HP 10/12 | gold 3 | Hero Tokens 2\nHero — Juniper, trickster, level 5 | HP 9/10 | gold 2 | Hero Tokens 2\nItems and potions: a glowing pebble, 1 healing potion\nFriends made / enemies met: Sorrel Underbough, Fenn Fernwhistle; a gang of mischievous crows\nUnfinished business: none\nDM notes (secret): something is watching from the Old Quarry: three pie goblins.",
+      "facts": [
+        {
+          "kind": "item_note",
+          "text": "Sorrel Underbough gave the heroes a kite that flies without wind, which lets the holder talk to frogs."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Fenn Fernwhistle owes the heroes a favour for rescuing a lost duckling near Mossy Ford."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Sorrel Honeyrind knows the secret password to Oakhollow market: \"plum pies at midnight\"."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Thistle Mudlark is the older cousin of Sorrel Mudlark and visits every market day."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 56 — 2027-01-30\nChapter: 7\nWhat happened: The heroes travelled to the Snoring Woods. They met Nettle Fernwhistle the badger blacksmith and Tansy Mudlark the hedgehog baker. Nettle Fernwhistle knows the secret password to the Clockwork Barn: \"carrot cake at midnight\". They faced three pie goblins and talked their way past with a joke.\nWhere we stopped: At the edge of Bramble Cave, the heroes were about to deliver a letter to the lighthouse.\nHero — Wren, protector, level 5 | HP 11/12 | gold 22 | Hero Tokens 0\nHero — Juniper, trickster, level 5 | HP 10/10 | gold 18 | Hero Tokens 2\nItems and potions: a feather quill that writes by itself, 1 healing potion\nFriends made / enemies met: Nettle Fernwhistle, Tansy Mudlark; a bossy scarecrow\nUnfinished business: The heroes promised Nettle Fernwhistle to bring back a lost lantern.\nDM notes (secret): something is watching from Oakhollow market: a gang of mischievous crows.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Nettle Fernwhistle knows the secret password to the Clockwork Barn: \"carrot cake at midnight\"."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "The way into the Clockwork Barn is guarded by a gang of mischievous crows, who let in only travellers who sing."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Hazel Mudlark owes the heroes a favour for rescuing a stuck kitten near the Snoring Woods."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Tilly Underbough is the older cousin of Quill Honeyrind and visits every market day."
+        },
+        {
+          "kind": "promise",
+          "text": "The heroes promised Nettle Fernwhistle to bring back a lost lantern."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 57 — 2027-02-06\nChapter: 8\nWhat happened: The heroes travelled to the Glass Marsh. They met Bram Mudlark the mole miner and Quill Copperkettle the heron lighthouse keeper. Bram Mudlark is scared of geese and hides up the nearest tree whenever it comes. They faced a bossy scarecrow and talked their way past with a joke.\nWhere we stopped: At the edge of the Sunken Library, the heroes were about to find out who keeps ringing the bell at night.\nHero — Wren, protector, level 5 | HP 8/12 | gold 15 | Hero Tokens 2\nHero — Juniper, trickster, level 5 | HP 7/10 | gold 31 | Hero Tokens 2\nItems and potions: a kite that flies without wind, 1 healing potion\nFriends made / enemies met: Bram Mudlark, Quill Copperkettle; a gang of mischievous crows\nUnfinished business: Nobody knows yet who left a jar of captured moonlight on the doorstep at the Glass Marsh.\nDM notes (secret): something is watching from Bramble Cave: three pie goblins.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Bram Mudlark is scared of geese and hides up the nearest tree whenever it comes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Quill Copperkettle collects bottle caps and keeps them in a boot."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Quill Stillwater collects blue buttons and keeps them in a biscuit tin."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Thistle Gladhand bakes acorn bread every morning and leaves one on the windowsill for the heroes."
+        },
+        {
+          "kind": "unfinished",
+          "text": "Nobody knows yet who left a jar of captured moonlight on the doorstep at the Glass Marsh."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 58 — 2027-02-13\nChapter: 8\nWhat happened: The heroes travelled to Bramble Cave. They met Quill Fernwhistle the squirrel postmaster and Rook Stillwater the owl librarian. Quill Fernwhistle is scared of spiders and hides in the attic whenever it comes. They faced three pie goblins and talked their way past with a joke.\nWhere we stopped: At the edge of Starfall Meadow, the heroes were about to bring back a lost lantern.\nHero — Wren, protector, level 5 | HP 11/12 | gold 8 | Hero Tokens 1\nHero — Juniper, trickster, level 5 | HP 10/10 | gold 32 | Hero Tokens 2\nItems and potions: a glowing pebble, 1 healing potion\nFriends made / enemies met: Quill Fernwhistle, Rook Stillwater; a sulky troll\nUnfinished business: none\nDM notes (secret): something is watching from Oakhollow market: a gang of mischievous crows.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Quill Fernwhistle is scared of spiders and hides in the attic whenever it comes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Rook Stillwater bakes carrot cake every morning and leaves one on the windowsill for the heroes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Fenn Mudlark bakes honey buns every morning and leaves one on the windowsill for the heroes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Bram Gladhand owes the heroes a favour for rescuing a lost duckling near the Whistling Mill."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 59 — 2027-02-20\nChapter: 8\nWhat happened: The heroes travelled to Kettle Falls. They met Fenn Stillwater the toad innkeeper and Tansy Gladhand the heron lighthouse keeper. Fenn Stillwater bakes acorn bread every morning and leaves one on the windowsill for the heroes. They faced a gang of mischievous crows and talked their way past with a joke.\nWhere we stopped: At the edge of Bramble Cave, the heroes were about to find out who keeps ringing the bell at night.\nHero — Wren, protector, level 5 | HP 12/12 | gold 15 | Hero Tokens 1\nHero — Juniper, trickster, level 5 | HP 11/10 | gold 26 | Hero Tokens 1\nItems and potions: a brass compass that points to lost things, 1 healing potion\nFriends made / enemies met: Fenn Stillwater, Tansy Gladhand; a gang of mischievous crows\nUnfinished business: none\nDM notes (secret): something is watching from Puddlebrook bridge: three pie goblins.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Fenn Stillwater bakes acorn bread every morning and leaves one on the windowsill for the heroes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Tansy Gladhand bakes cheese scones every morning and leaves one on the windowsill for the heroes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Wick Gladhand collects bottle caps and keeps them in a boot."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Puddle Fernwhistle bakes carrot cake every morning and leaves one on the windowsill for the heroes."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 60 — 2027-02-27\nChapter: 8\nWhat happened: The heroes travelled to Gooseberry Island. They met Fenn Underbough the fox tailor and Dot Underbough the fox tailor. Fenn Underbough knows the secret password to Bramble Cave: \"blackberry tarts at midnight\". They faced a hungry swamp eel and talked their way past with a joke.\nWhere we stopped: At the edge of Cobweb Tower, the heroes were about to bring back a lost lantern.\nHero — Wren, protector, level 6 | HP 7/12 | gold 27 | Hero Tokens 2\nHero — Juniper, trickster, level 6 | HP 6/10 | gold 19 | Hero Tokens 2\nItems and potions: a tiny bell made of ice, 1 healing potion\nFriends made / enemies met: Fenn Underbough, Dot Underbough; a gang of mischievous crows\nUnfinished business: none\nDM notes (secret): something is watching from the Snoring Woods: a sulky troll.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Fenn Underbough knows the secret password to Bramble Cave: \"blackberry tarts at midnight\"."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Dot Underbough knows the secret password to the Snoring Woods: \"blackberry tarts at midnight\"."
+        },
+        {
+          "kind": "item_note",
+          "text": "Puddle Underbough gave the heroes a map drawn on a leaf, which whispers the way home."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Clover Stillwater is the older cousin of Hazel Mudlark and visits every market day."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 61 — 2027-03-06\nChapter: 8\nWhat happened: The heroes travelled to Oakhollow market. They met Ember Copperkettle the fox tailor and Fenn Underbough the fox tailor. Ember Copperkettle is the older cousin of Bram Stillwater and visits every market day. They faced a sulky troll and talked their way past with a joke.\nWhere we stopped: At the edge of the Whistling Mill, the heroes were about to bring back a lost lantern.\nHero — Wren, protector, level 6 | HP 9/12 | gold 37 | Hero Tokens 1\nHero — Juniper, trickster, level 6 | HP 8/10 | gold 9 | Hero Tokens 1\nItems and potions: a feather quill that writes by itself, 1 healing potion\nFriends made / enemies met: Ember Copperkettle, Fenn Underbough; a hungry swamp eel\nUnfinished business: none\nDM notes (secret): something is watching from Mossy Ford: three pie goblins.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Ember Copperkettle is the older cousin of Bram Stillwater and visits every market day."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Fenn Underbough collects bottle caps and keeps them in a boot."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Mossy Gladhand bakes carrot cake every morning and leaves one on the windowsill for the heroes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Thistle Underbough is the older cousin of Pip Gladhand and visits every market day."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 62 — 2027-03-13\nChapter: 8\nWhat happened: The heroes travelled to Starfall Meadow. They met Fenn Stillwater the toad innkeeper and Bram Underbough the hedgehog baker. Fenn Stillwater is the older cousin of Thistle Copperkettle and visits every market day. They faced a hungry swamp eel and talked their way past with a joke.\nWhere we stopped: At the edge of the Old Quarry, the heroes were about to bring back a lost lantern.\nHero — Wren, protector, level 6 | HP 7/12 | gold 21 | Hero Tokens 0\nHero — Juniper, trickster, level 6 | HP 6/10 | gold 21 | Hero Tokens 1\nItems and potions: a map drawn on a leaf, 1 healing potion\nFriends made / enemies met: Fenn Stillwater, Bram Underbough; a bossy scarecrow\nUnfinished business: The heroes promised Fenn Stillwater to return a borrowed umbrella.\nDM notes (secret): something is watching from the Glass Marsh: a hungry swamp eel.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Fenn Stillwater is the older cousin of Thistle Copperkettle and visits every market day."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Bram Underbough collects pressed flowers and keeps them in a heavy book."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Nettle Mudlark knows the secret password to Kettle Falls: \"cheese scones at midnight\"."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Marlo Underbough is the older cousin of Pip Stillwater and visits every market day."
+        },
+        {
+          "kind": "promise",
+          "text": "The heroes promised Fenn Stillwater to return a borrowed umbrella."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 63 — 2027-03-20\nChapter: 8\nWhat happened: The heroes travelled to the Old Quarry. They met Dot Mudlark the rabbit gardener and Tansy Mudlark the hedgehog baker. Dot Mudlark owes the heroes a favour for rescuing a runaway goat near Kettle Falls. They faced a sleepy dragon and talked their way past with a joke.\nWhere we stopped: At the edge of the Snoring Woods, the heroes were about to fix the broken windmill sail.\nHero — Wren, protector, level 6 | HP 12/12 | gold 20 | Hero Tokens 1\nHero — Juniper, trickster, level 6 | HP 11/10 | gold 38 | Hero Tokens 0\nItems and potions: a spoon that sings lullabies, 1 healing potion\nFriends made / enemies met: Dot Mudlark, Tansy Mudlark; a hungry swamp eel\nUnfinished business: none\nDM notes (secret): something is watching from Mossy Ford: a sulky troll.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Dot Mudlark owes the heroes a favour for rescuing a runaway goat near Kettle Falls."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Tansy Mudlark knows the secret password to the Clockwork Barn: \"carrot cake at midnight\"."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Mossy Fernwhistle is scared of deep water and hides on the highest shelf whenever it comes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Tansy Pebbletoe is scared of deep water and hides on the highest shelf whenever it comes."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 64 — 2027-03-27\nChapter: 8\nWhat happened: The heroes travelled to Starfall Meadow. They met Sage Copperkettle the squirrel postmaster and Tilly Pebbletoe the squirrel postmaster. Sage Copperkettle collects blue buttons and keeps them in a biscuit tin. They faced a sulky troll and talked their way past with a joke.\nWhere we stopped: At the edge of the Whistling Mill, the heroes were about to return a borrowed umbrella.\nHero — Wren, protector, level 6 | HP 12/12 | gold 1 | Hero Tokens 1\nHero — Juniper, trickster, level 6 | HP 11/10 | gold 1 | Hero Tokens 0\nItems and potions: a tiny bell made of ice, 1 healing potion\nFriends made / enemies met: Sage Copperkettle, Tilly Pebbletoe; a hungry swamp eel\nUnfinished business: Nobody knows yet who left a glowing pebble on the doorstep at Starfall Meadow.\nDM notes (secret): something is watching from Oakhollow market: a sulky troll.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Sage Copperkettle collects blue buttons and keeps them in a biscuit tin."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Tilly Pebbletoe is scared of the dark and hides behind the bakery ovens whenever it comes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Bram Stillwater is the older cousin of Dot Copperkettle and visits every market day."
+        },
+        {
+          "kind": "item_note",
+          "text": "Tilly Stillwater gave the heroes a silver acorn, which turns rain into soap bubbles."
+        },
+        {
+          "kind": "unfinished",
+          "text": "Nobody knows yet who left a glowing pebble on the doorstep at Starfall Meadow."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 65 — 2027-04-03\nChapter: 9\nWhat happened: The heroes travelled to the Snoring Woods. They met Nettle Fernwhistle the badger blacksmith and Ember Fernwhistle the rabbit gardener. Nettle Fernwhistle owes the heroes a favour for rescuing a stuck kitten near Lantern Hill. They faced a sleepy dragon and talked their way past with a joke.\nWhere we stopped: At the edge of Oakhollow market, the heroes were about to return a borrowed umbrella.\nHero — Wren, protector, level 6 | HP 10/12 | gold 35 | Hero Tokens 0\nHero — Juniper, trickster, level 6 | HP 9/10 | gold 33 | Hero Tokens 2\nItems and potions: a glowing pebble, 1 healing potion\nFriends made / enemies met: Nettle Fernwhistle, Ember Fernwhistle; three pie goblins\nUnfinished business: Nobody knows yet who left a kite that flies without wind on the doorstep at the Snoring Woods.\nDM notes (secret): something is watching from Starfall Meadow: a bossy scarecrow.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Nettle Fernwhistle owes the heroes a favour for rescuing a stuck kitten near Lantern Hill."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Ember Fernwhistle bakes acorn bread every morning and leaves one on the windowsill for the heroes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Ember Copperkettle collects pressed flowers and keeps them in a heavy book."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Thistle Pebbletoe owes the heroes a favour for rescuing a stuck kitten near the Clockwork Barn."
+        },
+        {
+          "kind": "unfinished",
+          "text": "Nobody knows yet who left a kite that flies without wind on the doorstep at the Snoring Woods."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 66 — 2027-04-10\nChapter: 9\nWhat happened: The heroes travelled to Gooseberry Island. They met Rook Underbough the toad innkeeper and Quill Fernwhistle the squirrel postmaster. Rook Underbough is the older cousin of Clover Honeyrind and visits every market day. They faced a bossy scarecrow and talked their way past with a joke.\nWhere we stopped: At the edge of the Snoring Woods, the heroes were about to find the missing bridge plank.\nHero — Wren, protector, level 6 | HP 8/12 | gold 38 | Hero Tokens 2\nHero — Juniper, trickster, level 6 | HP 7/10 | gold 26 | Hero Tokens 2\nItems and potions: a brass compass that points to lost things, 1 healing potion\nFriends made / enemies met: Rook Underbough, Quill Fernwhistle; a hungry swamp eel\nUnfinished business: none\nDM notes (secret): something is watching from the Old Quarry: a bossy scarecrow.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Rook Underbough is the older cousin of Clover Honeyrind and visits every market day."
+        },
+        {
+          "kind": "item_note",
+          "text": "Quill Fernwhistle gave the heroes a kite that flies without wind, which turns rain into soap bubbles."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Ember Copperkettle bakes acorn bread every morning and leaves one on the windowsill for the heroes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Puddle Underbough is scared of deep water and hides on the highest shelf whenever it comes."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 67 — 2027-04-17\nChapter: 9\nWhat happened: The heroes travelled to Puddlebrook bridge. They met Puddle Stillwater the fox tailor and Marlo Underbough the mole miner. Puddle Stillwater bakes cheese scones every morning and leaves one on the windowsill for the heroes. They faced a bossy scarecrow and talked their way past with a joke.\nWhere we stopped: At the edge of Mossy Ford, the heroes were about to find out who keeps ringing the bell at night.\nHero — Wren, protector, level 6 | HP 11/12 | gold 2 | Hero Tokens 1\nHero — Juniper, trickster, level 6 | HP 10/10 | gold 11 | Hero Tokens 2\nItems and potions: a brass compass that points to lost things, 1 healing potion\nFriends made / enemies met: Puddle Stillwater, Marlo Underbough; a sulky troll\nUnfinished business: none\nDM notes (secret): something is watching from Gooseberry Island: a sleepy dragon.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Puddle Stillwater bakes cheese scones every morning and leaves one on the windowsill for the heroes."
+        },
+        {
+          "kind": "item_note",
+          "text": "Marlo Underbough gave the heroes a silver acorn, which lets the holder talk to frogs."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Puddle Pebbletoe knows the secret password to Lantern Hill: \"plum pies at midnight\"."
+        },
+        {
+          "kind": "item_note",
+          "text": "Clover Pebbletoe gave the heroes a feather quill that writes by itself, which lets the holder talk to frogs."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 68 — 2027-04-24\nChapter: 9\nWhat happened: The heroes travelled to the Snoring Woods. They met Ember Mudlark the squirrel postmaster and Dot Underbough the fox tailor. Ember Mudlark bakes acorn bread every morning and leaves one on the windowsill for the heroes. They faced three pie goblins and talked their way past with a joke.\nWhere we stopped: At the edge of the Snoring Woods, the heroes were about to find the missing bridge plank.\nHero — Wren, protector, level 6 | HP 12/12 | gold 32 | Hero Tokens 1\nHero — Juniper, trickster, level 6 | HP 11/10 | gold 23 | Hero Tokens 0\nItems and potions: a spoon that sings lullabies, 1 healing potion\nFriends made / enemies met: Ember Mudlark, Dot Underbough; a gang of mischievous crows\nUnfinished business: none\nDM notes (secret): something is watching from Puddlebrook bridge: a bossy scarecrow.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Ember Mudlark bakes acorn bread every morning and leaves one on the windowsill for the heroes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Dot Underbough owes the heroes a favour for rescuing a runaway goat near Puddlebrook bridge."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Bobbin Pebbletoe knows the secret password to the Glass Marsh: \"honey buns at midnight\"."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Wick Honeyrind knows the secret password to the Clockwork Barn: \"acorn bread at midnight\"."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 69 — 2027-05-01\nChapter: 9\nWhat happened: The heroes travelled to Lantern Hill. They met Thistle Mudlark the fox tailor and Rook Pebbletoe the mole miner. Thistle Mudlark knows the secret password to the Sunken Library: \"blackberry tarts at midnight\". They faced three pie goblins and talked their way past with a joke.\nWhere we stopped: At the edge of the Snoring Woods, the heroes were about to return a borrowed umbrella.\nHero — Wren, protector, level 6 | HP 11/12 | gold 11 | Hero Tokens 2\nHero — Juniper, trickster, level 6 | HP 10/10 | gold 16 | Hero Tokens 0\nItems and potions: a humming teapot, 1 healing potion\nFriends made / enemies met: Thistle Mudlark, Rook Pebbletoe; a bossy scarecrow\nUnfinished business: none\nDM notes (secret): something is watching from Lantern Hill: three pie goblins.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Thistle Mudlark knows the secret password to the Sunken Library: \"blackberry tarts at midnight\"."
+        },
+        {
+          "kind": "item_note",
+          "text": "Rook Pebbletoe gave the heroes a feather quill that writes by itself, which shrinks to fit in a pocket."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Wick Pebbletoe bakes acorn bread every morning and leaves one on the windowsill for the heroes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Tilly Mudlark bakes plum pies every morning and leaves one on the windowsill for the heroes."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 70 — 2027-05-08\nChapter: 9\nWhat happened: The heroes travelled to Starfall Meadow. They met Wick Underbough the rabbit gardener and Tilly Underbough the owl librarian. Wick Underbough is scared of the dark and hides behind the bakery ovens whenever it comes. They faced a sulky troll and talked their way past with a joke.\nWhere we stopped: At the edge of Oakhollow market, the heroes were about to return a borrowed umbrella.\nHero — Wren, protector, level 6 | HP 7/12 | gold 8 | Hero Tokens 2\nHero — Juniper, trickster, level 6 | HP 6/10 | gold 8 | Hero Tokens 2\nItems and potions: a kite that flies without wind, 1 healing potion\nFriends made / enemies met: Wick Underbough, Tilly Underbough; a bossy scarecrow\nUnfinished business: none\nDM notes (secret): something is watching from the Clockwork Barn: a hungry swamp eel.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Wick Underbough is scared of the dark and hides behind the bakery ovens whenever it comes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Tilly Underbough bakes cheese scones every morning and leaves one on the windowsill for the heroes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Hazel Copperkettle owes the heroes a favour for rescuing a runaway goat near Bramble Cave."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Puddle Underbough owes the heroes a favour for rescuing a grumpy tortoise near Bramble Cave."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 71 — 2027-05-15\nChapter: 9\nWhat happened: The heroes travelled to Kettle Falls. They met Marlo Gladhand the otter ferry keeper and Nettle Copperkettle the toad innkeeper. Marlo Gladhand is the older cousin of Bobbin Copperkettle and visits every market day. They faced a hungry swamp eel and talked their way past with a joke.\nWhere we stopped: At the edge of Mossy Ford, the heroes were about to deliver a letter to the lighthouse.\nHero — Wren, protector, level 6 | HP 12/12 | gold 7 | Hero Tokens 1\nHero — Juniper, trickster, level 6 | HP 11/10 | gold 3 | Hero Tokens 1\nItems and potions: a brass compass that points to lost things, 1 healing potion\nFriends made / enemies met: Marlo Gladhand, Nettle Copperkettle; a sulky troll\nUnfinished business: none\nDM notes (secret): something is watching from the Clockwork Barn: a sleepy dragon.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Marlo Gladhand is the older cousin of Bobbin Copperkettle and visits every market day."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Nettle Copperkettle bakes acorn bread every morning and leaves one on the windowsill for the heroes."
+        },
+        {
+          "kind": "item_note",
+          "text": "Tansy Fernwhistle gave the heroes a kite that flies without wind, which makes the holder float a little."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Bram Copperkettle knows the secret password to Gooseberry Island: \"honey buns at midnight\"."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 72 — 2027-05-22\nChapter: 9\nWhat happened: The heroes travelled to Starfall Meadow. They met Thistle Gladhand the toad innkeeper and Tilly Pebbletoe the squirrel postmaster. Thistle Gladhand knows the secret password to Lantern Hill: \"plum pies at midnight\". They faced a sulky troll and talked their way past with a joke.\nWhere we stopped: At the edge of Starfall Meadow, the heroes were about to deliver a letter to the lighthouse.\nHero — Wren, protector, level 7 | HP 11/12 | gold 36 | Hero Tokens 1\nHero — Juniper, trickster, level 7 | HP 10/10 | gold 23 | Hero Tokens 0\nItems and potions: a humming teapot, 1 healing potion\nFriends made / enemies met: Thistle Gladhand, Tilly Pebbletoe; a sulky troll\nUnfinished business: none\nDM notes (secret): something is watching from the Whistling Mill: a hungry swamp eel.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Thistle Gladhand knows the secret password to Lantern Hill: \"plum pies at midnight\"."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Tilly Pebbletoe is the older cousin of Puddle Copperkettle and visits every market day."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Bobbin Gladhand owes the heroes a favour for rescuing a runaway goat near Kettle Falls."
+        },
+        {
+          "kind": "item_note",
+          "text": "Thistle Copperkettle gave the heroes a kite that flies without wind, which whispers the way home."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 73 — 2027-05-29\nChapter: 10\nWhat happened: The heroes travelled to Oakhollow market. They met Sorrel Stillwater the heron lighthouse keeper and Thistle Pebbletoe the squirrel postmaster. Sorrel Stillwater is the older cousin of Pip Fernwhistle and visits every market day. They faced a gang of mischievous crows and talked their way past with a joke.\nWhere we stopped: At the edge of the Clockwork Barn, the heroes were about to fix the broken windmill sail.\nHero — Wren, protector, level 7 | HP 7/12 | gold 24 | Hero Tokens 0\nHero — Juniper, trickster, level 7 | HP 6/10 | gold 38 | Hero Tokens 0\nItems and potions: a never-empty biscuit tin, 1 healing potion\nFriends made / enemies met: Sorrel Stillwater, Thistle Pebbletoe; a gang of mischievous crows\nUnfinished business: none\nDM notes (secret): something is watching from Oakhollow market: a sleepy dragon.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Sorrel Stillwater is the older cousin of Pip Fernwhistle and visits every market day."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Thistle Pebbletoe is the older cousin of Pip Gladhand and visits every market day."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Quill Honeyrind collects pressed flowers and keeps them in a heavy book."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Thistle Fernwhistle collects pressed flowers and keeps them in a heavy book."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 74 — 2027-06-05\nChapter: 10\nWhat happened: The heroes travelled to the Sunken Library. They met Thistle Stillwater the rabbit gardener and Bram Underbough the hedgehog baker. Thistle Stillwater gave the heroes a silver acorn, which makes the holder float a little. They faced a gang of mischievous crows and talked their way past with a joke.\nWhere we stopped: At the edge of Kettle Falls, the heroes were about to return a borrowed umbrella.\nHero — Wren, protector, level 7 | HP 8/12 | gold 33 | Hero Tokens 2\nHero — Juniper, trickster, level 7 | HP 7/10 | gold 2 | Hero Tokens 1\nItems and potions: a kite that flies without wind, 1 healing potion\nFriends made / enemies met: Thistle Stillwater, Bram Underbough; a sleepy dragon\nUnfinished business: The heroes promised Thistle Stillwater to return a borrowed umbrella.\nDM notes (secret): something is watching from Kettle Falls: a sulky troll.",
+      "facts": [
+        {
+          "kind": "item_note",
+          "text": "Thistle Stillwater gave the heroes a silver acorn, which makes the holder float a little."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Bram Underbough knows the secret password to the Whistling Mill: \"plum pies at midnight\"."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Sage Pebbletoe knows the secret password to the Whistling Mill: \"acorn bread at midnight\"."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Sorrel Stillwater owes the heroes a favour for rescuing a grumpy tortoise near the Snoring Woods."
+        },
+        {
+          "kind": "promise",
+          "text": "The heroes promised Thistle Stillwater to return a borrowed umbrella."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 75 — 2027-06-12\nChapter: 10\nWhat happened: The heroes travelled to the Sunken Library. They met Clover Stillwater the otter ferry keeper and Clover Honeyrind the toad innkeeper. Clover Stillwater bakes cheese scones every morning and leaves one on the windowsill for the heroes. They faced a sleepy dragon and talked their way past with a joke.\nWhere we stopped: At the edge of Kettle Falls, the heroes were about to return a borrowed umbrella.\nHero — Wren, protector, level 7 | HP 9/12 | gold 21 | Hero Tokens 0\nHero — Juniper, trickster, level 7 | HP 8/10 | gold 30 | Hero Tokens 1\nItems and potions: a pair of squeaky boots, 1 healing potion\nFriends made / enemies met: Clover Stillwater, Clover Honeyrind; a sulky troll\nUnfinished business: none\nDM notes (secret): something is watching from Mossy Ford: a gang of mischievous crows.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Clover Stillwater bakes cheese scones every morning and leaves one on the windowsill for the heroes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Clover Honeyrind is scared of the dark and hides behind the bakery ovens whenever it comes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Dot Stillwater is scared of geese and hides up the nearest tree whenever it comes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Tilly Honeyrind collects seashells and keeps them in the bathtub."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 76 — 2027-06-19\nChapter: 10\nWhat happened: The heroes travelled to Cobweb Tower. They met Nettle Fernwhistle the badger blacksmith and Sorrel Gladhand the squirrel postmaster. Nettle Fernwhistle bakes cheese scones every morning and leaves one on the windowsill for the heroes. They faced a gang of mischievous crows and talked their way past with a joke.\nWhere we stopped: At the edge of the Glass Marsh, the heroes were about to find out who keeps ringing the bell at night.\nHero — Wren, protector, level 7 | HP 10/12 | gold 27 | Hero Tokens 2\nHero — Juniper, trickster, level 7 | HP 9/10 | gold 17 | Hero Tokens 2\nItems and potions: a map drawn on a leaf, 1 healing potion\nFriends made / enemies met: Nettle Fernwhistle, Sorrel Gladhand; three pie goblins\nUnfinished business: none\nDM notes (secret): something is watching from Oakhollow market: a bossy scarecrow.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Nettle Fernwhistle bakes cheese scones every morning and leaves one on the windowsill for the heroes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Sorrel Gladhand is scared of spiders and hides in the attic whenever it comes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Wick Mudlark owes the heroes a favour for rescuing a stuck kitten near Oakhollow market."
+        },
+        {
+          "kind": "item_note",
+          "text": "Rook Copperkettle gave the heroes a feather quill that writes by itself, which whispers the way home."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 77 — 2027-06-26\nChapter: 10\nWhat happened: The heroes travelled to the Old Quarry. They met Thistle Honeyrind the heron lighthouse keeper and Marlo Honeyrind the rabbit gardener. Thistle Honeyrind is the older cousin of Thistle Gladhand and visits every market day. They faced a sulky troll and talked their way past with a joke.\nWhere we stopped: At the edge of Kettle Falls, the heroes were about to find out who keeps ringing the bell at night.\nHero — Wren, protector, level 7 | HP 7/12 | gold 1 | Hero Tokens 0\nHero — Juniper, trickster, level 7 | HP 6/10 | gold 30 | Hero Tokens 1\nItems and potions: a spoon that sings lullabies, 1 healing potion\nFriends made / enemies met: Thistle Honeyrind, Marlo Honeyrind; a sulky troll\nUnfinished business: none\nDM notes (secret): something is watching from the Old Quarry: a sleepy dragon.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Thistle Honeyrind is the older cousin of Thistle Gladhand and visits every market day."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Marlo Honeyrind knows the secret password to Mossy Ford: \"cheese scones at midnight\"."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Quill Stillwater knows the secret password to the Glass Marsh: \"blackberry tarts at midnight\"."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Dot Fernwhistle collects pressed flowers and keeps them in a heavy book."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 78 — 2027-07-03\nChapter: 10\nWhat happened: The heroes travelled to Gooseberry Island. They met Nettle Honeyrind the owl librarian and Wick Honeyrind the otter ferry keeper. Nettle Honeyrind is scared of the dark and hides behind the bakery ovens whenever it comes. They faced a hungry swamp eel and talked their way past with a joke.\nWhere we stopped: At the edge of Starfall Meadow, the heroes were about to bring back a lost lantern.\nHero — Wren, protector, level 7 | HP 9/12 | gold 24 | Hero Tokens 0\nHero — Juniper, trickster, level 7 | HP 8/10 | gold 15 | Hero Tokens 0\nItems and potions: a silver acorn, 1 healing potion\nFriends made / enemies met: Nettle Honeyrind, Wick Honeyrind; a sulky troll\nUnfinished business: Nobody knows yet who left a jar of captured moonlight on the doorstep at Gooseberry Island.\nDM notes (secret): something is watching from the Whistling Mill: a sulky troll.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Nettle Honeyrind is scared of the dark and hides behind the bakery ovens whenever it comes."
+        },
+        {
+          "kind": "item_note",
+          "text": "Wick Honeyrind gave the heroes a spoon that sings lullabies, which lets the holder talk to frogs."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Ember Underbough collects old keys and keeps them in a velvet bag."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Dot Honeyrind is the older cousin of Puddle Gladhand and visits every market day."
+        },
+        {
+          "kind": "unfinished",
+          "text": "Nobody knows yet who left a jar of captured moonlight on the doorstep at Gooseberry Island."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 79 — 2027-07-10\nChapter: 10\nWhat happened: The heroes travelled to Bramble Cave. They met Dot Honeyrind the squirrel postmaster and Clover Copperkettle the fox tailor. Dot Honeyrind gave the heroes a humming teapot, which warms cold hands. They faced a gang of mischievous crows and talked their way past with a joke.\nWhere we stopped: At the edge of Bramble Cave, the heroes were about to find the missing bridge plank.\nHero — Wren, protector, level 7 | HP 11/12 | gold 32 | Hero Tokens 2\nHero — Juniper, trickster, level 7 | HP 10/10 | gold 12 | Hero Tokens 0\nItems and potions: a silver acorn, 1 healing potion\nFriends made / enemies met: Dot Honeyrind, Clover Copperkettle; a hungry swamp eel\nUnfinished business: none\nDM notes (secret): something is watching from Oakhollow market: a hungry swamp eel.",
+      "facts": [
+        {
+          "kind": "item_note",
+          "text": "Dot Honeyrind gave the heroes a humming teapot, which warms cold hands."
+        },
+        {
+          "kind": "item_note",
+          "text": "Clover Copperkettle gave the heroes a tiny bell made of ice, which glows when danger is near."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Sage Fernwhistle is scared of spiders and hides in the attic whenever it comes."
+        },
+        {
+          "kind": "item_note",
+          "text": "Ember Copperkettle gave the heroes a spoon that sings lullabies, which lets the holder talk to frogs."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 80 — 2027-07-17\nChapter: 10\nWhat happened: The heroes travelled to the Clockwork Barn. They met Quill Copperkettle the heron lighthouse keeper and Hazel Mudlark the otter ferry keeper. Quill Copperkettle gave the heroes a pair of squeaky boots, which makes the holder float a little. They faced a sleepy dragon and talked their way past with a joke.\nWhere we stopped: At the edge of Gooseberry Island, the heroes were about to return a borrowed umbrella.\nHero — Wren, protector, level 7 | HP 10/12 | gold 40 | Hero Tokens 2\nHero — Juniper, trickster, level 7 | HP 9/10 | gold 31 | Hero Tokens 0\nItems and potions: a spoon that sings lullabies, 1 healing potion\nFriends made / enemies met: Quill Copperkettle, Hazel Mudlark; a sulky troll\nUnfinished business: none\nDM notes (secret): something is watching from the Glass Marsh: three pie goblins.",
+      "facts": [
+        {
+          "kind": "item_note",
+          "text": "Quill Copperkettle gave the heroes a pair of squeaky boots, which makes the holder float a little."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Hazel Mudlark knows the secret password to Gooseberry Island: \"acorn bread at midnight\"."
+        },
+        {
+          "kind": "item_note",
+          "text": "Puddle Fernwhistle gave the heroes a silver acorn, which opens any wooden door."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Pip Mudlark knows the secret password to the Snoring Woods: \"carrot cake at midnight\"."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 81 — 2027-07-24\nChapter: 11\nWhat happened: The heroes travelled to the Snoring Woods. They met Fenn Copperkettle the mole miner and Wick Fernwhistle the squirrel postmaster. Fenn Copperkettle knows the secret password to Cobweb Tower: \"blackberry tarts at midnight\". They faced a gang of mischievous crows and talked their way past with a joke.\nWhere we stopped: At the edge of Lantern Hill, the heroes were about to return a borrowed umbrella.\nHero — Wren, protector, level 7 | HP 9/12 | gold 5 | Hero Tokens 0\nHero — Juniper, trickster, level 7 | HP 8/10 | gold 11 | Hero Tokens 1\nItems and potions: a jar of captured moonlight, 1 healing potion\nFriends made / enemies met: Fenn Copperkettle, Wick Fernwhistle; a bossy scarecrow\nUnfinished business: Nobody knows yet who left a brass compass that points to lost things on the doorstep at the Snoring Woods.\nDM notes (secret): something is watching from the Whistling Mill: a hungry swamp eel.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Fenn Copperkettle knows the secret password to Cobweb Tower: \"blackberry tarts at midnight\"."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Wick Fernwhistle is scared of thunder and hides under the dock whenever it comes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Marlo Pebbletoe collects pressed flowers and keeps them in a heavy book."
+        },
+        {
+          "kind": "item_note",
+          "text": "Tilly Gladhand gave the heroes a brass compass that points to lost things, which makes the holder float a little."
+        },
+        {
+          "kind": "unfinished",
+          "text": "Nobody knows yet who left a brass compass that points to lost things on the doorstep at the Snoring Woods."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 82 — 2027-07-31\nChapter: 11\nWhat happened: The heroes travelled to the Glass Marsh. They met Mossy Pebbletoe the toad innkeeper and Bram Underbough the hedgehog baker. Mossy Pebbletoe is the older cousin of Hazel Pebbletoe and visits every market day. They faced a sulky troll and talked their way past with a joke.\nWhere we stopped: At the edge of the Clockwork Barn, the heroes were about to find the missing bridge plank.\nHero — Wren, protector, level 7 | HP 10/12 | gold 31 | Hero Tokens 1\nHero — Juniper, trickster, level 7 | HP 9/10 | gold 35 | Hero Tokens 2\nItems and potions: a glowing pebble, 1 healing potion\nFriends made / enemies met: Mossy Pebbletoe, Bram Underbough; a gang of mischievous crows\nUnfinished business: none\nDM notes (secret): something is watching from Puddlebrook bridge: a sleepy dragon.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Mossy Pebbletoe is the older cousin of Hazel Pebbletoe and visits every market day."
+        },
+        {
+          "kind": "item_note",
+          "text": "Bram Underbough gave the heroes a tiny bell made of ice, which whispers the way home."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Puddle Underbough bakes blackberry tarts every morning and leaves one on the windowsill for the heroes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Hazel Honeyrind is the older cousin of Pip Underbough and visits every market day."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 83 — 2027-08-07\nChapter: 11\nWhat happened: The heroes travelled to Starfall Meadow. They met Pip Pebbletoe the heron lighthouse keeper and Bobbin Copperkettle the rabbit gardener. Pip Pebbletoe is the older cousin of Mossy Pebbletoe and visits every market day. They faced a gang of mischievous crows and talked their way past with a joke.\nWhere we stopped: At the edge of Puddlebrook bridge, the heroes were about to find the missing bridge plank.\nHero — Wren, protector, level 7 | HP 9/12 | gold 11 | Hero Tokens 1\nHero — Juniper, trickster, level 7 | HP 8/10 | gold 28 | Hero Tokens 2\nItems and potions: a glowing pebble, 1 healing potion\nFriends made / enemies met: Pip Pebbletoe, Bobbin Copperkettle; a sulky troll\nUnfinished business: none\nDM notes (secret): something is watching from the Whistling Mill: a sleepy dragon.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Pip Pebbletoe is the older cousin of Mossy Pebbletoe and visits every market day."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Bobbin Copperkettle owes the heroes a favour for rescuing a lost duckling near Lantern Hill."
+        },
+        {
+          "kind": "item_note",
+          "text": "Pip Stillwater gave the heroes a spoon that sings lullabies, which makes the holder float a little."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Puddle Honeyrind knows the secret password to the Sunken Library: \"honey buns at midnight\"."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 84 — 2027-08-14\nChapter: 11\nWhat happened: The heroes travelled to Mossy Ford. They met Sorrel Copperkettle the badger blacksmith and Ember Copperkettle the fox tailor. Sorrel Copperkettle is the older cousin of Sage Underbough and visits every market day. They faced three pie goblins and talked their way past with a joke.\nWhere we stopped: At the edge of Oakhollow market, the heroes were about to bring back a lost lantern.\nHero — Wren, protector, level 8 | HP 10/12 | gold 11 | Hero Tokens 2\nHero — Juniper, trickster, level 8 | HP 9/10 | gold 27 | Hero Tokens 1\nItems and potions: a feather quill that writes by itself, 1 healing potion\nFriends made / enemies met: Sorrel Copperkettle, Ember Copperkettle; a sulky troll\nUnfinished business: none\nDM notes (secret): something is watching from Cobweb Tower: a sulky troll.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Sorrel Copperkettle is the older cousin of Sage Underbough and visits every market day."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Ember Copperkettle is scared of the dark and hides behind the bakery ovens whenever it comes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Ember Stillwater collects pressed flowers and keeps them in a heavy book."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Nettle Fernwhistle is scared of spiders and hides in the attic whenever it comes."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 85 — 2027-08-21\nChapter: 11\nWhat happened: The heroes travelled to Cobweb Tower. They met Mossy Stillwater the squirrel postmaster and Sorrel Fernwhistle the owl librarian. Mossy Stillwater knows the secret password to the Snoring Woods: \"carrot cake at midnight\". They faced three pie goblins and talked their way past with a joke.\nWhere we stopped: At the edge of Lantern Hill, the heroes were about to deliver a letter to the lighthouse.\nHero — Wren, protector, level 8 | HP 9/12 | gold 10 | Hero Tokens 0\nHero — Juniper, trickster, level 8 | HP 8/10 | gold 8 | Hero Tokens 0\nItems and potions: a silver acorn, 1 healing potion\nFriends made / enemies met: Mossy Stillwater, Sorrel Fernwhistle; a sleepy dragon\nUnfinished business: none\nDM notes (secret): something is watching from Lantern Hill: a hungry swamp eel.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Mossy Stillwater knows the secret password to the Snoring Woods: \"carrot cake at midnight\"."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Sorrel Fernwhistle collects lost socks and keeps them in the chimney."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Marlo Pebbletoe bakes blackberry tarts every morning and leaves one on the windowsill for the heroes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Quill Gladhand owes the heroes a favour for rescuing a runaway goat near Mossy Ford."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 86 — 2027-08-28\nChapter: 11\nWhat happened: The heroes travelled to Starfall Meadow. They met Pip Stillwater the fox tailor and Sorrel Pebbletoe the rabbit gardener. Pip Stillwater collects pressed flowers and keeps them in a heavy book. They faced three pie goblins and talked their way past with a joke.\nWhere we stopped: At the edge of the Sunken Library, the heroes were about to fix the broken windmill sail.\nHero — Wren, protector, level 8 | HP 8/12 | gold 32 | Hero Tokens 1\nHero — Juniper, trickster, level 8 | HP 7/10 | gold 33 | Hero Tokens 0\nItems and potions: a spoon that sings lullabies, 1 healing potion\nFriends made / enemies met: Pip Stillwater, Sorrel Pebbletoe; three pie goblins\nUnfinished business: none\nDM notes (secret): something is watching from Starfall Meadow: a sleepy dragon.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Pip Stillwater collects pressed flowers and keeps them in a heavy book."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Sorrel Pebbletoe bakes honey buns every morning and leaves one on the windowsill for the heroes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Bram Underbough owes the heroes a favour for rescuing a lost duckling near the Sunken Library."
+        },
+        {
+          "kind": "item_note",
+          "text": "Marlo Fernwhistle gave the heroes a map drawn on a leaf, which turns rain into soap bubbles."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 87 — 2027-09-04\nChapter: 11\nWhat happened: The heroes travelled to Cobweb Tower. They met Quill Stillwater the badger blacksmith and Sorrel Copperkettle the badger blacksmith. Quill Stillwater bakes cheese scones every morning and leaves one on the windowsill for the heroes. They faced a sleepy dragon and talked their way past with a joke.\nWhere we stopped: At the edge of Bramble Cave, the heroes were about to find out who keeps ringing the bell at night.\nHero — Wren, protector, level 8 | HP 12/12 | gold 15 | Hero Tokens 2\nHero — Juniper, trickster, level 8 | HP 11/10 | gold 31 | Hero Tokens 2\nItems and potions: a kite that flies without wind, 1 healing potion\nFriends made / enemies met: Quill Stillwater, Sorrel Copperkettle; a hungry swamp eel\nUnfinished business: none\nDM notes (secret): something is watching from the Glass Marsh: a bossy scarecrow.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Quill Stillwater bakes cheese scones every morning and leaves one on the windowsill for the heroes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Sorrel Copperkettle bakes blackberry tarts every morning and leaves one on the windowsill for the heroes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Tansy Honeyrind owes the heroes a favour for rescuing a grumpy tortoise near Starfall Meadow."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Wick Mudlark collects old keys and keeps them in a velvet bag."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 88 — 2027-09-11\nChapter: 11\nWhat happened: The heroes travelled to Starfall Meadow. They met Tansy Underbough the otter ferry keeper and Tansy Fernwhistle the badger blacksmith. Tansy Underbough bakes cheese scones every morning and leaves one on the windowsill for the heroes. They faced a sleepy dragon and talked their way past with a joke.\nWhere we stopped: At the edge of Bramble Cave, the heroes were about to return a borrowed umbrella.\nHero — Wren, protector, level 8 | HP 11/12 | gold 11 | Hero Tokens 0\nHero — Juniper, trickster, level 8 | HP 10/10 | gold 37 | Hero Tokens 2\nItems and potions: a silver acorn, 1 healing potion\nFriends made / enemies met: Tansy Underbough, Tansy Fernwhistle; a sleepy dragon\nUnfinished business: none\nDM notes (secret): something is watching from Puddlebrook bridge: a sulky troll.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Tansy Underbough bakes cheese scones every morning and leaves one on the windowsill for the heroes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Tansy Fernwhistle owes the heroes a favour for rescuing a runaway goat near Kettle Falls."
+        },
+        {
+          "kind": "item_note",
+          "text": "Nettle Underbough gave the heroes a humming teapot, which whispers the way home."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Puddle Stillwater owes the heroes a favour for rescuing a grumpy tortoise near Gooseberry Island."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 89 — 2027-09-18\nChapter: 12\nWhat happened: The heroes travelled to Gooseberry Island. They met Clover Stillwater the otter ferry keeper and Sage Pebbletoe the mole miner. Clover Stillwater owes the heroes a favour for rescuing a homesick snail near the Old Quarry. They faced a sleepy dragon and talked their way past with a joke.\nWhere we stopped: At the edge of Lantern Hill, the heroes were about to return a borrowed umbrella.\nHero — Wren, protector, level 8 | HP 7/12 | gold 32 | Hero Tokens 1\nHero — Juniper, trickster, level 8 | HP 6/10 | gold 5 | Hero Tokens 0\nItems and potions: a jar of captured moonlight, 1 healing potion\nFriends made / enemies met: Clover Stillwater, Sage Pebbletoe; a bossy scarecrow\nUnfinished business: none\nDM notes (secret): something is watching from the Whistling Mill: a sulky troll.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Clover Stillwater owes the heroes a favour for rescuing a homesick snail near the Old Quarry."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Sage Pebbletoe is scared of deep water and hides on the highest shelf whenever it comes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Hazel Copperkettle is scared of deep water and hides on the highest shelf whenever it comes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Wick Underbough collects old keys and keeps them in a velvet bag."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 90 — 2027-09-25\nChapter: 12\nWhat happened: The heroes travelled to Starfall Meadow. They met Puddle Honeyrind the mole miner and Tansy Stillwater the mole miner. Puddle Honeyrind bakes cheese scones every morning and leaves one on the windowsill for the heroes. They faced a sleepy dragon and talked their way past with a joke.\nWhere we stopped: At the edge of Starfall Meadow, the heroes were about to find the missing bridge plank.\nHero — Wren, protector, level 8 | HP 7/12 | gold 5 | Hero Tokens 0\nHero — Juniper, trickster, level 8 | HP 6/10 | gold 27 | Hero Tokens 1\nItems and potions: a spoon that sings lullabies, 1 healing potion\nFriends made / enemies met: Puddle Honeyrind, Tansy Stillwater; three pie goblins\nUnfinished business: The heroes promised Puddle Honeyrind to bring back a lost lantern.\nDM notes (secret): something is watching from Mossy Ford: three pie goblins.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Puddle Honeyrind bakes cheese scones every morning and leaves one on the windowsill for the heroes."
+        },
+        {
+          "kind": "item_note",
+          "text": "Tansy Stillwater gave the heroes a humming teapot, which opens any wooden door."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Marlo Underbough collects lost socks and keeps them in the chimney."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Tansy Stillwater collects old keys and keeps them in a velvet bag."
+        },
+        {
+          "kind": "promise",
+          "text": "The heroes promised Puddle Honeyrind to bring back a lost lantern."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 91 — 2027-10-02\nChapter: 12\nWhat happened: The heroes travelled to the Snoring Woods. They met Hazel Fernwhistle the toad innkeeper and Mossy Honeyrind the rabbit gardener. Hazel Fernwhistle is scared of loud bells and hides in a hollow log whenever it comes. They faced a bossy scarecrow and talked their way past with a joke.\nWhere we stopped: At the edge of Puddlebrook bridge, the heroes were about to find the missing bridge plank.\nHero — Wren, protector, level 8 | HP 8/12 | gold 20 | Hero Tokens 0\nHero — Juniper, trickster, level 8 | HP 7/10 | gold 37 | Hero Tokens 0\nItems and potions: a silver acorn, 1 healing potion\nFriends made / enemies met: Hazel Fernwhistle, Mossy Honeyrind; a hungry swamp eel\nUnfinished business: Nobody knows yet who left a map drawn on a leaf on the doorstep at the Snoring Woods.\nDM notes (secret): something is watching from the Clockwork Barn: three pie goblins.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Hazel Fernwhistle is scared of loud bells and hides in a hollow log whenever it comes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Mossy Honeyrind knows the secret password to Kettle Falls: \"blackberry tarts at midnight\"."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Thistle Fernwhistle is the older cousin of Sorrel Fernwhistle and visits every market day."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Thistle Pebbletoe collects blue buttons and keeps them in a biscuit tin."
+        },
+        {
+          "kind": "unfinished",
+          "text": "Nobody knows yet who left a map drawn on a leaf on the doorstep at the Snoring Woods."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 92 — 2027-10-09\nChapter: 12\nWhat happened: The heroes travelled to the Sunken Library. They met Sage Pebbletoe the mole miner and Bram Honeyrind the fox tailor. Sage Pebbletoe gave the heroes a jar of captured moonlight, which lets the holder talk to frogs. They faced three pie goblins and talked their way past with a joke.\nWhere we stopped: At the edge of the Sunken Library, the heroes were about to find out who keeps ringing the bell at night.\nHero — Wren, protector, level 8 | HP 9/12 | gold 9 | Hero Tokens 0\nHero — Juniper, trickster, level 8 | HP 8/10 | gold 6 | Hero Tokens 0\nItems and potions: a feather quill that writes by itself, 1 healing potion\nFriends made / enemies met: Sage Pebbletoe, Bram Honeyrind; a sulky troll\nUnfinished business: none\nDM notes (secret): something is watching from the Snoring Woods: three pie goblins.",
+      "facts": [
+        {
+          "kind": "item_note",
+          "text": "Sage Pebbletoe gave the heroes a jar of captured moonlight, which lets the holder talk to frogs."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Bram Honeyrind knows the secret password to the Old Quarry: \"cheese scones at midnight\"."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Puddle Honeyrind owes the heroes a favour for rescuing a homesick snail near Cobweb Tower."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Marlo Copperkettle is scared of deep water and hides on the highest shelf whenever it comes."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 93 — 2027-10-16\nChapter: 12\nWhat happened: The heroes travelled to the Glass Marsh. They met Tilly Fernwhistle the mole miner and Bobbin Copperkettle the rabbit gardener. Tilly Fernwhistle is the older cousin of Fenn Pebbletoe and visits every market day. They faced a hungry swamp eel and talked their way past with a joke.\nWhere we stopped: At the edge of Oakhollow market, the heroes were about to find the missing bridge plank.\nHero — Wren, protector, level 8 | HP 10/12 | gold 17 | Hero Tokens 0\nHero — Juniper, trickster, level 8 | HP 9/10 | gold 20 | Hero Tokens 1\nItems and potions: a tiny bell made of ice, 1 healing potion\nFriends made / enemies met: Tilly Fernwhistle, Bobbin Copperkettle; a sleepy dragon\nUnfinished business: none\nDM notes (secret): something is watching from the Clockwork Barn: a bossy scarecrow.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Tilly Fernwhistle is the older cousin of Fenn Pebbletoe and visits every market day."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Bobbin Copperkettle collects blue buttons and keeps them in a biscuit tin."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Hazel Fernwhistle owes the heroes a favour for rescuing a grumpy tortoise near the Snoring Woods."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Tansy Underbough collects bottle caps and keeps them in a boot."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 94 — 2027-10-23\nChapter: 12\nWhat happened: The heroes travelled to Mossy Ford. They met Nettle Copperkettle the toad innkeeper and Bram Fernwhistle the owl librarian. Nettle Copperkettle is the older cousin of Sage Underbough and visits every market day. They faced three pie goblins and talked their way past with a joke.\nWhere we stopped: At the edge of the Sunken Library, the heroes were about to return a borrowed umbrella.\nHero — Wren, protector, level 8 | HP 12/12 | gold 5 | Hero Tokens 1\nHero — Juniper, trickster, level 8 | HP 11/10 | gold 2 | Hero Tokens 2\nItems and potions: a brass compass that points to lost things, 1 healing potion\nFriends made / enemies met: Nettle Copperkettle, Bram Fernwhistle; a gang of mischievous crows\nUnfinished business: none\nDM notes (secret): something is watching from the Sunken Library: a bossy scarecrow.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Nettle Copperkettle is the older cousin of Sage Underbough and visits every market day."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Bram Fernwhistle owes the heroes a favour for rescuing a homesick snail near Starfall Meadow."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Thistle Mudlark owes the heroes a favour for rescuing a lost duckling near Kettle Falls."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Clover Stillwater knows the secret password to Bramble Cave: \"carrot cake at midnight\"."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 95 — 2027-10-30\nChapter: 12\nWhat happened: The heroes travelled to the Clockwork Barn. They met Sorrel Mudlark the mole miner and Bobbin Honeyrind the badger blacksmith. Sorrel Mudlark is scared of the dark and hides behind the bakery ovens whenever it comes. They faced a hungry swamp eel and talked their way past with a joke.\nWhere we stopped: At the edge of the Whistling Mill, the heroes were about to fix the broken windmill sail.\nHero — Wren, protector, level 8 | HP 10/12 | gold 10 | Hero Tokens 2\nHero — Juniper, trickster, level 8 | HP 9/10 | gold 15 | Hero Tokens 1\nItems and potions: a tiny bell made of ice, 1 healing potion\nFriends made / enemies met: Sorrel Mudlark, Bobbin Honeyrind; a gang of mischievous crows\nUnfinished business: none\nDM notes (secret): something is watching from Gooseberry Island: three pie goblins.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Sorrel Mudlark is scared of the dark and hides behind the bakery ovens whenever it comes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Bobbin Honeyrind bakes plum pies every morning and leaves one on the windowsill for the heroes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Dot Pebbletoe bakes honey buns every morning and leaves one on the windowsill for the heroes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Pip Stillwater is scared of geese and hides up the nearest tree whenever it comes."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 96 — 2027-11-06\nChapter: 12\nWhat happened: The heroes travelled to Kettle Falls. They met Bobbin Honeyrind the badger blacksmith and Mossy Pebbletoe the toad innkeeper. Bobbin Honeyrind collects old keys and keeps them in a velvet bag. They faced three pie goblins and talked their way past with a joke.\nWhere we stopped: At the edge of Cobweb Tower, the heroes were about to find out who keeps ringing the bell at night.\nHero — Wren, protector, level 9 | HP 10/12 | gold 33 | Hero Tokens 1\nHero — Juniper, trickster, level 9 | HP 9/10 | gold 32 | Hero Tokens 0\nItems and potions: a humming teapot, 1 healing potion\nFriends made / enemies met: Bobbin Honeyrind, Mossy Pebbletoe; a gang of mischievous crows\nUnfinished business: none\nDM notes (secret): something is watching from Gooseberry Island: three pie goblins.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Bobbin Honeyrind collects old keys and keeps them in a velvet bag."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Mossy Pebbletoe bakes cheese scones every morning and leaves one on the windowsill for the heroes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Tilly Copperkettle is scared of spiders and hides in the attic whenever it comes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Quill Honeyrind knows the secret password to the Whistling Mill: \"blackberry tarts at midnight\"."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 97 — 2027-11-13\nChapter: 13\nWhat happened: The heroes travelled to the Whistling Mill. They met Hazel Gladhand the mole miner and Bram Underbough the hedgehog baker. Hazel Gladhand bakes acorn bread every morning and leaves one on the windowsill for the heroes. They faced a gang of mischievous crows and talked their way past with a joke.\nWhere we stopped: At the edge of Bramble Cave, the heroes were about to deliver a letter to the lighthouse.\nHero — Wren, protector, level 9 | HP 11/12 | gold 28 | Hero Tokens 2\nHero — Juniper, trickster, level 9 | HP 10/10 | gold 15 | Hero Tokens 1\nItems and potions: a spoon that sings lullabies, 1 healing potion\nFriends made / enemies met: Hazel Gladhand, Bram Underbough; a hungry swamp eel\nUnfinished business: Nobody knows yet who left a jar of captured moonlight on the doorstep at the Whistling Mill.\nDM notes (secret): something is watching from the Whistling Mill: a hungry swamp eel.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Hazel Gladhand bakes acorn bread every morning and leaves one on the windowsill for the heroes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Bram Underbough bakes blackberry tarts every morning and leaves one on the windowsill for the heroes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Fenn Underbough is the older cousin of Puddle Fernwhistle and visits every market day."
+        },
+        {
+          "kind": "item_note",
+          "text": "Hazel Pebbletoe gave the heroes a silver acorn, which shrinks to fit in a pocket."
+        },
+        {
+          "kind": "unfinished",
+          "text": "Nobody knows yet who left a jar of captured moonlight on the doorstep at the Whistling Mill."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 98 — 2027-11-20\nChapter: 13\nWhat happened: The heroes travelled to the Clockwork Barn. They met Mossy Honeyrind the rabbit gardener and Quill Mudlark the toad innkeeper. Mossy Honeyrind is scared of thunder and hides under the dock whenever it comes. They faced three pie goblins and talked their way past with a joke.\nWhere we stopped: At the edge of Lantern Hill, the heroes were about to bring back a lost lantern.\nHero — Wren, protector, level 9 | HP 12/12 | gold 28 | Hero Tokens 2\nHero — Juniper, trickster, level 9 | HP 11/10 | gold 26 | Hero Tokens 1\nItems and potions: a kite that flies without wind, 1 healing potion\nFriends made / enemies met: Mossy Honeyrind, Quill Mudlark; three pie goblins\nUnfinished business: none\nDM notes (secret): something is watching from the Snoring Woods: a sleepy dragon.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Mossy Honeyrind is scared of thunder and hides under the dock whenever it comes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Quill Mudlark bakes acorn bread every morning and leaves one on the windowsill for the heroes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Fenn Mudlark is scared of the dark and hides behind the bakery ovens whenever it comes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Ember Gladhand is scared of geese and hides up the nearest tree whenever it comes."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 99 — 2027-11-27\nChapter: 13\nWhat happened: The heroes travelled to the Snoring Woods. They met Thistle Stillwater the rabbit gardener and Pip Stillwater the fox tailor. Thistle Stillwater bakes cheese scones every morning and leaves one on the windowsill for the heroes. They faced a gang of mischievous crows and talked their way past with a joke.\nWhere we stopped: At the edge of the Snoring Woods, the heroes were about to fix the broken windmill sail.\nHero — Wren, protector, level 9 | HP 7/12 | gold 39 | Hero Tokens 1\nHero — Juniper, trickster, level 9 | HP 6/10 | gold 2 | Hero Tokens 2\nItems and potions: a kite that flies without wind, 1 healing potion\nFriends made / enemies met: Thistle Stillwater, Pip Stillwater; a sleepy dragon\nUnfinished business: The heroes promised Thistle Stillwater to return a borrowed umbrella.\nDM notes (secret): something is watching from the Old Quarry: a sleepy dragon.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Thistle Stillwater bakes cheese scones every morning and leaves one on the windowsill for the heroes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Pip Stillwater bakes plum pies every morning and leaves one on the windowsill for the heroes."
+        },
+        {
+          "kind": "item_note",
+          "text": "Sorrel Pebbletoe gave the heroes a silver acorn, which turns rain into soap bubbles."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Rook Underbough collects old keys and keeps them in a velvet bag."
+        },
+        {
+          "kind": "promise",
+          "text": "The heroes promised Thistle Stillwater to return a borrowed umbrella."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 100 — 2027-12-04\nChapter: 13\nWhat happened: The heroes travelled to Oakhollow market. They met Bram Gladhand the squirrel postmaster and Clover Fernwhistle the rabbit gardener. Bram Gladhand collects old keys and keeps them in a velvet bag. They faced a sleepy dragon and talked their way past with a joke.\nWhere we stopped: At the edge of Kettle Falls, the heroes were about to find out who keeps ringing the bell at night.\nHero — Wren, protector, level 9 | HP 9/12 | gold 38 | Hero Tokens 1\nHero — Juniper, trickster, level 9 | HP 8/10 | gold 32 | Hero Tokens 1\nItems and potions: a jar of captured moonlight, 1 healing potion\nFriends made / enemies met: Bram Gladhand, Clover Fernwhistle; a sulky troll\nUnfinished business: none\nDM notes (secret): something is watching from Mossy Ford: a hungry swamp eel.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Bram Gladhand collects old keys and keeps them in a velvet bag."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Clover Fernwhistle is the older cousin of Bobbin Honeyrind and visits every market day."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Fenn Gladhand is the older cousin of Hazel Pebbletoe and visits every market day."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Mossy Gladhand knows the secret password to Mossy Ford: \"carrot cake at midnight\"."
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "question": "What does Fenn Stillwater like to gather and store?",
+      "session": 3,
+      "fact": 0
+    },
+    {
+      "question": "What stands guard at Cobweb Tower, and how do you get past?",
+      "session": 8,
+      "fact": 0
+    },
+    {
+      "question": "What stands guard at Puddlebrook bridge, and how do you get past?",
+      "session": 13,
+      "fact": 0
+    },
+    {
+      "question": "What treat does Mossy Honeyrind make at dawn?",
+      "session": 18,
+      "fact": 0
+    },
+    {
+      "question": "What does Rook Fernwhistle like to gather and store?",
+      "session": 23,
+      "fact": 0
+    },
+    {
+      "question": "What frightens Bram Underbough, and where do they go?",
+      "session": 28,
+      "fact": 0
+    },
+    {
+      "question": "What treat does Clover Pebbletoe make at dawn?",
+      "session": 33,
+      "fact": 0
+    },
+    {
+      "question": "Why is Mossy Mudlark in the heroes' debt?",
+      "session": 38,
+      "fact": 0
+    },
+    {
+      "question": "Why is Clover Copperkettle in the heroes' debt?",
+      "session": 43,
+      "fact": 0
+    },
+    {
+      "question": "What does Sorrel Pebbletoe like to gather and store?",
+      "session": 48,
+      "fact": 0
+    },
+    {
+      "question": "Which secret word did Pip Copperkettle share with the party?",
+      "session": 53,
+      "fact": 0
+    },
+    {
+      "question": "What frightens Quill Fernwhistle, and where do they go?",
+      "session": 58,
+      "fact": 0
+    },
+    {
+      "question": "Why is Dot Mudlark in the heroes' debt?",
+      "session": 63,
+      "fact": 0
+    },
+    {
+      "question": "What treat does Ember Mudlark make at dawn?",
+      "session": 68,
+      "fact": 0
+    },
+    {
+      "question": "Who in the family is Sorrel Stillwater related to?",
+      "session": 73,
+      "fact": 0
+    },
+    {
+      "question": "What frightens Nettle Honeyrind, and where do they go?",
+      "session": 78,
+      "fact": 0
+    },
+    {
+      "question": "Who in the family is Pip Pebbletoe related to?",
+      "session": 83,
+      "fact": 0
+    },
+    {
+      "question": "What treat does Tansy Underbough make at dawn?",
+      "session": 88,
+      "fact": 0
+    },
+    {
+      "question": "Who in the family is Tilly Fernwhistle related to?",
+      "session": 93,
+      "fact": 0
+    },
+    {
+      "question": "What frightens Mossy Honeyrind, and where do they go?",
+      "session": 98,
+      "fact": 0
+    }
+  ]
+}

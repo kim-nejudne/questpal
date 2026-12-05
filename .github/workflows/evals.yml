@@ -3,6 +3,9 @@
 # - A push to main touching the prompts, the DM code (its tool schemas live in apps/api/src/dm/tools.ts)
 #   or LlmService runs the live DM smoke (10 cases, Sonnet, about $0.25) once.
 # - workflow_dispatch runs any suite on any model. `classifiers` and `judge` always run on Haiku.
+# - `memory-gen` (Haiku, about $0.50 spent, $0.81 reserved) writes the synthetic memories once; commit them from the artifact
+#   to evals/memory/. `memory` measures RAG recall@8 on them with Voyage embeddings (VOYAGE_API_KEY,
+#   no Anthropic spend).
 #
 # The runner (evals/src/cli.ts) reads the $19 testing ledger from the API before spending, refuses
 # past it, posts its results to POST /api/admin/eval-runs and writes the same JSON to evals/results/,
@@ -10,7 +13,8 @@
 # 3 the ledger refused; any of them fails the run. CI never holds the database URL.
 #
 # Secrets (Kim sets them): ANTHROPIC_API_KEY_TESTING and EVAL_INGEST_TOKEN (the same token as
-# EVAL_INGEST_TOKEN in /opt/questpal/.env, 32+ characters). Without them a run fails with exit 2.
+# EVAL_INGEST_TOKEN in /opt/questpal/.env, 32+ characters), and VOYAGE_API_KEY for `memory`.
+# Without them a run fails with exit 2.
 
 name: Evals
 
@@ -26,10 +30,10 @@ on:
       suite:
         description: What to run. dm-smoke is the 10-case subset that pushes run.
         type: choice
-        options: [dm-smoke, dm, classifiers, judge]
+        options: [dm-smoke, dm, classifiers, judge, memory, memory-gen]
         default: dm-smoke
       model:
-        description: The DM's model (classifiers and judge always use Haiku).
+        description: The DM's model (classifiers, judge and memory-gen always use Haiku; memory uses none).
         type: choice
         options: [sonnet, opus, haiku]
         default: sonnet
@@ -64,6 +68,7 @@ jobs:
           MODEL: ${{ inputs.model || 'sonnet' }}
           ANTHROPIC_API_KEY_TESTING: ${{ secrets.ANTHROPIC_API_KEY_TESTING }}
           EVAL_INGEST_TOKEN: ${{ secrets.EVAL_INGEST_TOKEN }}
+          VOYAGE_API_KEY: ${{ secrets.VOYAGE_API_KEY }}
           EVAL_INGEST_URL: https://api.questpal.kimnejudne.dev
         run: |
           if [ "$SUITE" = dm-smoke ]; then set -- dm --smoke; else set -- "$SUITE"; fi

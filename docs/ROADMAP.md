@@ -190,13 +190,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F70 Embeddings and threshold RAG
 
-- [ ] F71 Memory eval suite
-  - Spec: 11. Eval plan (11.1 Suites); 8. Measurement plan
-  - Depends: F70, F43
-  - Done when:
-    - Synthetic 5/30/100-session memories (generated once by a dispatch job, committed as fixtures) and 60 questions with known answers; recall@8 runs at $0 with fixture embeddings in CI
-    - Kim check: dispatch the memory suite once live and check recall@8 ≥90% at 30 and 100 sessions
-  - Tests: the suite in fake mode in CI
+- [x] F71 Memory eval suite
 
 ## M13 — Family campaign generation
 
@@ -342,3 +336,4 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 - Read "Last time on…" aloud (F69): speak the stored (checked) kid recap once on the TV before the session's first reply, when the table's read-aloud is on.
 - Recap backfill (F69): at start-up, write the recap of any ended table with turns and no `session_recaps` row (a crash between the end and the recap loses it today), and detach the recap from the End request if its wait is ever felt.
 - Embedding backfill and a Voyage circuit breaker (F70): facts written while Voyage was down keep a null vector (full-text only); embed them later, and skip Voyage for ~60 s after a failure so an outage doesn't add the 3 s timeout to every turn above 6K memory (DECISIONS 90)
+- Memory eval with stored Voyage vectors and answer accuracy (F71): have `memory-gen` also store each fact's and question's Voyage vector (int8, base64) in the fixtures so CI's $0 recall is semantic, not just lexical; add §8's answer accuracy (a Haiku answer from the block, checked against the answer fact) to the live run

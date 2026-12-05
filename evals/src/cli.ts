@@ -16,6 +16,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { z } from 'zod';
+import { EmbeddingService } from '../../apps/api/src/memory/embedding.service.js';
 import { CAPS } from '../../apps/api/src/spend/caps.js';
 import {
   CLASSIFIER_CASE_USD,
@@ -28,7 +29,18 @@ import {
   runJudge,
   type JudgeExample,
 } from './classifiers.js';
-import { runSuite, type RunOptions } from './run.js';
+import {
+  GEN_CALL_USD,
+  genCalls,
+  generateMemory,
+  loadMemories,
+  MEMORY_SIZES,
+  memoryHash,
+  memoryScores,
+  runMemory,
+  templateMemory,
+} from './memory.js';
+import { openPipeline, runSuite, type RunOptions } from './run.js';
 import { estimateUsd, ledgerAllows, scoreSuite } from './score.js';
 import { loadSuite } from './suite.js';
 
@@ -60,11 +72,11 @@ export async function main(argv: string[], deps: CliDeps): Promise<number> {
   const [suiteArg] = args.positionals;
   if (!suiteArg || (mode !== 'fake' && mode !== 'live') || !(modelName in MODELS)) {
     log(
-      'Usage: pnpm eval <suite|classifiers|judge> [--mode fake|live] [--model sonnet|opus|haiku] [--smoke]',
+      'Usage: pnpm eval <suite|classifiers|judge|memory|memory-gen> [--mode fake|live] [--model sonnet|opus|haiku] [--smoke]',
     );
     return 2;
   }
-  const job = jobFor(suiteArg, modelName as keyof typeof MODELS, smoke, log);
+  const job = jobFor(suiteArg, modelName as keyof typeof MODELS, smoke, log, deps.outDir);
   if (typeof job === 'number') return job;
   const { name, model } = job;
   const estimate = mode === 'live' ? job.estimateUsd : 0;
@@ -74,8 +86,9 @@ export async function main(argv: string[], deps: CliDeps): Promise<number> {
   const ingest = env.EVAL_INGEST_URL?.replace(/\/$/, '');
   const headers = { authorization: `Bearer ${env.EVAL_INGEST_TOKEN}`, 'content-type': 'application/json' }; // prettier-ignore
   if (mode === 'live') {
-    if (!env.ANTHROPIC_API_KEY_TESTING || !ingest || !env.EVAL_INGEST_TOKEN) {
-      log('Live mode needs ANTHROPIC_API_KEY_TESTING, EVAL_INGEST_URL and EVAL_INGEST_TOKEN.');
+    const keyEnv = job.keyEnv ?? 'ANTHROPIC_API_KEY_TESTING';
+    if (!env[keyEnv] || !ingest || !env.EVAL_INGEST_TOKEN) {
+      log(`Live mode needs ${keyEnv}, EVAL_INGEST_URL and EVAL_INGEST_TOKEN.`);
       return 2;
     }
     // The ledger lives with the API (sum of eval_runs): no ledger, no paid run.
@@ -98,7 +111,7 @@ export async function main(argv: string[], deps: CliDeps): Promise<number> {
     priorUsd = spentUsd;
   }
 
-  const { scores, hardFailed, costUsd, failures, details, failedCalls = 0 } = await job.run({ mode, model, key: env.ANTHROPIC_API_KEY_TESTING, priorUsd }); // prettier-ignore
+  const { scores, hardFailed, costUsd, failures, details, failedCalls = 0 } = await job.run({ mode, model, key: env[job.keyEnv ?? 'ANTHROPIC_API_KEY_TESTING'], priorUsd }); // prettier-ignore
   const promptHash = job.promptHash;
   const run: EvalRunIngest = {
     suite: name,
@@ -145,7 +158,7 @@ interface JobResult {
   failures: string[];
   /** Written to the results JSON. */
   details: Record<string, unknown>;
-  /** Classifier and judge calls that never answered (capped, error): the run is inconclusive. */
+  /** Classifier, judge and generator calls that never answered, or embeddings that failed: inconclusive. */
   failedCalls?: number;
 }
 interface Job {
@@ -157,6 +170,8 @@ interface Job {
   count: number;
   estimateUsd: number;
   run: (opts: RunOptions) => Promise<JobResult>;
+  /** The live key the job reads; default the Anthropic testing key. */
+  keyEnv?: 'ANTHROPIC_API_KEY_TESTING' | 'VOYAGE_API_KEY';
 }
 
 /** The DM suites, the classifier set or the judge calibration; an exit code when there is nothing to run. */
@@ -165,13 +180,67 @@ function jobFor(
   modelName: keyof typeof MODELS,
   smoke: boolean,
   log: CliDeps['log'],
+  outDir: string,
 ): Job | number {
   // prettier-ignore
   // §7.1: the classifier and the judge are Haiku jobs, whatever `--model` says.
   const haiku = { model: MODELS.haiku, modelName: 'haiku' } as const;
-  if (smoke && (suiteArg === 'classifiers' || suiteArg === 'judge')) {
+  if (smoke && ['classifiers', 'judge', 'memory', 'memory-gen'].includes(suiteArg)) {
     log(`${suiteArg} has no --smoke subset.`);
     return 2;
+  }
+  if (suiteArg === 'memory') {
+    // No model call: fake embeds with the hash embedding ($0), live with Voyage (not the Anthropic
+    // ledger). Keyed by the RAG code and fixtures; `model` names the generator (DECISIONS 91).
+    const fixtures = loadMemories();
+    return {
+      name: 'memory',
+      ...haiku,
+      keyEnv: 'VOYAGE_API_KEY',
+      promptHash: memoryHash(fixtures),
+      count: fixtures.reduce((n, f) => n + f.questions.length, 0),
+      estimateUsd: 0,
+      run: async (opts) => {
+        const { results, failedEmbeds } = await runMemory(fixtures, new EmbeddingService({ mode: opts.mode, apiKey: opts.key })); // prettier-ignore
+        for (const r of results) log(`${r.sessions} sessions: recall@8 ${r.hits}/${r.questions}, ${r.mode} memory, ${r.allTokens} tokens whole, ${r.blockTokens} in the block`); // prettier-ignore
+        const failures = results.flatMap((r) => r.missed.map((i) => `${r.sessions} sessions: question ${i} missed`)); // prettier-ignore
+        return { scores: memoryScores(results), hardFailed: false, costUsd: 0, failures, details: { results }, failedCalls: failedEmbeds }; // prettier-ignore
+      },
+    };
+  }
+  if (suiteArg === 'memory-gen') {
+    // Writes the three memories to <results>/memory/ for Kim to review and commit to evals/memory/.
+    // Live: Haiku on the testing ledger (the dispatch job); fake: the seeded template, $0.
+    const calls = MEMORY_SIZES.reduce((n, s) => n + genCalls(s), 0);
+    return {
+      name: 'memory-gen',
+      ...haiku,
+      promptHash: loadPrompt('memory-gen').hash,
+      count: calls,
+      estimateUsd: calls * GEN_CALL_USD,
+      run: async (opts) => {
+        const pipeline = opts.mode === 'live' ? await openPipeline(opts) : null;
+        try {
+          const files: string[] = [];
+          const failures: string[] = [];
+          for (const n of MEMORY_SIZES) {
+            const fixture = pipeline ? await generateMemory(pipeline.llm, n) : templateMemory(n);
+            if (!fixture) {
+              failures.push(`${n} sessions: a batch failed twice`);
+              continue;
+            }
+            const file = `${outDir}/memory/sessions-${n}.json`;
+            mkdirSync(`${outDir}/memory`, { recursive: true });
+            writeFileSync(file, JSON.stringify(fixture, null, 2) + '\n');
+            files.push(file);
+          }
+          for (const f of files) log(`wrote ${f}`);
+          return { scores: {}, hardFailed: false, costUsd: (await pipeline?.costUsd()) ?? 0, failures, details: { files }, failedCalls: failures.length }; // prettier-ignore
+        } finally {
+          await pipeline?.close();
+        }
+      },
+    };
   }
   if (suiteArg === 'classifiers') {
     const set = loadClassifierSet();

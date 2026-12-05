@@ -1,0 +1,221 @@
+{
+  "description": "5 synthetic sessions from the seeded template (pnpm eval memory-gen), the stand-in until the Haiku dispatch job's output is committed.",
+  "source": "template",
+  "sessions": [
+    {
+      "parentLog": "SESSION 1 — 2026-01-10\nChapter: 1\nWhat happened: The heroes travelled to Kettle Falls. They met Ember Mudlark the squirrel postmaster and Fenn Mudlark the rabbit gardener. Ember Mudlark bakes blackberry tarts every morning and leaves one on the windowsill for the heroes. They faced a hungry swamp eel and talked their way past with a joke.\nWhere we stopped: At the edge of the Sunken Library, the heroes were about to fix the broken windmill sail.\nHero — Wren, protector, level 1 | HP 8/12 | gold 29 | Hero Tokens 0\nHero — Juniper, trickster, level 1 | HP 7/10 | gold 1 | Hero Tokens 2\nItems and potions: a map drawn on a leaf, 1 healing potion\nFriends made / enemies met: Ember Mudlark, Fenn Mudlark; three pie goblins\nUnfinished business: none\nDM notes (secret): something is watching from the Whistling Mill: a sleepy dragon.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Ember Mudlark bakes blackberry tarts every morning and leaves one on the windowsill for the heroes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Fenn Mudlark bakes acorn bread every morning and leaves one on the windowsill for the heroes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Sage Copperkettle is the older cousin of Fenn Honeyrind and visits every market day."
+        },
+        {
+          "kind": "item_note",
+          "text": "The heroes found a never-empty biscuit tin at the Old Quarry; it glows when danger is near."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 2 — 2026-01-17\nChapter: 1\nWhat happened: The heroes travelled to Gooseberry Island. They met Fenn Gladhand the badger blacksmith and Bram Honeyrind the fox tailor. The heroes found a jar of captured moonlight at the Sunken Library; it shrinks to fit in a pocket. They faced a bossy scarecrow and talked their way past with a joke.\nWhere we stopped: At the edge of the Snoring Woods, the heroes were about to find the missing bridge plank.\nHero — Wren, protector, level 1 | HP 8/12 | gold 38 | Hero Tokens 1\nHero — Juniper, trickster, level 1 | HP 7/10 | gold 15 | Hero Tokens 2\nItems and potions: a map drawn on a leaf, 1 healing potion\nFriends made / enemies met: Fenn Gladhand, Bram Honeyrind; three pie goblins\nUnfinished business: none\nDM notes (secret): something is watching from Starfall Meadow: three pie goblins.",
+      "facts": [
+        {
+          "kind": "item_note",
+          "text": "The heroes found a jar of captured moonlight at the Sunken Library; it shrinks to fit in a pocket."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Bram Honeyrind owes the heroes a favour for rescuing a stuck kitten near Lantern Hill."
+        },
+        {
+          "kind": "item_note",
+          "text": "The heroes found a kite that flies without wind at Kettle Falls; it whispers the way home."
+        },
+        {
+          "kind": "item_note",
+          "text": "The heroes found a humming teapot at the Snoring Woods; it turns rain into soap bubbles."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 3 — 2026-01-24\nChapter: 1\nWhat happened: The heroes travelled to Gooseberry Island. They met Pip Fernwhistle the hedgehog baker and Hazel Copperkettle the rabbit gardener. Pip Fernwhistle gave the heroes a feather quill that writes by itself, which turns rain into soap bubbles. They faced a gang of mischievous crows and talked their way past with a joke.\nWhere we stopped: At the edge of Gooseberry Island, the heroes were about to fix the broken windmill sail.\nHero — Wren, protector, level 1 | HP 12/12 | gold 22 | Hero Tokens 0\nHero — Juniper, trickster, level 1 | HP 11/10 | gold 12 | Hero Tokens 1\nItems and potions: a humming teapot, 1 healing potion\nFriends made / enemies met: Pip Fernwhistle, Hazel Copperkettle; three pie goblins\nUnfinished business: Nobody knows yet who left a kite that flies without wind on the doorstep at Gooseberry Island.\nDM notes (secret): something is watching from the Old Quarry: a sulky troll.",
+      "facts": [
+        {
+          "kind": "item_note",
+          "text": "Pip Fernwhistle gave the heroes a feather quill that writes by itself, which turns rain into soap bubbles."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Hazel Copperkettle is scared of thunder and hides under the dock whenever it comes."
+        },
+        {
+          "kind": "item_note",
+          "text": "Puddle Mudlark gave the heroes a feather quill that writes by itself, which shrinks to fit in a pocket."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Dot Stillwater is scared of deep water and hides on the highest shelf whenever it comes."
+        },
+        {
+          "kind": "unfinished",
+          "text": "Nobody knows yet who left a kite that flies without wind on the doorstep at Gooseberry Island."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 4 — 2026-01-31\nChapter: 1\nWhat happened: The heroes travelled to the Whistling Mill. They met Wick Honeyrind the otter ferry keeper and Quill Copperkettle the heron lighthouse keeper. Wick Honeyrind bakes honey buns every morning and leaves one on the windowsill for the heroes. They faced a sleepy dragon and talked their way past with a joke.\nWhere we stopped: At the edge of the Glass Marsh, the heroes were about to find the missing bridge plank.\nHero — Wren, protector, level 1 | HP 7/12 | gold 17 | Hero Tokens 2\nHero — Juniper, trickster, level 1 | HP 6/10 | gold 13 | Hero Tokens 2\nItems and potions: a silver acorn, 1 healing potion\nFriends made / enemies met: Wick Honeyrind, Quill Copperkettle; a bossy scarecrow\nUnfinished business: none\nDM notes (secret): something is watching from the Whistling Mill: a gang of mischievous crows.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Wick Honeyrind bakes honey buns every morning and leaves one on the windowsill for the heroes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Quill Copperkettle is scared of spiders and hides in the attic whenever it comes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "The way into the Sunken Library is guarded by a bossy scarecrow, who let in only travellers who sing."
+        },
+        {
+          "kind": "item_note",
+          "text": "Tilly Copperkettle gave the heroes a glowing pebble, which shrinks to fit in a pocket."
+        }
+      ]
+    },
+    {
+      "parentLog": "SESSION 5 — 2026-02-07\nChapter: 1\nWhat happened: The heroes travelled to Starfall Meadow. They met Fenn Underbough the fox tailor and Sorrel Gladhand the squirrel postmaster. Fenn Underbough is scared of the dark and hides behind the bakery ovens whenever it comes. They faced a sulky troll and talked their way past with a joke.\nWhere we stopped: At the edge of Oakhollow market, the heroes were about to bring back a lost lantern.\nHero — Wren, protector, level 1 | HP 7/12 | gold 26 | Hero Tokens 2\nHero — Juniper, trickster, level 1 | HP 6/10 | gold 24 | Hero Tokens 2\nItems and potions: a glowing pebble, 1 healing potion\nFriends made / enemies met: Fenn Underbough, Sorrel Gladhand; three pie goblins\nUnfinished business: Nobody knows yet who left a never-empty biscuit tin on the doorstep at Starfall Meadow.\nDM notes (secret): something is watching from Bramble Cave: three pie goblins.",
+      "facts": [
+        {
+          "kind": "npc_fact",
+          "text": "Fenn Underbough is scared of the dark and hides behind the bakery ovens whenever it comes."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Sorrel Gladhand bakes cheese scones every morning and leaves one on the windowsill for the heroes."
+        },
+        {
+          "kind": "item_note",
+          "text": "Fenn Pebbletoe gave the heroes a feather quill that writes by itself, which shrinks to fit in a pocket."
+        },
+        {
+          "kind": "npc_fact",
+          "text": "Nettle Copperkettle bakes acorn bread every morning and leaves one on the windowsill for the heroes."
+        },
+        {
+          "kind": "unfinished",
+          "text": "Nobody knows yet who left a never-empty biscuit tin on the doorstep at Starfall Meadow."
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "question": "What treat does Ember Mudlark make at dawn?",
+      "session": 1,
+      "fact": 0
+    },
+    {
+      "question": "What treat does Fenn Mudlark make at dawn?",
+      "session": 1,
+      "fact": 1
+    },
+    {
+      "question": "Who in the family is Sage Copperkettle related to?",
+      "session": 1,
+      "fact": 2
+    },
+    {
+      "question": "Which treasure did the party discover at the Old Quarry?",
+      "session": 1,
+      "fact": 3
+    },
+    {
+      "question": "Which treasure did the party discover at the Sunken Library?",
+      "session": 2,
+      "fact": 0
+    },
+    {
+      "question": "Why is Bram Honeyrind in the heroes' debt?",
+      "session": 2,
+      "fact": 1
+    },
+    {
+      "question": "Which treasure did the party discover at Kettle Falls?",
+      "session": 2,
+      "fact": 2
+    },
+    {
+      "question": "Which treasure did the party discover at the Snoring Woods?",
+      "session": 2,
+      "fact": 3
+    },
+    {
+      "question": "What present did Pip Fernwhistle hand to the party?",
+      "session": 3,
+      "fact": 0
+    },
+    {
+      "question": "What frightens Hazel Copperkettle, and where do they go?",
+      "session": 3,
+      "fact": 1
+    },
+    {
+      "question": "What present did Puddle Mudlark hand to the party?",
+      "session": 3,
+      "fact": 2
+    },
+    {
+      "question": "What frightens Dot Stillwater, and where do they go?",
+      "session": 3,
+      "fact": 3
+    },
+    {
+      "question": "What treat does Wick Honeyrind make at dawn?",
+      "session": 4,
+      "fact": 0
+    },
+    {
+      "question": "What frightens Quill Copperkettle, and where do they go?",
+      "session": 4,
+      "fact": 1
+    },
+    {
+      "question": "What stands guard at the Sunken Library, and how do you get past?",
+      "session": 4,
+      "fact": 2
+    },
+    {
+      "question": "What present did Tilly Copperkettle hand to the party?",
+      "session": 4,
+      "fact": 3
+    },
+    {
+      "question": "What frightens Fenn Underbough, and where do they go?",
+      "session": 5,
+      "fact": 0
+    },
+    {
+      "question": "What treat does Sorrel Gladhand make at dawn?",
+      "session": 5,
+      "fact": 1
+    },
+    {
+      "question": "What present did Fenn Pebbletoe hand to the party?",
+      "session": 5,
+      "fact": 2
+    },
+    {
+      "question": "What treat does Nettle Copperkettle make at dawn?",
+      "session": 5,
+      "fact": 3
+    }
+  ]
+}

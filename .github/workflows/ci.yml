@@ -50,6 +50,9 @@ jobs:
       # The DM scenario suite in fake mode: scripted replies, $0, no key (spec §11.3).
       - name: evals (fake)
         run: pnpm eval dm --mode fake
+      # RAG recall@8 over the committed 5/30/100-session memories, hash embeddings, $0 (F71).
+      - name: memory eval (fake)
+        run: pnpm eval memory --mode fake
       - name: playwright smoke
         run: |
           pnpm exec playwright install --with-deps chromium

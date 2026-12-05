@@ -51,9 +51,9 @@ export function memoryQuery(state: GameState, actions: PlayerAction[], lastNarra
   return [...actions.map((a) => a.text), place, ...npcs].join('\n');
 }
 
-const recapLine = (r: { sessionNo: number; parentLog: string }) =>
+export const recapLine = (r: { sessionNo: number; parentLog: string }) =>
   `Session ${r.sessionNo} log: ${r.parentLog}`;
-const factLine = (f: { kind: string; text: string }) => `(${f.kind}) ${f.text}`;
+export const factLine = (f: { kind: string; text: string }) => `(${f.kind}) ${f.text}`;
 
 @Injectable()
 export class MemoryService {

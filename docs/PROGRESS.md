@@ -109,8 +109,74 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 - [ ] F68: after the deploy, with family play on in `/admin`, on the family page set the session time limit to 20 minutes, open a table on the TV laptop and join with two real phones (say which). Play rounds steadily · around minute 15–20 the DM's replies steer toward a stopping point; the round in progress at minute 20 gets one closing reply, then the TV and both phones show the session's end and the phones' words are refused. Open a new table, set the limit to Off, play one round, then leave it untouched for 30 minutes · the table ends by itself (TV and phones show the end). In `/admin`, family spend stays on Opus in the traces until $20, then Sonnet (only checkable once real family spend gets there).
 - [ ] F69: after the deploy, with family play on in `/admin`, open a family playthrough from the library on the TV laptop, join with two real phones (say which) and play 3–4 rounds, then end the session (or let the time limit end it). In `/admin`'s traces · one `recap` call on Haiku in the `family` category, plus one `output-check`. Then press Continue on the same playthrough in the library · the TV shows "Last time on <title>…" with a 3–4 sentence recap that names what happened, at the kids' reading level, gives away no secret and doesn't start with "Last time"; the join card sits beside it; both phones rejoin their own heroes by scanning the QR and the next round picks up where you stopped. Read the stored parent log (until F76's transcripts page: `select parent_log from session_recaps order by created_at desc limit 1;` on the droplet's database) · it follows the Binder template with the right heroes, HP, gold and tokens.
 - [ ] F70: on the droplet, set `EMBEDDINGS_MODE=live` and a real `VOYAGE_API_KEY` in `/opt/questpal/.env`, then redeploy · the API's start-up log says `Embeddings mode live` (not "no key"), and `/api/health/db` is fine (migration 0016 built the HNSW and GIN indexes on Neon). End a family session that had turns · `select count(*) filter (where embedding is null), count(*) from memory_facts;` shows no new null vectors, and `session_recaps.embedding` of the newest row is not null. Resume and play a turn · that turn's `dm` rows in `llm_calls` carry `retrieved_fact_ids` (the session's facts) and `turns.memory` says `all`. Past 6K tokens of memory (a long campaign; or temporarily insert ~40 long facts into a test playthrough) · `turns.memory` says `top`, and a fact the round names is among the ids. Also run the spec proposal in DECISIONS 90 if you agree: `scripts/spec-edit.sh .claude/spec-edits/voyage-query-privacy.md "docs: spec: Voyage also embeds round queries past 6K"`.
+- [ ] F71: in GitHub → Settings → Secrets → Actions, add `VOYAGE_API_KEY` (a Voyage key on an account with a payment method: the free tier's 3 requests a minute is too few). Then:
+  - **Generate:** Actions → Evals → Run workflow, suite `memory-gen` (model is ignored; Haiku). The run passes (exit 0), and the ledger rises by about $0.50 or less. Download the `evals-memory-gen-sonnet` artifact. In it, `memory/sessions-{5,30,100}.json` say `"source": "haiku"`. Skim every `parentLog` and fact: everything should be invented and fit for kids, with no real people, brands, places or contact details. Check 5 questions' answers by hand (`session` is 1-based, `fact` 0-based). Copy the three files over `evals/memory/` and commit (`chore: F71 Haiku memories`).
+  - **Measure:** after that commit, Run workflow with suite `memory`. The log lists 3 lines, `<n> sessions: recall@8 h/20, …`. Look for recall@8 ≥ 18/20 (90%) at **both** 30 and 100 sessions, and `pass soft rag-recall`. Exit 2 "Inconclusive" means a Voyage call failed (key or rate limit): fix the cause and rerun. /lab shows a `memory` card with `rag-recall`.
 
 <!-- entries below, newest first -->
+
+## F71 — Memory eval suite (2026-12-06)
+**What changed:**
+- **Evals** (`evals/src/memory.ts`, `pnpm eval memory|memory-gen [--mode fake|live]`):
+  - Three synthetic memories, `evals/memory/sessions-{5,30,100}.json`, with 20 questions each (60). Each question's answer is one non-pinned fact (session and index). Zod rejects a pinned or missing answer.
+  - `runMemory` stores each memory as a session end does (recap logs; facts embedded at write time, in chunks of 128) in a fresh PGlite database. It asks every question through `MemoryService.forTurn`, and a question hits when its answer fact is in the block.
+  - Per size, the results JSON holds recall, whole-memory tokens, mean block tokens and the missed indexes.
+  - `rag-recall` (soft ≥ 0.9) is the lower of recall@8 at 30 and 100 sessions.
+  - Fake: the hash embedding, $0. Live: Voyage (`VOYAGE_API_KEY`, no Anthropic spend). Any failed Voyage call makes the run inconclusive (exit 2).
+  - `memory-gen`:
+    - Live is Haiku: the new `memory-gen` prompt (v1) with a `MemoryGenOutput` schema, 5 sessions per call given the newest 150 facts, testing ledger, $0.81 estimated over 27 calls. A bad batch is retried once.
+    - Fake is a seeded template: a recurring cast, places and items, each fact unique by template and subject.
+    - Both write to `evals/results/memory/`.
+  - **The committed memories are the template stand-in** (`"source": "template"`). No Haiku run is possible in a build session; the Kim check generates and commits the Haiku ones.
+  - `cli.ts`: jobs name their live key (`keyEnv`); `memory` reads `VOYAGE_API_KEY`.
+- **API**: only exports (`recapLine`, `factLine`, `PINNED`).
+- **Fake scenario** `memory-gen.json`: one batch of 5 sessions with a question about a pinned fact, which must be dropped.
+- **CI**: a `memory eval (fake)` step. `evals.yml` offers `memory` and `memory-gen` and passes the `VOYAGE_API_KEY` secret. `evals/README.md` gains "The memory suite".
+- **Fake run on the stand-in**:
+  - 5 sessions: 20/20, all memory (1,686 tokens).
+  - 30 sessions: 19/20, top (9,735 tokens whole, 829 in the block).
+  - 100 sessions: 19/20, top (32,560 whole, 1,337 in the block).
+  - `rag-recall` 0.95. This is lexical recall only: it says nothing about Voyage.
+- **Tests**: `evals/src/memory.test.ts` (9):
+  - **the committed memories hold 5/30/100 sessions with 20 questions each**;
+  - a pinned or missing answer is rejected;
+  - **the 60 questions run through `MemoryService` in fake mode: all memory at 5 (recall 1), RAG at 30 and 100 (whole > 6K, block smaller)**;
+  - the score is the lower recall, against 90%;
+  - **a failed Voyage call (429) is counted, so a live run is inconclusive**;
+  - the template is deterministic, with unique answers;
+  - **the Haiku path through the fake LLM: the pinned question dropped, and a batch that can't be the asked sessions fails twice and writes nothing**;
+  - `pnpm eval memory` in fake mode: $0, no network, no question text in the results;
+  - **live `memory` demands `VOYAGE_API_KEY` (the Anthropic key alone exits 2) and refuses on an unreadable ledger (exit 3)**.
+
+**Decisions:** DECISIONS 91 covers:
+- separate memories with 20 questions each, and pinned facts never answers;
+- the batch generation;
+- the template stand-in (SPEC-QUESTION);
+- "fixture embeddings" as the run-time hash embedding (SPEC-QUESTION);
+- the min-of-two score (SPEC-QUESTION);
+- the run's hash and model;
+- answer accuracy left to the Backlog.
+
+**New dependencies:** none
+
+**Notes for next session:**
+- Reviews: spec, engine/spend and kid-safety (no web change, so no UI review or playtest).
+  - Must-fix (applied): the paperwork.
+  - Should-fix applied:
+    - the kid-content line in the prompt;
+    - the README review step before committing Haiku's output;
+    - the CLI tests for the live key and the ledger;
+    - embed chunks of 32, inside the 3 s timeout;
+    - the $0.81 reserve versus the ~$0.50 spent, stated in the docs.
+  - Not applied: running generated text through `codeCheck`. It is a player-input filter (length cap, injection patterns), not a content check, so a person reviews Haiku's memories once instead.
+- Backlog: stored Voyage vectors in the fixtures (semantic recall in CI at $0) and §8's answer accuracy.
+- A live `memory-gen` posts a /lab card with no scores (its cost only).
+
+**How to try it:**
+- `pnpm eval memory` (fake, $0).
+- `pnpm eval memory-gen` writes the template memories to `evals/results/memory/`.
+- `pnpm exec vitest run evals/src/memory.test.ts`.
+- Live: Kim check F71.
 
 ## F70 — Embeddings and threshold RAG (2026-12-06)
 **What changed:**

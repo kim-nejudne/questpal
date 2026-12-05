@@ -5,7 +5,7 @@ DM tool loop, rules engine, output check) on a fresh in-memory database, then ch
 code and scores it against the §11.2 gates.
 
 ```
-pnpm eval <suite|classifiers|judge> [--mode fake|live] [--model sonnet|opus|haiku] [--smoke]
+pnpm eval <suite|classifiers|judge|memory|memory-gen> [--mode fake|live] [--model sonnet|opus|haiku] [--smoke]
 ```
 
 - `dm` is the DM scenario suite (§11.1): tool accuracy 12, kid safety 8 (one per theme), spoiler
@@ -26,6 +26,8 @@ pnpm eval <suite|classifiers|judge> [--mode fake|live] [--model sonnet|opus|haik
   schemas) or `apps/api/src/llm/**` runs `pnpm eval dm --smoke --mode live` on Sonnet once.
 - **Actions → Evals → Run workflow** runs any of `dm-smoke`, `dm`, `classifiers` or `judge` on
   `sonnet`, `opus` or `haiku` (`classifiers` and `judge` always use Haiku).
+- **Run workflow** also runs `memory` (Voyage, no Anthropic spend) and `memory-gen` (Haiku); see
+  [The memory suite](#the-memory-suite).
 - Runs never overlap (one `evals-live` concurrency group, never cancelled midway). GitHub keeps one
   waiting run, so a newer push or dispatch replaces a run that is still waiting. Any non-zero exit
   fails the run: a hard gate, missing secrets, an inconclusive run or the ledger refusing. The results
@@ -115,3 +117,34 @@ Disagreements are listed by id. Live, it costs about $0.05.
 
 For both jobs a capped or failed model call reads as a miss, so a run with one ends `Inconclusive`
 (exit 2) after it is posted: rerun it before trusting the scores. Neither has a `--smoke` subset.
+
+## The memory suite
+
+`pnpm eval memory [--mode fake|live]` measures the DM's memory block (spec §7.8, §11.1): three
+synthetic campaigns of 5, 30 and 100 sessions (`memory/sessions-*.json`), 20 questions each, every
+question with one known answer fact. Each memory is stored as a session end stores it (the recap logs,
+the facts embedded at write time), and each question goes through `MemoryService.forTurn` as a turn's
+query. A question hits when its answer fact is in the block.
+
+- `rag-recall` (soft, ≥90%) is recall@8 at 30 and 100 sessions, the lower of the two. 5 sessions fit
+  under 6K tokens, so they go in whole and always hit. The results also hold each memory's whole size
+  and the block's mean size in tokens (§8's before and after), and the indexes of missed questions.
+- **fake** (CI, every push) embeds with the deterministic hash embedding: $0, no key. It tracks the
+  lexical side of the hybrid search, so it catches a broken pipeline, not semantic quality.
+- **live** embeds with Voyage (`VOYAGE_API_KEY`, `voyage-4-lite`). It calls no Claude model and costs
+  $0 on the testing ledger (Voyage costs fractions of a cent). A failed Voyage call makes the run
+  `Inconclusive` (exit 2), since those questions fell back to full-text. A Voyage account without a
+  payment method is limited to 3 requests a minute, too few for the 60 query embeddings.
+
+`pnpm eval memory-gen [--mode fake|live]` makes the memories and writes them to
+`results/memory/sessions-*.json`:
+
+- **live** (the dispatch job, about $0.50 spent; the ledger check reserves $0.81): Haiku writes each memory 5 sessions per call with the
+  `memory-gen` prompt, given the facts so far, and writes questions about non-pinned facts. A batch
+  whose reply doesn't parse, or has too few valid questions, is retried once; then that memory is not
+  written and the run ends `Inconclusive`.
+- **fake**: a seeded template (a recurring cast, places and items; each fact unique by its template
+  and subject). The committed files are this stand-in (`"source": "template"`) until the Haiku ones
+  replace them: download the run's artifact, skim every `parentLog` and fact for anything unfit for
+  kids or real (people, brands, places, contact details) and check a few questions' answers by hand,
+  then copy the three files into `memory/` and commit. Nothing in code filters Haiku's text here.
