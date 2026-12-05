@@ -9,6 +9,7 @@ import type { AlertConfig } from './alerts/alert.service.js';
 import { ClockModule } from './clock.js';
 import type { Database } from './db/database.js';
 import { DbModule } from './db/db.module.js';
+import { FamilyModule } from './family/family.module.js';
 import { EvalsModule } from './evals/eval-runs.module.js';
 import { DemoModule } from './demo/demo.module.js';
 import type { DemoLimitsConfig } from './demo/limits.js';
@@ -63,6 +64,7 @@ export class AppModule {
         DemoModule.forRoot(cookieSecret, turnstileSecret, demo.limits),
         AuthModule.forRoot(auth),
         AdminModule,
+        FamilyModule,
         EvalsModule.forRoot(evalIngestToken),
         LabModule,
         GenerationModule,

@@ -78,6 +78,13 @@
       "when": 1796477521615,
       "tag": "0010_families",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796478625175,
+      "tag": "0011_kid_profiles",
+      "breakpoints": true
     }
   ]
 }

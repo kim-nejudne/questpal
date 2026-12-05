@@ -42,7 +42,7 @@ export function InviteForm({ token }: { token: string }) {
     if (r?.status === 201) {
       await authApi('sign-in/email', { email, password }).catch(() => null);
       // replace: the spent link leaves the history.
-      return window.location.replace('/login');
+      return window.location.replace('/family');
     }
     setBusy(false);
     setError((r && MESSAGES[r.status]) ?? 'Something went wrong. Try again in a moment.');

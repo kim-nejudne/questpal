@@ -55,6 +55,16 @@ export class LoginLimits {
 }
 
 /**
+ * A sibling *.kimnejudne.dev site is same-site, so SameSite=Lax still sends the cookie on its POSTs:
+ * a state change must come from our own origin (browsers always send Origin on a POST).
+ */
+export function refuseCrossOrigin(req: IncomingMessage, auth: Auth): void {
+  const origin = req.headers.origin;
+  if (req.method !== 'GET' && req.method !== 'HEAD' && origin !== undefined)
+    if (origin !== new URL(String(auth.options.baseURL)).origin) throw new ForbiddenException();
+}
+
+/**
  * Global guard: every `/api/admin` route needs a session whose user is an admin (401 without a
  * session, 403 for a parent). Keyed on the path, so a new admin route can't forget it.
  */
@@ -69,12 +79,7 @@ export class AdminGuard implements CanActivate {
     if (!/^\/api\/admin(\/|$)/i.test(req.path)) return true;
     // The eval runner has no session: EvalTokenGuard checks its bearer token instead (DECISIONS 62).
     if (EVAL_INGEST_PATH.test(req.path)) return true;
-    // A sibling *.kimnejudne.dev site is same-site, so SameSite=Lax still sends the cookie on its
-    // POSTs: a state change must come from our own origin (browsers always send Origin on a POST).
-    const origin = req.headers.origin;
-    if (req.method !== 'GET' && req.method !== 'HEAD' && origin !== undefined)
-      if (origin !== new URL(String(this.auth.options.baseURL)).origin)
-        throw new ForbiddenException();
+    refuseCrossOrigin(req, this.auth);
     const found = await this.auth.api.getSession({ headers: fromNodeHeaders(req.headers) });
     if (!found) throw new UnauthorizedException();
     if (found.user.role !== 'admin') throw new ForbiddenException();
@@ -125,6 +130,9 @@ export class AuthModule {
   static forRoot(config: AuthConfig): DynamicModule {
     return {
       module: AuthModule,
+      // AUTH for the family module's guard and PIN hashing (F54).
+      global: true,
+      exports: [AUTH],
       controllers: [AuthController, AdminController, InvitesController, AdminInvitesController],
       providers: [
         { provide: AUTH, inject: [DB], useFactory: (db: Db) => createAuth(db, config) },

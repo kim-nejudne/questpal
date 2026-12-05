@@ -36,6 +36,7 @@ export type NewPlayHero = {
   name: string;
   archetype: ArchetypeId;
   isCompanion?: boolean;
+  /** A caller resolves it within the session's family first: the foreign key only proves it exists. */
   kidProfileId?: string;
   look?: string;
   petName?: string;

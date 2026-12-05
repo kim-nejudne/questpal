@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Button } from '../../components/button';
 import { Panel } from '../../components/panel';
@@ -13,11 +14,11 @@ const MESSAGES: Record<number, string> = {
 };
 
 /**
- * Signed out: the email and password form. Signed in: who is signed in, and Log out.
- * An admin gets a link to /admin; no redirect, so this page keeps Log out (DECISIONS 59).
- * shortcut: parents get no link until /family (F54) exists.
+ * Signed out: the email and password form; a parent who signs in goes to /family. Signed in: who
+ * is signed in, a link to /admin or /family, and Log out (no redirect, so Log out stays reachable).
  */
 export function LoginForm() {
+  const router = useRouter();
   const [user, setUser] = useState<SignedIn | null | undefined>(undefined);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -36,7 +37,12 @@ export function LoginForm() {
       password: String(form.get('password')),
     }).catch(() => null);
     setBusy(false);
-    if (r?.status === 200) return setUser(await currentUser());
+    if (r?.status === 200) {
+      const signedIn = await currentUser();
+      // A parent goes straight to the dashboard; an admin stays here (DECISIONS 59).
+      if (signedIn?.role === 'parent') return router.push('/family');
+      return setUser(signedIn);
+    }
     setError((r && MESSAGES[r.status]) ?? 'Something went wrong. Try again in a moment.');
   }
 
@@ -57,9 +63,13 @@ export function LoginForm() {
           You’re signed in as <strong>{user.email}</strong>
           {user.role === 'admin' ? ' (admin)' : ''}.
         </p>
-        {user.role === 'admin' && (
+        {user.role === 'admin' ? (
           <Link className="btn btn-primary" href="/admin">
             Open admin
+          </Link>
+        ) : (
+          <Link className="btn btn-primary" href="/family">
+            Open your family
           </Link>
         )}
         <Button onClick={signOut} loading={busy}>

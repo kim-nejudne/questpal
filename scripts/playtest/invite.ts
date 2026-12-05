@@ -75,7 +75,7 @@ export default async function invite(h: Harness): Promise<void> {
   await parent.getByRole('alert').filter({ hasText: 'expired or was already used' }).waitFor();
   await h.screenshot('invite-dead');
 
-  // A taken email (mocked 409), then success (mocked 201): signed in, on to /login.
+  // A taken email (mocked 409), then success (mocked 201): signed in, on to /family.
   await parent.route('**/api/invites/redeem', (r) => r.fulfill({ status: 409, json: {} }));
   await parent.getByRole('button', { name: 'Create account' }).click();
   await parent.getByRole('alert').filter({ hasText: 'already has a QuestPal account' }).waitFor();
@@ -91,10 +91,24 @@ export default async function invite(h: Harness): Promise<void> {
   await parent.route('**/api/auth/get-session', (r) =>
     r.fulfill({ json: { user: { email: 'new@example.test', role: 'parent' } } }),
   );
+  await parent.route('**/api/family', (r) =>
+    r.fulfill({
+      json: {
+        settings: {
+          pinSet: false,
+          sessionLimitMin: 45,
+          tableReadAloud: true,
+          voiceNoticeSeen: false,
+        },
+        kids: [],
+      },
+    }),
+  );
   await parent.getByRole('button', { name: 'Create account' }).click();
-  await parent.waitForURL('**/login');
+  await parent.waitForURL('**/family');
   assert.deepEqual(signedIn, { email: 'new@example.test', password: PASSWORD });
-  await parent.getByRole('status').filter({ hasText: 'signed in as new@example.test' }).waitFor();
+  await parent.getByRole('heading', { name: 'Your family' }).waitFor();
+  await parent.getByRole('heading', { name: 'Parent PIN' }).waitFor();
   await h.screenshot('invite-done');
 
   for (const role of ['admin', 'parent']) {

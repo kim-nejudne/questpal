@@ -100,7 +100,7 @@ describe('migrations through postgres.js (the production driver)', () => {
       ]);
       expect(
         await query(second, sql`select count(*)::int as n from drizzle.__drizzle_migrations`),
-      ).toEqual([{ n: 11 }]);
+      ).toEqual([{ n: 12 }]);
       expect(await advisoryLocks(second)).toEqual([{ n: 0 }]);
     } finally {
       await second.close();

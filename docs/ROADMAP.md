@@ -144,12 +144,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F53 Invites and parent accounts
 
-- [ ] F54 Family dashboard, PIN and kid profiles
-  - Spec: 4. Screens (4.3 Parent setup); 10. Safety and privacy (10.2 Parent controls)
-  - Depends: F53
-  - Done when:
-    - `/family` and `/family/kids/:id`: parent PIN (scrypt, 5 wrong tries lock 5 minutes), kid profiles (nickname ≤20, age group, avatar, strictness, mic off by default with the one-time voice notice, real dice), parent settings (session limit default 45 min, 20–90 or off; table read-aloud on), `parent_settings`, `kid_profiles`; nothing kid-identifying beyond these fields
-  - Tests: `family.test.ts` — PIN lockout; a parent can't read another family's kids; playtest `family-setup`
+- [x] F54 Family dashboard, PIN and kid profiles
 
 - [ ] F55 Family library
   - Spec: 4. Screens (4.4 Pick or generate a campaign); 6. Data model
@@ -410,3 +405,5 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 - Admin generation (F49): a server-side single flight for `POST /api/admin/generate`, so a second tab can't start a second paid run while one is going (the page's button is disabled while it runs; the reserve cap still bounds spend)
 - Admin generation (F49): two approvals of the same demo theme at once can hit the unique slug and answer 500; catch it as a 409 (one admin, so unlikely)
 - Admin generation (F49): label a `validate` step whose problems a later repair fixed as "Found problems, repaired" instead of "Failed", and a one-line meaning for each failure code on the failure card
+- Family PIN (F54): a "Forgot PIN" reset that asks for the parent's account password (today a forgotten PIN can only be cleared in the database by Kim)
+- Demo hero names (F22): accept the curly `’` that phone keyboards type for `'`, as kid nicknames now do (`StartDemoSession.name` refuses "O’Neil" today)

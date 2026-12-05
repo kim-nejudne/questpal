@@ -1,9 +1,11 @@
 import type {
   AgeGroupId,
   ArchetypeId,
+  AvatarId,
   GenerationStep,
   ModelId,
   Stat,
+  Strictness,
   Visibility,
 } from '@questpal/shared';
 import type { MoveState } from '@questpal/rules';
@@ -174,9 +176,43 @@ export const invites = pgTable('invites', {
   createdAt: at('created_at').notNull().defaultNow(),
 });
 
+// ---- Family dashboard (spec §4.3, §10.2, F54). One settings row per family, made on first read.
+// `pin_fails` and `pin_locked_until` are the PIN's lockout (5 wrong tries lock 5 minutes);
+// `voice_notice_at` is when a parent read the one-time voice notice (§10.4).
+export const parentSettings = pgTable('parent_settings', {
+  familyId: uuid('family_id')
+    .primaryKey()
+    .references(() => families.id, { onDelete: 'cascade' }),
+  pinHash: text('pin_hash'),
+  pinFails: integer('pin_fails').notNull().default(0),
+  pinLockedUntil: at('pin_locked_until'),
+  sessionLimitMin: integer('session_limit_min').default(45), // null = off
+  tableReadAloud: boolean('table_read_aloud').notNull().default(true),
+  voiceNoticeAt: at('voice_notice_at'),
+});
+
+// Only these fields: no birthday, photo, email or free text (§6, G2).
+export const kidProfiles = pgTable(
+  'kid_profiles',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    familyId: uuid('family_id')
+      .notNull()
+      .references(() => families.id, { onDelete: 'cascade' }),
+    nickname: text('nickname').notNull(),
+    ageGroup: text('age_group').$type<AgeGroupId>().notNull(),
+    avatarId: text('avatar_id').$type<AvatarId>().notNull(),
+    strictness: text('strictness').$type<Strictness>().notNull().default('standard'),
+    micEnabled: boolean('mic_enabled').notNull().default(false),
+    realDice: boolean('real_dice').notNull().default(false),
+    createdAt: at('created_at').notNull().defaultNow(),
+  },
+  (t) => [index('kid_profiles_family_idx').on(t.familyId)],
+);
+
 // ---- Play (spec §6, F18). Deleting a campaign or playthrough cascades through everything below it.
-// `kid_profiles` and `tables` arrive with later features, so their ids are plain columns here; those
-// features add the foreign keys (DECISIONS 41). `family_id` references `families` since F53.
+// `tables` arrives with a later feature, so `table_id` is a plain column here; that feature adds the
+// foreign key (DECISIONS 41). `family_id` references `families` since F53, `kid_profile_id` since F54.
 const fk = { onDelete: 'cascade' } as const;
 
 export const CAMPAIGN_STATUSES = ['draft', 'approved', 'archived'] as const;
@@ -270,7 +306,7 @@ export const heroes = pgTable(
     playthroughId: uuid('playthrough_id')
       .notNull()
       .references(() => playthroughs.id, fk),
-    kidProfileId: uuid('kid_profile_id'),
+    kidProfileId: uuid('kid_profile_id').references(() => kidProfiles.id, fk),
     isCompanion: boolean('is_companion').notNull().default(false),
     archetype: text('archetype').$type<ArchetypeId>().notNull(),
     name: text('name').notNull(),
