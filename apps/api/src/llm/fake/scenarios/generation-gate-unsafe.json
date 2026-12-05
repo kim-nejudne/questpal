@@ -1,0 +1,4 @@
+{
+  "description": "The generation gate blocks an unsafe idea.",
+  "calls": [{ "text": ["{\"verdict\":\"unsafe\"}"], "outputTokens": 8 }]
+}

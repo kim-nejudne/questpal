@@ -2,6 +2,7 @@ import type Anthropic from '@anthropic-ai/sdk';
 import type { Usage } from '@questpal/shared';
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { z } from 'zod';
 import type { Clock } from '../../clock.js';
 
@@ -15,6 +16,13 @@ export const Scenario = z.strictObject({
       z.strictObject({
         /** Narration, streamed chunk by chunk. */
         text: z.array(z.string()).default([]),
+        /** Instead of `text`: a structured-output reply, written inline… */
+        json: z.unknown().optional(),
+        /** …or a campaign from `packages/shared/fixtures/<name>.json` (generation, §7.7). */
+        fixture: z
+          .string()
+          .regex(/^[\w-]+$/)
+          .optional(),
         toolCalls: z
           .array(z.strictObject({ name: z.string(), input: z.record(z.string(), z.unknown()) }))
           .default([]),
@@ -26,6 +34,9 @@ export const Scenario = z.strictObject({
 export type Scenario = z.infer<typeof Scenario>;
 
 const SCENARIO_DIR = new URL('./scenarios/', import.meta.url);
+const require = createRequire(import.meta.url);
+const fixture = (name: string): unknown =>
+  JSON.parse(readFileSync(require.resolve(`@questpal/shared/fixtures/${name}.json`), 'utf8'));
 
 /** Every `scenarios/<key>.json`, parsed. A malformed file throws at start-up, naming the file. */
 export function loadScenarios(): Map<string, Scenario> {
@@ -35,6 +46,10 @@ export function loadScenarios(): Map<string, Scenario> {
       JSON.parse(readFileSync(new URL(file, SCENARIO_DIR), 'utf8')),
     );
     if (!parsed.success) throw new Error(`Fake LLM scenario ${file} is invalid`);
+    for (const call of parsed.data.calls) {
+      const json = call.fixture ? fixture(call.fixture) : call.json;
+      if (json !== undefined) call.text = [JSON.stringify(json)];
+    }
     scenarios.set(file.slice(0, -'.json'.length), parsed.data);
   }
   return scenarios;

@@ -12,6 +12,8 @@ export const PROMPT_NAMES = [
   'summary',
   'recap',
   'judge',
+  'generation-gate',
+  'generation',
 ] as const;
 export type PromptName = (typeof PROMPT_NAMES)[number];
 

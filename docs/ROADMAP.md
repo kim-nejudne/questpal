@@ -120,13 +120,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F45 Balance simulator and auto-tune
 
-- [ ] F46 Generation: input gate, outline and expansion
-  - Spec: 7. AI engineering (7.7 Generation pipeline); 4. Screens (4.4 Pick or generate a campaign)
-  - Depends: F16, F07
-  - Done when:
-    - `GenerationService` steps L1 (Haiku input gate), L2 (Opus outline, structured), L3 (Opus expansion with the cached prefix: format spec + theme + Dragonfall example), each traced in `generation_runs.steps` (tokens, cost, latency, errors); input hash duplicate detection
-    - Generation is blocked when `generation_enabled` is off, and reserve generation stops at its $3 sub-cap
-  - Tests: `generation.test.ts` — fake run produces a schema-valid draft; an unsafe idea stops at L1; duplicate inputs return the existing campaign
+- [x] F46 Generation: input gate, outline and expansion
 
 - [ ] F47 Generation: validation and repair
   - Spec: 7. AI engineering (7.7 Generation pipeline)
@@ -409,6 +403,9 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 ## Backlog
 
+- Generation (F46 review): two identical requests at once (a double-click) both run L2–L3; caps hold, but F49's button should disable while a run is `running`, or the service should skip when a recent `running` run has the same hash and family
+- Generation (F46 review): `generation_runs` (the family's idea in `inputs`, and the outline and draft) is not yet in retention or family deletion, and `family_id` has no foreign key. This must be closed before any family generation route exists (the families feature adds the FK with cascade)
+- Generation (F46 review): a step that ends in `timeout`/`connection` records `costUsd: 0` while the ledger still holds its reservation (swept at the worst case), so `generation_runs.cost_usd` can read low; the ledger is the truth
 - `pnpm dev` (seen F44, earlier too): Turbopack can't resolve `packages/shared/src/index.ts`'s `./x.js` re-exports, so every page answers 500 in dev; `pnpm start` works. Try `turbopack.resolveExtensions`/`extensionAlias` or `transpilePackages` in `apps/web/next.config.ts`
 - Autopilot morning report (F43, Kim: sessions may not edit `scripts/autopilot.sh`): list failed `evals.yml` runs since the last report, as §11.3 says (today they show only in the Actions tab)
 - Evals (F40): `pnpm eval --post <results.json>` to re-post a live run whose ingest failed (today Kim posts its fields by hand), and a server-side rate limit on the eval token routes if the token is ever short-lived or shared

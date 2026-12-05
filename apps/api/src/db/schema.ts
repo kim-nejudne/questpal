@@ -1,4 +1,11 @@
-import type { AgeGroupId, ArchetypeId, ModelId, Stat, Visibility } from '@questpal/shared';
+import type {
+  AgeGroupId,
+  ArchetypeId,
+  GenerationStep,
+  ModelId,
+  Stat,
+  Visibility,
+} from '@questpal/shared';
 import type { MoveState } from '@questpal/rules';
 import {
   bigint,
@@ -420,4 +427,32 @@ export const evalRuns = pgTable(
     createdAt: at('created_at').notNull().defaultNow(),
   },
   (t) => [index('eval_runs_suite_model_idx').on(t.suite, t.model, t.createdAt)],
+);
+
+// One row per generation pipeline run (spec §6, §7.7): the inputs, every step's trace and the draft so
+// far. `inputs` holds the button choices until the gate passes the free text; a blocked request keeps
+// only its verdict, never its words or their hash (§7.11, §10.1).
+// `family_id` is null for library (admin) runs; the families table adds its foreign key (DECISIONS 41).
+// `running` until a step ends it; `expanded` hands the draft to validation (L4, F47).
+export const GENERATION_STATUSES = ['running', 'rejected', 'paused', 'failed', 'expanded'] as const;
+export const generationRuns = pgTable(
+  'generation_runs',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    familyId: uuid('family_id'),
+    category: text('category', { enum: SPEND_CATEGORIES }).notNull(),
+    campaignVersionId: uuid('campaign_version_id').references(() => campaignVersions.id, {
+      onDelete: 'set null',
+    }),
+    inputs: jsonb('inputs').notNull(),
+    inputHash: text('input_hash'), // set with the free text, once the gate passes it
+    status: text('status', { enum: GENERATION_STATUSES }).notNull().default('running'),
+    steps: jsonb('steps').$type<GenerationStep[]>().notNull().default([]),
+    outline: jsonb('outline'),
+    draft: jsonb('draft'),
+    costUsd: usd('cost_usd').notNull().default(0),
+    createdAt: at('created_at').notNull().defaultNow(),
+    finishedAt: at('finished_at'),
+  },
+  (t) => [index('generation_runs_input_hash_idx').on(t.inputHash)],
 );

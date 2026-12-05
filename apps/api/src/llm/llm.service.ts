@@ -1,4 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
+import { jsonSchemaOutputFormat } from '@anthropic-ai/sdk/helpers/json-schema';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { costOf, MODELS, PRICES, type ModelId, type Usage } from '@questpal/shared';
 import { eq } from 'drizzle-orm';
@@ -11,6 +12,7 @@ import { llmCalls, type LlmPurpose, type SpendCategory } from '../db/schema.js';
 import { SpendService, type CapName } from '../spend/spend.service.js';
 import { FakeLlm, loadScenarios } from './fake/fake-llm.js';
 import { OutageService } from './outage.js';
+import { z } from 'zod';
 
 // The only caller of the Anthropic SDK (spec §7, §13.1). Every call: configured? → reserve the worst
 // case → stream → settle from `usage` → one `llm_calls` row.
@@ -53,6 +55,10 @@ export interface LlmRequest {
   cacheThrough?: number;
   tools?: Anthropic.Tool[];
   toolChoice?: Anthropic.ToolChoice;
+  /** Defaults to MAX_TOKENS (a DM turn); generation asks for more (§7.7). */
+  maxTokens?: number;
+  /** Structured output (`output_config.format`): Opus 5.5 refuses a forced tool (DECISIONS 68). */
+  format?: Anthropic.JSONOutputFormat;
   promptHash?: string;
   /** Demo calls: the guest session's id (never its token), for the per-session cap. */
   sessionId?: string;
@@ -92,6 +98,28 @@ export type LlmResult =
   | { ok: false; reason: 'capped'; cap: CapName }
   | { ok: false; reason: 'error'; id: string; error: string };
 
+/** A tuple (`prefixItems`, `items: false`) becomes an array of its members: the API has no tuples. */
+function untuple(node: unknown): unknown {
+  if (Array.isArray(node)) return node.map(untuple);
+  if (typeof node !== 'object' || node === null) return node;
+  const n = Object.fromEntries(Object.entries(node).map(([k, v]) => [k, untuple(v)]));
+  if (Array.isArray(n.prefixItems)) {
+    n.items = { anyOf: n.prefixItems };
+    delete n.prefixItems;
+  }
+  return n;
+}
+
+/**
+ * A structured-output format for `LlmRequest.format`. The SDK moves the keywords the API's schema
+ * subset lacks (lengths, bounds, exact counts) into descriptions; the caller re-checks with Zod.
+ */
+export function outputFormat(schema: z.ZodType): Anthropic.JSONOutputFormat {
+  const json = untuple(z.toJSONSchema(schema, { reused: 'ref' })) as { type: 'object' };
+  const { type, schema: wire } = jsonSchemaOutputFormat(json);
+  return { type, schema: wire };
+}
+
 /** What a caller learns after the call: engine results, rejections, guardrail verdicts (§7.11). */
 // Codes and ids only: player and model text never goes in here.
 export interface LlmTrace {
@@ -111,8 +139,13 @@ const OVERHEAD_TOKENS = 1000;
  */
 export function worstCaseUsd(params: Anthropic.MessageStreamParams, model: ModelId): number {
   const p = PRICES[model];
-  const bytes = Buffer.byteLength(JSON.stringify([params.tools, params.system, params.messages]));
-  const input = Math.ceil(bytes / 3) + OVERHEAD_TOKENS;
+  // The output schema is part of the prompt the API builds. Structured-output requests carry large
+  // JSON (schema, example campaign), which tokenizes denser than prose: 2.5 bytes a token there.
+  const format = params.output_config?.format;
+  const bytes = Buffer.byteLength(
+    JSON.stringify([params.tools, params.system, params.messages, format]),
+  );
+  const input = Math.ceil(bytes / (format ? 2.5 : 3)) + OVERHEAD_TOKENS;
   return (input * Math.max(p.input, p.cacheWrite5m) + params.max_tokens * p.output) / 1_000_000;
 }
 
@@ -141,7 +174,7 @@ export function buildParams(req: LlmRequest, model: ModelId): Anthropic.MessageS
     throw new Error('cacheThrough is not a message index');
   return {
     model,
-    max_tokens: MAX_TOKENS,
+    max_tokens: req.maxTokens ?? MAX_TOKENS,
     system: req.system.map((b) => ({
       type: 'text' as const,
       text: b.text,
@@ -151,6 +184,7 @@ export function buildParams(req: LlmRequest, model: ModelId): Anthropic.MessageS
     ...(req.tools && { tools: req.tools }),
     ...(req.toolChoice && { tool_choice: req.toolChoice }),
     ...THINKING[model],
+    ...(req.format && { output_config: { ...THINKING[model].output_config, format: req.format } }),
   };
 }
 

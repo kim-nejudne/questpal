@@ -1,0 +1,4 @@
+{
+  "description": "Generation L3: a reply cut off before its JSON ends.",
+  "calls": [{ "text": ["{\"meta\":{\"id\":"], "outputTokens": 16000 }]
+}

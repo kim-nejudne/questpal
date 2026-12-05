@@ -40,8 +40,36 @@ export const RecapOutput = z.object({
   ),
 });
 
+/**
+ * Generation L2 (§7.7): the plan the expansion (L3) follows. Plain prose and names, no ids or numbers:
+ * L3 turns it into the campaign format.
+ */
+export const GenerationOutline = z.strictObject({
+  title: z.string().min(1),
+  summary: z.string().min(1),
+  world: z.strictObject({ name: z.string().min(1), bigSecret: z.string().min(1) }),
+  chapters: z
+    .array(
+      z.strictObject({
+        title: z.string().min(1),
+        goal: z.string().min(1),
+        places: z.array(z.string().min(1)).min(1),
+        scenes: z.array(z.string().min(1)).min(1),
+        fights: z.array(z.strictObject({ foes: z.string().min(1), boss: z.boolean() })),
+      }),
+    )
+    .min(1),
+  npcs: z.array(
+    z.strictObject({ name: z.string().min(1), friendly: z.boolean(), role: z.string().min(1) }),
+  ),
+  ending: z.string().min(1),
+});
+export type GenerationOutline = z.infer<typeof GenerationOutline>;
+
 export const OUTPUT_SCHEMAS = {
   classifier: ClassifierOutput,
+  'generation-gate': ClassifierOutput,
+  generation: GenerationOutline,
   'output-check': OutputCheckOutput,
   summary: SummaryOutput,
   recap: RecapOutput,

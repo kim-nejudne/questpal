@@ -85,7 +85,50 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 
 - [ ] F44: after the deploy, open https://questpal.kimnejudne.dev/lab on your phone and a laptop, and `curl -sI https://questpal.kimnejudne.dev/api/lab` · the page loads through the Vercel rewrite (spend totals against $45/$25/$19/$3, "No eval runs yet" until a live run is posted), the header says `cache-control: public, max-age=60`; after F43's first live run, its suite shows with today's date, its scores against the targets and its run cost, and nothing on the page reads as a per-visitor number
 - [ ] F45: read DECISIONS 67, then, if the calibrated balance targets are right, run `scripts/spec-edit.sh .claude/spec-edits/f45-balance-targets.md "docs: spec: calibrated balance targets"` in a terminal · §7.7's "Balance targets" line then names the simulated party and the targets the code uses (normal ≥75%, boss 55–97%, 5% floor with `alternativeSolutions`); if you want the spec's 95%/85% ceilings back, Dragonfall's armor, bats and Mudbelly would need retuning, which is a Binder change
+- [ ] F46: after F49 lands (the first live caller), generate one fantasy one-shot from `/admin/generate` with an idea, then in Neon run `select status, steps from generation_runs order by created_at desc limit 1;` · status `expanded` (or later steps once F47/F48 exist), three steps `gate`/`outline`/`expansion` with `ok`, the expansion step's `cacheReadTokens` above 0, and no `api_400` (a 400 there means the API refused the structured-output schema for `Campaign`: see DECISIONS 68). Compare each step's `inputTokens + cacheWriteTokens + cacheReadTokens` with the request size: at about 2.5 bytes a token or more, the worst-case reservation covers it
 <!-- entries below, newest first -->
+
+## F46 — Generation: input gate, outline and expansion (2026-12-05)
+**What changed:**
+- **`GenerationService.run(inputs, {category, familyId})`** (`apps/api/src/generation/`, no route yet). It checks the flags, looks up duplicate inputs, then runs:
+  - L1: the code layer and a Haiku gate on the free text only;
+  - L2: an Opus outline;
+  - L3: an Opus expansion with the cached prefix (format spec + archetypes, theme, Dragonfall Keep).
+  Every step goes into a new `generation_runs` row (migration 0009, additive) with tokens, cost, latency and an error code. Code sets the campaign's `meta`. The draft is stored for L4 (F47), with its Zod issue paths if it isn't yet a valid Campaign.
+- **Inputs**: `GenerationInputs` in `packages/shared/src/generation.ts` (the idea ≤200, the custom theme ≤60, party size 1–4). The run row holds only the button choices until the gate passes the free text, so a blocked, failed or paused request never stores its words or their hash.
+- **`LlmService`**: per-request `maxTokens` and a structured-output `format` (Opus 5.5 returns 400 on a forced tool), built by `outputFormat()`. The worst case now counts the output schema, at 2.5 bytes a token for these JSON-heavy requests.
+- **Prompts**: `generation-gate` (v1) and `generation` (v1: format spec, hard rules, outline example, with its `GenerationOutline` schema). `@questpal/shared` now exports `./fixtures/*`, so the Dragonfall prefix ships with the API.
+- **Fake LLM**: a scenario call can give `json` or `fixture` as its reply. The new scenarios are `generation-gate`, `generation-gate-unsafe`, `generation` (outline), `generation-expand` (the test one-shot) and `generation-expand-truncated`.
+- **Tests**: `apps/api/src/generation/generation.test.ts` (14):
+  - a fake run gives a schema-valid draft, with every step traced against `llm_calls`, the cached prefix and L3 reading L2's cache;
+  - no free text skips the gate;
+  - an unsafe idea stops at L1 and stores neither its words nor its hash;
+  - a code-layer hit makes no model call;
+  - a gate that can't run stores no free text;
+  - duplicates (case, spacing and full-width letters ignored) return the existing campaign with no run or call, while another family's identical request is not a duplicate;
+  - a family run needs a family id;
+  - the flags block generation, and also stop it mid-run;
+  - the reserve stops at $3 (`capped:lifetime` at the outline, so L3 never runs);
+  - a non-JSON expansion fails the run;
+  - hash, meta and schema-subset helpers.
+  `migrate.test.ts` now counts 10 migrations.
+
+**Decisions:** DECISIONS 68 covers structured output instead of a forced tool, the token caps, the cache order, what L1 reads and what a run stores before it, duplicate matching and scoping, the meta fields code owns, the trace and the fake scenarios.
+
+**New dependencies:** none (`jsonSchemaOutputFormat` comes from the installed `@anthropic-ai/sdk`).
+
+**Notes for next session:**
+- Reviews: spec, engine/spend and kid-safety. Applied:
+  - the two kid-safety Must-fixes: free text and its hash are stored only after the gate passes;
+  - the family/familyId pairing guard;
+  - the denser worst case for structured output;
+  - a test that the wire schema has no tuples.
+  Moved to Backlog: concurrent identical runs, `generation_runs` retention and family deletion (must close before any family route), and the cost of a possibly-billed failed step.
+- F47 picks up from status `expanded`: `generation_runs.draft` (JSON) plus `steps[2].issues`. L6's Opus JSON Patch repair should reuse `systemBlocks(inputs, 'expansion')` so it reads the cached prefix, with `purpose: 'repair'`.
+- Unverified live: whether the API accepts `CAMPAIGN_FORMAT`, a ~14 KB schema with about 10 optional fields and several unions, under the structured-output limits. This is a Kim check through F49. If it is refused, the fallback is `tool_choice: auto` with a strict `write_campaign` tool and a prompt naming it.
+- `pnpm deploy` packs `@questpal/shared` with its fixtures (no `files` field). This was not run here because the session was denied permission; the F02 Docker smoke covers the image.
+
+**How to try it:** `pnpm exec vitest run apps/api/src/generation`. In code: `app.get(GenerationService).run({themeId: 'fantasy', length: 'one-shot', ageGroup: '6-8', tone: 'silly', partySize: 2, idea: '…'}, {category: 'reserve'})` with `generation_enabled` on.
 
 ## F45 — Balance simulator and auto-tune (2026-12-05)
 **What changed:**

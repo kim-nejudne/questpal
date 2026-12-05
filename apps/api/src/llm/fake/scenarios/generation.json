@@ -1,0 +1,27 @@
+{
+  "description": "Generation L2: the outline of a one-shot (the test one-shot's story).",
+  "calls": [
+    {
+      "json": {
+        "title": "The Lost Lantern",
+        "summary": "The village lantern has gone missing. Can the heroes bring the light back?",
+        "world": {
+          "name": "Mossbrook",
+          "bigSecret": "A shy fox borrowed the lantern to light its den."
+        },
+        "chapters": [
+          {
+            "title": "Into the Dark Woods",
+            "goal": "Follow the tracks and bring the lantern home.",
+            "places": ["Village green", "Dark woods", "Fox den"],
+            "scenes": ["The elder asks for help", "Glowing tracks in the woods", "The fox's den"],
+            "fights": [{ "foes": "Two grumpy goblins", "boss": false }]
+          }
+        ],
+        "npcs": [{ "name": "Elder Bramble", "friendly": true, "role": "Asks the heroes for help" }],
+        "ending": "The heroes share the light, and the fox gets a lantern of its own."
+      },
+      "outputTokens": 1500
+    }
+  ]
+}

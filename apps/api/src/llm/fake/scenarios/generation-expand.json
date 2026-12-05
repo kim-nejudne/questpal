@@ -1,0 +1,4 @@
+{
+  "description": "Generation L3: the expansion replies with the test one-shot.",
+  "calls": [{ "fixture": "test-oneshot", "outputTokens": 6000 }]
+}
