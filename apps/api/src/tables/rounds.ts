@@ -16,8 +16,11 @@ import {
   type OnModuleDestroy,
 } from '@nestjs/common';
 import {
+  IDLE_END_MINUTES,
   ROUND_SECONDS,
+  SESSION_LIMIT_DEFAULT,
   TABLE_SESSION_HOURS,
+  WRAP_UP_MINUTES,
   type KidNote,
   type RoundMode,
   type SeatAction,
@@ -29,7 +32,7 @@ import { CLOCK, type Clock } from '../clock.js';
 import type { Db } from '../db/database.js';
 import { DB } from '../db/db.module.js';
 import { AlertService } from '../alerts/alert.service.js';
-import { gameState, heroes, kidProfiles, seats, tables, turns } from '../db/schema.js';
+import { gameState, heroes, kidProfiles, parentSettings, playthroughs, seats, tables, turns } from '../db/schema.js'; // prettier-ignore
 import { FlagsService } from '../flags/flags.service.js';
 import type { Verdict } from '../guardrails/code-layer.js';
 import { InputGuard } from '../guardrails/input-guard.js';
@@ -37,7 +40,7 @@ import { TableHub } from '../play/table-hub.js';
 import { TurnGate } from '../turns/turn-gate.js';
 import type { EndTurnInput } from '../dm/tools.js';
 import { TurnService } from '../turns/turn.service.js';
-import type { SeatSession } from './tables.js';
+import { endIn, type SeatSession } from './tables.js';
 import { countSpotlight, quietHeroes, whoActs } from './turn-order.js';
 
 export const ROUND_TIMER = Symbol('ROUND_TIMER');
@@ -82,6 +85,8 @@ const NOTE: Record<Exclude<Verdict, 'ok' | 'worry'>, KidNote> = {
   'off-topic': 'off-topic', // a link or too long (the code layer); the classifier's goes to the DM
 };
 
+type LiveTable = NonNullable<Awaited<ReturnType<RoundService['live']>>>;
+
 export const DM_WRITING = 'dm_writing';
 export const NO_ROUND = 'no_round';
 export const NOT_YOUR_TURN = 'not_your_turn';
@@ -91,6 +96,9 @@ export const PAUSED = 'paused';
 export class RoundService implements OnModuleDestroy {
   private readonly logger = new Logger(RoundService.name);
   private readonly rounds = new Map<string, Round>();
+  /** When someone last acted at each table (a draft, a turn, a wake): for the idle end. */
+  // shortcut: in memory, so a restart restarts the idle count (the 12-hour end still bounds it); store it on `tables` if that matters.
+  private readonly activeAt = new Map<string, number>();
 
   constructor(
     @Inject(DB) private readonly db: Db,
@@ -107,6 +115,7 @@ export class RoundService implements OnModuleDestroy {
   onModuleDestroy(): void {
     for (const r of this.rounds.values()) if (r.phase === 'open') r.cancel();
     this.rounds.clear();
+    this.activeAt.clear();
   }
 
   /** What the table's devices show of its round now: no draft text, only who is ready. */
@@ -168,6 +177,9 @@ export class RoundService implements OnModuleDestroy {
         this.rounds.set(tableId, { phase: 'paused', playthroughId: t.playthroughId });
         return this.hub.notify(tableId);
       }
+      // A device arriving with no round open (the lobby, a restart) is someone at the table.
+      this.activeAt.set(tableId, this.now().getTime());
+      if (await this.ended(tableId, t)) return;
       const party = await this.party(t.playthroughId, tableId);
       if (!party) return; // no heroes yet (F64 makes them at the table)
       const [played] = await this.db
@@ -206,6 +218,7 @@ export class RoundService implements OnModuleDestroy {
     const asked = r.actors.includes(heroId);
     // Out of turn the words are kept for the hero's turn, but Ready is refused.
     r.drafts.set(heroId, { text: input.text.trim(), ready: input.ready && asked });
+    this.activeAt.set(seat.tableId, this.now().getTime());
     if (input.ready && !asked) throw new ConflictException({ error: NOT_YOUR_TURN });
     this.hub.notify(seat.tableId);
     if (r.actors.every((id) => r.drafts.get(id)?.ready))
@@ -225,6 +238,11 @@ export class RoundService implements OnModuleDestroy {
     only?: Open,
     notes: Record<string, KidNote> = {},
   ): Promise<void> {
+    // A new round, not a fight moving on (`only`): first, is the session over?
+    if (!only) {
+      const t = await this.live(tableId);
+      if (t && (await this.ended(tableId, t))) return;
+    }
     const { members: heroes, combat } = await this.members(playthroughId, tableId);
     if (only && this.rounds.get(tableId) !== only) return;
     const drafts = new Map(
@@ -312,10 +330,14 @@ export class RoundService implements OnModuleDestroy {
         const strictness = await this.strictness(playthroughId);
         const { names } = await this.members(playthroughId, tableId);
         const offTopic = c.offTopic.map((id) => names.get(id) ?? id);
+        const t = await this.live(tableId);
+        const left = t && this.leftMs(t);
+        const wrapUp = left == null ? false : left <= 0 ? ('last' as const) : left <= WRAP_UP_MINUTES * 60_000; // prettier-ignore
         // The drafts passed the input check (`turns.safety_verdict`); the opening has none.
         const safetyVerdict = c.offTopic.length ? ('off-topic' as const) : ('ok' as const);
-        const r = await this.turns.run(playthroughId, actions, { mode: 'family', tableId, spotlight, strictness, offTopic, ...(actions.length && { safetyVerdict }) }); // prettier-ignore
+        const r = await this.turns.run(playthroughId, actions, { mode: 'family', tableId, spotlight, strictness, offTopic, wrapUp, ...(actions.length && { safetyVerdict }) }); // prettier-ignore
         played = r.ok;
+        if (played) this.activeAt.set(tableId, this.now().getTime());
         ended = r.ok && r.ended;
         if (r.ok) next = r.next;
         if (r.ok && actions.length)
@@ -334,7 +356,10 @@ export class RoundService implements OnModuleDestroy {
       // table waits for a grown-up (`resume`).
       const over = ended || (!round && !played) || !(await this.live(tableId).catch(() => null));
       if (paused && !over) this.rounds.set(tableId, { phase: 'paused', playthroughId });
-      else if (over) this.rounds.delete(tableId);
+      else if (over) {
+        this.rounds.delete(tableId);
+        this.activeAt.delete(tableId);
+      }
       else await this.open(tableId, playthroughId, next, kept, undefined, notes).catch(() => this.rounds.delete(tableId)); // prettier-ignore
       this.hub.notify(tableId);
     }
@@ -360,6 +385,7 @@ export class RoundService implements OnModuleDestroy {
   async resume(tableId: string): Promise<void> {
     await this.db.update(tables).set({ pausedAt: null }).where(eq(tables.id, tableId));
     if (this.rounds.get(tableId)?.phase === 'paused') this.rounds.delete(tableId);
+    this.activeAt.set(tableId, this.now().getTime()); // a grown-up was just here
     this.hub.notify(tableId);
     await this.wake(tableId);
   }
@@ -409,7 +435,10 @@ export class RoundService implements OnModuleDestroy {
     return { actions, offTopic, notes, worry: worry as string | null };
   }
 
-  /** The table if it is still in session (not ended, under 12 hours old). */
+  /**
+   * The table if it is still in session (not ended, under 12 hours old), with the parent's session
+   * time limit (§10.2; read each time, so a change counts): null is off, no settings row the default.
+   */
   private async live(tableId: string) {
     const [t] = await this.db
       .select({
@@ -417,12 +446,43 @@ export class RoundService implements OnModuleDestroy {
         status: tables.status,
         startedAt: tables.startedAt,
         pausedAt: tables.pausedAt,
-      }) // prettier-ignore
+        settings: parentSettings.familyId,
+        limitMin: parentSettings.sessionLimitMin,
+      })
       .from(tables)
+      .innerJoin(playthroughs, eq(playthroughs.id, tables.playthroughId))
+      .leftJoin(parentSettings, eq(parentSettings.familyId, playthroughs.familyId))
       .where(eq(tables.id, tableId));
     const over =
       t && t.startedAt.getTime() + TABLE_SESSION_HOURS * 3_600_000 <= this.now().getTime();
     return t && t.status !== 'ended' && !over ? t : null;
+  }
+
+  /** Time left before the session time limit, from the table's start (DECISIONS 88); null: no limit. */
+  private leftMs(t: LiveTable): number | null {
+    const limit = t.settings ? t.limitMin : SESSION_LIMIT_DEFAULT;
+    return limit === null ? null : t.startedAt.getTime() + limit * 60_000 - this.now().getTime();
+  }
+
+  /**
+   * Ends the session when its time limit has passed or no one has acted for 30 minutes (§4.7,
+   * §10.2): every device gets `table_ended`. A paused table never gets here (it opens no rounds).
+   */
+  private async ended(tableId: string, t: LiveTable): Promise<boolean> {
+    const now = this.now();
+    const left = this.leftMs(t);
+    const idle = now.getTime() - (this.activeAt.get(tableId) ?? now.getTime());
+    if (!(left !== null && left <= 0) && idle < IDLE_END_MINUTES * 60_000) return false;
+    const r = this.rounds.get(tableId);
+    if (r?.phase === 'open') r.cancel();
+    this.rounds.delete(tableId);
+    this.activeAt.delete(tableId);
+    // F69 adds the session's recap call here (§4.7 step 1).
+    await this.db.transaction((tx) =>
+      endIn(tx, { id: tableId, playthroughId: t.playthroughId }, now),
+    );
+    this.hub.notify(tableId);
+    return true;
   }
 
   /** The names of the seated, standing heroes far behind on rounds acted this session. */

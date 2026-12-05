@@ -16,6 +16,10 @@ export const JOIN_TRIES_PER_HOUR = 10;
 export const MAX_SEATS = 4;
 /** A table session left open longer than this ends when the table is opened again. */
 export const TABLE_SESSION_HOURS = 12;
+/** The DM hears "wrap up" this long before the parent's session time limit (§7.12, §10.2). */
+export const WRAP_UP_MINUTES = 5;
+/** A table where no one has acted for this long ends its session (§4.7). */
+export const IDLE_END_MINUTES = 30;
 
 /** A typed code as players might enter it: case and surrounding spaces don't matter. */
 export const JoinCode = z

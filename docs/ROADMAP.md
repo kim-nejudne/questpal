@@ -182,12 +182,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F67 Kid input safety
 
-- [ ] F68 Time limit and budget routing
-  - Spec: 7. AI engineering (7.1 Models and routing, 7.12 Context management); 10. Safety and privacy (10.2 Parent controls)
-  - Depends: F61
-  - Done when:
-    - The session time limit with a wrap-up hint at minus 5 minutes and a 30-minute idle end; family DM on Opus until family spend reaches $20, then Sonnet until $25; generation blocked under $1 of family budget
-  - Tests: `routing.test.ts` — the model switches at $20 and stops at $25; time limit with an injected clock
+- [x] F68 Time limit and budget routing
 
 ## M12 — Memory and resume
 

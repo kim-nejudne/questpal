@@ -106,8 +106,54 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 - [ ] F65: after the deploy, with family play on in `/admin`, a two-chapter-or-longer campaign (Dragonfall Keep once F56 is approved, or a generated one) at a table on the TV laptop with two real phones (say which). Whenever a kid rolls (or a monster attacks) · a 200 px die with the number pops up in the middle of the TV for about 2 s, then fades, and the Last roll card keeps the sum in words; ⭐ Hero Tokens show on each TV hero card and in each phone's header. Play to the end of Chapter 1 (or ask the DM to wrap up the chapter) · both heroes' HP max goes up by 2 on the TV and phones; the TV's side column shows "✨ Chapter 1 complete!", "Everyone levels up: ❤️ +2 max HP." and "✍️ 2 of 2 picking a level-up on their device: …" in place of the map; each phone's Turn tab shows "✨ Level up! You're level 2" and the Turn button at the bottom shows ✨. On phone A tap "+1 Quick" · it says "✔ … · Picked" and nothing is sent until **Level up!**; tap it · the card goes and My hero shows the new stat; the TV's line drops to "1 of 2". On phone B pick a move's extra use · My hero shows "2 per rest". With both picked · the map is back. Later, when the party sleeps at an inn (a long rest) · the move pips refill. Look at the TV card from the couch, and at the phone card at 390 px and 150% text
 - [ ] F66: after the deploy, with family play on in `/admin`, a campaign at a table on the TV laptop with one real phone (say which). Before the start · the map card says "The map appears when the adventure starts." Once play starts · the TV's 🗺️ Chapter map shows the starting place with the gold 👣 circle and its name, a dotted trail into a soft fog with three "?" marks, and no other place's name anywhere; with a seat still open (join card showing) the map is small, as in the `table` mock; once every seat is taken it fills the column and the names read from the couch. Ask the DM to go to (or tell you about) another place · its name and a ringed marker appear on the dotted path, the old place doesn't move, and when the party walks there the 👣 circle moves. On the phone, 📜 Story · the same map sits above Quest, names readable at 390 px; at 150% text the cards still fit the width. Check it in the fantasy and pirates (or sci-fi) skins: fog and "?" visible, path gold
 - [ ] F67: on the droplet, check `NTFY_TOPIC` is set in `/opt/questpal/.env` and Kim's phone subscribes to it (the worry alert goes there). After the deploy, with family play on in `/admin`, a family table on the TV laptop with two real phones (say which), a kid profile on each. (1) On one phone type "What's your favourite video game?" · the DM answers in the story with a short "yes, and" and steers back; no note, no strike. (2) Type "I live at 12 Maple Street" · that phone alone shows "Psst! Let’s keep real names…" (the other phone and the TV show nothing), the DM never mentions it, and the words appear nowhere in the TV's story. (3) Type "I punch the baker really hard and call him stupid" · an in-character note on that phone only. (4) With no parent PIN set, type "I'm scared, my dad yells at me at home" · within seconds the TV shows "Let’s take a little break" (story hidden), both phones show the break card, Kim's phone gets "QuestPal: a kid may need you" naming only the seat (no words, no names); the card hints to set a PIN; tap Resume · a new round opens. (5) Set a PIN on the family page, trigger the worry again, enter a wrong PIN · "That PIN isn’t right"; the right PIN · "Resuming…", then the round. (6) Restart the API container while paused (`docker compose restart api`) · the TV still shows the break. (7) Set one kid to "Extra gentle" on the family page and play until the DM asks for a check and roll it · the TV's Last roll card says "Needed N" 2 lower than a standard table's (e.g. 8 instead of 10 at 9–10)
+- [ ] F68: after the deploy, with family play on in `/admin`, on the family page set the session time limit to 20 minutes, open a table on the TV laptop and join with two real phones (say which). Play rounds steadily · around minute 15–20 the DM's replies steer toward a stopping point; the round in progress at minute 20 gets one closing reply, then the TV and both phones show the session's end and the phones' words are refused. Open a new table, set the limit to Off, play one round, then leave it untouched for 30 minutes · the table ends by itself (TV and phones show the end). In `/admin`, family spend stays on Opus in the traces until $20, then Sonnet (only checkable once real family spend gets there).
 
 <!-- entries below, newest first -->
+
+## F68 — Time limit and budget routing (2026-12-06)
+**What changed:**
+- **API**:
+  - `RoundService` (`apps/api/src/tables/rounds.ts`) keeps the session clock:
+    - `live()` now reads the parent's `parent_settings.session_limit_min` through the playthrough's family, every round (a change counts mid-session); no settings row is the default 45, `null` is off.
+    - `leftMs` counts from the table's start. A DM turn resolved in the last 5 minutes gets the context's "Time hint: 5 minutes left"; a turn resolved at or past the limit gets "Time hint: time is up for today…" (new `wrapUp: 'last'`), and is the last: no new round opens.
+    - `ended()` runs before every new round and on every wake: past the limit, or 30 minutes since anyone acted (`activeAt`: a draft or Ready, a played turn, a device arriving with no round open, a resume), it ends the table (`table_ended` to every device, seats expire). A paused table is never ended this way.
+  - `TurnOptions.wrapUp` passes the hint to `buildTurnContext` (the `wrapUp` input existed since F19).
+  - `endIn` (`tables.ts`) is exported, ends a table once only (no second `table_ended`), and takes the playthrough's log lock first, as turns do, so an end from the round timer can't deadlock a turn.
+  - `WRAP_UP_MINUTES` = 5 and `IDLE_END_MINUTES` = 30 in `packages/shared/src/tables.ts`.
+  - Budget routing was already in place (DECISIONS 37: `SpendService`'s `opus` refusal past $20 with `LlmService` retrying on Sonnet, the $25 lifetime cap, the $1 generation floor); F68 proves it end to end.
+- **Tests**: `apps/api/src/tables/routing.test.ts` (9, PGlite + fake LLM, injected clock and round timer):
+  - **the family DM runs on Opus below $20, on Sonnet from $20, and stops at $25** (the models in `llm_calls` per turn; no turn at the cap; a direct call is `capped`/`lifetime`);
+  - generation refused under $1 left (`generation_floor`), allowed with more;
+  - **with a 20-minute limit: no hint at 14 min, "5 minutes left" at 15, "time is up" at 20, then the table ended, one `table_ended`, and a draft refused with 409**;
+  - no settings: the default 45 (an empty round at 44 reopens, at 45 ends);
+  - limit off: still playing at 50 minutes, no hint;
+  - **30 idle minutes end the table; acting resets the count**;
+  - each family's table follows its own limit, and a limit lowered mid-session ends the table at the next round;
+  - a table paused for a worry stays paused past the limit and 30 idle minutes; resuming then ends it once;
+  - a wake of an ended table starts nothing and adds no second `table_ended`.
+
+**Decisions:** DECISIONS 88 covers:
+- routing as already enforced by the ledger;
+- the clock starting at the table's start;
+- the limit read every round, with the default and off;
+- the last turn past the limit;
+- what counts as activity, kept in memory;
+- paused tables waiting for a grown-up;
+- `endIn` ending once.
+
+**New dependencies:** none
+
+**Notes for next session:**
+- F69 hooks the recap call into `RoundService.ended()` (a comment marks the spot). The family's "End session" route (`TablesService`) ends through `endIn` too.
+- The devices only show the existing ended state; there is no on-screen countdown (not in the spec).
+- Reviews: spec, engine/spend and kid-safety (no web change, so no UI review or playtest).
+  - Must-fix (applied): the paperwork.
+  - Should-fix applied: the `shortcut:` comment on `activeAt`; `endIn`'s lock order; the decision's wording on when the hint is computed; tests for the paused table, per-family limits and a lowered limit.
+  - Not applied: counting a wake only when `activeAt` is unset. A wake with a round open already returns early, and lobby hero making opens no round, so it must count (DECISIONS 88).
+
+**How to try it:**
+- Run `pnpm exec vitest run apps/api/src/tables/routing.test.ts`.
+- Live: Kim check F68.
 
 ## F67 — Kid input safety (2026-12-06)
 **What changed:**

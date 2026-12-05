@@ -391,8 +391,24 @@ async function familyTable(tx: Tx, familyId: string, tableId: string): Promise<T
   return row.t;
 }
 
-async function endIn(tx: Tx, t: TableRow, now: Date): Promise<void> {
-  await tx.update(tables).set({ status: 'ended', endedAt: now }).where(eq(tables.id, t.id));
+/** Ends the table's session (once: an ended table is left as it was). */
+export async function endIn(
+  tx: Tx,
+  t: Pick<TableRow, 'id' | 'playthroughId'>,
+  now: Date,
+): Promise<void> {
+  // The playthrough's log lock first, the order every turn takes, so an end can't deadlock a turn.
+  await tx
+    .select({ id: playthroughs.id })
+    .from(playthroughs)
+    .where(eq(playthroughs.id, t.playthroughId))
+    .for('update');
+  const ended = await tx
+    .update(tables)
+    .set({ status: 'ended', endedAt: now })
+    .where(and(eq(tables.id, t.id), ne(tables.status, 'ended')))
+    .returning({ id: tables.id });
+  if (!ended.length) return;
   await tx.update(seats).set({ expiresAt: now }).where(eq(seats.tableId, t.id));
   await appendTableEvents(tx, t.playthroughId, t.id, [
     { type: 'table_ended', visibility: 'public', payload: {} },

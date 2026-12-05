@@ -71,6 +71,8 @@ export type TurnOptions = (
   offTopic?: string[];
   /** Family: the names of heroes who have acted least this session (F62), for the DM's hint. */
   spotlight?: string[];
+  /** Family: the session's time limit is near, or (`last`) passed (§7.12, F68). */
+  wrapUp?: boolean | 'last';
   /**
    * The stream. Demo: everything, narration live, then `retract` if the output check fails. Family: only
    * `tool_event` and `state`; the checked reply goes to the table's log (`dm_reply`, F61), and the
@@ -140,6 +142,7 @@ export class TurnService {
       deviceEvents: await this.play.deviceEvents(playthroughId),
       spotlight: opts.spotlight,
       offTopic: opts.offTopic,
+      wrapUp: opts.wrapUp,
       closing: opts.closing,
     });
     const turnId = randomUUID();

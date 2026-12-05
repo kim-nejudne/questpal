@@ -49,8 +49,8 @@ export interface TurnContextInput {
   spotlight?: string[];
   /** Names of heroes whose words the classifier found off-topic (F67): "yes, and", then steer back. */
   offTopic?: string[];
-  /** The session's time limit is 5 minutes away (§7.12). */
-  wrapUp?: boolean;
+  /** The session's time limit is 5 minutes away (§7.12); `last`: it has passed, this turn ends the session. */
+  wrapUp?: boolean | 'last';
   /** This is the last turn the demo allows (§4.2 step 5): close the adventure now. */
   closing?: boolean;
 }
@@ -185,9 +185,13 @@ export function buildTurnContext(input: TurnContextInput): TurnContext {
           `Off-topic hint: the actions of ${input.offTopic.map(escapeTags).join(', ')} wander outside the story. Say "yes, and" to them in one friendly in-story line, then steer back to the adventure.`,
         ]
       : []),
-    ...(input.wrapUp
-      ? ['Time hint: 5 minutes left. Steer toward a good stopping point this turn or next.']
-      : []),
+    ...(input.wrapUp === 'last'
+      ? [
+          'Time hint: time is up for today. End this turn at a calm stopping point where the story can pick up next session.',
+        ]
+      : input.wrapUp
+        ? ['Time hint: 5 minutes left. Steer toward a good stopping point this turn or next.']
+        : []),
     ...(input.closing
       ? [
           'Final turn: this is the last scene of the adventure. Write a short, warm closing scene that wraps up the story, then call end_turn with no choices.',
