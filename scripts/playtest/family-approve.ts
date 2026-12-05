@@ -11,9 +11,9 @@ import type { Page, Route } from 'playwright';
 import { layout } from './family-setup.ts';
 import type { Harness } from './harness.ts';
 
-const ID = '00000000-0000-4000-8000-0000000000a2';
+export const ID = '00000000-0000-4000-8000-0000000000a2';
 const RUN_ID = '00000000-0000-4000-8000-0000000000f2';
-const PIN = '2468';
+export const PIN = '2468';
 const SECRET = 'The cheese was hidden by the baker all along.';
 const view = (version: number, status: 'draft' | 'approved' = 'draft'): FamilyCampaignView => ({
   id: ID,
@@ -47,7 +47,7 @@ const spoilers = (version: number): CampaignSpoilers => ({
   ],
 });
 
-function fakeFamily(page: Page) {
+export function fakeFamily(page: Page) {
   const state = {
     version: 1,
     status: 'draft' as 'draft' | 'approved',

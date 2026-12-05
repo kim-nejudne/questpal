@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import type { Page } from 'playwright';
 import type { Harness } from './harness.ts';
 
-const LAB = {
+export const LAB = {
   suites: [
     {
       suite: 'dm',

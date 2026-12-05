@@ -29,7 +29,7 @@ export async function layout(page: Page, width: number, what: string): Promise<v
 type Kid = Record<string, unknown> & { id: string; micEnabled: boolean };
 
 /** The API as a parent's session sees it, kept in memory. */
-function fakeFamily(page: Page) {
+export function fakeFamily(page: Page) {
   const state = {
     settings: { pinSet: false, sessionLimitMin: 45 as number | null, tableReadAloud: true, voiceNoticeSeen: false }, // prettier-ignore
     kids: [] as Kid[],

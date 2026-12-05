@@ -15,7 +15,7 @@ const CARDS: LibraryCard[] = [
   { ...base, playthroughs: [], id: '00000000-0000-4000-8000-0000000000a3', title: 'Moon Base Muddle', themeId: 'scifi', length: 'full', ageRange: { min: 11, max: 12 }, hook: 'Someone swapped the moon base’s labels.', source: 'family', status: 'approved' }, // prettier-ignore
 ];
 
-function fakeLibrary(page: Page) {
+export function fakeLibrary(page: Page) {
   const state = { cards: structuredClone(CARDS), starts: [] as string[] };
   const handle = async (r: Route) => {
     const req = r.request();

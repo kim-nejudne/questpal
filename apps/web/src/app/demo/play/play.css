@@ -321,6 +321,12 @@
   .word {
     animation: none;
   }
+  /* The glow still marks the value for --dur-glow, but switches off at once instead of fading. */
+  .glow-hp,
+  .glow-gold,
+  .glow-token {
+    animation-timing-function: step-end;
+  }
 }
 
 /* ── 🔧 Under-the-hood panel (DESIGN.md, mock demo-play panel): inspector register in every skin.

@@ -35,7 +35,7 @@ export function Showcase() {
     <main className="mx-auto flex max-w-[520px] flex-col gap-8 p-4">
       <header className="flex flex-col gap-3">
         <h1 className="display-title">Components</h1>
-        <div className="segmented" role="group" aria-label="Skin">
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Skin">
           {SKIN_IDS.map((s) => (
             <Button key={s} size="sm" aria-pressed={skin === s} onClick={() => setSkin(s)}>
               {THEMES[s].name}
@@ -70,7 +70,7 @@ export function Showcase() {
           Potion (after your turn)
         </Button>
         <div className="flex gap-2">
-          <Button variant="icon" icon="book" aria-label="Reading level 9 to 10">
+          <Button variant="icon" icon="book" aria-label="Reading level 9–10 and text size">
             9–10
           </Button>
           <Button variant="icon" icon="speaker" aria-label="Read aloud" aria-pressed />

@@ -202,12 +202,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F74 Remaining theme skins
 
-- [ ] F75 Accessibility pass
-  - Spec: 4. Screens (4.8 Look); 2. Users (2.3 Devices)
-  - Depends: F63, F66
-  - Done when:
-    - axe-core in Playwright on every route reports no serious or critical issue; keyboard reaches every control with the focus ring; every icon button has a label; reduced motion verified on demo, TV and seat; 150% text fits at 390 px
-  - Tests: playtest `a11y` across routes
+- [x] F75 Accessibility pass
 
 - [ ] F76 Transcripts, export and deletion
   - Spec: 10. Safety and privacy (10.2 Parent controls, 10.4 Data handling); 6. Data model
@@ -264,6 +259,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 ## Backlog
 
+- Accessibility playtest (F75 review): check the Tab order against the visual order and that focus can't get trapped; run the 150% text pass at 360×640 and on the tablet too; drop the per-screen `:focus-visible` rules that now repeat the base ring (`landing.css`, `demo.css`, `family.css`, `play.css`)
 - A parent's own ntfy topic for worry alerts (F67): the alert goes to the one configured `NTFY_TOPIC` (Kim's); give each family a topic in its settings before invited families play (DECISIONS 87)
 - Hero-name flags scoped to the playthrough (F67): a hero's name, look or pet name blocked at creation writes a flag without `playthrough_id`, so F76's parent view won't list it; pass the seat's playthrough to the guard (DECISIONS 87)
 - Chapter map layout by the graph (F66): places sit in discovery order on a two-row zigzag; a chapter with more than ~5 found places crowds its labels (on a phone sooner). Lay out by the connections (or wrap to a third row) if generated chapters grow (DECISIONS 86)

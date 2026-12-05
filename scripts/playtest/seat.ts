@@ -33,7 +33,7 @@ export const INFO: SeatInfo = {
 const hero = (h: (typeof HEROES)[number]) => ({ ...h, stats: { strong: 0, quick: 3, clever: 1 }, defense: 13, moves: [], items: [], gold: 5, level: 1, levelUps: 0 }); // prettier-ignore
 const arch = (archetype: string, themedName: string) => ({ archetype, themedName, description: '', stats: {}, hp: 10, defense: 11, moves: [], startingGear: [], startingGold: 0 }); // prettier-ignore
 /** The seat's projection of a game at the Goblin Gate, as F61 will send it. */
-const GAME = {
+export const GAME = {
   campaign: {
     meta: { id: 'c', version: 1, title: 'Dragonfall Keep', themeId: 'fantasy', length: 'one-shot', tone: 'silly', ageRange: { min: 6, max: 12 }, summary: '' }, // prettier-ignore
     archetypes: [arch('sharpshooter', 'Ranger'), arch('protector', 'Knight')],

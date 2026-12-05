@@ -6,7 +6,7 @@ import type { Page } from 'playwright';
 import type { Harness } from './harness.ts';
 
 const zero = { inputTokens: 0, cacheWriteTokens: 0, cacheReadTokens: 0, outputTokens: 0, costUsd: 0 }; // prettier-ignore
-const WORKSHOP = {
+export const WORKSHOP = {
   campaigns: [
     {
       title: 'The Jelly Comet',

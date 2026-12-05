@@ -10,7 +10,7 @@ import type { Harness } from './harness.ts';
 const LIMIT = "You've played 3 adventures today. Come back tomorrow!";
 
 /** Plays the session to its end through the API; returns the tools its traces reported. */
-async function playToEnd(page: Page): Promise<{ ok: boolean }[]> {
+export async function playToEnd(page: Page): Promise<{ ok: boolean }[]> {
   return page.evaluate(async () => {
     const tools: { ok: boolean }[] = [];
     for (let i = 0; i < 25; i++) {

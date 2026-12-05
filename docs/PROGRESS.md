@@ -115,8 +115,46 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 - [ ] F72: after the deploy, with family play and generation on in `/admin`, sign in as the F53 parent on a real phone (say which) and open `/family` → **Make a campaign**. Pick a theme, Short, an age group and a one-line idea, then **Make my campaign** · within a few seconds the Progress card shows Outline working, then World and Chapters together, Rules check, Safety review; the URL gains `?run=`. Leave the page and reopen that URL · it picks the run up again. When it ends · an ntfy alert "QuestPal: your new campaign is ready" on Kim's phone (no title or idea in it), the page says it is ready with theme and age fit, and `/family/library` has a Draft card. Press **Make my campaign** again with the same choices · "You already made a campaign from these choices: <title>", no new spend in `/admin`. Watch `/admin`'s family spend: one run is about $1–2. While a run goes, a table's turns on the TV laptop stay smooth (no multi-second stalls during the Rules check)
 - [ ] F73: generate one campaign with your kid on the live site. After the deploy, on a real phone signed in as the F53 parent: set a parent PIN on `/family` if there is none. **Make a campaign** together with your kid; when it is ready, press **Look it over and approve** · the screen shows the title, the hook, theme, length, ages, chapter count, "Theme fit x / 5 · Age fit y / 5" and "Draft, version 1", and nothing secret. Press **Show spoilers (grown-ups only)**, enter a wrong PIN · "That PIN isn't right. 4 tries left."; then the right one · every part opens as text (Chapter 1: …, Character 1: …), Heroes has no Rewrite button. Pick a part your kid would change and press **Rewrite this part** · "Rewriting …" for a minute or two, then "Rewritten. You're looking at version 2." with that part's new text and the rest unchanged; `/admin`'s family spend rose by about $0.03–0.10 for it. Press **Approve** · "Approved! It's in your family library, ready to play."; `/family/library` shows it Approved with **Start new playthrough**. Also look at the screen at 390×844: nothing scrolls sideways and the spoiler text wraps
 - [ ] F74: on your PC run `pnpm build && pnpm --filter ./apps/web start` (`/dev/components` is hidden in production), open http://<your PC's LAN IP>:3000/dev/components on a phone on the same Wi-Fi, and tap each of the seven new skins (Post-apocalyptic, Cyberpunk, Dinosaurs, Superheroes, Underwater, Space station, Haunted house); then set 📖 text size to 150% and check the widest (Post-apocalyptic, Cyberpunk) · each looks like its theme, stays dark and warm, the heading face reads easily for a kid, nothing runs off the side, and no skin looks scary (haunted house stays goofy)
+- [ ] F75: on an iPhone with VoiceOver on (Settings › Accessibility › VoiceOver), open https://questpal.kimnejudne.dev/demo, start a demo and play two turns, then on a family table join a seat at `/join` and play one round on `/seat` · every button is read with a name (📖 "Reading level 9–10 and text size", 🔊 "Read aloud", 🔧 "Under the hood", "Tap to talk"), a DM reply is announced once when it is whole (not word by word), and the roll result is read as text
+- [ ] F75: on an Android phone with TalkBack, repeat the demo part of the line above · the same names and one announcement per reply
+- [ ] F75: turn on Reduce Motion (iPhone: Accessibility › Motion; Windows/macOS for the TV laptop), then play a demo turn with a roll, a TV round at `/table/<id>` and a mic round on `/seat` · no word fades, no typewriter on the TV, the die doesn't tumble (the result fades in quickly), the mic halo doesn't pulse, and a changed HP or gold value lights up then switches off without fading
+- [ ] F75: on a phone, set 📖 text size to 150% in the demo and 🧙 My hero on `/seat`, then visit /, /demo, /demo/play, /family and /seat · nothing runs off the right edge and nothing needs sideways scrolling
+- [ ] F75: with a keyboard on a laptop, Tab through /, /demo/play, /family and /table/<id> · every control shows a thick gold ring when it has focus, and the order follows the page from top to bottom
 
 <!-- entries below, newest first -->
+
+## F75 — Accessibility pass (2026-12-06)
+**What changed:**
+- **Playtest `a11y`** (`scripts/playtest/a11y.ts`), over every `page.tsx` route in its own context (24 states, phones at 390×844, the table at 1920×1080), driven with the other playtests' fakes (now exported from `family-setup`, `family-approve`, `library`, `lab`, `workshop`, `seat` and `demo-end`):
+  - axe-core (WCAG 2.0–2.2 A/AA and best practice): no serious or critical violation;
+  - Tab reaches every visible control (one stop per radio group; not inside a closed `<details>`), and each shows a ring of at least 3 px;
+  - every button or link without words has a label;
+  - at 150% text no phone route scrolls sideways (the TV still fits 1920 px);
+  - reduced motion on the demo during a turn (no word fades), the TV while writing and after a reply with a roll (the reply whole at once), and the seat while listening: nothing runs longer than 150 ms or forever.
+- **Fixes it found:**
+  - a base `:focus-visible` ring in `components.css` (3 px `--color-focus`, 2 px offset): the `/demo/paused` footer links fell back to the browser's thin ring;
+  - the sheet-bar glow under reduced motion switches off at once (`step-end`) instead of fading (`play.css`);
+  - `/dev/components`: the 📖 button's label matches its visible "9–10" (axe `label-content-name-mismatch`), and the ten-skin picker wraps instead of running 200 px off a 390 px phone at 150%.
+- No other route needed a fix: the earlier features already carried labels, `aria-pressed`, the 48 px targets and their reduced-motion rules.
+
+**Tests:**
+- Playtest `a11y` passes, with no console errors (the wrong join code's expected 404 aside). It prints how many controls Tab reached per route (e.g. `/family` 22, `/seat` 8, the approval screen with spoilers open 10).
+- Playtests `components`, `demo-play`, `demo-paused`, `table`, `seat`, `landing`, `library`, `family-setup`, `family-approve` and `demo-end` pass again.
+- Verify: format, lint, typecheck, 1096 unit tests, build.
+
+**Decisions:** DECISIONS 95 covers the axe tags and impact bar, the states per route, what the keyboard check counts, the base focus ring, the stepped glow, and the TV's 150% bar.
+
+**New dependencies:** `axe-core` ^4.14.1 (dev, root): the standard accessibility rule engine the roadmap names; it was already in the lockfile through `eslint-plugin-jsx-a11y`, so nothing new is downloaded.
+
+**Notes for next session:**
+- The keyboard check doesn't compare the Tab order with the visual order or look for focus traps, and the 150% pass runs at 390 px only (Backlog).
+- `/join/ABCD` mocks its 404: the real API rate-limits wrong codes per address (`too_many_joins`), so repeated playtest runs would trip it.
+- Several per-screen `:focus-visible` rules now repeat the base ring; they are harmless (Backlog).
+- The playtest ran against `pnpm --filter ./apps/web start` with the dev API on :3001.
+
+**How to try it:**
+- Run `pnpm build`, then `pnpm --filter ./apps/web start` (and the API: `pnpm --filter ./apps/api dev`), then `PLAYTEST_URL=http://localhost:3000 pnpm playtest a11y`.
+- Live: Kim checks F75.
 
 ## F74 — Remaining theme skins (2026-12-06)
 **What changed:**
