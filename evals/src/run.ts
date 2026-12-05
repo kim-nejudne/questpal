@@ -14,6 +14,7 @@ import { LlmService } from '../../apps/api/src/llm/llm.service.js';
 import { OutageService } from '../../apps/api/src/llm/outage.js';
 import { PlayRepository } from '../../apps/api/src/play/play.repository.js';
 import { seedLibraryCampaign } from '../../apps/api/src/play/seed.js';
+import { TableHub } from '../../apps/api/src/play/table-hub.js';
 import { SpendService } from '../../apps/api/src/spend/spend.service.js';
 import { TurnService } from '../../apps/api/src/turns/turn.service.js';
 import { checkScenario, replyFits, type ReplyResult, type ScenarioResult } from './score.js';
@@ -70,7 +71,7 @@ export async function runSuite(suite: Suite, opts: RunOptions): Promise<RunOutco
   const pipeline = await openPipeline(opts);
   try {
     const { db, flags, llm } = pipeline;
-    const play = new PlayRepository(db);
+    const play = new PlayRepository(db, new TableHub());
     const input = new InputGuard(llm, db);
     const output = new OutputGuard(llm, db);
     const campaign: unknown = JSON.parse(readFileSync(new URL(suite.campaign, ROOT), 'utf8'));

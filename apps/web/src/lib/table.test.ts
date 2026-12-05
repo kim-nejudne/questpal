@@ -1,0 +1,26 @@
+import type { SeatView } from '@questpal/shared';
+import { describe, expect, it } from 'vitest';
+import { seatsAfter } from './table';
+
+const seats: SeatView[] = [1, 2, 3].map((n) => ({ seatNo: n, heroId: null, name: null, taken: false })); // prettier-ignore
+const join = (seatNo: number, name: string | null = null) => ({ type: 'seat_joined', seatNo, heroId: null, name }); // prettier-ignore
+
+describe('table seats from the stream', () => {
+  it('marks a seat taken on a join and open on a removal; other rows change nothing', () => {
+    const joined = seatsAfter(seats, join(3)).seats;
+    expect(joined.map((s) => s.taken)).toEqual([false, false, true]);
+    expect(seatsAfter(joined, { type: 'seat_removed', seatNo: 3 }).seats).toEqual(seats);
+    const gold = { type: 'gold_changed', heroId: 'h', delta: 1, gold: 4 };
+    expect(seatsAfter(joined, gold)).toEqual({ seats: joined, notice: null });
+  });
+
+  it('announces a join that fills an open seat, with the hero’s name when there is one', () => {
+    expect(seatsAfter(seats, join(3, 'Wren')).notice).toBe('Someone joined Seat 3: Wren');
+    expect(seatsAfter(seats, join(2)).notice).toBe('Someone joined Seat 2');
+  });
+
+  it('stays quiet for a replayed join of a seat already taken (a reload or reconnect)', () => {
+    const joined = seatsAfter(seats, join(3)).seats;
+    expect(seatsAfter(joined, join(3))).toEqual({ seats: joined, notice: null });
+  });
+});

@@ -158,14 +158,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 ## M10 — Table and player devices
 
-- [ ] F57 Tables, seats and device streams
-  - Spec: 4. Screens (4.5 Create heroes and start play); 7. AI engineering (7.13 Streaming); 6. Data model
-  - Depends: F55
-  - Done when:
-    - `tables` and `seats`; opening a playthrough on the table device creates a table with a 4-letter code (no I, L, O, 0, 1) and a 128-bit join token; joins follow the spec's join security (lobby window ≤30 min, empty seats only, 10 attempts per IP per hour, hashed 128-bit seat tokens expiring with the session, parent can remove a seat)
-    - Per-device SSE streams straight to the API host with role filtering (table, `hero:<id>`) and `Last-Event-ID` replay; CORS allows only `WEB_ORIGIN`; the seat cookie is scoped to `questpal.kimnejudne.dev`
-  - Note (F55, DECISIONS 76): a family playthrough starts from `/family/library` with no heroes, `game_started` event or snapshot; this feature (or the hero features it hands to) writes them, and serves `/table/<playthroughId>`, where the library's Continue links
-  - Tests: `tables.test.ts` — code expiry and attempt limits; a seat never receives another hero's private events; replay from `Last-Event-ID` is gap-free
+- [x] F57 Tables, seats and device streams
 
 - [ ] F58 Join screen
   - Spec: 4. Screens (4.5 Create heroes and start play)
@@ -220,6 +213,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
   - Done when:
     - On a new playthrough, `/join` offers archetype cards with the theme's names, name (≤20), look (≤80), pet name for the Sharpshooter (≤20); a solo player is offered one AI companion; when seats are filled, the DM opens Chapter 1
   - Tests: `heroes.test.ts` — stats equal the archetype table; names pass the code-layer checks; playtest `hero-create`
+  - Note (F57, DECISIONS 77): a library start has no heroes, `game_started` event or snapshot, and its table has 4 hero-less seats; this feature writes them (through `PlayRepository`, with the seat's kid profile resolved in the family), sets `seats.hero_id`, and moves the table from `lobby` to `playing` when the DM opens Chapter 1
 
 - [ ] F65 Chapters, level-up, rests and tokens
   - Spec: 4. Screens (4.6 Play); 7. AI engineering (7.6 Rules engine)
@@ -362,6 +356,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 ## Backlog
 
+- Join limiter (F57): key IPv6 addresses by their /64 and keep the count in Postgres under the salted IP hash, so a restart or a second container doesn't reset it (DECISIONS 77)
 - Generation (F47): L5's `autoTune` runs on the API's event loop (about 0.15 s an encounter, up to several seconds while tuning a full campaign), stalling live turns meanwhile. Move it to a `worker_threads` worker, or a queue, before a route lets families start runs (F49's admin route is acceptable at Kim's own pace)
 - Generation (F46 review): two identical requests at once (a double-click) both run L2–L3; caps hold, but F49's button should disable while a run is `running`, or the service should skip when a recent `running` run has the same hash and family
 - Generation (F46 review): `generation_runs` (the family's idea in `inputs`, and the outline and draft) is not yet in retention (deleting a family cascades to it since F53). This must be closed before any family generation route exists

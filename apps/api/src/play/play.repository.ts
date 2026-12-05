@@ -3,6 +3,7 @@
 // and the hero rows. The log replays to the same state (rebuild), so the snapshot is only a cache.
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
+import { TableHub } from './table-hub.js';
 import {
   apply,
   fixedRng,
@@ -16,7 +17,14 @@ import {
   type NewHero,
   type Rng,
 } from '@questpal/rules';
-import { Campaign, eventVisibility, type AgeGroupId, type ArchetypeId } from '@questpal/shared';
+import {
+  Campaign,
+  eventVisibility,
+  TABLE_EVENT_RULES,
+  type AgeGroupId,
+  type ArchetypeId,
+  type Visibility,
+} from '@questpal/shared';
 import { and, asc, desc, eq, gt, inArray, isNull, max, sql } from 'drizzle-orm';
 import type { Db } from '../db/database.js';
 import { DB } from '../db/db.module.js';
@@ -31,7 +39,7 @@ import {
   turns,
 } from '../db/schema.js';
 
-type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
+export type Tx = Parameters<Parameters<Db['transaction']>[0]>[0];
 
 export type NewPlayHero = {
   name: string;
@@ -82,7 +90,10 @@ const heroColumns = (h: HeroState) => ({
 
 @Injectable()
 export class PlayRepository {
-  constructor(@Inject(DB) private readonly db: Db) {}
+  constructor(
+    @Inject(DB) private readonly db: Db,
+    @Inject(TableHub) private readonly hub: TableHub,
+  ) {}
 
   /**
    * Starts a playthrough of a campaign version (and freezes it, H7). Returns the playthrough id.
@@ -192,15 +203,15 @@ export class PlayRepository {
    * transaction: a DM-only `command` event (with the dice rolled, for rebuild), then the engine's
    * events at the next seqs, the new snapshot, the hero rows and the playthrough's place.
    */
-  apply(
+  async apply(
     playthroughId: string,
     command: Command,
     rng: Rng,
     opts: { tableId?: string } = {},
   ): Promise<Applied> {
-    return this.db.transaction(async (tx) => {
-      // The row lock queues concurrent appends to one playthrough, so seqs follow commit order.
-      const { state, eventSeq } = await loadIn(tx, playthroughId, true);
+    const applied = await this.db.transaction(async (tx) => {
+      const next = await lockLog(tx, playthroughId);
+      const { state } = await loadIn(tx, playthroughId, true);
       const dice: number[] = [];
       const result = apply(state, command, (sides) => {
         const value = rng(sides);
@@ -214,13 +225,13 @@ export class PlayRepository {
         { type: 'command', payload, visibility: 'dm' as const },
         ...result.events.map((e) => ({ type: e.type, payload: e, visibility: eventVisibility(e) })),
       ];
-      const last = eventSeq + rows.length;
+      const last = next + rows.length - 1;
       await tx.insert(events).values(
         rows.map((r, i) => ({
           ...r,
           playthroughId,
           tableId: opts.tableId ?? null,
-          seq: eventSeq + 1 + i,
+          seq: next + i,
         })),
       );
       await tx
@@ -240,6 +251,8 @@ export class PlayRepository {
         .where(eq(playthroughs.id, playthroughId));
       return { ...result, eventSeq: last };
     });
+    if (opts.tableId && !('rejected' in applied)) this.hub.notify(opts.tableId);
+    return applied;
   }
 
   /**
@@ -313,6 +326,7 @@ export class PlayRepository {
       .orderBy(asc(events.seq));
     let device = false;
     return rows.flatMap((r) => {
+      if (Object.hasOwn(TABLE_EVENT_RULES, r.type)) return []; // a join or seat change, not the engine's
       if (r.type !== 'command') return device ? [r.payload as GameEvent] : [];
       device = DEVICE_COMMANDS.has((r.payload as CommandPayload).command.type);
       return [];
@@ -350,6 +364,55 @@ export class PlayRepository {
       return state;
     });
   }
+}
+
+/**
+ * Locks the playthrough's row for the rest of the transaction and returns its log's next seq. Every
+ * append to a playthrough's log takes it first, so appends queue: seqs, and the global ids SSE replay
+ * reads by (`id > Last-Event-ID`), follow commit order, and a stream never skips a later-committing row.
+ */
+async function lockLog(tx: Tx, playthroughId: string): Promise<number> {
+  const [p] = await tx
+    .select({ id: playthroughs.id })
+    .from(playthroughs)
+    .where(eq(playthroughs.id, playthroughId))
+    .for('update');
+  if (!p) throw new Error('unknown playthrough');
+  const [row] = await tx
+    .select({ seq: max(events.seq) })
+    .from(events)
+    .where(eq(events.playthroughId, playthroughId));
+  return (row?.seq ?? 0) + 1;
+}
+
+/** A table's own log row (F57): its type is in the projection's TABLE_EVENT_RULES. */
+export type TableEventRow = {
+  type: string;
+  payload: Record<string, unknown>;
+  visibility: Visibility;
+};
+
+/**
+ * Appends table rows (a join, a removed seat, the session's end) to the playthrough's log inside the
+ * caller's transaction, under lockLog. The caller wakes the table's streams after it commits.
+ */
+export async function appendTableEvents(
+  tx: Tx,
+  playthroughId: string,
+  tableId: string,
+  rows: TableEventRow[],
+): Promise<void> {
+  const next = await lockLog(tx, playthroughId);
+  await tx.insert(events).values(
+    rows.map((r, i) => ({
+      type: r.type,
+      payload: { type: r.type, ...r.payload },
+      visibility: r.visibility,
+      playthroughId,
+      tableId,
+      seq: next + i,
+    })),
+  );
 }
 
 /**

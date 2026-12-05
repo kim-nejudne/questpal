@@ -23,8 +23,10 @@ import {
   text,
   unique,
   timestamp,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
 
 // Kill switches (spec §6, §9.5). Seeded off by the first migration; FlagsService reads them.
 // Kept here, not imported from @questpal/shared, so drizzle-kit loads no workspace package at
@@ -291,8 +293,7 @@ export const playthroughs = pgTable('playthroughs', {
   chapterId: text('chapter_id').notNull(),
   locationId: text('location_id').notNull(),
   // The ≤400-token rolling summary of this playthrough's first `summarized_turns` turns (§7.12,
-  // DECISIONS 44). shortcut: one session per playthrough until `tables` (§6 `rollingSummary`) exists;
-  // the tables feature moves it there and resets it per session.
+  // DECISIONS 44). The demo's, which has no table; family play keeps one per session on `tables`.
   rollingSummary: text('rolling_summary'),
   summarizedTurns: integer('summarized_turns').notNull().default(0),
   createdAt: at('created_at').notNull().defaultNow(),
@@ -337,6 +338,52 @@ export const heroItems = pgTable(
   (t) => [primaryKey({ columns: [t.heroId, t.itemId] })],
 );
 
+// One play session of a family playthrough on its table device (spec §4.5, §6; DECISIONS 77). Only
+// the hash of the QR's join token is kept; the 4-letter code is unique among tables still open.
+export const TABLE_STATUSES = ['lobby', 'playing', 'ended'] as const;
+export const tables = pgTable(
+  'tables',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    playthroughId: uuid('playthrough_id')
+      .notNull()
+      .references(() => playthroughs.id, fk),
+    code: text('code').notNull(),
+    joinTokenHash: text('join_token_hash').notNull(),
+    status: text('status', { enum: TABLE_STATUSES }).notNull().default('lobby'),
+    sessionNo: integer('session_no').notNull(),
+    startedAt: at('started_at').notNull().defaultNow(),
+    endedAt: at('ended_at'),
+    // Family play's per-session rolling summary (§7.12); the demo keeps its own on `playthroughs`.
+    rollingSummary: text('rolling_summary'),
+    spotlightCounts: jsonb('spotlight_counts').$type<Record<string, number>>().notNull().default({}), // prettier-ignore
+  },
+  (t) => [
+    uniqueIndex('tables_open_code_key')
+      .on(t.code)
+      .where(sql`${t.status} <> 'ended'`),
+    uniqueIndex('tables_open_playthrough_key').on(t.playthroughId).where(sql`${t.status} <> 'ended'`), // prettier-ignore
+  ],
+);
+
+// A kid device's place at a table (E6). `seat_no` is 1–4 in party order; `hero_id` stays empty on a
+// new playthrough until the seat makes its hero (F64). Only the seat token's hash is kept.
+export const seats = pgTable(
+  'seats',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    tableId: uuid('table_id')
+      .notNull()
+      .references(() => tables.id, fk),
+    seatNo: integer('seat_no').notNull(),
+    heroId: uuid('hero_id').references(() => heroes.id, fk),
+    tokenHash: text('token_hash').notNull().unique(),
+    expiresAt: at('expires_at').notNull(),
+    createdAt: at('created_at').notNull().defaultNow(),
+  },
+  (t) => [unique('seats_table_seat_key').on(t.tableId, t.seatNo)],
+);
+
 // The engine state without its campaign (that lives in campaign_versions), as of event `event_seq`.
 export const gameState = pgTable('game_state', {
   playthroughId: uuid('playthrough_id')
@@ -353,7 +400,7 @@ export const events = pgTable(
   'events',
   {
     id: bigserial('id', { mode: 'number' }).primaryKey(),
-    tableId: uuid('table_id'),
+    tableId: uuid('table_id').references(() => tables.id, fk),
     playthroughId: uuid('playthrough_id')
       .notNull()
       .references(() => playthroughs.id, fk),
@@ -374,7 +421,7 @@ export const turns = pgTable(
   'turns',
   {
     id: uuid('id').primaryKey().defaultRandom(),
-    tableId: uuid('table_id'),
+    tableId: uuid('table_id').references(() => tables.id, fk),
     playthroughId: uuid('playthrough_id')
       .notNull()
       .references(() => playthroughs.id, fk),

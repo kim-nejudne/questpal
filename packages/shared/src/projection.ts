@@ -312,8 +312,15 @@ export const EVENT_RULES = {
 export type EngineEvent = { type: string; [field: string]: unknown };
 export type PlayerEvent = EngineEvent;
 
-const ruleOf = (e: EngineEvent): Rule =>
-  Object.hasOwn(EVENT_RULES, e.type) ? EVENT_RULES[e.type as keyof typeof EVENT_RULES] : dm;
+/** The table's own log rows, not the engine's (F57): the table shows every join (§4.5 join security). */
+export const TABLE_EVENT_RULES = {
+  seat_joined: pub('seatNo', 'heroId', 'name'),
+  seat_removed: pub('seatNo'),
+  table_ended: pub(),
+} as const satisfies Record<string, Rule>;
+
+const RULES: Record<string, Rule> = { ...EVENT_RULES, ...TABLE_EVENT_RULES };
+const ruleOf = (e: EngineEvent): Rule => (Object.hasOwn(RULES, e.type) ? RULES[e.type]! : dm);
 
 /** The `visibility` an event is stored with; an unknown type is DM-only. */
 export function eventVisibility(e: EngineEvent): Visibility {

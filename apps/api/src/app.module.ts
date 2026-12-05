@@ -23,6 +23,7 @@ import { PlayModule } from './play/play.module.js';
 import { RetentionModule } from './retention/retention.service.js';
 import type { LlmConfig } from './llm/llm.service.js';
 import { SpendModule } from './spend/spend.module.js';
+import { TablesModule } from './tables/tables.module.js';
 import { TurnsModule } from './turns/turns.module.js';
 
 /** `limits` defaults to the spec's (DEMO_LIMITS). */
@@ -65,6 +66,7 @@ export class AppModule {
         AuthModule.forRoot(auth),
         AdminModule,
         FamilyModule,
+        TablesModule,
         EvalsModule.forRoot(evalIngestToken),
         LabModule,
         GenerationModule,

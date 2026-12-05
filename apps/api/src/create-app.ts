@@ -7,6 +7,7 @@ import type { AuthConfig } from './auth/auth.js';
 import type { Database } from './db/database.js';
 import type { LlmConfig } from './llm/llm.service.js';
 import { ZodBodyPipe } from './http/zod-body.pipe.js';
+import { TABLE_STREAM_PATH } from './tables/tables.controller.js';
 
 /** `database` is already migrated (openDatabase in main.ts, testDatabase in tests). */
 export async function createApp(
@@ -38,6 +39,22 @@ export async function createApp(
   // req.ip is the address two hops back: Vercel's rewrite, then nginx (spec §9.3 Client IP).
   app.set('trust proxy', 2);
   app.useGlobalPipes(new ZodBodyPipe());
+  // The table and seat streams are the only routes a browser reaches on the API host directly
+  // (EventSource withCredentials, §7.13): CORS for WEB_ORIGIN there, and nowhere else.
+  const webOrigin = options.auth?.webOrigin ?? 'http://localhost:3000';
+  app.enableCors((req: { url?: string }, done) =>
+    done(
+      null,
+      TABLE_STREAM_PATH.test((req.url ?? '').split('?')[0]!)
+        ? {
+            origin: webOrigin,
+            credentials: true,
+            methods: ['GET'],
+            allowedHeaders: ['Last-Event-ID'],
+          }
+        : { origin: false },
+    ),
+  );
   app.enableShutdownHooks();
   return app;
 }

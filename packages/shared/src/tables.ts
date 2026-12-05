@@ -1,0 +1,72 @@
+// Tables, seats and joins (spec §4.5 join security, §7.13 streams, F57; DECISIONS 77).
+import { z } from 'zod';
+import type { PlayerEvent } from './projection.js';
+
+/** The typed code's letters: no I, L or O (and no digits, so no 0 or 1) to misread. */
+export const JOIN_CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ';
+export const JOIN_CODE_LENGTH = 4;
+/** A typed code joins only this long after the table opens (and only until Chapter 1 opens). */
+export const LOBBY_MINUTES = 30;
+export const JOIN_TRIES_PER_HOUR = 10;
+export const MAX_SEATS = 4;
+/** A table session left open longer than this ends when the table is opened again. */
+export const TABLE_SESSION_HOURS = 12;
+
+/** A typed code as players might enter it: case and surrounding spaces don't matter. */
+export const JoinCode = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .regex(new RegExp(`^[${JOIN_CODE_ALPHABET}]{${JOIN_CODE_LENGTH}}$`));
+/** The QR's 128-bit token, base64url. */
+export const JoinToken = z.string().regex(/^[A-Za-z0-9_-]{22}$/);
+
+export const JoinLookup = z.strictObject({ code: JoinCode, token: JoinToken.optional() });
+export type JoinLookup = z.infer<typeof JoinLookup>;
+
+export const JoinSeat = z.strictObject({
+  code: JoinCode,
+  token: JoinToken.optional(),
+  seatNo: z.int().min(1).max(MAX_SEATS),
+});
+export type JoinSeat = z.infer<typeof JoinSeat>;
+
+export const OpenTable = z.strictObject({ playthroughId: z.uuid() });
+export type OpenTable = z.infer<typeof OpenTable>;
+
+/** A seat as anyone at the table may see it: no kid profile, no token. */
+export type SeatView = {
+  seatNo: number;
+  heroId: string | null;
+  name: string | null;
+  taken: boolean;
+};
+
+/** What a code or QR shows before picking a seat (F58). */
+export type JoinView = { title: string; lobbyOpen: boolean; seats: SeatView[] };
+
+export type TableStatus = 'lobby' | 'playing' | 'ended';
+
+/** The table device's view, from opening it. `joinToken` is the QR's, new on every open. */
+export type TableView = {
+  id: string;
+  playthroughId: string;
+  title: string;
+  code: string;
+  joinToken: string;
+  status: TableStatus;
+  sessionNo: number;
+  lobbyUntil: string;
+  seats: SeatView[];
+};
+
+export type JoinedSeat = { tableId: string; seatNo: number; heroId: string | null };
+
+/**
+ * One row of a table session's event log as a device's stream sends it (§7.13); the row's id is the
+ * SSE id, for Last-Event-ID replay. Already the player projection for that device.
+ */
+export type TableStreamEvent = { type: 'tool_event'; event: PlayerEvent };
+
+/** `/join/<code>#<token>`, the QR's link. */
+export const joinPath = (code: string, token: string): string => `/join/${code}#${token}`;

@@ -85,6 +85,13 @@
       "when": 1796478625175,
       "tag": "0011_kid_profiles",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796481911792,
+      "tag": "0012_tables_seats",
+      "breakpoints": true
     }
   ]
 }

@@ -12,10 +12,12 @@ import {
   heroes,
   heroItems,
   playthroughs,
+  tables,
   turns,
 } from '../db/schema.js';
 import { testDatabase } from '../db/test-db.js';
-import { PlayRepository } from './play.repository.js';
+import { appendTableEvents, PlayRepository } from './play.repository.js';
+import { TableHub } from './table-hub.js';
 import { seedTestOneShot } from './seed.js';
 
 let database: Database;
@@ -24,7 +26,7 @@ let versionId: string;
 
 beforeAll(async () => {
   database = await testDatabase();
-  repo = new PlayRepository(database.db);
+  repo = new PlayRepository(database.db, new TableHub());
   versionId = await seedTestOneShot(database.db); // already seeded by testDatabase: returns its id
 });
 afterAll(() => database.close());
@@ -280,6 +282,43 @@ describe('PlayRepository', () => {
       Array.from({ length: 20 }, (_, i) => i + 1),
     );
     expect(await repo.rebuild(id)).toEqual(state);
+  });
+
+  it('table rows interleave with the engine’s: seqs stay gap-free, rebuild agrees, the DM never sees them as device events', async () => {
+    const id = await start();
+    const rng = seededRng(7);
+    const pip = (await repo.load(id)).state.heroes[0]!.id;
+    const [t] = await database.db
+      .insert(tables)
+      .values({ playthroughId: id, code: 'TEST', joinTokenHash: 'x', sessionNo: 1 })
+      .returning({ id: tables.id });
+    const seat = (seatNo: number) =>
+      database.db.transaction(
+        (tx) =>
+        appendTableEvents(tx, id, t!.id, [{ type: 'seat_joined', visibility: 'public', payload: { seatNo, heroId: pip, name: 'Pip' } }]), // prettier-ignore
+      );
+
+    await must(id, { type: 'begin_round' }, rng);
+    await seat(1);
+    await must(id, { type: 'request_check', heroIds: [pip], stat: 'quick', difficulty: 'normal', reason: 'jump' }, rng); // prettier-ignore
+    const rolled = await must(id, { type: 'roll', heroId: pip }, rng);
+    await seat(2); // after a device command: the DM must still see only the roll's events
+    await must(id, { type: 'resolve_check', heroId: pip, rollId: rollId(rolled) }, rng);
+
+    const { state } = await repo.load(id);
+    const all = await seqs(id);
+    expect(all).toEqual(Array.from({ length: all.length }, (_, i) => i + 1));
+    expect(await repo.rebuild(id)).toEqual(state);
+    const seen = await repo.deviceEvents(id);
+    expect(seen.length).toBeGreaterThan(0);
+    expect(seen.map((e) => e.type)).not.toContain('seat_joined');
+    // Ids follow seqs, so a stream reading by id sees the log in order.
+    const rows = await database.db
+      .select({ id: events.id, seq: events.seq })
+      .from(events)
+      .where(eq(events.playthroughId, id))
+      .orderBy(events.seq);
+    expect(rows.map((r) => r.id)).toEqual([...rows.map((r) => r.id)].sort((a, b) => a - b));
   });
 
   it('the log refuses a second event at the same seq', async () => {

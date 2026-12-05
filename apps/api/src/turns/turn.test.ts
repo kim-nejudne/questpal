@@ -12,6 +12,7 @@ import { OutageService } from '../llm/outage.js';
 import { LlmService, type LlmRequest } from '../llm/llm.service.js';
 import { OutputGuard } from '../guardrails/output-guard.js';
 import { PlayRepository } from '../play/play.repository.js';
+import { TableHub } from '../play/table-hub.js';
 import { seedTestOneShot } from '../play/seed.js';
 import { SpendService } from '../spend/spend.service.js';
 import { MAX_CALLS, stripEmoji, TurnService } from './turn.service.js';
@@ -31,7 +32,7 @@ beforeAll(async () => {
   flagsService = new FlagsService(database.db, () => clock, alerts);
   const outage = new OutageService(() => clock, flagsService);
   llm = new LlmService({ mode: 'fake', keys: {} }, spend, database.db, () => clock, alerts, outage);
-  play = new PlayRepository(database.db);
+  play = new PlayRepository(database.db, new TableHub());
   versionId = await seedTestOneShot(database.db);
 });
 afterAll(() => database.close());

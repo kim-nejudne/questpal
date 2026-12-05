@@ -12,7 +12,7 @@ export const AUTH = Symbol('AUTH');
 export const SETUP_LINK_TTL_S = 24 * 60 * 60;
 
 /** Hosts that can't carry a cookie Domain (local runs); they get host-only cookies. */
-const isLocal = (host: string) => host === 'localhost' || /^[\d.]+$|^\[/.test(host);
+export const isLocal = (host: string) => host === 'localhost' || /^[\d.]+$|^\[/.test(host);
 
 export function createAuth(
   db: Db,

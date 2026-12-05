@@ -8,8 +8,10 @@ const config: NextConfig = {
   reactStrictMode: true,
   // Public config, committed (spec §13; DECISIONS 20). An env var of the same name overrides it.
   env: {
+    // The table and seat streams connect here directly (§7.13); locally the dev API.
     NEXT_PUBLIC_API_ORIGIN:
-      process.env.NEXT_PUBLIC_API_ORIGIN ?? 'https://api.questpal.kimnejudne.dev',
+      process.env.NEXT_PUBLIC_API_ORIGIN ??
+      (local ? 'http://localhost:3001' : 'https://api.questpal.kimnejudne.dev'),
     // Locally Cloudflare's invisible always-pass test key; on Vercel a placeholder until Kim sets
     // the real (public) site key here or in the project's env (DECISIONS 54, Kim check F32).
     NEXT_PUBLIC_TURNSTILE_SITE_KEY:
@@ -25,7 +27,15 @@ const config: NextConfig = {
   // Not in `next dev`, whose React refresh needs eval.
   async headers() {
     if (!local || process.env.NODE_ENV !== 'production') return [];
-    return vercel.headers;
+    // Locally the streams go to the dev API instead of api.questpal.kimnejudne.dev.
+    return vercel.headers.map((h) => ({
+      ...h,
+      headers: h.headers.map((x) =>
+        x.key === 'Content-Security-Policy'
+          ? { ...x, value: x.value.replace('connect-src', 'connect-src http://localhost:3001') }
+          : x,
+      ),
+    }));
   },
 };
 
