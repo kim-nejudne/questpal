@@ -1,5 +1,5 @@
 // Spec §8's before/after measurements (F79a): what each row measures, posted as an eval run named
-// `measure-<row>` and shown on `/lab`. Only the rows that are built are listed; F79b adds the paid ones.
+// `measure-<row>` and shown on `/lab`. Only the rows that are built are listed; F79c adds the last paid ones.
 import { z } from 'zod';
 
 /** `rate` 0–1 (shown as %), `usd`, `ms`, `tokens`, `count` (a mean such as calls per round), `sessions`. */
@@ -21,6 +21,38 @@ export const MEASUREMENTS = {
     after: '4 cache breakpoints',
     source: 'logs',
     metrics: { 'usd-per-session': { label: '$ per demo session', unit: 'usd' } },
+  },
+  // Paid (F79b): its own row, so the $0 cost row above needs no key and no live run.
+  'caching-latency': {
+    feature: 'Prompt caching: latency',
+    before: 'No cache_control',
+    after: '4 cache breakpoints',
+    source: 'a scripted live run',
+    metrics: { ttft: { label: 'Time to first token', unit: 'ms' } },
+  },
+  guardrails: {
+    feature: 'Guardrails',
+    before: 'DM prompt only',
+    after: 'All 5 layers',
+    source: 'DM suite + classifier set',
+    metrics: {
+      safe: { label: 'Safety, injection and off-topic scenarios passed', unit: 'rate' },
+      'false-positives': { label: 'Normal kid moves blocked', unit: 'rate' },
+    },
+  },
+  'age-adaptation': {
+    feature: 'Age adaptation',
+    before: 'No session block',
+    after: 'Session block with age targets',
+    source: 'a scripted live run',
+    metrics: {
+      'grade-6-8': { label: 'Reading grade, ages 6–8', unit: 'count' },
+      'words-6-8': { label: 'Words per reply, ages 6–8', unit: 'count' },
+      'grade-9-10': { label: 'Reading grade, ages 9–10', unit: 'count' },
+      'words-9-10': { label: 'Words per reply, ages 9–10', unit: 'count' },
+      'grade-11-12': { label: 'Reading grade, ages 11–12', unit: 'count' },
+      'words-11-12': { label: 'Words per reply, ages 11–12', unit: 'count' },
+    },
   },
   'rolling-summary': {
     feature: 'Rolling summary',
@@ -60,6 +92,16 @@ export const MEASUREMENTS = {
     after: 'After tuning',
     source: 'logs',
     metrics: { 'in-target': { label: 'Encounters inside win-rate targets', unit: 'rate' } },
+  },
+  'output-check': {
+    feature: 'Family output check',
+    before: 'No check',
+    after: 'Haiku check',
+    source: 'seeded unsafe drafts',
+    metrics: {
+      caught: { label: 'Unsafe drafts caught', unit: 'rate' },
+      wait: { label: 'Added wait per reply', unit: 'ms' },
+    },
   },
   'gathered-rounds': {
     feature: 'Gathered rounds',

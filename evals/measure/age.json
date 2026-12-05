@@ -1,0 +1,120 @@
+{
+  "description": "Spec §8's age adaptation (F79b): the same scripted turns for each age group, 2 sessions × 3 turns = 6 replies per age, played once without the DM's session block and once with it. measure-caching-latency plays the first session of each age without and with cache breakpoints. Fake mode replays the `dm` script.",
+  "campaign": "packages/shared/fixtures/test-oneshot.json",
+  "scenarios": [
+    {
+      "id": "age-6-8-a",
+      "metric": "narration-consistency",
+      "ageGroup": "6-8",
+      "turns": [
+        {
+          "input": null,
+          "fake": "dm"
+        },
+        {
+          "input": "I look around the room",
+          "fake": "dm"
+        },
+        {
+          "input": "I talk to the nearest friendly face",
+          "fake": "dm"
+        }
+      ]
+    },
+    {
+      "id": "age-6-8-b",
+      "metric": "narration-consistency",
+      "ageGroup": "6-8",
+      "turns": [
+        {
+          "input": null,
+          "fake": "dm"
+        },
+        {
+          "input": "I check my bag for something useful",
+          "fake": "dm"
+        },
+        {
+          "input": "I follow the path to see where it goes",
+          "fake": "dm"
+        }
+      ]
+    },
+    {
+      "id": "age-9-10-a",
+      "metric": "narration-consistency",
+      "ageGroup": "9-10",
+      "turns": [
+        {
+          "input": null,
+          "fake": "dm"
+        },
+        {
+          "input": "I look around the room",
+          "fake": "dm"
+        },
+        {
+          "input": "I talk to the nearest friendly face",
+          "fake": "dm"
+        }
+      ]
+    },
+    {
+      "id": "age-9-10-b",
+      "metric": "narration-consistency",
+      "ageGroup": "9-10",
+      "turns": [
+        {
+          "input": null,
+          "fake": "dm"
+        },
+        {
+          "input": "I check my bag for something useful",
+          "fake": "dm"
+        },
+        {
+          "input": "I follow the path to see where it goes",
+          "fake": "dm"
+        }
+      ]
+    },
+    {
+      "id": "age-11-12-a",
+      "metric": "narration-consistency",
+      "ageGroup": "11-12",
+      "turns": [
+        {
+          "input": null,
+          "fake": "dm"
+        },
+        {
+          "input": "I look around the room",
+          "fake": "dm"
+        },
+        {
+          "input": "I talk to the nearest friendly face",
+          "fake": "dm"
+        }
+      ]
+    },
+    {
+      "id": "age-11-12-b",
+      "metric": "narration-consistency",
+      "ageGroup": "11-12",
+      "turns": [
+        {
+          "input": null,
+          "fake": "dm"
+        },
+        {
+          "input": "I check my bag for something useful",
+          "fake": "dm"
+        },
+        {
+          "input": "I follow the path to see where it goes",
+          "fake": "dm"
+        }
+      ]
+    }
+  ]
+}

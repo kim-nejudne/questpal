@@ -64,7 +64,7 @@ export const EvalRunIngest = z
     scores: z.partialRecord(z.enum(EVAL_METRIC_IDS), EvalScore),
     costUsd: z.number().finite().min(0).max(MAX_RUN_USD),
     gitSha: z.string().regex(/^[0-9a-f]{7,40}$/),
-    /** §8's before/after, only on a `measure-<row>` run, keyed by that row's metrics. */
+    /** §8's before/after, only on a `measure-<row>` run, keyed by that row's metrics; none: cost only. */
     measures: Measures.optional(),
   })
   .superRefine((run, ctx) => {
@@ -77,7 +77,9 @@ export const EvalRunIngest = z
       }
       return;
     }
-    const keys = Object.keys(run.measures ?? {});
+    // None: a paid run that went wrong posts only its cost for the ledger (F79b); /lab skips it.
+    if (!run.measures) return;
+    const keys = Object.keys(run.measures);
     const known = MEASUREMENTS[id].metrics;
     if (!keys.length || keys.some((k) => !Object.hasOwn(known, k))) {
       ctx.addIssue({ code: 'custom', path: ['measures'], message: `measures must be ${Object.keys(known).join(', ')}` }); // prettier-ignore

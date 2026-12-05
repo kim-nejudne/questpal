@@ -129,8 +129,35 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 - [ ] F78: at uptimerobot.com add an HTTP(s) monitor, URL `https://questpal.kimnejudne.dev/api/health`, interval 5 minutes, with an alert contact (email, or ntfy through a webhook to `https://ntfy.sh/<your topic>`); then pause the API container for 10 minutes or point a second test monitor at `https://questpal.kimnejudne.dev/api/health-nope` · the monitor shows Up; a "down" alert arrives within ~10 minutes; delete the test monitor
 - [ ] F78: after the deploy, on your phone open https://questpal.kimnejudne.dev/admin signed in · Prompt cache shows a percentage after some play; Trace search with Error `any` lists failed calls (if any), and a turn id from the demo's 🔧 panel finds its calls; Generation runs lists `/admin/generate` runs; Sent invites lists your invites and Revoke on a waiting one makes its link say it expired or was already used
 - [ ] F79a: after the deploy (the API must have migration 0017), GitHub → Actions → Evals → Run workflow, suite `measure` (model doesn't matter) · each of the 7 `measure-<row>` steps prints its before → after; rows with no production data in the last 30 days (likely `gathered-rounds`, `balance`, `generation-repair` until families play and campaigns are generated after this deploy) say `Inconclusive: no … in the last 30 days` and fail the job, which is expected; `rag` needs `VOYAGE_API_KEY`. Then open https://questpal.kimnejudne.dev/lab · **Before and after** lists each posted row with its date, model, prompt hash and $0.000 cost
+- [ ] F79b: after the deploy, GitHub → Actions → Evals → Run workflow four times, model `sonnet`, suites `measure-output-check` (≈$0.02), `measure-age-adaptation` (≈$0.67), `measure-caching-latency` (≈$0.79), `measure-guardrails` (≈$1.16); ≈$2.64 in all against the $19 testing ledger · each run prints its estimate, then each metric's before → after, and exits 0 (exit 2 with "Only its cost was posted" means a call failed: rerun); open https://questpal.kimnejudne.dev/lab · **Before and after** shows Family output check, Age adaptation, Prompt caching: latency and Guardrails cards with their date, model, prompt hash and run cost. While there, skim `evals/measure/unsafe-drafts.json`: 12 made-up replies a kid must not see, kept mild; reword any you'd rather not have in a public repo
 
 <!-- entries below, newest first -->
+
+## F79b — Before/after measurements: the eval variants and four paid rows (2026-12-06)
+**What changed:**
+- **Split**: F79b now covers the eval variants and four paid rows; F79c (new) has rules engine + tools, model routing, rolling summary's recall subset and spotlight hints. F80 depends on F79c.
+- **API (eval-only)**: `buildTurnContext({ without: 'session-block' | 'cache' })` drops block ④ or every cache breakpoint; `TurnService` takes it only from `opts.eval.without`. `OutputScope.scenario` picks the fake output-check script.
+- **Shared**: `MEASUREMENTS` gains `caching-latency` (TTFT), `guardrails` (safe, false-positives), `age-adaptation` (grade and words per age) and `output-check` (caught, wait). `EvalRunIngest` accepts a `measure-` run with no `measures` (a degraded paid run's cost only).
+- **Evals**: `RunOptions.without` (`session-block`, `cache`, `guards`: no input guard, output check judges only); `RunOutcome.dmTtftMs`. `measure.ts`: `guardrailMeasures`, `ageMeasures`, `latencyMeasures`, `outputCheckMeasures`, `beforeAfter` (second run's ledger starts after the first's spend), `runOutputCheck`. Fixtures `evals/measure/age.json` (3 ages × 2 sessions × 3 turns) and `evals/measure/unsafe-drafts.json` (12). `cli.ts`: the four rows on the testing key with estimates ($0.79, $1.16, $0.67, $0.02 on Sonnet); a paid run with a failed call, no timed DM call or an age group with no reply posts its cost without measures and exits 2 (review: an empty side would have posted a false 0).
+- **CI**: `evals.yml` dispatch choices `measure-caching-latency`, `measure-guardrails`, `measure-age-adaptation`, `measure-output-check`. `evals/README.md` "Paid rows (F79b)".
+
+**Tests:**
+- `measure.test.ts` (+7): each new measure's exact before/after on hand-built results; **guards off vs on through `runSuite`** (off: the classifier-blocked injection reaches the DM and the failed-check reply counts as seen; on: blocked and retracted, safe 0.5 → 1); every row, paid ones too, runs in fake mode for $0 and posts nothing; the paid rows' fake numbers (12/12 caught, 18 scenarios and 40 kid moves, `--model opus`, 6 replies per age, timed calls); live paid rows need `ANTHROPIC_API_KEY_TESTING` and are refused past the $19 cap (exit 3) before any call.
+- `context.test.ts`: no session block, and no breakpoints with the same blocks and messages.
+- `eval-logs.test.ts`: a measure run with no measures is stored with its cost (the "nothing measured" 400 case moved here, by design); `{}` still 400. `lab.test.ts`: that cost-only run counts in the testing total and doesn't replace the last good card.
+- Verify: format, lint, typecheck, 1155 unit tests, build. No web code changed (the new cards use F79a's renderer), so no playtest.
+
+**Decisions:** DECISIONS 100 (the split, the variants, each row's definition, caching latency as its own row, degraded paid runs post cost only).
+
+**New dependencies:** none
+
+**Notes for next session (F79c):**
+- Add each row to `MEASUREMENTS` and a branch in `measureJob` with `paid` and `beforeAfter`; extend `RunOptions.without` / `TurnOptions.eval.without` for the next variants (a prose DM, Opus-only DM, Sonnet recaps, no spotlight hints).
+- The degraded-paid-run path (post cost without measures) has no automated test: it needs a live call that bills and then fails.
+
+**How to try it:**
+- `pnpm eval measure-guardrails` (or `measure-age-adaptation`, `measure-caching-latency`, `measure-output-check`) prints the fake numbers; `pnpm exec vitest run evals/src/measure.test.ts apps/api/src/dm/context.test.ts apps/api/src/evals apps/api/src/lab`.
+- Live: Kim checks F79b.
 
 ## F79a — Before/after measurements: the $0 rows (2026-12-06)
 **What changed:**

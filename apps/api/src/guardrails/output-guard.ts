@@ -54,6 +54,8 @@ export interface OutputScope {
   turnId?: string;
   /** A family's flag goes with its playthrough (F67). */
   playthroughId?: string;
+  /** Fake mode: the check's script (an eval's, F79b); defaults to `output-check`. */
+  scenario?: string;
 }
 
 @Injectable()
@@ -81,6 +83,7 @@ export class OutputGuard {
       promptHash: prompt.hash,
       sessionId: scope.sessionId,
       turnId: scope.turnId,
+      scenario: scope.scenario,
     });
     const v = r.ok ? parseOutputVerdict(r.text) : null;
     if (r.ok)

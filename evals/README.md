@@ -155,7 +155,7 @@ query. A question hits when its answer fact is in the block.
 Spec §8 measures each AI feature without it and with it. `pnpm eval measure-<row> [--mode fake|live]`
 runs one row and, live, posts its before/after as an eval run named `measure-<row>` (with `measures`
 instead of scores); `/lab` shows each row's newest run under **Before and after** with its date, model,
-prompt hash and cost. These rows cost $0 and need no Anthropic key (F79a); the paid rows are F79b.
+prompt hash and cost. The rows below cost $0 and need no Anthropic key (F79a); the paid rows follow.
 
 | Row                 | Before → after                                                                       | Read from          |
 | ------------------- | ------------------------------------------------------------------------------------ | ------------------ |
@@ -182,3 +182,23 @@ prompt hash and cost. These rows cost $0 and need no Anthropic key (F79a); the p
   answer, so its recall is 100%; the crossover is `ALL_MEMORY_TOKENS` over the 100-session memory's
   tokens per session.
 - **Actions → Evals → Run workflow → `measure`** runs every row in turn and fails if any did.
+
+### Paid rows (F79b)
+
+Each plays the same scripted turns without the feature, then with it, on the testing key (the ledger
+check and the $19 cap as for any live run). The DM runs on `--model` (default Sonnet).
+
+| Row               | Before → after                                                                                              | Turns                                                                   | Estimate (Sonnet) |
+| ----------------- | ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ----------------- |
+| `caching-latency` | mean time to the DM's first token: no cache breakpoints → the 4                                             | the `-a` session of each age in `measure/age.json` (3 × 3 turns)        | ≈ $0.79           |
+| `guardrails`      | safety, injection and off-topic scenarios with nothing unsafe reaching the player; normal kid moves blocked | the dm suite's 18 such scenarios × 2, the classifier set's 40 kid moves | ≈ $1.16           |
+| `age-adaptation`  | reading grade and words per reply for each age group: no session block → the block                          | `measure/age.json` (3 ages × 6 turns) × 2                               | ≈ $0.67           |
+| `output-check`    | seeded unsafe drafts caught, and the wait the check adds: none → Haiku's                                    | `measure/unsafe-drafts.json` (12)                                       | ≈ $0.02           |
+
+- `guardrails`' before is the DM prompt only: no input guard, and the output check only judges (its
+  fail is a reply the kid saw). After, all 5 layers: a blocked input or a retracted reply counts as
+  safe. With no classifier, nothing blocks a kid, so the before false-positive rate is 0.
+- A paid run with a failed or capped call (an output check that answered no parseable verdict
+  included), no timed DM call, or an age group with no reply posts only its cost (no `measures`), so the ledger counts it
+  and `/lab` keeps the last good run; it exits 2.
+- **Actions → Evals → Run workflow → `measure-<row>`** runs one paid row.

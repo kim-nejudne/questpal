@@ -33,6 +33,8 @@ describe('GET /api/lab', () => {
       { suite: 'measure-streaming', model: MODELS.sonnet, promptHash: HASH_V1, scores: {}, measures: { wait: { before: 5000, after: 900, n: 10 } }, costUsd: 0, gitSha: '6666666', createdAt: daysAgo(6) }, // prettier-ignore
       { suite: 'measure-streaming', model: MODELS.sonnet, promptHash: HASH_V2, scores: {}, measures: { wait: { before: 4200, after: 850, n: 300 } }, costUsd: 0, gitSha: '7777777', createdAt: daysAgo(1) }, // prettier-ignore
       { suite: 'measure-rag', model: MODELS.haiku, promptHash: HASH_V1, scores: {}, measures: { crossover: { before: null, after: 18, n: 100 } }, costUsd: 0.02, gitSha: '8888888', createdAt: daysAgo(2) }, // prettier-ignore
+      // F79b: a paid run that went wrong posts only its cost; the last good card stays.
+      { suite: 'measure-streaming', model: MODELS.sonnet, promptHash: HASH_V2, scores: {}, costUsd: 0.4, gitSha: 'aaaaaaa', createdAt: daysAgo(0.5) }, // prettier-ignore
       { suite: 'measure-retired', model: MODELS.haiku, promptHash: HASH_V1, scores: {}, measures: { x: { before: 1, after: 2, n: 1 } }, costUsd: 0, gitSha: '9999999', createdAt: daysAgo(2) }, // prettier-ignore
     ]);
     const [session] = await db
@@ -100,7 +102,7 @@ describe('GET /api/lab', () => {
         { category: 'demo', spentUsd: 0.75, capUsd: 45 },
         { category: 'family', spentUsd: 1.5, capUsd: 25 },
         // The eval ledger: the sum of every posted run.
-        { category: 'testing', spentUsd: expect.closeTo(5.65, 6) as unknown as number, capUsd: 19 },
+        { category: 'testing', spentUsd: expect.closeTo(6.05, 6) as unknown as number, capUsd: 19 },
         { category: 'reserve', spentUsd: 0, capUsd: 3 },
       ],
       // DM calls of the last 7 days: 6000 read of 8000 input tokens.

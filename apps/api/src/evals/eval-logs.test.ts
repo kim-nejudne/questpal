@@ -147,12 +147,17 @@ describe('§8 measurements: the logs and the ingest (F79a)', () => {
     expect(row!.measures).toEqual({ wait: { before: 4000, after: 800, n: 5 } });
   });
 
+  it('stores a paid measure- run that went wrong with its cost and no measures (F79b)', async () => {
+    expect((await post({ ...measured, suite: 'measure-guardrails', measures: undefined, costUsd: 0.3 })).status).toBe(201); // prettier-ignore
+    const [row] = await database.db.select().from(evalRuns).where(eq(evalRuns.suite, 'measure-guardrails')); // prettier-ignore
+    expect(row).toMatchObject({ costUsd: 0.3, measures: null });
+  });
+
   it("refuses measures that aren't the row's, and measures on an ordinary run", async () => {
     const bad = [
       { ...measured, suite: 'measure-vibes' }, // no such row
       { ...measured, suite: 'measure-constructor' }, // not a row, though `in` says so
       { ...measured, measures: { constructor: { before: 1, after: 2, n: 1 } } },
-      { ...measured, measures: undefined }, // nothing measured
       { ...measured, measures: {} },
       { ...measured, measures: { 'usd-per-session': { before: 1, after: 0.5, n: 2 } } }, // caching's metric
       { ...measured, measures: { wait: { before: 4000, after: 800, n: 5, note: SECRET } } },

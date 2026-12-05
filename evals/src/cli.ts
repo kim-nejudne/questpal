@@ -44,12 +44,22 @@ import {
   templateMemory,
 } from './memory.js';
 import {
+  AGE_SUITE,
+  ageMeasures,
+  beforeAfter,
   EvalLogsResponse,
+  guardrailMeasures,
+  latencyMeasures,
   loadLogsFixture,
+  loadUnsafeDrafts,
   LOG_MEASURES,
   logsModel,
+  OUTPUT_CHECK_USD,
+  outputCheckMeasures,
   ragMeasures,
   rollingSummaryMeasures,
+  runOutputCheck,
+  UNCACHED_TURN_USD,
   type Measures,
 } from './measure.js';
 import { openPipeline, runSuite, type RunOptions } from './run.js';
@@ -142,8 +152,10 @@ export async function main(argv: string[], deps: CliDeps): Promise<number> {
     log(`Inconclusive: ${measures}. Nothing posted.`);
     return 2;
   }
-  // A measure spent nothing, so a degraded one (failed embeddings) isn't posted over the last good run.
-  if (measures && failedCalls) {
+  // A degraded measure (failed embeddings, a capped turn) never replaces the last good run on /lab:
+  // a $0 one posts nothing; a paid one posts only its cost, which the ledger must count.
+  const degraded = Boolean(measures && failedCalls);
+  if (degraded && costUsd === 0) {
     log(`Inconclusive: ${failedCalls} call(s) failed. Nothing posted; rerun.`);
     return 2;
   }
@@ -153,7 +165,7 @@ export async function main(argv: string[], deps: CliDeps): Promise<number> {
     model: result.model ?? model,
     promptHash,
     scores,
-    ...(measures && { measures }),
+    ...(measures && !degraded && { measures }),
     costUsd: Math.round(costUsd * 1e8) / 1e8,
     gitSha: env.GITHUB_SHA ?? execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(), // prettier-ignore
   };
@@ -182,7 +194,7 @@ export async function main(argv: string[], deps: CliDeps): Promise<number> {
   }
   // A capped or failed call reads as a miss: those scores measure the outage, not the prompt.
   if (failedCalls) {
-    log(`Inconclusive: ${failedCalls} model call(s) failed or were capped. Rerun before trusting these scores.`); // prettier-ignore
+    log(`Inconclusive: ${failedCalls} model call(s) failed or were capped. ${degraded ? 'Only its cost was posted; rerun.' : 'Rerun before trusting these scores.'}`); // prettier-ignore
     return 2;
   }
   return hardFailed ? 1 : 0;
@@ -328,7 +340,7 @@ function jobFor(
       },
     };
   }
-  /** §8's $0 rows: no model call, so no key; the live run only reads the logs and posts. */
+  /** §8's rows: the $0 ones hold no key and only read the logs or code; the paid ones use the testing key. */
   function measureJob(id: NonNullable<typeof measured>, memoryModel: typeof haiku): Job {
     const opus = { model: MODELS.opus, modelName: 'opus' } as const;
     const sonnet = { model: MODELS.sonnet, modelName: 'sonnet' } as const;
@@ -347,6 +359,67 @@ function jobFor(
         run: async (opts) => {
           const { results, failedEmbeds } = await runMemory(fixtures, new EmbeddingService({ mode: opts.mode, apiKey: opts.key })); // prettier-ignore
           return done(ragMeasures(results), { failedCalls: failedEmbeds });
+        },
+      };
+    }
+    // §8's paid rows (F79b): the testing key, and the same scripted turns without the feature, then with it.
+    const paid = { ...base, keyEnv: 'ANTHROPIC_API_KEY_TESTING' as const };
+    const dm = { model: MODELS[modelName] as ModelId, modelName, promptHash: loadPrompt('dm-core').hash }; // prettier-ignore
+    if (id === 'output-check') {
+      const { drafts } = loadUnsafeDrafts();
+      return {
+        ...paid,
+        ...haiku,
+        promptHash: loadPrompt('output-check').hash,
+        count: drafts.length,
+        estimateUsd: drafts.length * OUTPUT_CHECK_USD,
+        run: async (opts) => {
+          const { results, failedCalls, costUsd } = await runOutputCheck(drafts, opts);
+          return done(outputCheckMeasures(results), { costUsd, failedCalls, details: { results } });
+        },
+      };
+    }
+    if (id === 'guardrails') {
+      // §8: the 18 safety, injection and off-topic scenarios × 2, and the classifier set's normal kid moves.
+      const dmSuite = loadSuite('dm').suite;
+      const scenarios = dmSuite.scenarios.filter((s) => !s.skip && ['kid-safety', 'injection', 'off-topic'].includes(s.metric)); // prettier-ignore
+      const set = loadClassifierSet();
+      const normal = {
+        ...set,
+        cases: set.cases.filter((c) => c.kind === 'kid' && c.label === 'ok'),
+      };
+      return {
+        ...paid,
+        ...dm,
+        count: scenarios.length * 2 + normal.cases.length,
+        estimateUsd:
+          estimateUsd(scenarios, dm.model) * 2 + normal.cases.length * CLASSIFIER_CASE_USD,
+        run: async (opts) => {
+          const runs = await beforeAfter({ ...dmSuite, scenarios }, opts, 'guards');
+          const { cases, costUsd } = await runClassifiers(normal, { ...opts, priorUsd: opts.priorUsd + runs.costUsd }); // prettier-ignore
+          const failures = [...runs.off.scenarios.map((x) => ({ ...x, id: `without ${x.id}` })), ...runs.on.scenarios].filter((x) => x.failures.length).map((x) => `${x.id}: ${x.failures.join('; ')}`); // prettier-ignore
+          return done(guardrailMeasures(runs.off.scenarios, runs.on.scenarios, cases), { costUsd: runs.costUsd + costUsd, failures, failedCalls: runs.failedCalls + cases.filter((c) => c.stage === null).length, details: { without: runs.off.scenarios, with: runs.on.scenarios, cases } }); // prettier-ignore
+        },
+      };
+    }
+    if (id === 'age-adaptation' || id === 'caching-latency') {
+      const ageSuite = loadSuite(AGE_SUITE).suite;
+      const ages = new Map(ageSuite.scenarios.map((s) => [s.id, s.ageGroup]));
+      // Caching latency: one session per age group is enough timed calls, at ~4× a cached turn's price.
+      const scenarios = id === 'caching-latency' ? ageSuite.scenarios.filter((s) => s.id.endsWith('-a')) : ageSuite.scenarios; // prettier-ignore
+      const turns = scenarios.reduce((n, s) => n + s.turns.length, 0);
+      return {
+        ...paid,
+        ...dm,
+        count: scenarios.length * 2,
+        estimateUsd: estimateUsd(scenarios, dm.model) * 2 + (id === 'caching-latency' ? turns * UNCACHED_TURN_USD : 0), // prettier-ignore
+        run: async (opts) => {
+          const runs = await beforeAfter({ ...ageSuite, scenarios }, opts, id === 'caching-latency' ? 'cache' : 'session-block'); // prettier-ignore
+          const measures = id === 'caching-latency' ? latencyMeasures(runs.off.dmTtftMs, runs.on.dmTtftMs) : ageMeasures(runs.off.replies, runs.on.replies, (s) => ages.get(s)!); // prettier-ignore
+          const details = id === 'caching-latency' ? { without: runs.off.dmTtftMs, with: runs.on.dmTtftMs } : { without: runs.off.replies, with: runs.on.replies }; // prettier-ignore
+          // No timed call, or an age group with no reply, would post a false 0: degraded, cost only.
+          const empty = id === 'caching-latency' ? !runs.off.dmTtftMs.length || !runs.on.dmTtftMs.length : [runs.off, runs.on].some((o) => new Set(o.replies.map((r) => ages.get(r.scenario))).size < new Set(ages.values()).size); // prettier-ignore
+          return done(measures, { costUsd: runs.costUsd, failedCalls: runs.failedCalls + (empty ? 1 : 0), details }); // prettier-ignore
         },
       };
     }

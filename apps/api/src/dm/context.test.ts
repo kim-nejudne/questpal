@@ -127,6 +127,19 @@ describe('buildTurnContext', () => {
     expect(s).toContain('strikes');
     expect(s).toContain('Example exchange');
   });
+
+  it("§8's before runs: no session block, or the same blocks with no cache breakpoint", () => {
+    const full = buildTurnContext(input([round(1)]));
+    const noSession = buildTurnContext(input([round(1)], { without: 'session-block' }));
+    expect(noSession.system.map((b) => b.text)).toEqual(
+      full.system.filter((b) => !b.text.startsWith('# Session')).map((b) => b.text),
+    );
+    expect(noSession.system).toHaveLength(3);
+    const noCache = buildTurnContext(input([round(1)], { without: 'cache' }));
+    expect(noCache.system.map((b) => b.text)).toEqual(full.system.map((b) => b.text));
+    expect(noCache.messages).toEqual(full.messages);
+    expect(JSON.stringify(layout(noCache))).not.toContain('[bp]');
+  });
 });
 
 it.each(Object.keys(EXAMPLES) as AgeGroupId[])(

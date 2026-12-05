@@ -51,8 +51,15 @@ export const stripEmoji = (text: string) => text.replace(EMOJI, '').replace(/ {2
 export type TurnOptions = (
   | { mode: Extract<PlayMode, 'demo'>; /** The guest session's id, for the per-session cap. */ sessionId: string } // prettier-ignore
   | { mode: Extract<PlayMode, 'family'>; sessionId?: undefined }
-  /** An eval run (F40): the demo's turn, every call in the testing category on this model. */
-  | { mode: Extract<PlayMode, 'demo'>; sessionId?: undefined; eval: { model: ModelId } }
+  /**
+   * An eval run (F40): the demo's turn, every call in the testing category on this model; `without`
+   * leaves out the session block or the cache breakpoints for §8's before runs (F79b).
+   */
+  | {
+      mode: Extract<PlayMode, 'demo'>;
+      sessionId?: undefined;
+      eval: { model: ModelId; without?: 'session-block' | 'cache' };
+    }
 ) & {
   strictness?: Strictness;
   tableId?: string;
@@ -152,6 +159,7 @@ export class TurnService {
       offTopic: opts.offTopic,
       wrapUp: opts.wrapUp,
       closing: opts.closing,
+      without: 'eval' in opts ? opts.eval.without : undefined,
     });
     const turnId = randomUUID();
     const fakeVars = Object.fromEntries(state.heroes.map((h, i) => [`hero${i}`, h.id]));

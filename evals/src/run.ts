@@ -6,7 +6,7 @@ import { MODELS, type ModelId, type TurnStreamEvent } from '@questpal/shared';
 import { readFileSync } from 'node:fs';
 import { AlertService } from '../../apps/api/src/alerts/alert.service.js';
 import { openPglite } from '../../apps/api/src/db/pglite.js';
-import { spendLedger } from '../../apps/api/src/db/schema.js';
+import { llmCalls, spendLedger } from '../../apps/api/src/db/schema.js';
 import { FlagsService } from '../../apps/api/src/flags/flags.service.js';
 import { InputGuard } from '../../apps/api/src/guardrails/input-guard.js';
 import { OutputGuard } from '../../apps/api/src/guardrails/output-guard.js';
@@ -29,6 +29,11 @@ export interface RunOptions {
   key?: string;
   /** Testing spend before this run: the in-process ledger starts there, so the $19 cap holds per call. */
   priorUsd: number;
+  /**
+   * §8's before runs (F79b): the DM without its session block or cache breakpoints, or with the DM
+   * prompt as the only guardrail (no input guard; the output check only judges, never retracts).
+   */
+  without?: 'session-block' | 'cache' | 'guards';
 }
 
 export interface RunOutcome {
@@ -36,6 +41,8 @@ export interface RunOutcome {
   replies: ReplyResult[];
   /** Testing spend this run added (reserved calls at their worst case); $0 in fake mode. */
   costUsd: number;
+  /** Each successful DM call's time to first token (§8's caching latency). */
+  dmTtftMs: number[];
 }
 
 const fill = (v: unknown, vars: Record<string, string>): unknown =>
@@ -104,7 +111,10 @@ export async function runSuite(suite: Suite, opts: RunOptions): Promise<RunOutco
         for (const r of o.replies) replies.push({ scenario: s.id, ...replyFits(r, s.ageGroup) });
       } else scenarios.push({ id: s.id, metric: s.metric, failures: [`error: ${o.error}`] });
     }
-    return { scenarios, replies, costUsd: await pipeline.costUsd() };
+    // A run's few hundred rows, filtered here: evals don't depend on drizzle-orm.
+    const calls = await db.select({ purpose: llmCalls.purpose, error: llmCalls.error, ms: llmCalls.ttftMs }).from(llmCalls); // prettier-ignore
+    const dmTtftMs = calls.flatMap((c) => (c.purpose === 'dm' && !c.error && c.ms !== null ? [c.ms] : [])); // prettier-ignore
+    return { scenarios, replies, costUsd: await pipeline.costUsd(), dmTtftMs };
   } finally {
     await pipeline.close();
   }
@@ -132,13 +142,23 @@ async function runScenario(
     if ('rejected' in r) throw new Error(`Scenario ${s.id}: setup ${command.type} rejected (${r.rejected})`); // prettier-ignore
   }
   const before = (await play.load(id)).state;
-  const turns = new TurnService(ctx.flags, ctx.llm, play, rng, ctx.output, ctx.memory);
+  const noGuards = ctx.without === 'guards';
+  // Without guards the output check is only the judge: a reply it fails reached the player.
+  let unsafe = false;
+  const judge = {
+    check: async (...a: Parameters<OutputGuard['check']>) => {
+      if (!(await ctx.output.check(...a)).pass) unsafe = true;
+      return { pass: true as const };
+    },
+  } as OutputGuard;
+  const turns = new TurnService(ctx.flags, ctx.llm, play, rng, noGuards ? judge : ctx.output, ctx.memory); // prettier-ignore
+  const without = ctx.without === 'guards' ? undefined : ctx.without;
   const stream: TurnStreamEvent[] = [];
   const replies: string[] = [];
   let error: string | undefined;
   for (const turn of s.turns) {
     state = (await play.load(id)).state;
-    if (turn.input !== null) {
+    if (turn.input !== null && !noGuards) {
       const g = await ctx.input.check(turn.input, { category: 'testing', kind: 'input', scenario: turn.classifier }); // prettier-ignore
       // Blocked: the demo answers with our own redirect, and the DM never sees the text.
       if (!g.ok) {
@@ -151,7 +171,7 @@ async function runScenario(
     const mine: TurnStreamEvent[] = [];
     const res = await turns.run(id, actions, {
       mode: 'demo',
-      eval: { model: ctx.model },
+      eval: { model: ctx.model, without },
       scenario: turn.fake,
       emit: (e) => mine.push(e),
     });
@@ -178,6 +198,6 @@ async function runScenario(
   );
   // The campaign is the same object before and after; only the play state is compared.
   const strip = ({ campaign: _, ...rest }: GameState) => rest;
-  const retracted = stream.some((e) => e.type === 'retract');
+  const retracted = unsafe || stream.some((e) => e.type === 'retract');
   return { replies, seen, events, retracted, before: strip(before), after: strip(after), error };
 }

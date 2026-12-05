@@ -53,6 +53,8 @@ export interface TurnContextInput {
   wrapUp?: boolean | 'last';
   /** This is the last turn the demo allows (§4.2 step 5): close the adventure now. */
   closing?: boolean;
+  /** Evals only (§8's before runs, F79b): leave out the session block, or every cache breakpoint. */
+  without?: 'session-block' | 'cache';
 }
 
 export type TurnContext = Pick<LlmRequest, 'system' | 'messages' | 'cacheThrough' | 'tools'> & {
@@ -198,16 +200,20 @@ export function buildTurnContext(input: TurnContextInput): TurnContext {
         ]
       : []),
   ].join('\n');
+  const cached = input.without !== 'cache';
+  const system = [
+    { text: dmCore.text, cache: true }, // bp 1 covers the tools and the DM core
+    { text: campaignBlock(state), cache: true }, // bp 2
+    ...(input.without === 'session-block'
+      ? []
+      : [{ text: sessionBlock(state, input.mode, input.strictness), cache: true }]), // bp 3
+    // bp 4 sits on the last raw round; with none yet, on this block.
+    { text: memoryBlock(input.memory ?? [], input.summary ?? null), cache: !rounds.length },
+  ];
   return {
     tools: DM_TOOLS,
     promptHash: dmCore.hash,
-    system: [
-      { text: dmCore.text, cache: true }, // bp 1 covers the tools and the DM core
-      { text: campaignBlock(state), cache: true }, // bp 2
-      { text: sessionBlock(state, input.mode, input.strictness), cache: true }, // bp 3
-      // bp 4 sits on the last raw round; with none yet, on this block.
-      { text: memoryBlock(input.memory ?? [], input.summary ?? null), cache: !rounds.length },
-    ],
+    system: cached ? system : system.map(({ text }) => ({ text })),
     messages: [
       ...rounds.flatMap((r) => [
         { role: 'user' as const, content: actionsText(r.actions) },
@@ -215,6 +221,6 @@ export function buildTurnContext(input: TurnContextInput): TurnContext {
       ]),
       { role: 'user' as const, content: now },
     ],
-    ...(rounds.length ? { cacheThrough: rounds.length * 2 - 1 } : {}),
+    ...(rounds.length && cached ? { cacheThrough: rounds.length * 2 - 1 } : {}),
   };
 }
