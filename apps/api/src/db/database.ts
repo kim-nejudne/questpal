@@ -37,12 +37,12 @@ export async function migrateLocked<D extends Db>(
  * in-process database for both (DECISIONS 24).
  */
 export async function openDatabase(
-  env: Pick<Env, 'DATABASE_URL' | 'DATABASE_URL_UNPOOLED'>,
+  env: Pick<Env, 'DATABASE_URL' | 'DATABASE_URL_UNPOOLED' | 'PGLITE_FLAGS_ON'>,
 ): Promise<Database> {
   if (env.DATABASE_URL.startsWith('pglite://')) {
     // Dev dependency, loaded only here: the production image has no PGlite (DECISIONS 24).
     const { openPglite } = await import('./pglite.js');
-    return openPglite(env.DATABASE_URL.slice('pglite://'.length));
+    return openPglite(env.DATABASE_URL.slice('pglite://'.length), env.PGLITE_FLAGS_ON?.split(','));
   }
 
   const direct = postgres(env.DATABASE_URL_UNPOOLED, { max: 1, onnotice: () => {} });

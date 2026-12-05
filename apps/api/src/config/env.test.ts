@@ -25,6 +25,15 @@ describe('loadEnv', () => {
     expect(env.ANTHROPIC_API_KEY_DEMO).toBeUndefined();
   });
 
+  it('takes PGLITE_FLAGS_ON as comma-separated flag names', () => {
+    expect(loadEnv({ ...valid, PGLITE_FLAGS_ON: 'demo_enabled' }).PGLITE_FLAGS_ON).toBe(
+      'demo_enabled',
+    );
+    expect(message({ ...valid, PGLITE_FLAGS_ON: 'demo_enabled; rm' })).toBe(
+      'Invalid environment: PGLITE_FLAGS_ON must be comma-separated flag names',
+    );
+  });
+
   it('accepts pglite://memory and pglite://<dir> database URLs', () => {
     expect(loadEnv({ ...valid, DATABASE_URL: 'pglite://memory' }).DATABASE_URL).toBe(
       'pglite://memory',

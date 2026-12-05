@@ -96,8 +96,21 @@ export class SpendService implements OnApplicationBootstrap, OnModuleDestroy {
     return (await this.spent(this.db, 'demo', this.now(), sessionId)).session;
   }
 
-  /** Spend in a category so far (reserved and settled), by cap period, as the caps count it. */
+  /**
+   * The category cap (lifetime, monthly or daily) that a charge of `usd` would pass now, without
+   * reserving: for showing "paused" before any call. `reserve()` still decides under its lock.
+   */
+  async categoryCapFor(
+    category: SpendCategory,
+    usd: number,
+  ): Promise<'lifetime' | 'monthly' | 'daily' | undefined> {
+    const spent = await this.spent(this.db, category, this.now());
+    // The same check reserve() makes, for a session that has spent nothing yet.
+    const cap = this.refusal(category, usd, { model: MODELS.sonnet, purpose: 'dm' }, spent);
+    return cap === 'lifetime' || cap === 'monthly' || cap === 'daily' ? cap : undefined;
+  }
 
+  /** Spend in a category so far (reserved and settled), by cap period, as the caps count it. */
   private async spent(
     q: Pick<Db, 'select'>,
     category: SpendCategory,

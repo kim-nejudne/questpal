@@ -1,11 +1,11 @@
 import { fixedRng } from '@questpal/rules';
-import { StartDemoSession, type DemoSessionView } from '@questpal/shared';
+import { StartDemoSession, type DemoOneShotCard, type DemoSessionView } from '@questpal/shared';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { count, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../create-app.js';
 import type { Database } from '../db/database.js';
-import { guestSessions, playthroughs } from '../db/schema.js';
+import { guestSessions, playthroughs, spendLedger } from '../db/schema.js';
 import { testDatabase } from '../db/test-db.js';
 import { FlagsService } from '../flags/flags.service.js';
 import { zodDto, ZodBodyPipe } from '../http/zod-body.pipe.js';
@@ -206,6 +206,72 @@ describe('demo sessions', () => {
     expect(res.status).toBe(404);
     expect(await res.json()).toMatchObject({ error: 'unknown_one_shot' });
     expect(await database.db.select({ n: count() }).from(guestSessions)).toEqual(before);
+  });
+});
+
+describe('theme pick', () => {
+  const list = () => fetch(`${base}/api/demo/one-shots`);
+
+  it('lists each demo one-shot with its skin and 4 heroes, public fields only', async () => {
+    const res = await list();
+    expect(res.status).toBe(200);
+    const cards = (await res.json()) as DemoOneShotCard[];
+    expect(cards).toHaveLength(1);
+    const [card] = cards;
+    expect(card).toMatchObject({
+      id: 'test-oneshot',
+      title: 'Test Trail',
+      hook: 'Walk from the village to the cave and find the lost cheese.',
+      skin: 'fantasy',
+    });
+    expect(card!.heroes.map((h) => h.archetype)).toEqual([
+      'protector',
+      'sharpshooter',
+      'trickster',
+      'brain',
+    ]);
+    expect(card!.heroes[0]).toEqual({
+      archetype: 'protector',
+      name: 'Knight',
+      description: 'Knight hero',
+      stats: { strong: 3, quick: 1, clever: 0 },
+      hp: 12,
+      move: { name: 'Move 0', description: expect.any(String) },
+    });
+    const raw = JSON.stringify(cards);
+    expect(raw).not.toMatch(/dmOnly|bigSecret|notes|startingGear|effect/);
+  });
+
+  it('paused (flag off) → 503 {paused: true}', async () => {
+    await app.get(FlagsService).set('demo_enabled', false);
+    const res = await list();
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({ paused: true });
+  });
+
+  it('a demo budget that cannot pay for one more call pauses the list and the start', async () => {
+    const before = await database.db.select({ n: count() }).from(guestSessions);
+    const [row] = await database.db
+      .insert(spendLedger)
+      .values({
+        category: 'demo',
+        amountUsd: 1.48, // the $1.50 daily cap minus less than one call
+        status: 'settled',
+        model: 'claude-sonnet-5-5',
+        purpose: 'dm',
+        createdAt: new Date(),
+      })
+      .returning({ id: spendLedger.reservationId });
+    try {
+      for (const res of [await list(), await post(body)]) {
+        expect(res.status).toBe(503);
+        expect(await res.json()).toEqual({ paused: true });
+      }
+      expect(await database.db.select({ n: count() }).from(guestSessions)).toEqual(before);
+    } finally {
+      await database.db.delete(spendLedger).where(eq(spendLedger.reservationId, row!.id));
+    }
+    expect((await list()).status).toBe(200);
   });
 });
 

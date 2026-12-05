@@ -34,6 +34,11 @@ const schema = z.object({
   TURNSTILE_SECRET_KEY: optional,
   NTFY_TOPIC: optional,
   EVAL_INGEST_TOKEN: optional,
+  // Dev and CI only: kill switches a pglite:// database starts with on (DECISIONS 49). Ignored on Postgres.
+  PGLITE_FLAGS_ON: z
+    .string()
+    .regex(/^[a-z_]+(,[a-z_]+)*$/, 'must be comma-separated flag names')
+    .optional(),
 });
 
 export type Env = z.infer<typeof schema>;

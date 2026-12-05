@@ -6,6 +6,7 @@ import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { openDatabase, type Database } from './database.js';
 import { flags } from './schema.js';
+import { openPglite } from './pglite.js';
 import { testDatabase } from './test-db.js';
 
 async function freePort(): Promise<number> {
@@ -38,6 +39,23 @@ describe('migrations on PGlite', () => {
       { key: 'family_enabled', value: false },
       { key: 'generation_enabled', value: false },
     ]);
+  });
+
+  it('turn on only the PGLITE_FLAGS_ON switches (dev and CI), refusing unknown names', async () => {
+    const dev = await openPglite('memory', ['demo_enabled']);
+    try {
+      const rows = await dev.db.select().from(flags).orderBy(flags.key);
+      expect(rows.map((r) => [r.key, r.value])).toEqual([
+        ['demo_enabled', true],
+        ['family_enabled', false],
+        ['generation_enabled', false],
+      ]);
+    } finally {
+      await dev.close();
+    }
+    await expect(openPglite('memory', ['demo_enabld'])).rejects.toThrow(
+      /unknown flags: demo_enabld/,
+    );
   });
 
   it('enable pgvector', async () => {

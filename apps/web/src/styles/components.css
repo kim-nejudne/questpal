@@ -120,6 +120,29 @@
   justify-content: center;
 }
 
+/* ── Text input (DESIGN.md `.field`) ── */
+.field {
+  min-height: 52px;
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-control);
+  border: 2px solid var(--color-border-strong);
+  background: var(--color-surface-sunken);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-base);
+}
+.field::placeholder {
+  color: var(--color-text-muted);
+}
+.field:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.field[aria-invalid='true'] {
+  border-color: var(--color-hp);
+}
+
 /* ── Panel, ornament ── */
 .panel {
   background: var(--color-surface);

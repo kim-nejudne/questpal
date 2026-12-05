@@ -66,13 +66,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F25 Landing page
 
-- [ ] F26 Theme and hero pick
-  - Spec: 4. Screens (4.1 Screen list, 4.2 Visitor); 9. Public demo (9.1 Experience)
-  - Depends: F25, F22
-  - Done when:
-    - `/demo` shows one card per available demo one-shot (each in its own skin, "~8 min"); `/demo/heroes` shows the 4 heroes, rename (≤20), reading level segmented control (default 9–10), the privacy line, and an xl "Start adventure" that creates the session and primes speech with an empty utterance
-    - Demo paused (flag off or capped) sends the visitor to `/demo/paused`
-  - Tests: playtest `demo-start` — pick theme, rename hero, change reading level, start; the API receives the choices
+- [x] F26 Theme and hero pick
 
 - [ ] F27 Demo play screen
   - Spec: 4. Screens (4.8 Look); 9. Public demo (9.1 Experience); 4. Screens (4.2 Visitor)

@@ -15,6 +15,7 @@ import {
   DemoTurn,
   SNACK_BREAK,
   StartDemoSession,
+  type DemoOneShotCard,
   type DemoRollResult,
   type DemoSessionView,
   type TurnStreamEvent,
@@ -61,6 +62,12 @@ export class DemoController {
     @Inject(DemoService) private readonly demo: DemoService,
     @Inject(GUEST_SECRET) private readonly secret: string,
   ) {}
+
+  /** Theme pick: the one-shots a visitor can start, with their heroes. 503 `{paused}` when paused. */
+  @Get('one-shots')
+  oneShots(): Promise<DemoOneShotCard[]> {
+    return this.demo.oneShots();
+  }
 
   @Post('sessions')
   async start(

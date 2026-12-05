@@ -16,7 +16,10 @@ import {
   DEMO_ONE_SHOT_IDS,
   DEMO_TURN_CAP,
   projectGame,
+  skinFor,
   SNACK_BREAK,
+  ThemeId,
+  type DemoOneShotCard,
   type DemoRollResult,
   type DemoSessionView,
   type DemoTurn,
@@ -64,15 +67,46 @@ export class DemoService {
     @Inject(SpendService) private readonly spend: SpendService,
   ) {}
 
+  /** Theme pick (`/demo`): each demo one-shot that exists here, public fields only (DECISIONS 49). */
+  // shortcut: no rate limit yet (one spend sum and ≤3 campaign reads a call); F32 limits demo routes.
+  async oneShots(): Promise<DemoOneShotCard[]> {
+    await this.refuseIfCapped();
+    const cards: DemoOneShotCard[] = [];
+    for (const id of DEMO_ONE_SHOT_IDS) {
+      const version = await this.demoVersion(id).catch((err: unknown) => {
+        if (err instanceof NotFoundException) return null;
+        throw err;
+      });
+      if (!version) continue;
+      const { meta, archetypes } = Campaign.parse(version.json);
+      const theme = ThemeId.safeParse(meta.themeId);
+      cards.push({
+        id,
+        title: meta.title,
+        hook: meta.summary.public,
+        skin: theme.success ? skinFor(theme.data) : 'fantasy',
+        heroes: archetypes.map((a) => ({
+          archetype: a.archetype,
+          name: a.themedName,
+          description: a.public.description,
+          stats: a.stats,
+          hp: a.hp,
+          move: { name: a.moves[0]!.name, description: a.moves[0]!.public.description },
+        })),
+      });
+    }
+    return cards;
+  }
+
   /**
    * Starts a session; returns its id (for the cookie) and its first view. Turnstile, the 3-a-day and
-   * ≤8-concurrent limits are F32's. SPEC-QUESTION: §4.2 also checks caps at start; here the first
-   * turn's reservation refuses instead, before any call is made (DECISIONS 45).
+   * ≤8-concurrent limits are F32's. A demo budget that can't pay for one call is paused (DECISIONS 49).
    */
   async start(
     body: StartDemoSession,
     userAgent: string | undefined,
   ): Promise<{ guestId: string; view: DemoSessionView }> {
+    await this.refuseIfCapped();
     const version = await this.demoVersion(body.oneShotId);
     const campaign = Campaign.parse(version.json);
     const companion = COMPANION_FOR[body.archetype];
@@ -350,6 +384,12 @@ export class DemoService {
     emit({ type: 'narration', text: CLOSING_SCENE });
     emit({ type: 'state', state: projectGame(state) });
     emit({ type: 'done', turnId, choices: [], next: { mode: 'party', heroIds: [] }, ended: true });
+  }
+
+  /** §4.2/§9.5: a demo budget (lifetime, month or day) that can't pay for one more call is paused. */
+  private async refuseIfCapped(): Promise<void> {
+    if (await this.spend.categoryCapFor('demo', CLOSING_RESERVE_USD))
+      throw new ServiceUnavailableException({ paused: true });
   }
 
   /** The newest version of an allowed, approved library one-shot (never chosen by status alone). */

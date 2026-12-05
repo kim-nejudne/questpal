@@ -2,8 +2,9 @@
 // the AI companion's archetype, and what restoring a session returns.
 import { z } from 'zod';
 import type { AgeGroupId } from './age-groups.js';
-import { ArchetypeId } from './campaign.js';
+import { ArchetypeId, type Stat } from './campaign.js';
 import type { PlayerGame } from './projection.js';
+import type { SkinId } from './themes.js';
 import type { TurnChoice } from './turn-events.js';
 
 /**
@@ -18,6 +19,25 @@ export const COMPANION_FOR: Record<ArchetypeId, ArchetypeId> = {
   sharpshooter: 'protector',
   trickster: 'protector',
   brain: 'protector',
+};
+
+/** A pre-made hero on `/demo/heroes`: public campaign fields only. */
+export type DemoHeroCard = {
+  archetype: ArchetypeId;
+  name: string; // the campaign's themedName, also the hero's name unless renamed
+  description: string;
+  stats: Record<Stat, number>;
+  hp: number;
+  move: { name: string; description: string }; // the first move
+};
+
+/** `GET /api/demo/one-shots`: one card per demo one-shot a visitor can start (DECISIONS 49). */
+export type DemoOneShotCard = {
+  id: string;
+  title: string;
+  hook: string; // meta.summary.public
+  skin: SkinId;
+  heroes: DemoHeroCard[];
 };
 
 export const HERO_NAME_MAX = 20;

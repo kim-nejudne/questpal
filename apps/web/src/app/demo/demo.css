@@ -1,0 +1,170 @@
+/* `/demo`, `/demo/heroes`, `/demo/paused` (DESIGN.md; no mock). One column, tokens only. */
+.demo-page {
+  max-width: 640px;
+  margin-inline: auto;
+  padding: var(--space-4) var(--space-4) var(--space-8);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+.demo-page a:not(.btn):focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.demo-page p {
+  margin: 0;
+}
+
+.demo-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: var(--font-display-weight);
+  font-size: calc(var(--text-xl) * var(--font-display-scale));
+  line-height: var(--leading-tight);
+}
+.demo-heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.demo-kicker,
+.demo-help,
+.demo-privacy {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+.demo-back,
+.demo-status a,
+.demo-links a,
+.demo-privacy a {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  min-height: var(--tap-min);
+  min-width: var(--tap-min);
+  display: inline-flex;
+  align-items: center;
+}
+.demo-back {
+  align-self: flex-start;
+}
+.demo-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+}
+.demo-status {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  color: var(--color-text-muted);
+}
+
+/* ── Theme cards: each card wears its own skin through data-skin. ── */
+.demo-themes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.demo-theme {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: var(--tap-xl);
+  padding: var(--space-5) var(--space-4);
+  border-radius: var(--radius-card);
+  border: 2px solid var(--color-border-strong);
+  background: var(--pattern-bg);
+  color: var(--color-text);
+  text-decoration: none;
+  box-shadow: var(--shadow-raise);
+}
+.demo-theme:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.demo-theme:active {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+.demo-theme-title {
+  font-family: var(--font-display);
+  font-weight: var(--font-display-weight);
+  font-size: calc(var(--text-xl) * var(--font-display-scale));
+  line-height: var(--leading-tight);
+  color: var(--color-accent);
+}
+.demo-theme-meta {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+/* ── Hero cards ── */
+.demo-heroes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.btn.demo-hero {
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3);
+}
+.demo-hero-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.demo-hero-name {
+  font-weight: var(--weight-bold);
+}
+.demo-hero-archetype,
+.demo-hero-stats,
+.demo-hero-move {
+  font-weight: var(--weight-regular);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-body);
+}
+.demo-hero[aria-pressed='true'] .demo-hero-name::after {
+  content: ' ✓';
+  color: var(--color-accent);
+}
+
+.demo-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.demo-field > label,
+.demo-field > span:first-child {
+  font-weight: var(--weight-bold);
+}
+.demo-help-error {
+  /* --color-hp, not DESIGN.md's --chip-hp-bg: that is ~2:1 as text on the dark page (DECISIONS 49). */
+  color: var(--color-hp);
+}
+.demo-stat {
+  white-space: nowrap;
+}
+.demo-page .segmented > .btn {
+  padding-inline: var(--space-2);
+  gap: var(--space-1);
+  white-space: nowrap;
+}
+/* The picked level carries a ✓ as well as the gold border, never color alone. */
+.demo-page .segmented > .btn[aria-pressed='true']::before {
+  content: '✓';
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .demo-theme:active {
+    transform: none;
+  }
+}

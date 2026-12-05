@@ -35,8 +35,56 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 - [ ] F24: run `pnpm dev`, open `http://<your machine's LAN IP>:3000/dev/components` on a real phone (iPhone Safari and an Android Chrome if you have one), switch Fantasy/Pirates and 100/125/150% · icons are the Noto set (not the phone's emoji), chips read well, the Pirata One title looks right, nothing scrolls sideways at 150%, and the text size survives a reload. Also confirm the Noto Emoji licensing choice in DECISIONS 47 (SVGs from the last Apache-2.0 commit, `41e31b1`)
 - [ ] F25: open https://questpal.kimnejudne.dev/ on your phone and on a laptop (1280 px wide) next to `docs/design/mocks/landing-phone.png` · same order and look (nav, ornament, title, gold Play the demo, clip, dark "How it's built" block, invite note, footer); the clip plays its 12 s scene and loops, the pause button stops it; on the laptop the column is centered and no wider than 640 px
 - [ ] F25: turn on Reduce Motion (iPhone: Settings → Accessibility → Motion; macOS: System Settings → Accessibility → Display) and reload `/` · the clip shows only its first paragraph with the round play button and does not move until you tap it
+- [ ] F26: run `pnpm dev`, open `http://<your machine's LAN IP>:3000/demo` on your iPhone (Safari) and an Android phone: tap Test Trail, pick a hero, type a name, pick a reading level, tap Start adventure · the cards and hero page look like the rest of the storybook screens (no mock exists, DESIGN.md "Screens"); the keyboard doesn't hide the name field; Start goes to `/demo/play` (a 404 until F27). Once F29 exists, read-aloud speaks the first reply without a "Tap to hear" hint on iPhone, which shows that the empty utterance primed speech
+- [ ] F26: read the privacy line on `/demo/heroes` ("No sign-up. We keep this adventure's story for 30 days, then delete it, and use no tracking cookies.") · it matches what you want to promise; F32 adds the IP hash, which may need a word here
 
 <!-- entries below, newest first -->
+
+## F26 — Theme and hero pick (2026-12-05)
+**What changed:**
+- API: `GET /api/demo/one-shots` (`DemoService.oneShots`, `DemoOneShotCard[]` in `@questpal/shared`).
+  - It lists each `DEMO_ONE_SHOT_IDS` slug that is an approved library campaign, with title, hook, skin and the 4 heroes (themed name, description, stats, HP, first move).
+  - It is a whitelist of public fields only.
+  - It answers 503 `{paused: true}` when `demo_enabled` is off, or when the demo's lifetime, monthly or daily cap can't pay one more call (`SpendService.categoryCapFor`, the same `refusal()` check, read-only). `POST /api/demo/sessions` now makes the same cap check, so a capped demo creates no session.
+- Web:
+  - `/demo` shows one full-width card per one-shot, each in its own `data-skin`, with "~8 min". It has loading, snack-break + Try again, and empty states.
+  - `/demo/heroes?oneShot=<id>` shows 4 hero toggle cards (Noto stand-in portraits, `Name · Archetype`, the stat line in words, the first move; ✓ on the picked one), the optional rename field (≤20, the shared name rule checked live), the reading-level segmented control (6–8 / 9–10 / 11–12, default 9–10, ✓ on the picked one), the privacy line with `/privacy`, and an xl "Start adventure".
+  - Start speaks an empty utterance inside the tap, POSTs the choices and goes to `/demo/play`. A 503 paused on either call goes to `/demo/paused`.
+  - `/demo/paused` is a stub ("The dragon is napping" and links); F38 builds the real page.
+  - `lib/demo-api.ts` holds the JSON helper. `.field` (DESIGN.md text input) is now in `components.css`.
+- Dev: `PGLITE_FLAGS_ON` (optional, comma-separated flag names, `pglite://` only, unknown names refused) turns kill switches on at start-up. `apps/api/dev.env` sets `demo_enabled`, so `pnpm dev`/`pnpm start` and CI's playtest have the demo on. It is in `.env.example` as dev-only.
+- Tests:
+  - `demo-session.test.ts` (+3): the list's shape and that no `dmOnly`/notes/gear/effect leaks; the flag off → 503; a nearly spent daily budget → 503 on the list and the start, with no session made.
+  - `migrate.test.ts` (+1): `PGLITE_FLAGS_ON` turns on only the named switch and refuses unknown names. `env.test.ts` (+1): its format.
+  - Playtest `demo-start` (also in CI): pick the theme (card skin, "~8 min"), pick Ranger, a rejected "R2" then "Wren", 6–8, then Start. It checks the POST body is exactly `{oneShotId, archetype: 'sharpshooter', ageGroup: '6-8', name: 'Wren'}`, the 201, speech primed with an empty utterance, and that `GET /api/demo/session` restores Wren the Sharpshooter. It also covers 48 px targets, no horizontal scroll and no console errors at 390×844 and at 360×640 @150%, and a routed 503 on the list and on the start → `/demo/paused`.
+
+**Decisions:** DECISIONS 49 covers:
+- the list endpoint and its fields
+- the best-effort cap check at start
+- the paused redirect and the stub page
+- the hero card content and the default pick
+- name validation
+- priming speech
+- skins (sci-fi falls back to fantasy until F51)
+- `PGLITE_FLAGS_ON`
+- the error color: `--color-hp`, not DESIGN.md's `--chip-hp-bg`, which is ~2:1 as text
+- the ✓ cues
+
+**New dependencies:** none
+
+**Notes for next session:**
+- F27 (`/demo/play`): the session already exists when the visitor arrives (cookie on `/api`). Start with `GET /api/demo/session`; a 404 `no_session` should go back to `/demo`. Reuse `lib/demo-api.ts` (`demoApi`, `isPaused`, `PAUSED_PATH`) and `.field` for the text box. The hero page sets `<html data-skin>` only while it is open, so `/demo/play` must set the skin itself (fantasy for now; the session view has no skin yet, so add one or reuse the one-shots list).
+- F32: put Turnstile and the rate limits on `GET /api/demo/one-shots` too, which is public and unthrottled. Its error states need a message for 429 (the hero page shows the snack-break line for anything that isn't 201, paused or a rejected name).
+- F38 replaces the `/demo/paused` stub. `/privacy` is linked from the hero page and is still a 404.
+- Review: spec-checker, engine/spend, kid-safety and UI all passed with fixes, all applied:
+  - paperwork; the misplaced doc comment
+  - `categoryCapFor` reuses `refusal()`; the unthrottled-route shortcut note
+  - the skin reset when leaving the hero page
+  - error text contrast + icon; the ✓ on the reading level; nowrap stats; the reading level fits at 360 px @150%
+  
+  Left as is: muted 16 px secondary lines (DESIGN.md's secondary size), a layout jump from the loading line to the form, the `/lab` link label (matches the landing footer).
+
+**How to try it:** `pnpm dev`, then http://localhost:3000/demo at 390×844 and 360×640 (devtools). `pnpm exec vitest run apps/api/src/demo apps/api/src/db apps/api/src/config`. `pnpm build && pnpm start`, then `pnpm playtest demo-start`.
 
 ## F25 — Landing page (2026-12-05)
 **What changed:**
