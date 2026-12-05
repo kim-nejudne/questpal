@@ -119,17 +119,17 @@ describe('spend thresholds', () => {
 describe('error spikes', () => {
   const minutes = (n: number) => (clock = new Date(clock.getTime() + n * 60_000));
 
-  it(`${ERROR_SPIKE.count} LLM errors inside 10 minutes alert once, then not again for an hour`, () => {
+  it(`${ERROR_SPIKE.count} API errors inside 5 minutes alert once, then not again for an hour`, () => {
     for (let i = 0; i < 4; i++) {
       alerts.llmError('demo', 'api_529');
-      minutes(2);
+      minutes(1);
     }
     expect(alerts.sent).toEqual([]);
     alerts.llmError('family', 'timeout');
     expect(alerts.sent).toEqual([
       {
         title: 'QuestPal error spike',
-        body: '5 LLM call errors in 10 minutes: demo api_529 x4, family timeout x1',
+        body: '5 API errors in 5 minutes: demo api_529 x4, family timeout x1',
       },
     ]);
     alerts.llmError('demo', 'api_529');
@@ -141,6 +141,19 @@ describe('error spikes', () => {
     expect(alerts.sent).toHaveLength(1);
     alerts.llmError('demo', 'api_529');
     expect(alerts.sent).toHaveLength(2);
+  });
+
+  it('HTTP 5xx answers count with failed LLM calls, by status only', () => {
+    for (let i = 0; i < 3; i++) alerts.llmError('demo', 'api_529');
+    alerts.httpError(500);
+    expect(alerts.sent).toEqual([]);
+    alerts.httpError(504);
+    expect(alerts.sent).toEqual([
+      {
+        title: 'QuestPal error spike',
+        body: '5 API errors in 5 minutes: demo api_529 x3, http 500 x1, http 504 x1',
+      },
+    ]);
   });
 
   it('errors spread wider than the window never make a spike', () => {

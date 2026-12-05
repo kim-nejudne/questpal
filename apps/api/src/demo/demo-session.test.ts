@@ -339,10 +339,11 @@ describe('guest cookie and body pipe', () => {
     expect(readPlays(undefined, secret, '2026-12-05')).toBe(0);
   });
 
-  it('refuses a @Body() without a schema and passes other params through', () => {
+  it('refuses a @Body() or @Query() without a schema and passes other params through', () => {
     const pipe = new ZodBodyPipe();
     expect(() => pipe.transform({}, { type: 'body', metatype: Object })).toThrow(/zodDto/);
-    expect(pipe.transform('x', { type: 'query' })).toBe('x');
+    expect(() => pipe.transform({}, { type: 'query', metatype: Object })).toThrow(/zodDto/);
+    expect(pipe.transform('x', { type: 'param' })).toBe('x');
     const Dto = zodDto(StartDemoSession);
     expect(pipe.transform({ ...body, name: ' Pip ' }, { type: 'body', metatype: Dto })).toEqual({
       ...body,

@@ -30,6 +30,10 @@ export default async function invite(h: Harness): Promise<void> {
         spend: [],
         demoToday: { sessions: 0, completions: 0, flags: 0 },
         flags: { demo_enabled: false, family_enabled: false, generation_enabled: false },
+        cache: [
+          { window: '1h', calls: 0, rate: null },
+          { window: '24h', calls: 0, rate: null },
+        ],
       },
     }),
   );
@@ -37,7 +41,9 @@ export default async function invite(h: Harness): Promise<void> {
   await admin.route('**/api/admin/families', (r) =>
     r.fulfill({ json: [{ id: 'f1', name: 'ann', members: ['ann@example.test'] }] }),
   );
+  await admin.route('**/api/admin/generation-runs', (r) => r.fulfill({ json: [] }));
   await admin.route('**/api/admin/invites', (r) => {
+    if (r.request().method() === 'GET') return r.fulfill({ json: [] });
     sent = r.request().postDataJSON();
     const familyId = (sent as { familyId?: string }).familyId ?? null;
     const expiresAt = new Date(Date.now() + 7 * 864e5).toISOString();

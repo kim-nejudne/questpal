@@ -5,6 +5,7 @@ import {
   Body,
   ConflictException,
   Controller,
+  Delete,
   Get,
   GoneException,
   Header,
@@ -12,6 +13,8 @@ import {
   Inject,
   Injectable,
   NotFoundException,
+  Param,
+  ParseUUIDPipe,
   Post,
 } from '@nestjs/common';
 import {
@@ -20,8 +23,9 @@ import {
   RedeemInvite,
   type AdminFamily,
   type AdminInvite,
+  type AdminInviteRow,
 } from '@questpal/shared';
-import { and, asc, eq, gt, isNull } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, isNull } from 'drizzle-orm';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { CLOCK, type Clock } from '../clock.js';
 import type { Db } from '../db/database.js';
@@ -131,6 +135,39 @@ export class InvitesService {
     }
     return [...byId.values()];
   }
+
+  /** Every invite, newest first; a second-parent invite names its family by its parents' emails. */
+  async list(): Promise<AdminInviteRow[]> {
+    const [rows, all] = await Promise.all([
+      this.db.select().from(invites).orderBy(desc(invites.createdAt), desc(invites.id)),
+      this.families(),
+    ]);
+    const now = this.now().getTime();
+    const byId = new Map(all.map((f) => [f.id, f]));
+    return rows.map((r) => ({
+      id: r.id,
+      family: r.familyId ? { id: r.familyId, members: byId.get(r.familyId)?.members ?? [] } : null,
+      createdAt: r.createdAt.toISOString(),
+      expiresAt: r.expiresAt.toISOString(),
+      usedAt: r.usedAt?.toISOString() ?? null,
+      status: r.usedAt ? 'used' : r.expiresAt.getTime() > now ? 'pending' : 'expired',
+    }));
+  }
+
+  /**
+   * Deletes an unused invite, so its link answers `invite_dead`. A used one is 409: its account
+   * exists and is removed by deleting the family, not here.
+   */
+  async revoke(id: string): Promise<void> {
+    const [gone] = await this.db
+      .delete(invites)
+      .where(and(eq(invites.id, id), isNull(invites.usedAt)))
+      .returning({ id: invites.id });
+    if (gone) return;
+    const [used] = await this.db.select({ id: invites.id }).from(invites).where(eq(invites.id, id));
+    if (used) throw new ConflictException({ error: 'invite_used' });
+    throw new NotFoundException();
+  }
 }
 
 /** `/api/invites/redeem`: public; the token is the credential (32 random bytes). */
@@ -158,6 +195,19 @@ export class AdminInvitesController {
   @Header('Cache-Control', 'private, no-store')
   create(@Body() body: CreateInviteBody): Promise<AdminInvite> {
     return this.invitesService.create(String(this.auth.options.baseURL), body.familyId);
+  }
+
+  @Get('invites')
+  @Header('Cache-Control', 'private, no-store')
+  list(): Promise<AdminInviteRow[]> {
+    return this.invitesService.list();
+  }
+
+  @Delete('invites/:id')
+  @HttpCode(204)
+  @Header('Cache-Control', 'private, no-store')
+  revoke(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
+    return this.invitesService.revoke(id);
   }
 
   @Get('families')

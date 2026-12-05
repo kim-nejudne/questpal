@@ -10,6 +10,8 @@ import type { ApiReply } from '../../lib/demo-api';
 import { usd } from '../demo/end/end-card';
 import { Invites } from './invites';
 import { ReplayExport } from './replay-export';
+import { GenerationRuns } from './runs';
+import { Traces } from './traces';
 
 const SWITCHES: { key: FlagKey; label: string }[] = [
   { key: 'demo_enabled', label: 'Demo' },
@@ -123,6 +125,8 @@ export function AdminPanel() {
         onToggle={toggle}
         onRefresh={reload}
       />
+      <Traces />
+      <GenerationRuns />
       <Invites />
       <ReplayExport />
     </>
@@ -231,6 +235,24 @@ export function AdminBody({
             <span className="admin-down">Not reachable</span>
           )}
         </p>
+      </section>
+
+      <section className="insp admin-card" aria-labelledby="admin-cache">
+        <h2 id="admin-cache" className="label">
+          Prompt cache
+        </h2>
+        <dl className="admin-stats">
+          {overview.cache.map(({ window, calls, rate }) => (
+            <div key={window}>
+              <dt className="label">{window === '1h' ? 'Last hour' : 'Last 24 hours'}</dt>
+              <dd>{rate === null ? 'No calls yet' : `${Math.round(rate * 100)}%`}</dd>
+              <dd>
+                {calls} {calls === 1 ? 'call' : 'calls'}
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <p className="admin-note">Input tokens read from the cache, of all input tokens.</p>
       </section>
 
       <Button

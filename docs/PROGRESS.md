@@ -126,8 +126,43 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 - [ ] F77: restore drill: in Neon create branch `restore-drill` and on it a database `restore`; `rclone copy questpal-crypt:questpal-<date>.sql.gz /tmp/` and pipe it through `zcat` into `/usr/lib/postgresql/17/bin/psql -v ON_ERROR_STOP=1 "<that branch's direct URL>/restore"` · no errors; `select count(*)` on `families`, `playthroughs` and `events` match production; then delete the branch
 - [ ] F77: set `BACKUP_REMOTE=b2:<bucket>` for one run of `/usr/local/sbin/questpal-backup` · exit 1 and an ntfy "QuestPal backup failed" saying it could not confirm a crypt remote; then put `questpal-crypt:` back
 - [ ] F77: after the deploy, open https://questpal.kimnejudne.dev/privacy · "Who else handles the data" lists Backblaze B2 with the encrypted 7-day copy
+- [ ] F78: at uptimerobot.com add an HTTP(s) monitor, URL `https://questpal.kimnejudne.dev/api/health`, interval 5 minutes, with an alert contact (email, or ntfy through a webhook to `https://ntfy.sh/<your topic>`); then pause the API container for 10 minutes or point a second test monitor at `https://questpal.kimnejudne.dev/api/health-nope` · the monitor shows Up; a "down" alert arrives within ~10 minutes; delete the test monitor
+- [ ] F78: after the deploy, on your phone open https://questpal.kimnejudne.dev/admin signed in · Prompt cache shows a percentage after some play; Trace search with Error `any` lists failed calls (if any), and a turn id from the demo's 🔧 panel finds its calls; Generation runs lists `/admin/generate` runs; Sent invites lists your invites and Revoke on a waiting one makes its link say it expired or was already used
 
 <!-- entries below, newest first -->
+
+## F78 — Admin traces, invites and monitoring (2026-12-06)
+**What changed:**
+- **API** (all under `/api/admin`, so AdminGuard; `private, no-store`):
+  - `GET traces?turn=&session=&category=&error=` (`admin.module.ts`): the newest 50 `llm_calls` rows matching every filter. `session` = a guest session or a playthrough (its turns' calls plus calls only the ledger's `session_id` links, e.g. a blocked input's classifier); `error` = a code or `any`. Rows carry ids, tokens, cost, timings, stop reason, error code, rejection and verdict codes, a fact count and **tool names only** (never arguments).
+  - `GET generation-runs`: the newest 20 runs (library and family): status, cost, step count, last step's error code.
+  - `GET invites` / `DELETE invites/:id` (`auth/invites.ts`): every invite as pending/used/expired (no hashes); revoke deletes an unused one (its link then answers `invite_dead`), 409 `invite_used`, 404 unknown.
+  - The overview gains `cache`: cache-read over all input tokens, last hour and 24 h (one query).
+  - `ZodBodyPipe` now also parses a whole `@Query()` with its `zodDto` (400 `invalid_query`), failing loudly on one without a schema.
+- **Error spike** (`alert.service.ts`, `create-app.ts`): ≥5 API errors in 5 minutes (was 10, LLM only): failed LLM calls plus unexpected HTTP 5xx (a `finish` hook; label `http <status>`, never the path). 503 isn't counted: paused switches and snack breaks are deliberate.
+- **Web** `/admin`: Prompt cache card (Last hour / Last 24 hours, "No calls yet"); Trace search form (Turn id, Session id, Category, Error) with result cards (✓ OK or Failed in words, numbers, codes, tool names, ids); Generation runs list; Sent invites under Parent invites with Loading, states and Revoke → an inline confirm in the HP chip colors (focus to the warning, back on Cancel); a 404 says it was already gone.
+- Shared: `TraceSearch`, `TRACE_LIMIT`, `AdminTrace`, `AdminRunRow`, `AdminInviteRow`, `AdminOverview.cache`.
+
+**Tests:**
+- `apps/api/src/admin/admin-traces.test.ts` (8, HTTP + PGlite): **only admins** (401/403 on all four routes); **search filters** by turn, session (guest via turns and ledger; playthrough), category, `error=any` and a code, combined; tool names without arguments; malformed, unknown and repeated filters 400; runs; the cache rate's exact 1 h and 24 h numbers; invites listed with state, revoke 409/403 cross-origin/204/404/400, the revoked link 410; expired; 5 real 500s send the spike alert and six paused 503s don't.
+- `alerts.test.ts`: the 5-minute spike; HTTP 5xx counted with LLM errors by status only.
+- `demo-session.test.ts`: the pipe test now says a `@Query()` without a schema throws (it used to pass through); a param still passes.
+- Web: `traces.test.tsx` (fields, a trace's numbers and codes, OK/Failed, runs, Loading), `admin-panel.test.tsx` (+1 cache), `invites.test.tsx` (+1 sent list and Revoke only on a waiting one, Loading).
+- Playtests (against `pnpm --filter ./apps/web start`, dev API on :3001): `admin` (cache rate, search by category and error, the 400 hint, runs, Revoke → confirm → Cancel returns focus → Yes, revoke, 48 px targets, no sideways scroll), `invite`, `a11y` pass. `invite` failed once in three runs without a kept log; it passed twice after.
+- Verify: format, lint, typecheck, 1128 unit tests, build.
+
+**Decisions:** DECISIONS 98 (search semantics, tool names only, revoke, cache rate, the spike's 5 minutes and HTTP 5xx, no 503); row 40 marked amended.
+
+**New dependencies:** none
+
+**Notes for next session:**
+- The spike counter is still in memory per instance; Backlog has the `created_at` index, split counters and trace-row markup.
+- The `pnpm dev` (Turbopack) server failed to resolve `packages/shared` `.js` imports this session; the production build ran fine.
+
+**How to try it:**
+- Run `pnpm exec vitest run apps/api/src/admin/admin-traces.test.ts apps/api/src/alerts/alerts.test.ts apps/web/src/app/admin`.
+- Run `pnpm build`, then `pnpm --filter ./apps/web start` (and `pnpm --filter ./apps/api dev`), then `PLAYTEST_URL=http://localhost:3000 pnpm playtest admin`. Screenshots are in `.playtest/admin/`.
+- Live: Kim checks F78.
 
 ## F77 — Backups to B2 (2026-12-06)
 **What changed:**

@@ -18,8 +18,9 @@ export interface Alert {
 
 export type SpendPeriod = 'lifetime' | 'monthly' | 'daily';
 export const SPEND_THRESHOLDS = [50, 80, 100] as const;
-// SPEC-QUESTION: DECISIONS 40. An error spike is this many failed LLM calls inside the window.
-export const ERROR_SPIKE = { count: 5, windowMs: 10 * 60_000, cooldownMs: 60 * 60_000 };
+// SPEC-QUESTION: DECISIONS 40, 98. An error spike is this many API errors (failed LLM calls and
+// HTTP 5xx answers) inside the window.
+export const ERROR_SPIKE = { count: 5, windowMs: 5 * 60_000, cooldownMs: 60 * 60_000 };
 
 const usd = (n: number) => `$${n.toFixed(2)}`;
 
@@ -113,11 +114,21 @@ export class AlertService {
     );
   }
 
-  /** Counts a failed LLM call; at ERROR_SPIKE.count inside the window, alerts (then not for an hour). */
+  /** Counts a failed LLM call toward an error spike. */
   llmError(category: SpendCategory, code: string): void {
+    this.apiErrorAt(`${category} ${code}`);
+  }
+
+  /** Counts an HTTP 5xx answer toward an error spike: the status only, never the path. */
+  httpError(status: number): void {
+    this.apiErrorAt(`http ${status}`);
+  }
+
+  /** At ERROR_SPIKE.count errors inside the window, alerts (then not for an hour). */
+  private apiErrorAt(label: string): void {
     const at = this.now().getTime();
     this.errors = this.errors.filter((e) => e.at > at - ERROR_SPIKE.windowMs);
-    this.errors.push({ at, label: `${category} ${code}` });
+    this.errors.push({ at, label });
     if (this.errors.length < ERROR_SPIKE.count || at - this.lastSpikeAt < ERROR_SPIKE.cooldownMs)
       return;
     this.lastSpikeAt = at;
@@ -125,7 +136,7 @@ export class AlertService {
     for (const e of this.errors) counts.set(e.label, (counts.get(e.label) ?? 0) + 1);
     this.send({
       title: 'QuestPal error spike',
-      body: `${this.errors.length} LLM call errors in ${ERROR_SPIKE.windowMs / 60_000} minutes: ${[
+      body: `${this.errors.length} API errors in ${ERROR_SPIKE.windowMs / 60_000} minutes: ${[
         ...counts,
       ]
         .map(([label, n]) => `${label} x${n}`)

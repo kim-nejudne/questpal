@@ -2,7 +2,8 @@ import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule, type DemoConfig } from './app.module.js';
-import type { AlertConfig } from './alerts/alert.service.js';
+import type { ServerResponse } from 'node:http';
+import { AlertService, type AlertConfig } from './alerts/alert.service.js';
 import type { AuthConfig } from './auth/auth.js';
 import type { Database } from './db/database.js';
 import type { LlmConfig } from './llm/llm.service.js';
@@ -42,6 +43,15 @@ export async function createApp(
   // req.ip is the address two hops back: Vercel's rewrite, then nginx (spec §9.3 Client IP).
   app.set('trust proxy', 2);
   app.useGlobalPipes(new ZodBodyPipe());
+  // Unexpected 5xx answers count toward the error-spike alert (spec §7.11, DECISIONS 98). Not 503:
+  // that is a deliberate state (a paused switch, a snack break whose LLM errors already counted).
+  const alerts = app.get(AlertService);
+  app.use((_req: unknown, res: ServerResponse, next: () => void) => {
+    res.on('finish', () => {
+      if (res.statusCode >= 500 && res.statusCode !== 503) alerts.httpError(res.statusCode);
+    });
+    next();
+  });
   // The table and seat streams are the only routes a browser reaches on the API host directly
   // (EventSource withCredentials, §7.13): CORS for WEB_ORIGIN there, and nowhere else.
   const webOrigin = options.auth?.webOrigin ?? 'http://localhost:3000';

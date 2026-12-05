@@ -86,6 +86,11 @@
   font-size: var(--text-lg);
   font-weight: var(--weight-bold);
 }
+/* A second line under a number (the cache's call count) stays small. */
+.admin-stats dd + dd {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+}
 .admin-db {
   display: flex;
   align-items: center;
@@ -219,4 +224,26 @@
 .admin-invite .btn,
 .admin-invites > .btn {
   font-family: var(--font-body);
+}
+
+/* F78: form labels in the body face (mono is for data), a gap above the sent list, and Revoke's
+   confirm in the HP chip colors (DESIGN.md: destructive actions). */
+.admin-fields label {
+  font-family: var(--font-body);
+}
+.admin-subhead {
+  margin: var(--space-4) 0 0;
+}
+.admin-page .btn-delete {
+  background: var(--chip-hp-bg);
+  color: var(--chip-hp-fg);
+  border-color: var(--chip-hp-fg);
+  font-family: var(--font-body);
+}
+.admin-confirm p:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.admin-card .admin-message {
+  min-height: 2lh;
 }

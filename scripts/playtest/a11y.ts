@@ -43,10 +43,12 @@ type Route = {
 
 const overview = (page: Page) =>
   Promise.all([
-    page.route('**/api/admin/overview', (r) => r.fulfill({ json: { spend: [{ category: 'demo', caps: [{ period: 'daily', spentUsd: 0.4, capUsd: 1.5 }] }], demoToday: { sessions: 5, completions: 3, flags: 1 }, flags: { demo_enabled: true, family_enabled: false, generation_enabled: false } } })), // prettier-ignore
+    page.route('**/api/admin/overview', (r) => r.fulfill({ json: { spend: [{ category: 'demo', caps: [{ period: 'daily', spentUsd: 0.4, capUsd: 1.5 }] }], demoToday: { sessions: 5, completions: 3, flags: 1 }, flags: { demo_enabled: true, family_enabled: false, generation_enabled: false }, cache: [{ window: '1h', calls: 3, rate: 0.47 }, { window: '24h', calls: 40, rate: 0.62 }] } })), // prettier-ignore
     page.route('**/api/admin/demo-sessions', (r) => r.fulfill({ json: [] })),
     page.route('**/api/admin/families', (r) => r.fulfill({ json: [{ id: 'f1', name: 'ann', members: ['ann@example.test'] }] })), // prettier-ignore
     page.route('**/api/admin/me', (r) => r.fulfill({ json: { email: 'kim@example.test' } })),
+    page.route('**/api/admin/generation-runs', (r) => r.fulfill({ json: [{ id: 'r1', category: 'reserve', status: 'stored', costUsd: 0.5, createdAt: '2026-12-06T12:00:00Z', finishedAt: '2026-12-06T12:05:00Z', steps: 8, error: null }] })), // prettier-ignore
+    page.route('**/api/admin/invites', (r) => r.fulfill({ json: [{ id: 'i1', family: null, createdAt: '2026-12-05T12:00:00Z', expiresAt: '2099-12-12T12:00:00Z', usedAt: null, status: 'pending' }] })), // prettier-ignore
   ]);
 
 const ROUTES: Route[] = [

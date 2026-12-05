@@ -208,13 +208,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F77 Backups to B2
 
-- [ ] F78 Admin traces, invites and monitoring
-  - Spec: 7. AI engineering (7.11 Observability); 9. Public demo (9.5 Kill switch and fallback)
-  - Depends: F53, F49
-  - Done when:
-    - `/admin`: trace search (by turn, session, category, error), generation runs, invites list and revoke, live cache hit rate; error-spike alert (≥5 API errors in 5 minutes)
-    - Kim check: add an UptimeRobot monitor on `https://questpal.kimnejudne.dev/api/health` every 5 minutes with ntfy or email alerts
-  - Tests: `admin-traces.test.ts` — search filters; only admins
+- [x] F78 Admin traces, invites and monitoring
 
 ## M15 — Results and ship
 
@@ -248,7 +242,10 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 ## Backlog
 
-- F76: a DM call whose turn row was never written keeps its `tool_calls` after a hard delete (nothing links it to the family). Add a nullable `playthrough_id` to `llm_calls` and clear by it.
+- F78: `llm_calls` has no index on `created_at` alone (only `(category, created_at)`), so `/admin`'s cache rate and an unfiltered trace search scan the table once it grows; add `llm_calls_created_idx` (additive) when it does.
+- F78: the error-spike counter is shared by LLM errors and HTTP 5xx with one hour of quiet after an alert, so a second, different spike inside that hour is silent; split counters per source if that bites.
+- F78: trace rows are `·`-joined spans; a `<dl>` per row would read better with a screen reader. Admin dates use the browser locale.
+ keeps its `tool_calls` after a hard delete (nothing links it to the family). Add a nullable `playthrough_id` to `llm_calls` and clear by it.
 - F76: the export's 1-a-minute limit lives in memory; move it to the database if the API ever runs more than one container.
 - F76: transcripts page polish: chips (icon + number) for hero HP, gold and tokens and an icon on each flag line; `en-US` dates across the family screens.
 - Accessibility playtest (F75 review): check the Tab order against the visual order and that focus can't get trapped; run the 150% text pass at 360×640 and on the tablet too; drop the per-screen `:focus-visible` rules that now repeat the base ring (`landing.css`, `demo.css`, `family.css`, `play.css`)
@@ -260,7 +257,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 - Spotlight eval (F62): turn on the DM suite's two `spotlight` cases (`evals/suites/dm.json`, skipped since F41) with §8's turn-share assertion (max/min rounds acted over 10 rounds of a scripted 2-player party). Needs the runner to play per-hero actions and read `tables.spotlight_counts`-style counts (DECISIONS 63, 82)
 - Join limiter (F57): key IPv6 addresses by their /64 and keep the count in Postgres under the salted IP hash, so a restart or a second container doesn't reset it (DECISIONS 77)
 - Generation (F46 review): two identical admin requests at once both run L2–L3; caps hold. Families have one run at a time since F72 (DECISIONS 92); see F49's single-flight item for `/admin/generate`
-- Invites (F53 review): a revoke button and a list of pending invites on `/admin`; `invites` rows (hashes only) aren't in the retention job; `POST /api/invites/redeem` has no per-IP limiter (dead tokens are cheap, a live one is single use)
+- Invites (F53 review): `invites` rows (hashes only) aren't in the retention job; `POST /api/invites/redeem` has no per-IP limiter (dead tokens are cheap, a live one is single use)
 - Generation (F46 review): a step that ends in `timeout`/`connection` records `costUsd: 0` while the ledger still holds its reservation (swept at the worst case), so `generation_runs.cost_usd` can read low; the ledger is the truth
 - `pnpm dev` (seen F44, earlier too): Turbopack can't resolve `packages/shared/src/index.ts`'s `./x.js` re-exports, so every page answers 500 in dev; `pnpm start` works. Try `turbopack.resolveExtensions`/`extensionAlias` or `transpilePackages` in `apps/web/next.config.ts`
 - Autopilot morning report (F43, Kim: sessions may not edit `scripts/autopilot.sh`): list failed `evals.yml` runs since the last report, as §11.3 says (today they show only in the Actions tab)

@@ -17,6 +17,10 @@ const overview: AdminOverview = {
   ],
   demoToday: { sessions: 7, completions: 4, flags: 2 },
   flags: { demo_enabled: true, family_enabled: false, generation_enabled: false },
+  cache: [
+    { window: '1h', calls: 3, rate: 700 / 1500 },
+    { window: '24h', calls: 0, rate: null },
+  ],
 };
 
 describe('/admin', () => {
@@ -54,5 +58,11 @@ describe('/admin', () => {
     expect(renderToStaticMarkup(<AdminBody overview={overview} db={false} />)).toContain(
       'Not reachable',
     );
+  });
+
+  it('the live cache hit rate over the last hour and day, saying so when there were no calls', () => {
+    const html = renderToStaticMarkup(<AdminBody overview={overview} db />);
+    expect(html).toContain('>Last hour</dt><dd>47%</dd><dd>3 calls</dd>');
+    expect(html).toContain('>Last 24 hours</dt><dd>No calls yet</dd><dd>0 calls</dd>');
   });
 });
