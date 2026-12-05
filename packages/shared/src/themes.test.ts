@@ -58,10 +58,10 @@ describe('skinFor', () => {
     expect(skinFor('scifi')).toBe('scifi');
   });
 
-  it('maps every launch theme to its nearest base skin', () => {
-    for (const id of ThemeId.options) expect(skinFor(id)).toBe(THEMES[id].skin);
-    expect(skinFor('underwater')).toBe('pirates');
-    expect(skinFor('space-station')).toBe('scifi');
+  it('gives every launch theme its own skin, and lists no skin without a theme', () => {
+    const launch = ThemeId.options.filter((id) => id !== 'other');
+    for (const id of launch) expect(skinFor(id)).toBe(id);
+    expect([...SKIN_IDS].sort()).toEqual([...launch].sort());
   });
 
   it.each([
@@ -69,6 +69,9 @@ describe('skinFor', () => {
     ['Robots on a moon base with lasers', 'scifi'],
     ['A unicorn kingdom with a friendly dragon', 'fantasy'],
     ['MAGIC SCHOOL for young witches', 'fantasy'],
+    ['Spooky ghosts in a haunted mansion', 'haunted-house'],
+    ['A dinosaur egg near the volcano', 'dinosaurs'],
+    ['Hackers in a neon city', 'cyberpunk'],
   ] as const)('maps the custom theme "%s" to %s', (text, skin) => {
     expect(skinFor('other', text)).toBe(skin);
   });
@@ -76,8 +79,8 @@ describe('skinFor', () => {
   it.each([
     ['Start a bakery this season', 'fantasy'],
     ['A treasure search', 'pirates'],
-    ['Seasons of starfish', 'pirates'],
-    ['A supermarket spaceship', 'scifi'],
+    ['Seasons of starfish', 'underwater'],
+    ['A supermarket spaceship', 'space-station'],
   ] as const)('matches whole words, not word starts, in "%s"', (text, skin) => {
     expect(skinFor('other', text)).toBe(skin);
   });

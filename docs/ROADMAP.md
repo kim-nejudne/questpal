@@ -200,13 +200,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 ## M14 — Polish and operations
 
-- [ ] F74 Remaining theme skins
-  - Spec: 4. Screens (4.8 Look); 10. Safety and privacy (10.1 Content policy)
-  - Depends: F51
-  - Done when:
-    - Skins for post-apocalyptic, cyberpunk, dinosaurs, superheroes, underwater, space station and haunted house in the same token names, each passing the contrast check with 0 failures; themes map to their own skin
-    - Kim check: the seven skins on a phone
-  - Tests: `contrast.test.ts` covers all ten
+- [x] F74 Remaining theme skins
 
 - [ ] F75 Accessibility pass
   - Spec: 4. Screens (4.8 Look); 2. Users (2.3 Devices)

@@ -114,8 +114,37 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
   - **Measure:** after that commit, Run workflow with suite `memory`. The log lists 3 lines, `<n> sessions: recall@8 h/20, …`. Look for recall@8 ≥ 18/20 (90%) at **both** 30 and 100 sessions, and `pass soft rag-recall`. Exit 2 "Inconclusive" means a Voyage call failed (key or rate limit): fix the cause and rerun. /lab shows a `memory` card with `rag-recall`.
 - [ ] F72: after the deploy, with family play and generation on in `/admin`, sign in as the F53 parent on a real phone (say which) and open `/family` → **Make a campaign**. Pick a theme, Short, an age group and a one-line idea, then **Make my campaign** · within a few seconds the Progress card shows Outline working, then World and Chapters together, Rules check, Safety review; the URL gains `?run=`. Leave the page and reopen that URL · it picks the run up again. When it ends · an ntfy alert "QuestPal: your new campaign is ready" on Kim's phone (no title or idea in it), the page says it is ready with theme and age fit, and `/family/library` has a Draft card. Press **Make my campaign** again with the same choices · "You already made a campaign from these choices: <title>", no new spend in `/admin`. Watch `/admin`'s family spend: one run is about $1–2. While a run goes, a table's turns on the TV laptop stay smooth (no multi-second stalls during the Rules check)
 - [ ] F73: generate one campaign with your kid on the live site. After the deploy, on a real phone signed in as the F53 parent: set a parent PIN on `/family` if there is none. **Make a campaign** together with your kid; when it is ready, press **Look it over and approve** · the screen shows the title, the hook, theme, length, ages, chapter count, "Theme fit x / 5 · Age fit y / 5" and "Draft, version 1", and nothing secret. Press **Show spoilers (grown-ups only)**, enter a wrong PIN · "That PIN isn't right. 4 tries left."; then the right one · every part opens as text (Chapter 1: …, Character 1: …), Heroes has no Rewrite button. Pick a part your kid would change and press **Rewrite this part** · "Rewriting …" for a minute or two, then "Rewritten. You're looking at version 2." with that part's new text and the rest unchanged; `/admin`'s family spend rose by about $0.03–0.10 for it. Press **Approve** · "Approved! It's in your family library, ready to play."; `/family/library` shows it Approved with **Start new playthrough**. Also look at the screen at 390×844: nothing scrolls sideways and the spoiler text wraps
+- [ ] F74: on your PC run `pnpm build && pnpm --filter ./apps/web start` (`/dev/components` is hidden in production), open http://<your PC's LAN IP>:3000/dev/components on a phone on the same Wi-Fi, and tap each of the seven new skins (Post-apocalyptic, Cyberpunk, Dinosaurs, Superheroes, Underwater, Space station, Haunted house); then set 📖 text size to 150% and check the widest (Post-apocalyptic, Cyberpunk) · each looks like its theme, stays dark and warm, the heading face reads easily for a kid, nothing runs off the side, and no skin looks scary (haunted house stays goofy)
 
 <!-- entries below, newest first -->
+
+## F74 — Remaining theme skins (2026-12-06)
+**What changed:**
+- **Skins** (`apps/web/src/styles/tokens.css`, mirrored in `docs/design/mocks-src/tokens.css`): seven `[data-skin]` blocks with the same token names: post-apocalyptic "Scrapyard Sunrise", cyberpunk "Neon Alley", dinosaurs "Jungle Valley", superheroes "City Night", underwater "Coral Reef", space station "Orbital Deck", haunted house "Lantern Manor". Each has a palette, display face, weight and scale, pattern, ornament, and dice skin.
+- **Faces**: Bungee, Audiowide, Chewy, Bangers, Fredoka 600, Exo 2 600 and Mystery Quest, through `next/font/google` (`layout.tsx`), not preloaded, each named only under its own skin in `globals.css`.
+- **Mapping** (`packages/shared/src/themes.ts`): `SKIN_IDS` is every launch theme, and each theme wears its own skin. Other… still matches its text by keywords, now across all ten skins.
+- **Portraits**: space station shares the sci-fi set (`portraitOf`); the other six keep the Noto stand-ins.
+- `/dev/components` labels skins from `THEMES[s].name`. Docs: `tokens.md` gains "Theme skins" and the seven contrast tables; DESIGN.md names the faces.
+
+**Tests:**
+- `scripts/contrast.test.ts` now runs over all ten skins (it reads `SKIN_IDS`): every skin is built, every skin sets the same token names, and every pair passes. `pnpm contrast` and `contrast.py` both report 0 failures.
+- `packages/shared/src/themes.test.ts`: every launch theme maps to its own skin, and `SKIN_IDS` equals the launch themes; three new custom-text cases (haunted house, dinosaurs, cyberpunk). Two whole-word cases now expect their nearer skin (starfish → underwater, spaceship → space station).
+- Playtest `skins`: `/demo/play` on a 390×844 phone in all ten skins. It checks the skin, that its face is loaded and used by the title, the portrait, no sideways scroll, and 48 px targets. Sci-fi, post-apocalyptic and cyberpunk (the widest faces) are checked again at 150% text. It passes with no console errors.
+
+**Decisions:** DECISIONS 94 covers the ids, the seven looks and faces, and the portraits. DECISIONS 29's skin mapping is marked superseded.
+
+**New dependencies:** none (the seven faces come from `next/font/google`, which the app already uses).
+
+**Notes for next session:**
+- At 150% text the composer's placeholder is cut short ("Or type wha…") in the wider skins. This was already true in sci-fi before F74; it is cosmetic and does not cause sideways scroll.
+- The display scales are first guesses. If a face looks too big or small on a phone, change its `--font-display-scale` in both `tokens.css` files.
+- The playtest ran against `pnpm --filter ./apps/web start` with the older dev API on :3001.
+
+**How to try it:**
+- Run `pnpm contrast` and `pnpm exec vitest run scripts/contrast.test.ts packages/shared/src/themes.test.ts`.
+- Run `pnpm build`, then `pnpm --filter ./apps/web start`, then `PLAYTEST_URL=http://localhost:3000 pnpm playtest skins`. Screenshots are in `.playtest/skins/`.
+- Open `/dev/components` and switch skins.
+- Live: Kim check F74.
 
 ## F73 — Approval, part regeneration and versions (2026-12-06)
 **What changed:**

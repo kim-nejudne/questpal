@@ -198,6 +198,302 @@
   --ornament: "✧ ─── ◉ ─── ✧";
 }
 
+/* ── Skin: post-apocalyptic (Scrapyard Sunrise: dusty olive, rust-orange sunrise) ── */
+[data-skin="post-apocalyptic"] {
+  --font-display: "Bungee", Impact, sans-serif;
+  --font-display-weight: 400;
+  --font-display-scale: 0.85;   /* Bungee sets wide */
+
+  --color-bg: #15120C;           /* dusk over the scrapyard */
+  --color-bg-glow: #3A2A14;      /* sunrise */
+  --color-surface: #221D15;      /* patched tarp */
+  --color-surface-raised: #2D271C;
+  --color-surface-sunken: #0E0C08;
+  --color-border: #4F4632;
+  --color-border-strong: #8A7D5E;
+  --color-rule: #E08A3C;         /* rust orange */
+  --color-text: #F0E6D2;
+  --color-text-muted: #BFB394;
+  --color-accent: #E08A3C;
+  --color-on-accent: #15120C;
+  --color-focus: #F7C46C;
+  --color-ok: #8FD694;
+  --color-hp: #E8645A;
+  --color-hp-track: #3A3122;
+
+  --chip-hp-bg: #A3332E;     --chip-hp-fg: #FFF1DC;
+  --chip-gold-bg: #E2A93B;   --chip-gold-fg: #1E1208;
+  --chip-dice-bg: #2F5D8C;   --chip-dice-fg: #F0E6D2;
+  --chip-token-bg: #6A4FB3;  --chip-token-fg: #FFFFFF;
+  --chip-item-bg: #336B3E;   --chip-item-fg: #F0E6D2;
+  --chip-map-bg: #1F6F78;    --chip-map-fg: #F0E6D2;
+  --chip-reject-bg: #4A4234; --chip-reject-fg: #F0E6D2;
+
+  /* dice skin: rusty scrap metal, rust edge */
+  --die-face: #5A4A2E; --die-edge: #E08A3C; --die-num: #F0E6D2;
+
+  /* sunrise glow over faint rivets */
+  --pattern-bg:
+    radial-gradient(120% 70% at 50% 0%, var(--color-bg-glow) 0%, transparent 60%),
+    radial-gradient(rgb(240 230 210 / 0.06) 1.5px, transparent 2px) 0 0 / 40px 40px,
+    var(--color-bg);
+  --ornament: "⚙ ─── ✦ ─── ⚙";
+}
+
+/* ── Skin: cyberpunk (Neon Alley: plum night, hot-pink neon) ── */
+[data-skin="cyberpunk"] {
+  --font-display: "Audiowide", "Trebuchet MS", sans-serif;
+  --font-display-weight: 400;
+  --font-display-scale: 0.95;
+
+  --color-bg: #120A14;           /* alley night */
+  --color-bg-glow: #3A1240;      /* neon haze */
+  --color-surface: #1E1222;
+  --color-surface-raised: #2A1A30;
+  --color-surface-sunken: #0B060D;
+  --color-border: #4A2E52;
+  --color-border-strong: #9A6AA6;
+  --color-rule: #FF6FB5;         /* neon pink */
+  --color-text: #F6E9F0;
+  --color-text-muted: #C8B3C8;
+  --color-accent: #FF6FB5;
+  --color-on-accent: #120A14;
+  --color-focus: #FFB3D9;
+  --color-ok: #8FD694;
+  --color-hp: #FF6B6B;
+  --color-hp-track: #33203A;
+
+  --chip-hp-bg: #A3332E;     --chip-hp-fg: #FFF1DC;
+  --chip-gold-bg: #E6B04A;   --chip-gold-fg: #1A1206;
+  --chip-dice-bg: #3557A0;   --chip-dice-fg: #F6E9F0;
+  --chip-token-bg: #6B4CC2;  --chip-token-fg: #FFFFFF;
+  --chip-item-bg: #336B3E;   --chip-item-fg: #F6E9F0;
+  --chip-map-bg: #1F6F78;    --chip-map-fg: #F6E9F0;
+  --chip-reject-bg: #44304A; --chip-reject-fg: #F6E9F0;
+
+  /* dice skin: dark chrome, neon edge */
+  --die-face: #2B1638; --die-edge: #FF6FB5; --die-num: #F6E9F0;
+
+  /* neon haze from the top over faint scanlines */
+  --pattern-bg:
+    radial-gradient(120% 70% at 50% 0%, var(--color-bg-glow) 0%, transparent 60%),
+    repeating-linear-gradient(0deg, rgb(246 233 240 / 0.03) 0 1px, transparent 1px 4px),
+    var(--color-bg);
+  --ornament: "◆ ─── ▣ ─── ◆";
+}
+
+/* ── Skin: dinosaurs (Jungle Valley: deep fern green, volcano amber) ── */
+[data-skin="dinosaurs"] {
+  --font-display: "Chewy", "Trebuchet MS", sans-serif;
+  --font-display-weight: 400;
+  --font-display-scale: 1.1;
+
+  --color-bg: #0F140C;           /* jungle night */
+  --color-bg-glow: #2E3A16;      /* canopy light */
+  --color-surface: #1A2214;      /* fern */
+  --color-surface-raised: #242E1B;
+  --color-surface-sunken: #0A0E08;
+  --color-border: #3F4E2E;
+  --color-border-strong: #7C8F5C;
+  --color-rule: #E9A23B;         /* volcano amber */
+  --color-text: #F0EBD3;
+  --color-text-muted: #BDC0A0;
+  --color-accent: #E9A23B;
+  --color-on-accent: #0F140C;
+  --color-focus: #F5CF6E;
+  --color-ok: #8FD694;
+  --color-hp: #E8645A;
+  --color-hp-track: #2E3A22;
+
+  --chip-hp-bg: #A3332E;     --chip-hp-fg: #FFF1DC;
+  --chip-gold-bg: #E2A93B;   --chip-gold-fg: #1E1208;
+  --chip-dice-bg: #2F5D8C;   --chip-dice-fg: #F0EBD3;
+  --chip-token-bg: #6A4FB3;  --chip-token-fg: #FFFFFF;
+  --chip-item-bg: #336B3E;   --chip-item-fg: #F0EBD3;
+  --chip-map-bg: #1F6F78;    --chip-map-fg: #F0EBD3;
+  --chip-reject-bg: #404834; --chip-reject-fg: #F0EBD3;
+
+  /* dice skin: mossy stone, amber edge */
+  --die-face: #4E5A2A; --die-edge: #E9A23B; --die-num: #F0EBD3;
+
+  /* canopy light from the top, dark at the edges */
+  --pattern-bg:
+    radial-gradient(120% 70% at 50% 0%, var(--color-bg-glow) 0%, transparent 60%),
+    radial-gradient(100% 100% at 50% 50%, transparent 55%, rgb(0 0 0 / 0.45) 100%),
+    var(--color-bg);
+  --ornament: "❋ ─── ✦ ─── ❋";
+}
+
+/* ── Skin: superheroes (City Night: midnight blue, comic yellow) ── */
+[data-skin="superheroes"] {
+  --font-display: "Bangers", Impact, sans-serif;
+  --font-display-weight: 400;
+  --font-display-scale: 1.15;   /* Bangers sets narrow */
+
+  --color-bg: #0C1020;           /* city at night */
+  --color-bg-glow: #1E2A4F;      /* city lights */
+  --color-surface: #161C33;
+  --color-surface-raised: #20284A;
+  --color-surface-sunken: #080B16;
+  --color-border: #33406B;
+  --color-border-strong: #6F7FB8;
+  --color-rule: #FFC93C;         /* comic yellow */
+  --color-text: #F5F0E6;
+  --color-text-muted: #B9BFD6;
+  --color-accent: #FFC93C;
+  --color-on-accent: #0C1020;
+  --color-focus: #FFE08A;
+  --color-ok: #8FD694;
+  --color-hp: #FF6A5E;
+  --color-hp-track: #262F52;
+
+  --chip-hp-bg: #A3332E;     --chip-hp-fg: #FFF1DC;
+  --chip-gold-bg: #E6B04A;   --chip-gold-fg: #1A1206;
+  --chip-dice-bg: #3557A0;   --chip-dice-fg: #F5F0E6;
+  --chip-token-bg: #6B4CC2;  --chip-token-fg: #FFFFFF;
+  --chip-item-bg: #336B3E;   --chip-item-fg: #F5F0E6;
+  --chip-map-bg: #1F6F78;    --chip-map-fg: #F5F0E6;
+  --chip-reject-bg: #363E5C; --chip-reject-fg: #F5F0E6;
+
+  /* dice skin: cape red, yellow edge */
+  --die-face: #A32A30; --die-edge: #FFC93C; --die-num: #FFF4E0;
+
+  /* city glow from the top over faint comic halftone */
+  --pattern-bg:
+    radial-gradient(120% 70% at 50% 0%, var(--color-bg-glow) 0%, transparent 60%),
+    radial-gradient(rgb(245 240 230 / 0.05) 1px, transparent 1.5px) 0 0 / 12px 12px,
+    var(--color-bg);
+  --ornament: "★ ─── ✪ ─── ★";
+}
+
+/* ── Skin: underwater (Coral Reef: deep sea blue, warm coral) ── */
+[data-skin="underwater"] {
+  --font-display: "Fredoka", "Trebuchet MS", sans-serif;
+  --font-display-weight: 600;
+  --font-display-scale: 1;
+
+  --color-bg: #071419;           /* deep water */
+  --color-bg-glow: #0F3440;      /* sunlight from the surface */
+  --color-surface: #0F222A;
+  --color-surface-raised: #163039;
+  --color-surface-sunken: #050E12;
+  --color-border: #24505C;
+  --color-border-strong: #4F95A3;
+  --color-rule: #FF8A70;         /* coral */
+  --color-text: #F4ECE0;         /* sand */
+  --color-text-muted: #A9C9C7;
+  --color-accent: #FF8A70;
+  --color-on-accent: #071419;
+  --color-focus: #FFC2A8;
+  --color-ok: #8FD694;
+  --color-hp: #FF6F66;
+  --color-hp-track: #1B3D47;
+
+  --chip-hp-bg: #A3332E;     --chip-hp-fg: #FFF1DC;
+  --chip-gold-bg: #E0AE45;   --chip-gold-fg: #1A1206;
+  --chip-dice-bg: #2D5F93;   --chip-dice-fg: #F4ECE0;
+  --chip-token-bg: #6B4CC2;  --chip-token-fg: #FFFFFF;
+  --chip-item-bg: #336B3E;   --chip-item-fg: #F4ECE0;
+  --chip-map-bg: #1F6F78;    --chip-map-fg: #F4ECE0;
+  --chip-reject-bg: #304A50; --chip-reject-fg: #F4ECE0;
+
+  /* dice skin: sea glass, coral edge */
+  --die-face: #1E5260; --die-edge: #FF8A70; --die-num: #F4ECE0;
+
+  /* light from the surface over faint bubbles */
+  --pattern-bg:
+    radial-gradient(120% 70% at 50% 0%, var(--color-bg-glow) 0%, transparent 60%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='160'%3E%3Cg fill='none' stroke='%23F4ECE0' stroke-opacity='0.07'%3E%3Ccircle cx='20' cy='30' r='4'/%3E%3Ccircle cx='28' cy='14' r='2.5'/%3E%3Ccircle cx='90' cy='80' r='5'/%3E%3Ccircle cx='98' cy='62' r='3'/%3E%3Ccircle cx='50' cy='130' r='3.5'/%3E%3C/g%3E%3C/svg%3E"),
+    var(--color-bg);
+  --ornament: "≈ ─── ○ ─── ≈";
+}
+
+/* ── Skin: space station (Orbital Deck: warm graphite, caution-yellow light) ── */
+[data-skin="space-station"] {
+  --font-display: "Exo 2", "Trebuchet MS", sans-serif;
+  --font-display-weight: 600;
+  --font-display-scale: 1;
+
+  --color-bg: #12110F;           /* hull */
+  --color-bg-glow: #33291A;      /* deck lights */
+  --color-surface: #1D1C1A;      /* panel */
+  --color-surface-raised: #282724;
+  --color-surface-sunken: #0B0A09;
+  --color-border: #45423C;
+  --color-border-strong: #858075;
+  --color-rule: #F5B841;         /* caution yellow */
+  --color-text: #F1EEE8;
+  --color-text-muted: #BDB8AE;
+  --color-accent: #F5B841;
+  --color-on-accent: #12110F;
+  --color-focus: #FFD978;
+  --color-ok: #8FD694;
+  --color-hp: #EE6A5E;
+  --color-hp-track: #332F28;
+
+  --chip-hp-bg: #A3332E;     --chip-hp-fg: #FFF1DC;
+  --chip-gold-bg: #E6B04A;   --chip-gold-fg: #1A1206;
+  --chip-dice-bg: #3557A0;   --chip-dice-fg: #F1EEE8;
+  --chip-token-bg: #6B4CC2;  --chip-token-fg: #FFFFFF;
+  --chip-item-bg: #336B3E;   --chip-item-fg: #F1EEE8;
+  --chip-map-bg: #1F6F78;    --chip-map-fg: #F1EEE8;
+  --chip-reject-bg: #403D38; --chip-reject-fg: #F1EEE8;
+
+  /* dice skin: brushed steel, caution edge */
+  --die-face: #3A4048; --die-edge: #F5B841; --die-num: #F1EEE8;
+
+  /* deck lights from the top over faint panel seams */
+  --pattern-bg:
+    radial-gradient(120% 70% at 50% 0%, var(--color-bg-glow) 0%, transparent 60%),
+    linear-gradient(rgb(241 238 232 / 0.035) 1px, transparent 1px) 0 0 / 48px 48px,
+    linear-gradient(90deg, rgb(241 238 232 / 0.035) 1px, transparent 1px) 0 0 / 48px 48px,
+    var(--color-bg);
+  --ornament: "◇ ─── ⊕ ─── ◇";
+}
+
+/* ── Skin: haunted house (Lantern Manor: ghost-light green, pumpkin lantern) ── */
+[data-skin="haunted-house"] {
+  --font-display: "Mystery Quest", Georgia, serif;
+  --font-display-weight: 400;
+  --font-display-scale: 1.1;
+
+  --color-bg: #0E1210;           /* old hallway */
+  --color-bg-glow: #23302A;      /* ghost light */
+  --color-surface: #18201C;
+  --color-surface-raised: #212B26;
+  --color-surface-sunken: #090C0A;
+  --color-border: #3A4A42;
+  --color-border-strong: #74907F;
+  --color-rule: #F28C38;         /* pumpkin lantern */
+  --color-text: #EDEBDD;
+  --color-text-muted: #B5C1B5;
+  --color-accent: #F28C38;
+  --color-on-accent: #0E1210;
+  --color-focus: #FFC27A;
+  --color-ok: #8FD694;
+  --color-hp: #EE6A60;
+  --color-hp-track: #2A3530;
+
+  --chip-hp-bg: #A3332E;     --chip-hp-fg: #FFF1DC;
+  --chip-gold-bg: #E2A93B;   --chip-gold-fg: #1E1208;
+  --chip-dice-bg: #2F5D8C;   --chip-dice-fg: #EDEBDD;
+  --chip-token-bg: #6A4FB3;  --chip-token-fg: #FFFFFF;
+  --chip-item-bg: #336B3E;   --chip-item-fg: #EDEBDD;
+  --chip-map-bg: #1F6F78;    --chip-map-fg: #EDEBDD;
+  --chip-reject-bg: #3C4642; --chip-reject-fg: #EDEBDD;
+
+  /* dice skin: plum velvet, lantern edge */
+  --die-face: #4A3A5A; --die-edge: #F28C38; --die-num: #EDEBDD;
+
+  /* ghost light from the top, shadowy corners */
+  --pattern-bg:
+    radial-gradient(120% 70% at 50% 0%, var(--color-bg-glow) 0%, transparent 60%),
+    radial-gradient(100% 100% at 50% 50%, transparent 55%, rgb(0 0 0 / 0.45) 100%),
+    var(--color-bg);
+  --ornament: "☾ ─── ✦ ─── ☽";
+}
+
+
 /* ── Inspector register: 🔧 panel + landing "How it's built" (V3, I-7). Same in every skin. ── */
 :root {
   --insp-bg: #1B1F27;

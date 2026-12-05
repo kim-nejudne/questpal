@@ -43,6 +43,8 @@ Key values (full list in `tokens.css` and `tokens.md`):
 | `--chip-{hp,gold,dice,token,item,map,reject}-{bg,fg}` | see `tokens.css` | | | event chips |
 | `--die-face` / `--die-edge` / `--die-num` | `#7A4E2A` / `#DDA94A` / `#FFF1DC` | `#5B3A22` / `#D8A443` / `#F3E8D0` | `#2C2F5E` / `#F2A65A` / `#F3EDE4` | dice skin |
 
+The seven theme skins (post-apocalyptic, cyberpunk, dinosaurs, superheroes, underwater, space station, haunted house; F74) set the same names; their values are in `tokens.css` and summed up in `tokens.md` "Theme skins".
+
 There is no `danger` token: the app has no destructive red button in play screens. Parent and admin screens use `--chip-hp-bg` with `--chip-hp-fg` for destructive actions (delete kid, delete campaign), always with a text label and a confirm step.
 
 Inspector: `--insp-bg #1B1F27`, `--insp-surface #252A34`, `--insp-border #3A4150`, `--insp-text #E6E9EF`, `--insp-muted #A3ABBA`, `--insp-accent #7AB8FF`, `--insp-ok #6FD08C`, `--insp-reject #FFB86B`, `--insp-font-size 15px` (dense key/value rows 14 px).
@@ -55,16 +57,16 @@ Components use only these tokens: no literal colors, sizes, durations or shadows
 
 | Role | Face | Weight | Size / line height |
 | --- | --- | --- | --- |
-| Display (headings only) | skin: Fraunces (fantasy), Pirata One (pirates), Oxanium (sci-fi) | `--font-display-weight` (600 / 400 / 600) | `--text-xl` × `--font-display-scale` for screen titles; landing h1 40 px × scale; TV title `--text-tv-heading` (44) × scale; `--leading-tight` 1.15 |
+| Display (headings only) | skin: Fraunces (fantasy), Pirata One (pirates), Oxanium (sci-fi); the seven theme skins in `tokens.md` "Theme skins" | `--font-display-weight` (600 / 400 / 600) | `--text-xl` × `--font-display-scale` for screen titles; landing h1 40 px × scale; TV title `--text-tv-heading` (44) × scale; `--leading-tight` 1.15 |
 | Body, buttons, chips | Atkinson Hyperlegible Next | 400, 700 | device base `--text-base` 18 / 1.45; story 1.55; secondary `--text-sm` 16; meta only `--text-xs` 14 (never story text) |
 | TV | Atkinson Hyperlegible Next | 400, 700 | narration `--text-tv-narration` 36 / 1.55; labels and party strip `--text-tv-body` 26 |
 | Inspector, code | JetBrains Mono | 400, 700 | 15 px panel, 14 px key/value rows, 12 px uppercase labels |
 
 Every `--text-*` token is `calc(px × --text-scale)`. `--text-scale` is the per-device text-size setting (1, 1.25, 1.5).
 
-Font loading: `next/font/google` (self-hosted at build time, no request to Google from the browser), Latin subset, `display: swap`, only the weights above. The display font of a skin loads only when that skin is active. No other faces or weights.
+Font loading (the theme skins add Bungee, Audiowide, Chewy, Bangers, Fredoka 600, Exo 2 600 and Mystery Quest, one weight each, F74): `next/font/google` (self-hosted at build time, no request to Google from the browser), Latin subset, `display: swap`, only the weights above. The display font of a skin loads only when that skin is active. No other faces or weights.
 
-Icons: the state and chip emoji (❤️ 🪙 ⭐ 🎲 🎒 🗺️ ✋ and the UI set: 🔊 🔇 🔁 🔧 📖 🎤 📜 🧙 ⚔️ 🔦 👀 💤 ✍️ ✅ 🔒 🧪 🛡️) render from one bundled SVG emoji set (Noto Emoji, Apache-2.0, credited on `/privacy` and in the README) through one `<Icon name>` component, never from the OS emoji font. Each skin adds a small SVG set: 4 archetype portraits, map markers, ornament. The mocks' emoji stand-ins (🏹 🛡️ 🔮 🔭) are placeholders for those; sci-fi has its own portraits (`public/icons/scifi-*.svg`, F51).
+Icons: the state and chip emoji (❤️ 🪙 ⭐ 🎲 🎒 🗺️ ✋ and the UI set: 🔊 🔇 🔁 🔧 📖 🎤 📜 🧙 ⚔️ 🔦 👀 💤 ✍️ ✅ 🔒 🧪 🛡️) render from one bundled SVG emoji set (Noto Emoji, Apache-2.0, credited on `/privacy` and in the README) through one `<Icon name>` component, never from the OS emoji font. Each skin adds a small SVG set: 4 archetype portraits, map markers, ornament. The mocks' emoji stand-ins (🏹 🛡️ 🔮 🔭) are placeholders for those; sci-fi has its own portraits (`public/icons/scifi-*.svg`, F51); space station shares them; the other six theme skins (F74) use the stand-ins until theirs are drawn.
 
 ## Components
 

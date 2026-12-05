@@ -1,5 +1,5 @@
 'use client';
-import { SKIN_IDS, type ChoiceIcon, type SkinId } from '@questpal/shared';
+import { SKIN_IDS, THEMES, type ChoiceIcon, type SkinId } from '@questpal/shared';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Button } from '../../../components/button';
 import { EventChip } from '../../../components/event-chip';
@@ -10,12 +10,6 @@ import { Ornament, Panel } from '../../../components/panel';
 import { Portrait } from '../../../components/portrait';
 import { TextSizeControl } from '../../../components/text-size-control';
 import { portraitOf } from '../../demo/archetypes';
-
-const SKIN_LABEL: Record<SkinId, string> = {
-  fantasy: 'Fantasy',
-  pirates: 'Pirates',
-  scifi: 'Sci-fi',
-};
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -44,7 +38,7 @@ export function Showcase() {
         <div className="segmented" role="group" aria-label="Skin">
           {SKIN_IDS.map((s) => (
             <Button key={s} size="sm" aria-pressed={skin === s} onClick={() => setSkin(s)}>
-              {SKIN_LABEL[s]}
+              {THEMES[s].name}
             </Button>
           ))}
         </div>

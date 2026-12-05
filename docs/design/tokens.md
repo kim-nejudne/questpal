@@ -90,8 +90,9 @@ so a skin switch is a single `data-skin` attribute change with no rebuild.
 
 ## Skin tokens
 
-A skin is data: these tokens plus an icon set (bundled SVG, V4) and the archetype names. Columns
-are the three skins designed so far.
+A skin is data: these tokens plus an icon set (bundled SVG, V4) and the archetype names. The
+tables below show the first three skins; the seven theme skins (F74) are summed up in "Theme skins"
+and their full values are in `tokens.css`.
 
 ### Display type and pattern
 
@@ -145,6 +146,23 @@ Every chip is icon + word + number. Color is never the only signal.
 | `--die-face` | #7A4E2A (wood) | #5B3A22 (driftwood) | #2C2F5E (indigo alloy) |
 | `--die-edge` | #DDA94A | #D8A443 | #F2A65A |
 | `--die-num` | #FFF1DC | #F3E8D0 | #F3EDE4 |
+
+### Theme skins (F74)
+
+Every launch theme wears its own skin (`THEMES[id].skin`). Each sets every token above. Chips keep
+the shared hues (HP red, gold, dice blue, token purple, item green, map teal) with the skin's text
+color; `--color-ok` is #8FD694 everywhere. Space station shares the sci-fi portraits; the others use the Noto
+stand-ins until their sets are drawn.
+
+| Skin | Display face (weight, scale) | Page / panel | Accent and rule | Text / muted | Die face / edge | Pattern | Ornament |
+|---|---|---|---|---|---|---|---|
+| Post-apocalyptic, Scrapyard Sunrise | Bungee (400, 0.85) | #15120C / #221D15 | #E08A3C rust | #F0E6D2 / #BFB394 | #5A4A2E / #E08A3C | sunrise glow over faint rivets | `⚙ ─── ✦ ─── ⚙` |
+| Cyberpunk, Neon Alley | Audiowide (400, 0.95) | #120A14 / #1E1222 | #FF6FB5 neon pink | #F6E9F0 / #C8B3C8 | #2B1638 / #FF6FB5 | neon haze over faint scanlines | `◆ ─── ▣ ─── ◆` |
+| Dinosaurs, Jungle Valley | Chewy (400, 1.1) | #0F140C / #1A2214 | #E9A23B volcano amber | #F0EBD3 / #BDC0A0 | #4E5A2A / #E9A23B | canopy glow, dark edges | `❋ ─── ✦ ─── ❋` |
+| Superheroes, City Night | Bangers (400, 1.15) | #0C1020 / #161C33 | #FFC93C comic yellow | #F5F0E6 / #B9BFD6 | #A32A30 / #FFC93C | city glow over faint halftone | `★ ─── ✪ ─── ★` |
+| Underwater, Coral Reef | Fredoka (600, 1) | #071419 / #0F222A | #FF8A70 coral | #F4ECE0 / #A9C9C7 | #1E5260 / #FF8A70 | surface light over faint bubbles | `≈ ─── ○ ─── ≈` |
+| Space station, Orbital Deck | Exo 2 (600, 1) | #12110F / #1D1C1A | #F5B841 caution yellow | #F1EEE8 / #BDB8AE | #3A4048 / #F5B841 | deck lights over faint panel seams | `◇ ─── ⊕ ─── ◇` |
+| Haunted house, Lantern Manor | Mystery Quest (400, 1.1) | #0E1210 / #18201C | #F28C38 pumpkin | #EDEBDD / #B5C1B5 | #4A3A5A / #F28C38 | ghost-light glow, shadowy corners | `☾ ─── ✦ ─── ☽` |
 
 ## Inspector tokens (🔧 panel, same in every skin)
 
@@ -284,6 +302,265 @@ Not in the table, on purpose:
 | TV dimmed card text (60%) | `color-text` @ 60% = #9C979C | `--color-surface` #1A1730 | 6.05 | 4.5 | ✅ pass | combat: not-your-turn cards |
 | TV dimmed card muted (60%) | `color-text-muted` @ 60% = #7C7694 | `--color-surface` #1A1730 | 4.03 | 3 | ✅ pass | archetype at 26 px = large text |
 | Disabled button (50%) | `color-text` @ 50% = #8C8792 | `--color-surface-raised` #252140 | 4.38 | — | exempt | exempt (inactive control, 1.4.3); 🔒 + note carry meaning |
+
+### Post-apocalyptic (Scrapyard Sunrise)
+
+| Pair | Foreground | Background | Ratio | Needs | Result | Note |
+|---|---|---|---:|---:|---|---|
+| Body text on page | `--color-text` #F0E6D2 | `--color-bg` #15120C | 15.09 | 4.5 | ✅ pass |  |
+| Body text on bg glow (worst case) | `--color-text` #F0E6D2 | `--color-bg-glow` #3A2A14 | 11.15 | 4.5 | ✅ pass | top of the pattern |
+| Body text on panel | `--color-text` #F0E6D2 | `--color-surface` #221D15 | 13.51 | 4.5 | ✅ pass | narration, cards |
+| Body text on raised | `--color-text` #F0E6D2 | `--color-surface-raised` #2D271C | 11.95 | 4.5 | ✅ pass | sheet bar, buttons, "said" bubble |
+| Body text on input | `--color-text` #F0E6D2 | `--color-surface-sunken` #0E0C08 | 15.77 | 4.5 | ✅ pass | transcript, text field |
+| Muted on page | `--color-text-muted` #BFB394 | `--color-bg` #15120C | 8.98 | 4.5 | ✅ pass |  |
+| Muted on panel | `--color-text-muted` #BFB394 | `--color-surface` #221D15 | 8.04 | 4.5 | ✅ pass | older story, labels |
+| Muted on raised | `--color-text-muted` #BFB394 | `--color-surface-raised` #2D271C | 7.11 | 4.5 | ✅ pass | stat captions, inactive tabs |
+| Muted on input | `--color-text-muted` #BFB394 | `--color-surface-sunken` #0E0C08 | 9.39 | 4.5 | ✅ pass | placeholder, counter |
+| Primary button label | `--color-on-accent` #15120C | `--color-accent` #E08A3C | 7.00 | 4.5 | ✅ pass | also TV turn banner |
+| Gold rule / "DM is writing…" on page | `--color-rule` #E08A3C | `--color-bg` #15120C | 7.00 | 4.5 | ✅ pass | TV status text |
+| Gold rule on panel | `--color-rule` #E08A3C | `--color-surface` #221D15 | 6.27 | 3 | ✅ pass | ornaments, caret, active-tab underline |
+| Ready / ok on panel | `--color-ok` #8FD694 | `--color-surface` #221D15 | 9.74 | 4.5 | ✅ pass | ✅ Ready, ● Live |
+| Ready / ok on raised | `--color-ok` #8FD694 | `--color-surface-raised` #2D271C | 8.61 | 4.5 | ✅ pass |  |
+| HP bar fill vs track | `--color-hp` #E8645A | `--color-hp-track` #3A3122 | 3.90 | 3 | ✅ pass | non-text; number always shown |
+| Focus ring vs page | `--color-focus` #F7C46C | `--color-bg` #15120C | 11.63 | 3 | ✅ pass | non-text |
+| Focus ring vs panel | `--color-focus` #F7C46C | `--color-surface` #221D15 | 10.42 | 3 | ✅ pass | non-text |
+| Control border vs input | `--color-border-strong` #8A7D5E | `--color-surface-sunken` #0E0C08 | 4.82 | 3 | ✅ pass | non-text, inputs |
+| Control border vs panel | `--color-border-strong` #8A7D5E | `--color-surface` #221D15 | 4.13 | 3 | ✅ pass | non-text, buttons |
+| Decorative border vs panel | `--color-border` #4F4632 | `--color-surface` #221D15 | 1.80 | — | decorative | decorative only, never the sole boundary |
+| Chip: HP | `--chip-hp-fg` #FFF1DC | `--chip-hp-bg` #A3332E | 6.15 | 4.5 | ✅ pass |  |
+| Chip: gold | `--chip-gold-fg` #1E1208 | `--chip-gold-bg` #E2A93B | 8.71 | 4.5 | ✅ pass |  |
+| Chip: dice | `--chip-dice-fg` #F0E6D2 | `--chip-dice-bg` #2F5D8C | 5.53 | 4.5 | ✅ pass |  |
+| Chip: Hero Token | `--chip-token-fg` #FFFFFF | `--chip-token-bg` #6A4FB3 | 6.21 | 4.5 | ✅ pass |  |
+| Chip: item | `--chip-item-fg` #F0E6D2 | `--chip-item-bg` #336B3E | 5.12 | 4.5 | ✅ pass |  |
+| Chip: map | `--chip-map-fg` #F0E6D2 | `--chip-map-bg` #1F6F78 | 4.71 | 4.5 | ✅ pass |  |
+| Chip: rejected | `--chip-reject-fg` #F0E6D2 | `--chip-reject-bg` #4A4234 | 8.00 | 4.5 | ✅ pass |  |
+| Die numeral on face | `--die-num` #F0E6D2 | `--die-face` #5A4A2E | 6.91 | 4.5 | ✅ pass | result is also text |
+| Die edge vs panel | `--die-edge` #E08A3C | `--color-surface` #221D15 | 6.27 | 3 | ✅ pass | non-text |
+| TV dimmed card text (60%) | `color-text` @ 60% = #9E9686 | `--color-surface` #221D15 | 5.71 | 4.5 | ✅ pass | combat: not-your-turn cards |
+| TV dimmed card muted (60%) | `color-text-muted` @ 60% = #807761 | `--color-surface` #221D15 | 3.77 | 3 | ✅ pass | archetype at 26 px = large text |
+| Disabled button (50%) | `color-text` @ 50% = #8E8677 | `--color-surface-raised` #2D271C | 4.11 | — | exempt | exempt (inactive control, 1.4.3); 🔒 + note carry meaning |
+
+### Cyberpunk (Neon Alley)
+
+| Pair | Foreground | Background | Ratio | Needs | Result | Note |
+|---|---|---|---:|---:|---|---|
+| Body text on page | `--color-text` #F6E9F0 | `--color-bg` #120A14 | 16.52 | 4.5 | ✅ pass |  |
+| Body text on bg glow (worst case) | `--color-text` #F6E9F0 | `--color-bg-glow` #3A1240 | 13.30 | 4.5 | ✅ pass | top of the pattern |
+| Body text on panel | `--color-text` #F6E9F0 | `--color-surface` #1E1222 | 15.31 | 4.5 | ✅ pass | narration, cards |
+| Body text on raised | `--color-text` #F6E9F0 | `--color-surface-raised` #2A1A30 | 13.84 | 4.5 | ✅ pass | sheet bar, buttons, "said" bubble |
+| Body text on input | `--color-text` #F6E9F0 | `--color-surface-sunken` #0B060D | 17.05 | 4.5 | ✅ pass | transcript, text field |
+| Muted on page | `--color-text-muted` #C8B3C8 | `--color-bg` #120A14 | 9.95 | 4.5 | ✅ pass |  |
+| Muted on panel | `--color-text-muted` #C8B3C8 | `--color-surface` #1E1222 | 9.22 | 4.5 | ✅ pass | older story, labels |
+| Muted on raised | `--color-text-muted` #C8B3C8 | `--color-surface-raised` #2A1A30 | 8.33 | 4.5 | ✅ pass | stat captions, inactive tabs |
+| Muted on input | `--color-text-muted` #C8B3C8 | `--color-surface-sunken` #0B060D | 10.26 | 4.5 | ✅ pass | placeholder, counter |
+| Primary button label | `--color-on-accent` #120A14 | `--color-accent` #FF6FB5 | 7.59 | 4.5 | ✅ pass | also TV turn banner |
+| Gold rule / "DM is writing…" on page | `--color-rule` #FF6FB5 | `--color-bg` #120A14 | 7.59 | 4.5 | ✅ pass | TV status text |
+| Gold rule on panel | `--color-rule` #FF6FB5 | `--color-surface` #1E1222 | 7.03 | 3 | ✅ pass | ornaments, caret, active-tab underline |
+| Ready / ok on panel | `--color-ok` #8FD694 | `--color-surface` #1E1222 | 10.49 | 4.5 | ✅ pass | ✅ Ready, ● Live |
+| Ready / ok on raised | `--color-ok` #8FD694 | `--color-surface-raised` #2A1A30 | 9.48 | 4.5 | ✅ pass |  |
+| HP bar fill vs track | `--color-hp` #FF6B6B | `--color-hp-track` #33203A | 5.37 | 3 | ✅ pass | non-text; number always shown |
+| Focus ring vs page | `--color-focus` #FFB3D9 | `--color-bg` #120A14 | 11.77 | 3 | ✅ pass | non-text |
+| Focus ring vs panel | `--color-focus` #FFB3D9 | `--color-surface` #1E1222 | 10.90 | 3 | ✅ pass | non-text |
+| Control border vs input | `--color-border-strong` #9A6AA6 | `--color-surface-sunken` #0B060D | 4.77 | 3 | ✅ pass | non-text, inputs |
+| Control border vs panel | `--color-border-strong` #9A6AA6 | `--color-surface` #1E1222 | 4.28 | 3 | ✅ pass | non-text, buttons |
+| Decorative border vs panel | `--color-border` #4A2E52 | `--color-surface` #1E1222 | 1.55 | — | decorative | decorative only, never the sole boundary |
+| Chip: HP | `--chip-hp-fg` #FFF1DC | `--chip-hp-bg` #A3332E | 6.15 | 4.5 | ✅ pass |  |
+| Chip: gold | `--chip-gold-fg` #1A1206 | `--chip-gold-bg` #E6B04A | 9.42 | 4.5 | ✅ pass |  |
+| Chip: dice | `--chip-dice-fg` #F6E9F0 | `--chip-dice-bg` #3557A0 | 5.90 | 4.5 | ✅ pass |  |
+| Chip: Hero Token | `--chip-token-fg` #FFFFFF | `--chip-token-bg` #6B4CC2 | 6.11 | 4.5 | ✅ pass |  |
+| Chip: item | `--chip-item-fg` #F6E9F0 | `--chip-item-bg` #336B3E | 5.38 | 4.5 | ✅ pass |  |
+| Chip: map | `--chip-map-fg` #F6E9F0 | `--chip-map-bg` #1F6F78 | 4.95 | 4.5 | ✅ pass |  |
+| Chip: rejected | `--chip-reject-fg` #F6E9F0 | `--chip-reject-bg` #44304A | 10.09 | 4.5 | ✅ pass |  |
+| Die numeral on face | `--die-num` #F6E9F0 | `--die-face` #2B1638 | 13.99 | 4.5 | ✅ pass | result is also text |
+| Die edge vs panel | `--die-edge` #FF6FB5 | `--color-surface` #1E1222 | 7.03 | 3 | ✅ pass | non-text |
+| TV dimmed card text (60%) | `color-text` @ 60% = #A0939E | `--color-surface` #1E1222 | 6.15 | 4.5 | ✅ pass | combat: not-your-turn cards |
+| TV dimmed card muted (60%) | `color-text-muted` @ 60% = #847386 | `--color-surface` #1E1222 | 4.10 | 3 | ✅ pass | archetype at 26 px = large text |
+| Disabled button (50%) | `color-text` @ 50% = #908290 | `--color-surface-raised` #2A1A30 | 4.49 | — | exempt | exempt (inactive control, 1.4.3); 🔒 + note carry meaning |
+
+### Dinosaurs (Jungle Valley)
+
+| Pair | Foreground | Background | Ratio | Needs | Result | Note |
+|---|---|---|---:|---:|---|---|
+| Body text on page | `--color-text` #F0EBD3 | `--color-bg` #0F140C | 15.57 | 4.5 | ✅ pass |  |
+| Body text on bg glow (worst case) | `--color-text` #F0EBD3 | `--color-bg-glow` #2E3A16 | 10.11 | 4.5 | ✅ pass | top of the pattern |
+| Body text on panel | `--color-text` #F0EBD3 | `--color-surface` #1A2214 | 13.66 | 4.5 | ✅ pass | narration, cards |
+| Body text on raised | `--color-text` #F0EBD3 | `--color-surface-raised` #242E1B | 11.83 | 4.5 | ✅ pass | sheet bar, buttons, "said" bubble |
+| Body text on input | `--color-text` #F0EBD3 | `--color-surface-sunken` #0A0E08 | 16.24 | 4.5 | ✅ pass | transcript, text field |
+| Muted on page | `--color-text-muted` #BDC0A0 | `--color-bg` #0F140C | 9.96 | 4.5 | ✅ pass |  |
+| Muted on panel | `--color-text-muted` #BDC0A0 | `--color-surface` #1A2214 | 8.74 | 4.5 | ✅ pass | older story, labels |
+| Muted on raised | `--color-text-muted` #BDC0A0 | `--color-surface-raised` #242E1B | 7.57 | 4.5 | ✅ pass | stat captions, inactive tabs |
+| Muted on input | `--color-text-muted` #BDC0A0 | `--color-surface-sunken` #0A0E08 | 10.39 | 4.5 | ✅ pass | placeholder, counter |
+| Primary button label | `--color-on-accent` #0F140C | `--color-accent` #E9A23B | 8.61 | 4.5 | ✅ pass | also TV turn banner |
+| Gold rule / "DM is writing…" on page | `--color-rule` #E9A23B | `--color-bg` #0F140C | 8.61 | 4.5 | ✅ pass | TV status text |
+| Gold rule on panel | `--color-rule` #E9A23B | `--color-surface` #1A2214 | 7.56 | 3 | ✅ pass | ornaments, caret, active-tab underline |
+| Ready / ok on panel | `--color-ok` #8FD694 | `--color-surface` #1A2214 | 9.52 | 4.5 | ✅ pass | ✅ Ready, ● Live |
+| Ready / ok on raised | `--color-ok` #8FD694 | `--color-surface-raised` #242E1B | 8.24 | 4.5 | ✅ pass |  |
+| HP bar fill vs track | `--color-hp` #E8645A | `--color-hp-track` #2E3A22 | 3.67 | 3 | ✅ pass | non-text; number always shown |
+| Focus ring vs page | `--color-focus` #F5CF6E | `--color-bg` #0F140C | 12.47 | 3 | ✅ pass | non-text |
+| Focus ring vs panel | `--color-focus` #F5CF6E | `--color-surface` #1A2214 | 10.94 | 3 | ✅ pass | non-text |
+| Control border vs input | `--color-border-strong` #7C8F5C | `--color-surface-sunken` #0A0E08 | 5.50 | 3 | ✅ pass | non-text, inputs |
+| Control border vs panel | `--color-border-strong` #7C8F5C | `--color-surface` #1A2214 | 4.63 | 3 | ✅ pass | non-text, buttons |
+| Decorative border vs panel | `--color-border` #3F4E2E | `--color-surface` #1A2214 | 1.82 | — | decorative | decorative only, never the sole boundary |
+| Chip: HP | `--chip-hp-fg` #FFF1DC | `--chip-hp-bg` #A3332E | 6.15 | 4.5 | ✅ pass |  |
+| Chip: gold | `--chip-gold-fg` #1E1208 | `--chip-gold-bg` #E2A93B | 8.71 | 4.5 | ✅ pass |  |
+| Chip: dice | `--chip-dice-fg` #F0EBD3 | `--chip-dice-bg` #2F5D8C | 5.72 | 4.5 | ✅ pass |  |
+| Chip: Hero Token | `--chip-token-fg` #FFFFFF | `--chip-token-bg` #6A4FB3 | 6.21 | 4.5 | ✅ pass |  |
+| Chip: item | `--chip-item-fg` #F0EBD3 | `--chip-item-bg` #336B3E | 5.29 | 4.5 | ✅ pass |  |
+| Chip: map | `--chip-map-fg` #F0EBD3 | `--chip-map-bg` #1F6F78 | 4.86 | 4.5 | ✅ pass |  |
+| Chip: rejected | `--chip-reject-fg` #F0EBD3 | `--chip-reject-bg` #404834 | 7.99 | 4.5 | ✅ pass |  |
+| Die numeral on face | `--die-num` #F0EBD3 | `--die-face` #4E5A2A | 6.22 | 4.5 | ✅ pass | result is also text |
+| Die edge vs panel | `--die-edge` #E9A23B | `--color-surface` #1A2214 | 7.56 | 3 | ✅ pass | non-text |
+| TV dimmed card text (60%) | `color-text` @ 60% = #9A9B87 | `--color-surface` #1A2214 | 5.78 | 4.5 | ✅ pass | combat: not-your-turn cards |
+| TV dimmed card muted (60%) | `color-text-muted` @ 60% = #7C8168 | `--color-surface` #1A2214 | 4.05 | 3 | ✅ pass | archetype at 26 px = large text |
+| Disabled button (50%) | `color-text` @ 50% = #8A8C77 | `--color-surface-raised` #242E1B | 4.12 | — | exempt | exempt (inactive control, 1.4.3); 🔒 + note carry meaning |
+
+### Superheroes (City Night)
+
+| Pair | Foreground | Background | Ratio | Needs | Result | Note |
+|---|---|---|---:|---:|---|---|
+| Body text on page | `--color-text` #F5F0E6 | `--color-bg` #0C1020 | 16.65 | 4.5 | ✅ pass |  |
+| Body text on bg glow (worst case) | `--color-text` #F5F0E6 | `--color-bg-glow` #1E2A4F | 12.33 | 4.5 | ✅ pass | top of the pattern |
+| Body text on panel | `--color-text` #F5F0E6 | `--color-surface` #161C33 | 14.81 | 4.5 | ✅ pass | narration, cards |
+| Body text on raised | `--color-text` #F5F0E6 | `--color-surface-raised` #20284A | 12.63 | 4.5 | ✅ pass | sheet bar, buttons, "said" bubble |
+| Body text on input | `--color-text` #F5F0E6 | `--color-surface-sunken` #080B16 | 17.28 | 4.5 | ✅ pass | transcript, text field |
+| Muted on page | `--color-text-muted` #B9BFD6 | `--color-bg` #0C1020 | 10.34 | 4.5 | ✅ pass |  |
+| Muted on panel | `--color-text-muted` #B9BFD6 | `--color-surface` #161C33 | 9.20 | 4.5 | ✅ pass | older story, labels |
+| Muted on raised | `--color-text-muted` #B9BFD6 | `--color-surface-raised` #20284A | 7.85 | 4.5 | ✅ pass | stat captions, inactive tabs |
+| Muted on input | `--color-text-muted` #B9BFD6 | `--color-surface-sunken` #080B16 | 10.74 | 4.5 | ✅ pass | placeholder, counter |
+| Primary button label | `--color-on-accent` #0C1020 | `--color-accent` #FFC93C | 12.31 | 4.5 | ✅ pass | also TV turn banner |
+| Gold rule / "DM is writing…" on page | `--color-rule` #FFC93C | `--color-bg` #0C1020 | 12.31 | 4.5 | ✅ pass | TV status text |
+| Gold rule on panel | `--color-rule` #FFC93C | `--color-surface` #161C33 | 10.95 | 3 | ✅ pass | ornaments, caret, active-tab underline |
+| Ready / ok on panel | `--color-ok` #8FD694 | `--color-surface` #161C33 | 9.79 | 4.5 | ✅ pass | ✅ Ready, ● Live |
+| Ready / ok on raised | `--color-ok` #8FD694 | `--color-surface-raised` #20284A | 8.34 | 4.5 | ✅ pass |  |
+| HP bar fill vs track | `--color-hp` #FF6A5E | `--color-hp-track` #262F52 | 4.64 | 3 | ✅ pass | non-text; number always shown |
+| Focus ring vs page | `--color-focus` #FFE08A | `--color-bg` #0C1020 | 14.66 | 3 | ✅ pass | non-text |
+| Focus ring vs panel | `--color-focus` #FFE08A | `--color-surface` #161C33 | 13.05 | 3 | ✅ pass | non-text |
+| Control border vs input | `--color-border-strong` #6F7FB8 | `--color-surface-sunken` #080B16 | 5.05 | 3 | ✅ pass | non-text, inputs |
+| Control border vs panel | `--color-border-strong` #6F7FB8 | `--color-surface` #161C33 | 4.33 | 3 | ✅ pass | non-text, buttons |
+| Decorative border vs panel | `--color-border` #33406B | `--color-surface` #161C33 | 1.67 | — | decorative | decorative only, never the sole boundary |
+| Chip: HP | `--chip-hp-fg` #FFF1DC | `--chip-hp-bg` #A3332E | 6.15 | 4.5 | ✅ pass |  |
+| Chip: gold | `--chip-gold-fg` #1A1206 | `--chip-gold-bg` #E6B04A | 9.42 | 4.5 | ✅ pass |  |
+| Chip: dice | `--chip-dice-fg` #F5F0E6 | `--chip-dice-bg` #3557A0 | 6.12 | 4.5 | ✅ pass |  |
+| Chip: Hero Token | `--chip-token-fg` #FFFFFF | `--chip-token-bg` #6B4CC2 | 6.11 | 4.5 | ✅ pass |  |
+| Chip: item | `--chip-item-fg` #F5F0E6 | `--chip-item-bg` #336B3E | 5.58 | 4.5 | ✅ pass |  |
+| Chip: map | `--chip-map-fg` #F5F0E6 | `--chip-map-bg` #1F6F78 | 5.13 | 4.5 | ✅ pass |  |
+| Chip: rejected | `--chip-reject-fg` #F5F0E6 | `--chip-reject-bg` #363E5C | 9.24 | 4.5 | ✅ pass |  |
+| Die numeral on face | `--die-num` #FFF4E0 | `--die-face` #A32A30 | 6.57 | 4.5 | ✅ pass | result is also text |
+| Die edge vs panel | `--die-edge` #FFC93C | `--color-surface` #161C33 | 10.95 | 3 | ✅ pass | non-text |
+| TV dimmed card text (60%) | `color-text` @ 60% = #9C9B9E | `--color-surface` #161C33 | 6.09 | 4.5 | ✅ pass | combat: not-your-turn cards |
+| TV dimmed card muted (60%) | `color-text-muted` @ 60% = #787E95 | `--color-surface` #161C33 | 4.18 | 3 | ✅ pass | archetype at 26 px = large text |
+| Disabled button (50%) | `color-text` @ 50% = #8A8C98 | `--color-surface-raised` #20284A | 4.29 | — | exempt | exempt (inactive control, 1.4.3); 🔒 + note carry meaning |
+
+### Underwater (Coral Reef)
+
+| Pair | Foreground | Background | Ratio | Needs | Result | Note |
+|---|---|---|---:|---:|---|---|
+| Body text on page | `--color-text` #F4ECE0 | `--color-bg` #071419 | 15.96 | 4.5 | ✅ pass |  |
+| Body text on bg glow (worst case) | `--color-text` #F4ECE0 | `--color-bg-glow` #0F3440 | 11.30 | 4.5 | ✅ pass | top of the pattern |
+| Body text on panel | `--color-text` #F4ECE0 | `--color-surface` #0F222A | 13.97 | 4.5 | ✅ pass | narration, cards |
+| Body text on raised | `--color-text` #F4ECE0 | `--color-surface-raised` #163039 | 11.82 | 4.5 | ✅ pass | sheet bar, buttons, "said" bubble |
+| Body text on input | `--color-text` #F4ECE0 | `--color-surface-sunken` #050E12 | 16.62 | 4.5 | ✅ pass | transcript, text field |
+| Muted on page | `--color-text-muted` #A9C9C7 | `--color-bg` #071419 | 10.57 | 4.5 | ✅ pass |  |
+| Muted on panel | `--color-text-muted` #A9C9C7 | `--color-surface` #0F222A | 9.25 | 4.5 | ✅ pass | older story, labels |
+| Muted on raised | `--color-text-muted` #A9C9C7 | `--color-surface-raised` #163039 | 7.83 | 4.5 | ✅ pass | stat captions, inactive tabs |
+| Muted on input | `--color-text-muted` #A9C9C7 | `--color-surface-sunken` #050E12 | 11.01 | 4.5 | ✅ pass | placeholder, counter |
+| Primary button label | `--color-on-accent` #071419 | `--color-accent` #FF8A70 | 8.12 | 4.5 | ✅ pass | also TV turn banner |
+| Gold rule / "DM is writing…" on page | `--color-rule` #FF8A70 | `--color-bg` #071419 | 8.12 | 4.5 | ✅ pass | TV status text |
+| Gold rule on panel | `--color-rule` #FF8A70 | `--color-surface` #0F222A | 7.11 | 3 | ✅ pass | ornaments, caret, active-tab underline |
+| Ready / ok on panel | `--color-ok` #8FD694 | `--color-surface` #0F222A | 9.52 | 4.5 | ✅ pass | ✅ Ready, ● Live |
+| Ready / ok on raised | `--color-ok` #8FD694 | `--color-surface-raised` #163039 | 8.06 | 4.5 | ✅ pass |  |
+| HP bar fill vs track | `--color-hp` #FF6F66 | `--color-hp-track` #1B3D47 | 4.28 | 3 | ✅ pass | non-text; number always shown |
+| Focus ring vs page | `--color-focus` #FFC2A8 | `--color-bg` #071419 | 12.05 | 3 | ✅ pass | non-text |
+| Focus ring vs panel | `--color-focus` #FFC2A8 | `--color-surface` #0F222A | 10.55 | 3 | ✅ pass | non-text |
+| Control border vs input | `--color-border-strong` #4F95A3 | `--color-surface-sunken` #050E12 | 5.71 | 3 | ✅ pass | non-text, inputs |
+| Control border vs panel | `--color-border-strong` #4F95A3 | `--color-surface` #0F222A | 4.80 | 3 | ✅ pass | non-text, buttons |
+| Decorative border vs panel | `--color-border` #24505C | `--color-surface` #0F222A | 1.85 | — | decorative | decorative only, never the sole boundary |
+| Chip: HP | `--chip-hp-fg` #FFF1DC | `--chip-hp-bg` #A3332E | 6.15 | 4.5 | ✅ pass |  |
+| Chip: gold | `--chip-gold-fg` #1A1206 | `--chip-gold-bg` #E0AE45 | 9.10 | 4.5 | ✅ pass |  |
+| Chip: dice | `--chip-dice-fg` #F4ECE0 | `--chip-dice-bg` #2D5F93 | 5.65 | 4.5 | ✅ pass |  |
+| Chip: Hero Token | `--chip-token-fg` #FFFFFF | `--chip-token-bg` #6B4CC2 | 6.11 | 4.5 | ✅ pass |  |
+| Chip: item | `--chip-item-fg` #F4ECE0 | `--chip-item-bg` #336B3E | 5.41 | 4.5 | ✅ pass |  |
+| Chip: map | `--chip-map-fg` #F4ECE0 | `--chip-map-bg` #1F6F78 | 4.97 | 4.5 | ✅ pass |  |
+| Chip: rejected | `--chip-reject-fg` #F4ECE0 | `--chip-reject-bg` #304A50 | 8.07 | 4.5 | ✅ pass |  |
+| Die numeral on face | `--die-num` #F4ECE0 | `--die-face` #1E5260 | 7.37 | 4.5 | ✅ pass | result is also text |
+| Die edge vs panel | `--die-edge` #FF8A70 | `--color-surface` #0F222A | 7.11 | 3 | ✅ pass | non-text |
+| TV dimmed card text (60%) | `color-text` @ 60% = #989B97 | `--color-surface` #0F222A | 5.82 | 4.5 | ✅ pass | combat: not-your-turn cards |
+| TV dimmed card muted (60%) | `color-text-muted` @ 60% = #6B8688 | `--color-surface` #0F222A | 4.20 | 3 | ✅ pass | archetype at 26 px = large text |
+| Disabled button (50%) | `color-text` @ 50% = #858E8C | `--color-surface-raised` #163039 | 4.12 | — | exempt | exempt (inactive control, 1.4.3); 🔒 + note carry meaning |
+
+### Space station (Orbital Deck)
+
+| Pair | Foreground | Background | Ratio | Needs | Result | Note |
+|---|---|---|---:|---:|---|---|
+| Body text on page | `--color-text` #F1EEE8 | `--color-bg` #12110F | 16.30 | 4.5 | ✅ pass |  |
+| Body text on bg glow (worst case) | `--color-text` #F1EEE8 | `--color-bg-glow` #33291A | 12.31 | 4.5 | ✅ pass | top of the pattern |
+| Body text on panel | `--color-text` #F1EEE8 | `--color-surface` #1D1C1A | 14.71 | 4.5 | ✅ pass | narration, cards |
+| Body text on raised | `--color-text` #F1EEE8 | `--color-surface-raised` #282724 | 12.90 | 4.5 | ✅ pass | sheet bar, buttons, "said" bubble |
+| Body text on input | `--color-text` #F1EEE8 | `--color-surface-sunken` #0B0A09 | 17.08 | 4.5 | ✅ pass | transcript, text field |
+| Muted on page | `--color-text-muted` #BDB8AE | `--color-bg` #12110F | 9.55 | 4.5 | ✅ pass |  |
+| Muted on panel | `--color-text-muted` #BDB8AE | `--color-surface` #1D1C1A | 8.62 | 4.5 | ✅ pass | older story, labels |
+| Muted on raised | `--color-text-muted` #BDB8AE | `--color-surface-raised` #282724 | 7.56 | 4.5 | ✅ pass | stat captions, inactive tabs |
+| Muted on input | `--color-text-muted` #BDB8AE | `--color-surface-sunken` #0B0A09 | 10.01 | 4.5 | ✅ pass | placeholder, counter |
+| Primary button label | `--color-on-accent` #12110F | `--color-accent` #F5B841 | 10.62 | 4.5 | ✅ pass | also TV turn banner |
+| Gold rule / "DM is writing…" on page | `--color-rule` #F5B841 | `--color-bg` #12110F | 10.62 | 4.5 | ✅ pass | TV status text |
+| Gold rule on panel | `--color-rule` #F5B841 | `--color-surface` #1D1C1A | 9.58 | 3 | ✅ pass | ornaments, caret, active-tab underline |
+| Ready / ok on panel | `--color-ok` #8FD694 | `--color-surface` #1D1C1A | 9.90 | 4.5 | ✅ pass | ✅ Ready, ● Live |
+| Ready / ok on raised | `--color-ok` #8FD694 | `--color-surface-raised` #282724 | 8.69 | 4.5 | ✅ pass |  |
+| HP bar fill vs track | `--color-hp` #EE6A5E | `--color-hp-track` #332F28 | 4.35 | 3 | ✅ pass | non-text; number always shown |
+| Focus ring vs page | `--color-focus` #FFD978 | `--color-bg` #12110F | 13.88 | 3 | ✅ pass | non-text |
+| Focus ring vs panel | `--color-focus` #FFD978 | `--color-surface` #1D1C1A | 12.53 | 3 | ✅ pass | non-text |
+| Control border vs input | `--color-border-strong` #858075 | `--color-surface-sunken` #0B0A09 | 5.03 | 3 | ✅ pass | non-text, inputs |
+| Control border vs panel | `--color-border-strong` #858075 | `--color-surface` #1D1C1A | 4.33 | 3 | ✅ pass | non-text, buttons |
+| Decorative border vs panel | `--color-border` #45423C | `--color-surface` #1D1C1A | 1.70 | — | decorative | decorative only, never the sole boundary |
+| Chip: HP | `--chip-hp-fg` #FFF1DC | `--chip-hp-bg` #A3332E | 6.15 | 4.5 | ✅ pass |  |
+| Chip: gold | `--chip-gold-fg` #1A1206 | `--chip-gold-bg` #E6B04A | 9.42 | 4.5 | ✅ pass |  |
+| Chip: dice | `--chip-dice-fg` #F1EEE8 | `--chip-dice-bg` #3557A0 | 6.00 | 4.5 | ✅ pass |  |
+| Chip: Hero Token | `--chip-token-fg` #FFFFFF | `--chip-token-bg` #6B4CC2 | 6.11 | 4.5 | ✅ pass |  |
+| Chip: item | `--chip-item-fg` #F1EEE8 | `--chip-item-bg` #336B3E | 5.47 | 4.5 | ✅ pass |  |
+| Chip: map | `--chip-map-fg` #F1EEE8 | `--chip-map-bg` #1F6F78 | 5.03 | 4.5 | ✅ pass |  |
+| Chip: rejected | `--chip-reject-fg` #F1EEE8 | `--chip-reject-bg` #403D38 | 9.34 | 4.5 | ✅ pass |  |
+| Die numeral on face | `--die-num` #F1EEE8 | `--die-face` #3A4048 | 9.04 | 4.5 | ✅ pass | result is also text |
+| Die edge vs panel | `--die-edge` #F5B841 | `--color-surface` #1D1C1A | 9.58 | 3 | ✅ pass | non-text |
+| TV dimmed card text (60%) | `color-text` @ 60% = #9C9A96 | `--color-surface` #1D1C1A | 6.06 | 4.5 | ✅ pass | combat: not-your-turn cards |
+| TV dimmed card muted (60%) | `color-text-muted` @ 60% = #7D7A73 | `--color-surface` #1D1C1A | 3.98 | 3 | ✅ pass | archetype at 26 px = large text |
+| Disabled button (50%) | `color-text` @ 50% = #8C8A86 | `--color-surface-raised` #282724 | 4.34 | — | exempt | exempt (inactive control, 1.4.3); 🔒 + note carry meaning |
+
+### Haunted house (Lantern Manor)
+
+| Pair | Foreground | Background | Ratio | Needs | Result | Note |
+|---|---|---|---:|---:|---|---|
+| Body text on page | `--color-text` #EDEBDD | `--color-bg` #0E1210 | 15.75 | 4.5 | ✅ pass |  |
+| Body text on bg glow (worst case) | `--color-text` #EDEBDD | `--color-bg-glow` #23302A | 11.47 | 4.5 | ✅ pass | top of the pattern |
+| Body text on panel | `--color-text` #EDEBDD | `--color-surface` #18201C | 13.89 | 4.5 | ✅ pass | narration, cards |
+| Body text on raised | `--color-text` #EDEBDD | `--color-surface-raised` #212B26 | 12.19 | 4.5 | ✅ pass | sheet bar, buttons, "said" bubble |
+| Body text on input | `--color-text` #EDEBDD | `--color-surface-sunken` #090C0A | 16.40 | 4.5 | ✅ pass | transcript, text field |
+| Muted on page | `--color-text-muted` #B5C1B5 | `--color-bg` #0E1210 | 10.12 | 4.5 | ✅ pass |  |
+| Muted on panel | `--color-text-muted` #B5C1B5 | `--color-surface` #18201C | 8.92 | 4.5 | ✅ pass | older story, labels |
+| Muted on raised | `--color-text-muted` #B5C1B5 | `--color-surface-raised` #212B26 | 7.83 | 4.5 | ✅ pass | stat captions, inactive tabs |
+| Muted on input | `--color-text-muted` #B5C1B5 | `--color-surface-sunken` #090C0A | 10.54 | 4.5 | ✅ pass | placeholder, counter |
+| Primary button label | `--color-on-accent` #0E1210 | `--color-accent` #F28C38 | 7.71 | 4.5 | ✅ pass | also TV turn banner |
+| Gold rule / "DM is writing…" on page | `--color-rule` #F28C38 | `--color-bg` #0E1210 | 7.71 | 4.5 | ✅ pass | TV status text |
+| Gold rule on panel | `--color-rule` #F28C38 | `--color-surface` #18201C | 6.80 | 3 | ✅ pass | ornaments, caret, active-tab underline |
+| Ready / ok on panel | `--color-ok` #8FD694 | `--color-surface` #18201C | 9.68 | 4.5 | ✅ pass | ✅ Ready, ● Live |
+| Ready / ok on raised | `--color-ok` #8FD694 | `--color-surface-raised` #212B26 | 8.49 | 4.5 | ✅ pass |  |
+| HP bar fill vs track | `--color-hp` #EE6A60 | `--color-hp-track` #2A3530 | 4.16 | 3 | ✅ pass | non-text; number always shown |
+| Focus ring vs page | `--color-focus` #FFC27A | `--color-bg` #0E1210 | 11.91 | 3 | ✅ pass | non-text |
+| Focus ring vs panel | `--color-focus` #FFC27A | `--color-surface` #18201C | 10.50 | 3 | ✅ pass | non-text |
+| Control border vs input | `--color-border-strong` #74907F | `--color-surface-sunken` #090C0A | 5.65 | 3 | ✅ pass | non-text, inputs |
+| Control border vs panel | `--color-border-strong` #74907F | `--color-surface` #18201C | 4.78 | 3 | ✅ pass | non-text, buttons |
+| Decorative border vs panel | `--color-border` #3A4A42 | `--color-surface` #18201C | 1.77 | — | decorative | decorative only, never the sole boundary |
+| Chip: HP | `--chip-hp-fg` #FFF1DC | `--chip-hp-bg` #A3332E | 6.15 | 4.5 | ✅ pass |  |
+| Chip: gold | `--chip-gold-fg` #1E1208 | `--chip-gold-bg` #E2A93B | 8.71 | 4.5 | ✅ pass |  |
+| Chip: dice | `--chip-dice-fg` #EDEBDD | `--chip-dice-bg` #2F5D8C | 5.72 | 4.5 | ✅ pass |  |
+| Chip: Hero Token | `--chip-token-fg` #FFFFFF | `--chip-token-bg` #6A4FB3 | 6.21 | 4.5 | ✅ pass |  |
+| Chip: item | `--chip-item-fg` #EDEBDD | `--chip-item-bg` #336B3E | 5.29 | 4.5 | ✅ pass |  |
+| Chip: map | `--chip-map-fg` #EDEBDD | `--chip-map-bg` #1F6F78 | 4.86 | 4.5 | ✅ pass |  |
+| Chip: rejected | `--chip-reject-fg` #EDEBDD | `--chip-reject-bg` #3C4642 | 8.16 | 4.5 | ✅ pass |  |
+| Die numeral on face | `--die-num` #EDEBDD | `--die-face` #4A3A5A | 8.58 | 4.5 | ✅ pass | result is also text |
+| Die edge vs panel | `--die-edge` #F28C38 | `--color-surface` #18201C | 6.80 | 3 | ✅ pass | non-text |
+| TV dimmed card text (60%) | `color-text` @ 60% = #989A90 | `--color-surface` #18201C | 5.83 | 4.5 | ✅ pass | combat: not-your-turn cards |
+| TV dimmed card muted (60%) | `color-text-muted` @ 60% = #768178 | `--color-surface` #18201C | 4.11 | 3 | ✅ pass | archetype at 26 px = large text |
+| Disabled button (50%) | `color-text` @ 50% = #878B82 | `--color-surface-raised` #212B26 | 4.20 | — | exempt | exempt (inactive control, 1.4.3); 🔒 + note carry meaning |
 
 ### Inspector (🔧 panel, every skin)
 

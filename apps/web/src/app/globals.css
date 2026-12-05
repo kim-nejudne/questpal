@@ -73,12 +73,33 @@
 [data-skin='fantasy'] {
   --font-display: var(--font-next-fraunces), Georgia, serif;
 }
-/* The browser fetches a face only when text uses it, so Pirata One and Oxanium load only under their skin. */
+/* The browser fetches a face only when text uses it, so every other display face loads only under its skin. */
 [data-skin='pirates'] {
   --font-display: var(--font-next-pirata), Georgia, serif;
 }
 [data-skin='scifi'] {
   --font-display: var(--font-next-oxanium), 'Trebuchet MS', sans-serif;
+}
+[data-skin='post-apocalyptic'] {
+  --font-display: var(--font-next-bungee), Impact, sans-serif;
+}
+[data-skin='cyberpunk'] {
+  --font-display: var(--font-next-audiowide), 'Trebuchet MS', sans-serif;
+}
+[data-skin='dinosaurs'] {
+  --font-display: var(--font-next-chewy), 'Trebuchet MS', sans-serif;
+}
+[data-skin='superheroes'] {
+  --font-display: var(--font-next-bangers), Impact, sans-serif;
+}
+[data-skin='underwater'] {
+  --font-display: var(--font-next-fredoka), 'Trebuchet MS', sans-serif;
+}
+[data-skin='space-station'] {
+  --font-display: var(--font-next-exo), 'Trebuchet MS', sans-serif;
+}
+[data-skin='haunted-house'] {
+  --font-display: var(--font-next-mystery), Georgia, serif;
 }
 
 body {

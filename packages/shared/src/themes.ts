@@ -20,7 +20,18 @@ export const ThemeId = z.enum([
 export type ThemeId = z.infer<typeof ThemeId>;
 
 // Fallback first: a custom theme with no keyword match, or a tie, takes the earliest skin.
-export const SKIN_IDS = ['fantasy', 'pirates', 'scifi'] as const;
+export const SKIN_IDS = [
+  'fantasy',
+  'pirates',
+  'scifi',
+  'post-apocalyptic',
+  'cyberpunk',
+  'dinosaurs',
+  'superheroes',
+  'underwater',
+  'space-station',
+  'haunted-house',
+] as const;
 export type SkinId = (typeof SKIN_IDS)[number];
 
 export type Theme = {
@@ -30,7 +41,7 @@ export type Theme = {
   safetyRules: string[];
   archetypeNames: Record<ArchetypeId, string>;
   monsterStyle: string;
-  skin: SkinId; // nearest of the three built skins until M14
+  skin: SkinId; // the theme's own skin; Other… starts at fantasy (skinFor matches its text)
   keywords: string[]; // whole words (plural ok), or a stem ending in *, that pull a custom theme toward this theme's skin
 };
 
@@ -124,7 +135,7 @@ export const THEMES: Record<ThemeId, Theme> = {
     },
     monsterStyle:
       'Rusty robots stuck on old orders and overgrown critters who just want their patch of garden back',
-    skin: 'scifi',
+    skin: 'post-apocalyptic',
     keywords: ['wasteland', 'ruin', 'rebuild*', 'scrap', 'junk', 'apocalyp*'],
   },
   cyberpunk: {
@@ -143,7 +154,7 @@ export const THEMES: Record<ThemeId, Theme> = {
     },
     monsterStyle:
       'Glitchy security bots and show-off rival hackers who get out-puzzled, rebooted or won over',
-    skin: 'scifi',
+    skin: 'cyberpunk',
     keywords: ['neon', 'hack*', 'cyber*', 'computer', 'drone', 'virtual'],
   },
   dinosaurs: {
@@ -159,7 +170,7 @@ export const THEMES: Record<ThemeId, Theme> = {
     },
     monsterStyle:
       'Grumpy, hungry or protective dinosaurs who can be calmed, distracted or led home',
-    skin: 'fantasy',
+    skin: 'dinosaurs',
     keywords: ['dino*', 'rex', 'fossil', 'prehistor*', 'jungle', 'volcano'],
   },
   superheroes: {
@@ -175,7 +186,7 @@ export const THEMES: Record<ThemeId, Theme> = {
     },
     monsterStyle:
       'Silly supervillains with over-the-top plans who end up caught, redeemed or embarrassed',
-    skin: 'scifi',
+    skin: 'superheroes',
     keywords: ['hero', 'superhero', 'superpower', 'cape', 'villain'],
   },
   underwater: {
@@ -191,7 +202,7 @@ export const THEMES: Record<ThemeId, Theme> = {
     },
     monsterStyle:
       'Grouchy eels, lost sea serpents and pufferfish bullies who can be soothed, outswum or befriended',
-    skin: 'pirates',
+    skin: 'underwater',
     keywords: [
       'ocean',
       'sea',
@@ -219,7 +230,7 @@ export const THEMES: Record<ThemeId, Theme> = {
     },
     monsterStyle:
       'Mischievous maintenance bots and escaped lab critters who cause chaos but mean no harm',
-    skin: 'scifi',
+    skin: 'space-station',
     keywords: ['station', 'orbit', 'astronaut', 'spaceship'],
   },
   'haunted-house': {
@@ -235,7 +246,7 @@ export const THEMES: Record<ThemeId, Theme> = {
     },
     monsterStyle:
       'Goofy ghosts, sulky portraits and dancing skeletons who want help with unfinished chores',
-    skin: 'fantasy',
+    skin: 'haunted-house',
     keywords: ['ghost', 'haunt*', 'spook*', 'mansion', 'halloween', 'pumpkin', 'skeleton'],
   },
   other: {
@@ -262,7 +273,7 @@ export const THEMES: Record<ThemeId, Theme> = {
 export function skinFor(themeId: ThemeId, customText = ''): SkinId {
   if (themeId !== 'other') return THEMES[themeId].skin;
   const text = customText.toLowerCase();
-  const hits: Record<SkinId, number> = { fantasy: 0, pirates: 0, scifi: 0 };
+  const hits = Object.fromEntries(SKIN_IDS.map((s) => [s, 0])) as Record<SkinId, number>;
   for (const theme of Object.values(THEMES))
     for (const kw of theme.keywords) {
       const word = kw.endsWith('*') ? `\\b${kw.slice(0, -1)}` : `\\b${kw}(e?s)?\\b`;
