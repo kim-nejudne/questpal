@@ -3,7 +3,6 @@ import Link from 'next/link';
 import { SNACK_BREAK } from '@questpal/shared';
 import { Button } from '../../components/button';
 import { Panel } from '../../components/panel';
-import { skinOf } from './skin';
 import { useOneShots } from './use-one-shots';
 
 /** One full-width card per demo one-shot, each in its own skin (DESIGN.md). */
@@ -35,7 +34,7 @@ export function ThemePick() {
         <li key={c.id}>
           <Link
             className="demo-theme"
-            data-skin={skinOf(c.skin)}
+            data-skin={c.skin}
             href={`/demo/heroes?oneShot=${encodeURIComponent(c.id)}`}
           >
             <span className="demo-theme-title">{c.title}</span>

@@ -15,7 +15,7 @@ import { Button } from '../../../components/button';
 import { Icon } from '../../../components/icon';
 import { Ornament, Panel } from '../../../components/panel';
 import { demoApi, isPaused, PAUSED_PATH } from '../../../lib/demo-api';
-import { skinOf, useSkin } from '../skin';
+import { useSkin } from '../skin';
 
 const GITHUB = 'https://github.com/kim-nejudne/questpal';
 
@@ -44,7 +44,7 @@ export function EndCard() {
   useEffect(() => void load(), [load]);
 
   const theme = end && ThemeId.safeParse(end.themeId);
-  useSkin(theme ? (theme.success ? skinOf(skinFor(theme.data)) : 'fantasy') : null);
+  useSkin(theme ? (theme.success ? skinFor(theme.data) : 'fantasy') : null);
 
   return (
     <>

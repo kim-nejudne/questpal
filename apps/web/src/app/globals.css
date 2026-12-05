@@ -73,9 +73,12 @@
 [data-skin='fantasy'] {
   --font-display: var(--font-next-fraunces), Georgia, serif;
 }
-/* The browser fetches a face only when text uses it, so Pirata One loads only under this skin. */
+/* The browser fetches a face only when text uses it, so Pirata One and Oxanium load only under their skin. */
 [data-skin='pirates'] {
   --font-display: var(--font-next-pirata), Georgia, serif;
+}
+[data-skin='scifi'] {
+  --font-display: var(--font-next-oxanium), 'Trebuchet MS', sans-serif;
 }
 
 body {

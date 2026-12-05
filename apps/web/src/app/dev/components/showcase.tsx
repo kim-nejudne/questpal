@@ -1,5 +1,5 @@
 'use client';
-import type { ChoiceIcon } from '@questpal/shared';
+import { SKIN_IDS, type ChoiceIcon, type SkinId } from '@questpal/shared';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Button } from '../../../components/button';
 import { EventChip } from '../../../components/event-chip';
@@ -9,9 +9,13 @@ import { CHOICE_ICON, ICON_NAMES, Icon } from '../../../components/icon';
 import { Ornament, Panel } from '../../../components/panel';
 import { Portrait } from '../../../components/portrait';
 import { TextSizeControl } from '../../../components/text-size-control';
+import { portraitOf } from '../../demo/archetypes';
 
-const SKINS = ['fantasy', 'pirates'] as const;
-type Skin = (typeof SKINS)[number];
+const SKIN_LABEL: Record<SkinId, string> = {
+  fantasy: 'Fantasy',
+  pirates: 'Pirates',
+  scifi: 'Sci-fi',
+};
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -23,7 +27,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 export function Showcase() {
-  const [skin, setSkin] = useState<Skin>('fantasy');
+  const [skin, setSkin] = useState<SkinId>('fantasy');
   useEffect(() => {
     const root = document.documentElement;
     const before = root.dataset.skin;
@@ -38,9 +42,9 @@ export function Showcase() {
       <header className="flex flex-col gap-3">
         <h1 className="display-title">Components</h1>
         <div className="segmented" role="group" aria-label="Skin">
-          {SKINS.map((s) => (
+          {SKIN_IDS.map((s) => (
             <Button key={s} size="sm" aria-pressed={skin === s} onClick={() => setSkin(s)}>
-              {s === 'fantasy' ? 'Fantasy' : 'Pirates'}
+              {SKIN_LABEL[s]}
             </Button>
           ))}
         </div>
@@ -149,10 +153,10 @@ export function Showcase() {
         <HpBar hp={0} max={9} />
         <HpBar hp={7} max={10} tv />
         <div className="flex flex-wrap items-center gap-3">
-          <Portrait icon="bow" size={36} label="Wren" />
-          <Portrait icon="shield" size={44} label="Bramble" />
-          <Portrait icon="crystal-ball" size={52} label="Pip" />
-          <Portrait icon="telescope" size={64} label="Nova" />
+          <Portrait icon={portraitOf('sharpshooter', skin)} size={36} label="Wren" />
+          <Portrait icon={portraitOf('protector', skin)} size={44} label="Bramble" />
+          <Portrait icon={portraitOf('brain', skin)} size={52} label="Pip" />
+          <Portrait icon={portraitOf('trickster', skin)} size={64} label="Nova" />
           <Portrait icon="mage" size={80} label="The DM" />
         </div>
       </Section>

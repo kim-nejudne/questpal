@@ -10,6 +10,7 @@ import {
   skinFor,
   type DemoSessionView,
   type PlayerHero,
+  type SkinId,
   TRY_TEXT,
 } from '@questpal/shared';
 import { useRouter } from 'next/navigation';
@@ -21,8 +22,8 @@ import { Panel } from '../../../components/panel';
 import { Portrait } from '../../../components/portrait';
 import { TextSizeControl } from '../../../components/text-size-control';
 import { readAloud, useReadAloud } from '../../../lib/speech';
-import { PORTRAIT } from '../archetypes';
-import { skinOf, useSkin } from '../skin';
+import { portraitOf } from '../archetypes';
+import { useSkin } from '../skin';
 import type { SheetKey } from './chips';
 import { RollCard, type RollUi } from './roll-card';
 import { Story } from './story';
@@ -78,7 +79,8 @@ export function DemoPlay() {
     [tryTurnId, target],
   );
   const theme = view && ThemeId.safeParse(view.state.campaign.meta.themeId);
-  useSkin(theme ? (theme.success ? skinOf(skinFor(theme.data)) : 'fantasy') : null);
+  const skin = theme ? (theme.success ? skinFor(theme.data) : 'fantasy') : null;
+  useSkin(skin);
 
   if (!view)
     return phase === 'error' ? (
@@ -212,7 +214,7 @@ export function DemoPlay() {
         }
       />
 
-      <SheetBar hero={hero} glow={glow} />
+      <SheetBar hero={hero} skin={skin ?? 'fantasy'} glow={glow} />
 
       <div className="play-controls">
         {phase === 'error' && (
@@ -331,13 +333,21 @@ export function DemoPlay() {
 }
 
 /** The slim sheet bar: a value a chip changed glows in the chip's color for `--dur-glow`. */
-function SheetBar({ hero, glow }: { hero: PlayerHero; glow: Record<SheetKey, number> }) {
+function SheetBar({
+  hero,
+  skin,
+  glow,
+}: {
+  hero: PlayerHero;
+  skin: SkinId;
+  glow: Record<SheetKey, number>;
+}) {
   // Keyed by the change count, so each change remounts and restarts the glow; none on first load.
   const glowing = (k: SheetKey) => (glow[k] ? `glow-${k}` : undefined);
   return (
     <section className="sheet" aria-label="Your hero">
       <span className="sheet-who">
-        <Portrait icon={PORTRAIT[hero.archetype]} size={36} />
+        <Portrait icon={portraitOf(hero.archetype, skin)} size={36} />
         <b className="sheet-name">{hero.name}</b>
       </span>
       <span className="sheet-value">

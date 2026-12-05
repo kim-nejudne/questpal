@@ -64,8 +64,8 @@ def rows(pairs, t):
         out.append(f"| {lab} | {fn} | `--{b}` {bg} | {r:.2f} | {need or '—'} | {res} | {note} |")
     return out, fails
 total = 0
-for name, sel in (('Fantasy (Candle & Ink)', '[data-skin="fantasy"]'), ('Pirates', '[data-skin="pirates"]')):
-    o, f = rows(SKIN, block(sel)); total += f; print(f'\n### {name}\n'); print('\n'.join(o))
+for name in re.findall(r'\[data-skin="([\w-]+)"\]', css):  # every skin in the file
+    o, f = rows(SKIN, block(f'[data-skin="{name}"]')); total += f; print(f'\n### {name}\n'); print('\n'.join(o))
 insp = {}
 for m in re.finditer(r':root\s*\{(.*?)\n\}', css, re.S): insp.update(re.findall(r'--([\w-]+):\s*(#[0-9A-Fa-f]{6})', m.group(1)))
 o, f = rows(INSP, dict(insp)); total += f; print('\n### Inspector (🔧 panel, every skin)\n'); print('\n'.join(o))

@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '../../../components/button';
 import { storyOf, type Replay } from '../../../lib/replay';
-import { skinOf, useSkin } from '../skin';
+import { useSkin } from '../skin';
 import { Story, type ChipTarget } from '../play/story';
 import { UnderTheHood, type PanelSize } from '../play/under-the-hood';
 
@@ -31,7 +31,7 @@ export function PausedView({ replay }: { replay: Replay }) {
   const [target, setTarget] = useState<ChipTarget | null>(null);
   const wrench = useRef<HTMLButtonElement>(null);
   const turns = useMemo(() => storyOf(replay), [replay]);
-  useSkin(replay.skin ? skinOf(replay.skin) : null);
+  useSkin(replay.skin ?? null);
 
   useEffect(() => {
     fetch('/api/demo/status', { cache: 'no-store' })

@@ -17,6 +17,7 @@
     "format:check": "prettier --check .",
     "playtest": "tsx scripts/playtest/run.ts",
     "smoke": "tsx scripts/smoke.ts",
+    "contrast": "tsx scripts/contrast.ts",
     "smoke:docker": "scripts/docker-smoke.sh",
     "eval": "pnpm --filter @questpal/evals run eval"
   },

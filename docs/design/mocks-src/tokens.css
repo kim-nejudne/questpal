@@ -156,6 +156,48 @@
   --ornament: "⚓ ─── ✦ ─── ⚓";
 }
 
+/* ── Skin: sci-fi (Star Console: deep-space violet, warm amber console light) ── */
+[data-skin="scifi"] {
+  --font-display: "Oxanium", "Trebuchet MS", sans-serif;
+  --font-display-weight: 600;
+  --font-display-scale: 1;
+
+  --color-bg: #0E0C1A;           /* deep space */
+  --color-bg-glow: #2A2147;      /* nebula */
+  --color-surface: #1A1730;      /* console panel */
+  --color-surface-raised: #252140;
+  --color-surface-sunken: #090814;
+  --color-border: #3E3866;
+  --color-border-strong: #7A72AE;
+  --color-rule: #F2A65A;         /* amber console light */
+  --color-text: #F3EDE4;         /* warm starlight */
+  --color-text-muted: #BDB6D6;
+  --color-accent: #F2A65A;
+  --color-on-accent: #0E0C1A;
+  --color-focus: #FFD08A;
+  --color-ok: #8FD694;
+  --color-hp: #F0706A;
+  --color-hp-track: #2E2850;
+
+  --chip-hp-bg: #A3332E;     --chip-hp-fg: #FFF1DC;
+  --chip-gold-bg: #E6B04A;   --chip-gold-fg: #1A1206;
+  --chip-dice-bg: #3557A0;   --chip-dice-fg: #F3EDE4;
+  --chip-token-bg: #6B4CC2;  --chip-token-fg: #FFFFFF;
+  --chip-item-bg: #336B3E;   --chip-item-fg: #F3EDE4;
+  --chip-map-bg: #1F6F78;    --chip-map-fg: #F3EDE4;
+  --chip-reject-bg: #403A58; --chip-reject-fg: #F3EDE4;
+
+  /* dice skin: indigo alloy, amber edge */
+  --die-face: #2C2F5E; --die-edge: #F2A65A; --die-num: #F3EDE4;
+
+  /* nebula glow from the top over a faint starfield */
+  --pattern-bg:
+    radial-gradient(120% 70% at 50% 0%, var(--color-bg-glow) 0%, transparent 60%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cg fill='%23F3EDE4'%3E%3Ccircle cx='12' cy='20' r='1' fill-opacity='0.35'/%3E%3Ccircle cx='70' cy='8' r='0.8' fill-opacity='0.25'/%3E%3Ccircle cx='131' cy='34' r='1.2' fill-opacity='0.3'/%3E%3Ccircle cx='44' cy='72' r='0.8' fill-opacity='0.2'/%3E%3Ccircle cx='104' cy='90' r='1' fill-opacity='0.3'/%3E%3Ccircle cx='22' cy='130' r='1.2' fill-opacity='0.25'/%3E%3Ccircle cx='86' cy='146' r='0.8' fill-opacity='0.3'/%3E%3Ccircle cx='150' cy='122' r='0.8' fill-opacity='0.2'/%3E%3C/g%3E%3C/svg%3E"),
+    var(--color-bg);
+  --ornament: "✧ ─── ◉ ─── ✧";
+}
+
 /* ── Inspector register: 🔧 panel + landing "How it's built" (V3, I-7). Same in every skin. ── */
 :root {
   --insp-bg: #1B1F27;

@@ -9,8 +9,8 @@ pass that script with 0 failures before it ships.
 1. **Base** (`:root`): type, space, sizes, radius, elevation and motion. Shared by every skin.
 2. **Skin** (`[data-skin="…"]`): palette, display font, background pattern, ornament, icon set
    and dice skin. Every skin sets the same token names, so the layout never branches on skin
-   (D18/H12). This file covers `fantasy` (Candle & Ink) and `pirates`; the other 8 skins fill in
-   the same table.
+   (D18/H12). This file covers `fantasy` (Candle & Ink), `pirates` and `scifi` (Star Console, F51); later
+   skins fill in the same table.
 3. **Inspector** (`:root`, `--insp-*`): the 🔧 panel and the landing's "How it's built" block.
    The values are the same in every skin, because the panel shows engineering, not story (V3, I-7).
 
@@ -91,60 +91,60 @@ so a skin switch is a single `data-skin` attribute change with no rebuild.
 ## Skin tokens
 
 A skin is data: these tokens plus an icon set (bundled SVG, V4) and the archetype names. Columns
-are the two skins designed so far.
+are the three skins designed so far.
 
 ### Display type and pattern
 
-| Token | Fantasy | Pirates | Use |
-|---|---|---|---|
-| `--font-display` | "Fraunces", Georgia, serif | "Pirata One", Georgia, serif | Headings only, never body (V8) |
-| `--font-display-weight` | 600 | 400 | |
-| `--font-display-scale` | 1 | 1.2 | Optical-size fix per display face. Multiplies heading sizes. **New token** (DECISIONS: step 6) |
-| `--pattern-bg` | candle glow + vignette over `--color-bg` | moonlight glow + 5% wave lines over `--color-bg` | Page background |
-| `--ornament` | `✦ ─── ❦ ─── ✦` | `⚓ ─── ✦ ─── ⚓` | Story dividers (aria-hidden) |
+| Token | Fantasy | Pirates | Sci-fi | Use |
+|---|---|---|---|---|
+| `--font-display` | "Fraunces", Georgia, serif | "Pirata One", Georgia, serif | "Oxanium", "Trebuchet MS", sans-serif | Headings only, never body (V8) |
+| `--font-display-weight` | 600 | 400 | 600 | |
+| `--font-display-scale` | 1 | 1.2 | 1 | Optical-size fix per display face. Multiplies heading sizes. **New token** (DECISIONS: step 6) |
+| `--pattern-bg` | candle glow + vignette over `--color-bg` | moonlight glow + 5% wave lines over `--color-bg` | nebula glow + faint starfield over `--color-bg` | Page background |
+| `--ornament` | `✦ ─── ❦ ─── ✦` | `⚓ ─── ✦ ─── ⚓` | `✧ ─── ◉ ─── ✧` | Story dividers (aria-hidden) |
 
 ### Color
 
-| Token | Fantasy | Pirates | Use |
-|---|---|---|---|
-| `--color-bg` | #16100B | #0B171C | Page |
-| `--color-bg-glow` | #3A2816 | #173640 | Glow at the top of the pattern |
-| `--color-surface` | #241A12 | #14262D | Narration panel, cards |
-| `--color-surface-raised` | #30241A | #1C333B | Sheet bar, secondary buttons, "said" bubble |
-| `--color-surface-sunken` | #100B07 | #08121A | Inputs, transcript |
-| `--color-border` | #5A4430 | #2F5560 | **Decorative only.** Never the only boundary of a control |
-| `--color-border-strong` | #8C6E4E | #5E8D97 | Input and control boundaries (≥3:1) |
-| `--color-rule` | #DDA94A | #D8A443 | Gold leaf / brass: ornaments, caret, active tab, spoken-word underline |
-| `--color-text` | #F2E3C4 | #F3E8D0 | Body text |
-| `--color-text-muted` | #C2AE8A | #B5C7C2 | Older story, captions |
-| `--color-accent` | #DDA94A | #D8A443 | Primary button, TV turn banner |
-| `--color-on-accent` | #16100B | #0B171C | Text on accent |
-| `--color-focus` | #F5D27A | #F2CF7A | Focus ring (3 px) |
-| `--color-ok` | #8FD694 | #8FD694 | ✅ Ready, ● Live |
-| `--color-hp` | #E0605A | #E8695E | HP bar fill |
-| `--color-hp-track` | #3B2C1F | #22404A | HP bar track |
+| Token | Fantasy | Pirates | Sci-fi | Use |
+|---|---|---|---|---|
+| `--color-bg` | #16100B | #0B171C | #0E0C1A | Page |
+| `--color-bg-glow` | #3A2816 | #173640 | #2A2147 | Glow at the top of the pattern |
+| `--color-surface` | #241A12 | #14262D | #1A1730 | Narration panel, cards |
+| `--color-surface-raised` | #30241A | #1C333B | #252140 | Sheet bar, secondary buttons, "said" bubble |
+| `--color-surface-sunken` | #100B07 | #08121A | #090814 | Inputs, transcript |
+| `--color-border` | #5A4430 | #2F5560 | #3E3866 | **Decorative only.** Never the only boundary of a control |
+| `--color-border-strong` | #8C6E4E | #5E8D97 | #7A72AE | Input and control boundaries (≥3:1) |
+| `--color-rule` | #DDA94A | #D8A443 | #F2A65A | Gold leaf / brass: ornaments, caret, active tab, spoken-word underline |
+| `--color-text` | #F2E3C4 | #F3E8D0 | #F3EDE4 | Body text |
+| `--color-text-muted` | #C2AE8A | #B5C7C2 | #BDB6D6 | Older story, captions |
+| `--color-accent` | #DDA94A | #D8A443 | #F2A65A | Primary button, TV turn banner |
+| `--color-on-accent` | #16100B | #0B171C | #0E0C1A | Text on accent |
+| `--color-focus` | #F5D27A | #F2CF7A | #FFD08A | Focus ring (3 px) |
+| `--color-ok` | #8FD694 | #8FD694 | #8FD694 | ✅ Ready, ● Live |
+| `--color-hp` | #E0605A | #E8695E | #F0706A | HP bar fill |
+| `--color-hp-track` | #3B2C1F | #22404A | #2E2850 | HP bar track |
 
 ### Event chips (wax seals, V9 / I-2)
 
 Every chip is icon + word + number. Color is never the only signal.
 
-| Chip | Fantasy bg / fg | Pirates bg / fg | Icon |
-|---|---|---|---|
-| `--chip-hp-*` | #9E2A2B / #FFF1DC | #A3332E / #FFF1DC | ❤️ |
-| `--chip-gold-*` | #E2A93B / #1E1208 | #E0AE45 / #1A1206 | 🪙 |
-| `--chip-dice-*` | #2F5D8C / #F4ECDD | #2D5F93 / #F3E8D0 | 🎲 |
-| `--chip-token-*` | #6A4FB3 / #FFFFFF | #6B4CC2 / #FFFFFF | ⭐ |
-| `--chip-item-*` | #336B3E / #F4ECDD | #336B3E / #F3E8D0 | 🎒 |
-| `--chip-map-*` | #1F6F78 / #F4ECDD | #1F6F78 / #F3E8D0 | 🗺️ |
-| `--chip-reject-*` | #4A4038 / #F2E3C4 | #3C4A4D / #F3E8D0 | ✋ |
+| Chip | Fantasy bg / fg | Pirates bg / fg | Sci-fi bg / fg | Icon |
+|---|---|---|---|---|
+| `--chip-hp-*` | #9E2A2B / #FFF1DC | #A3332E / #FFF1DC | #A3332E / #FFF1DC | ❤️ |
+| `--chip-gold-*` | #E2A93B / #1E1208 | #E0AE45 / #1A1206 | #E6B04A / #1A1206 | 🪙 |
+| `--chip-dice-*` | #2F5D8C / #F4ECDD | #2D5F93 / #F3E8D0 | #3557A0 / #F3EDE4 | 🎲 |
+| `--chip-token-*` | #6A4FB3 / #FFFFFF | #6B4CC2 / #FFFFFF | #6B4CC2 / #FFFFFF | ⭐ |
+| `--chip-item-*` | #336B3E / #F4ECDD | #336B3E / #F3E8D0 | #336B3E / #F3EDE4 | 🎒 |
+| `--chip-map-*` | #1F6F78 / #F4ECDD | #1F6F78 / #F3E8D0 | #1F6F78 / #F3EDE4 | 🗺️ |
+| `--chip-reject-*` | #4A4038 / #F2E3C4 | #3C4A4D / #F3E8D0 | #403A58 / #F3EDE4 | ✋ |
 
 ### Dice skin
 
-| Token | Fantasy | Pirates |
-|---|---|---|
-| `--die-face` | #7A4E2A (wood) | #5B3A22 (driftwood) |
-| `--die-edge` | #DDA94A | #D8A443 |
-| `--die-num` | #FFF1DC | #F3E8D0 |
+| Token | Fantasy | Pirates | Sci-fi |
+|---|---|---|---|
+| `--die-face` | #7A4E2A (wood) | #5B3A22 (driftwood) | #2C2F5E (indigo alloy) |
+| `--die-edge` | #DDA94A | #D8A443 | #F2A65A |
+| `--die-num` | #FFF1DC | #F3E8D0 | #F3EDE4 |
 
 ## Inspector tokens (🔧 panel, same in every skin)
 
@@ -162,7 +162,8 @@ Every chip is icon + word + number. Color is never the only signal.
 
 ## Contrast check (step 7)
 
-Every text/background pair used in the mocks, in both skins and the inspector. Body text needs
+Every text/background pair used in the mocks, in every skin and the inspector (`pnpm contrast` runs
+the same check in CI over `apps/web/src/styles/tokens.css`). Body text needs
 4.5:1. Non-text UI (borders, focus, bars) and large text (≥24 px, or ≥18.66 px bold) need 3:1.
 Rows marked *decorative* or *exempt* carry no meaning on their own. Opacity states are blended
 before measuring.
@@ -247,6 +248,43 @@ Not in the table, on purpose:
 | TV dimmed card muted (60%) | `color-text-muted` @ 60% = #758786 | `--color-surface` #14262D | 4.14 | 3 | ✅ pass | archetype at 26 px = large text |
 | Disabled button (50%) | `color-text` @ 50% = #888E86 | `--color-surface-raised` #1C333B | 3.95 | — | exempt | exempt (inactive control, 1.4.3); 🔒 + note carry meaning |
 
+### Sci-fi (Star Console)
+
+| Pair | Foreground | Background | Ratio | Needs | Result | Note |
+|---|---|---|---:|---:|---|---|
+| Body text on page | `--color-text` #F3EDE4 | `--color-bg` #0E0C1A | 16.61 | 4.5 | ✅ pass |  |
+| Body text on bg glow (worst case) | `--color-text` #F3EDE4 | `--color-bg-glow` #2A2147 | 12.83 | 4.5 | ✅ pass | top of the pattern |
+| Body text on panel | `--color-text` #F3EDE4 | `--color-surface` #1A1730 | 14.92 | 4.5 | ✅ pass | narration, cards |
+| Body text on raised | `--color-text` #F3EDE4 | `--color-surface-raised` #252140 | 13.17 | 4.5 | ✅ pass | sheet bar, buttons, "said" bubble |
+| Body text on input | `--color-text` #F3EDE4 | `--color-surface-sunken` #090814 | 17.08 | 4.5 | ✅ pass | transcript, text field |
+| Muted on page | `--color-text-muted` #BDB6D6 | `--color-bg` #0E0C1A | 9.97 | 4.5 | ✅ pass |  |
+| Muted on panel | `--color-text-muted` #BDB6D6 | `--color-surface` #1A1730 | 8.95 | 4.5 | ✅ pass | older story, labels |
+| Muted on raised | `--color-text-muted` #BDB6D6 | `--color-surface-raised` #252140 | 7.90 | 4.5 | ✅ pass | stat captions, inactive tabs |
+| Muted on input | `--color-text-muted` #BDB6D6 | `--color-surface-sunken` #090814 | 10.25 | 4.5 | ✅ pass | placeholder, counter |
+| Primary button label | `--color-on-accent` #0E0C1A | `--color-accent` #F2A65A | 9.55 | 4.5 | ✅ pass | also TV turn banner |
+| Gold rule / "DM is writing…" on page | `--color-rule` #F2A65A | `--color-bg` #0E0C1A | 9.55 | 4.5 | ✅ pass | TV status text |
+| Gold rule on panel | `--color-rule` #F2A65A | `--color-surface` #1A1730 | 8.58 | 3 | ✅ pass | ornaments, caret, active-tab underline |
+| Ready / ok on panel | `--color-ok` #8FD694 | `--color-surface` #1A1730 | 10.10 | 4.5 | ✅ pass | ✅ Ready, ● Live |
+| Ready / ok on raised | `--color-ok` #8FD694 | `--color-surface-raised` #252140 | 8.91 | 4.5 | ✅ pass |  |
+| HP bar fill vs track | `--color-hp` #F0706A | `--color-hp-track` #2E2850 | 4.71 | 3 | ✅ pass | non-text; number always shown |
+| Focus ring vs page | `--color-focus` #FFD08A | `--color-bg` #0E0C1A | 13.48 | 3 | ✅ pass | non-text |
+| Focus ring vs panel | `--color-focus` #FFD08A | `--color-surface` #1A1730 | 12.11 | 3 | ✅ pass | non-text |
+| Control border vs input | `--color-border-strong` #7A72AE | `--color-surface-sunken` #090814 | 4.59 | 3 | ✅ pass | non-text, inputs |
+| Control border vs panel | `--color-border-strong` #7A72AE | `--color-surface` #1A1730 | 4.01 | 3 | ✅ pass | non-text, buttons |
+| Decorative border vs panel | `--color-border` #3E3866 | `--color-surface` #1A1730 | 1.62 | — | decorative | decorative only, never the sole boundary |
+| Chip: HP | `--chip-hp-fg` #FFF1DC | `--chip-hp-bg` #A3332E | 6.15 | 4.5 | ✅ pass |  |
+| Chip: gold | `--chip-gold-fg` #1A1206 | `--chip-gold-bg` #E6B04A | 9.42 | 4.5 | ✅ pass |  |
+| Chip: dice | `--chip-dice-fg` #F3EDE4 | `--chip-dice-bg` #3557A0 | 5.97 | 4.5 | ✅ pass |  |
+| Chip: Hero Token | `--chip-token-fg` #FFFFFF | `--chip-token-bg` #6B4CC2 | 6.11 | 4.5 | ✅ pass |  |
+| Chip: item | `--chip-item-fg` #F3EDE4 | `--chip-item-bg` #336B3E | 5.45 | 4.5 | ✅ pass |  |
+| Chip: map | `--chip-map-fg` #F3EDE4 | `--chip-map-bg` #1F6F78 | 5.01 | 4.5 | ✅ pass |  |
+| Chip: rejected | `--chip-reject-fg` #F3EDE4 | `--chip-reject-bg` #403A58 | 9.19 | 4.5 | ✅ pass |  |
+| Die numeral on face | `--die-num` #F3EDE4 | `--die-face` #2C2F5E | 10.77 | 4.5 | ✅ pass | result is also text |
+| Die edge vs panel | `--die-edge` #F2A65A | `--color-surface` #1A1730 | 8.58 | 3 | ✅ pass | non-text |
+| TV dimmed card text (60%) | `color-text` @ 60% = #9C979C | `--color-surface` #1A1730 | 6.05 | 4.5 | ✅ pass | combat: not-your-turn cards |
+| TV dimmed card muted (60%) | `color-text-muted` @ 60% = #7C7694 | `--color-surface` #1A1730 | 4.03 | 3 | ✅ pass | archetype at 26 px = large text |
+| Disabled button (50%) | `color-text` @ 50% = #8C8792 | `--color-surface-raised` #252140 | 4.38 | — | exempt | exempt (inactive control, 1.4.3); 🔒 + note carry meaning |
+
 ### Inspector (🔧 panel, every skin)
 
 | Pair | Foreground | Background | Ratio | Needs | Result | Note |
@@ -262,4 +300,4 @@ Not in the table, on purpose:
 | Card border vs sheet | `--insp-border` #3A4150 | `--insp-bg` #1B1F27 | 1.61 | — | decorative | decorative; cards also differ in fill |
 
 
-**Result: 0 failures** across 68 measured pairs.
+**Result: 0 failures** across 98 measured pairs.

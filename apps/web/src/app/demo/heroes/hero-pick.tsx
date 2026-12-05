@@ -6,6 +6,7 @@ import {
   StartDemoSession,
   type ArchetypeId,
   type DemoHeroCard,
+  type SkinId,
 } from '@questpal/shared';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -15,9 +16,9 @@ import { Panel } from '../../../components/panel';
 import { Portrait } from '../../../components/portrait';
 import { demoApi, fieldRejected, isPaused, PAUSED_PATH } from '../../../lib/demo-api';
 import { useTurnstile } from '../../../lib/turnstile';
-import { ARCHETYPE, PORTRAIT } from '../archetypes';
+import { ARCHETYPE, portraitOf } from '../archetypes';
 import { DailyLimit } from '../end/end-card';
-import { skinOf, useSkin } from '../skin';
+import { useSkin } from '../skin';
 import { useOneShots } from '../use-one-shots';
 
 type AgeGroup = StartDemoSession['ageGroup'];
@@ -52,7 +53,7 @@ export function HeroPick({ oneShotId }: { oneShotId: string }) {
   useEffect(() => {
     if (oneShots.state === 'ready' && !card) router.replace('/demo');
   }, [oneShots.state, card, router]);
-  const skin = card && skinOf(card.skin);
+  const skin = card?.skin;
   useSkin(skin);
 
   if (oneShots.state === 'error')
@@ -113,6 +114,7 @@ export function HeroPick({ oneShotId }: { oneShotId: string }) {
           <HeroButton
             key={h.archetype}
             hero={h}
+            skin={card.skin}
             picked={h.archetype === hero.archetype}
             onPick={() => setArchetype(h.archetype)}
           />
@@ -188,17 +190,19 @@ function ErrorText({ children }: { children: ReactNode }) {
 
 function HeroButton({
   hero,
+  skin,
   picked,
   onPick,
 }: {
   hero: DemoHeroCard;
+  skin: SkinId;
   picked: boolean;
   onPick: () => void;
 }) {
   const { strong, quick, clever } = hero.stats;
   return (
     <Button className="demo-hero" aria-pressed={picked} onClick={onPick}>
-      <Portrait icon={PORTRAIT[hero.archetype]} size={52} />
+      <Portrait icon={portraitOf(hero.archetype, skin)} size={52} />
       <span className="demo-hero-text">
         <span className="demo-hero-name">
           {hero.name} <span className="demo-hero-archetype">· {ARCHETYPE[hero.archetype]}</span>

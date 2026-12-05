@@ -44,6 +44,9 @@ jobs:
         run: pnpm typecheck
       - name: tests
         run: pnpm test
+      # Every skin's WCAG AA pairs (docs/design/mocks-src/contrast.py), 0 failures (spec §4.8).
+      - name: theme contrast
+        run: pnpm contrast
       # The DM scenario suite in fake mode: scripted replies, $0, no key (spec §11.3).
       - name: evals (fake)
         run: pnpm eval dm --mode fake
@@ -67,6 +70,7 @@ jobs:
           pnpm playtest admin || { cat "$RUNNER_TEMP/start.log"; exit 1; }
           pnpm playtest demo-paused || { cat "$RUNNER_TEMP/start.log"; exit 1; }
           pnpm playtest privacy || { cat "$RUNNER_TEMP/start.log"; exit 1; }
+          pnpm playtest skins || { cat "$RUNNER_TEMP/start.log"; exit 1; }
       - name: playtest screenshots
         if: failure()
         uses: actions/upload-artifact@v7

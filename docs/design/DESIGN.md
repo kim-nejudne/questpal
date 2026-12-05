@@ -10,7 +10,7 @@ Source (design pass 2026-12-05, Kim; Figma explorations at https://www.figma.com
 - `mocks-src/demo-play.html` (`?skin=fantasy|pirates&state=default|streaming|roll|panel`) → `mocks/demo-play-phone*.png`
 - `mocks-src/table.html` (`?state=explore|combat`) → `mocks/table-tv.png`, `mocks/table-tv-combat.png`
 - `mocks-src/seat.html` (`?state=explore|locked`, width ≥700 px = tablet) → `mocks/seat-phone.png`, `mocks/seat-phone-locked.png`, `mocks/seat-tablet.png`
-- `mocks-src/contrast.py`: the WCAG AA check every skin must pass with 0 failures.
+- `mocks-src/contrast.py`: the WCAG AA check every skin must pass with 0 failures. `pnpm contrast` (`scripts/contrast.ts`) runs the same pairs over the app's `tokens.css` in CI.
 - `mocks-src/render.sh`: re-renders the PNGs with headless Chromium.
 
 ## Tokens
@@ -23,25 +23,25 @@ Three layers:
 2. **Skin** (`[data-skin="fantasy"|"pirates"|…]`): palette, display font, `--font-display-weight`, `--font-display-scale`, `--pattern-bg`, `--ornament`, chip colors, dice skin. Every skin sets every name.
 3. **Inspector** (`--insp-*`): the 🔧 panel and the landing's "How it's built" block. Same in every skin.
 
-Key values (fantasy / pirates; full list in `tokens.css`):
+Key values (full list in `tokens.css` and `tokens.md`):
 
-| Token | Fantasy | Pirates | Use |
-| --- | --- | --- | --- |
-| `--color-bg` | `#16100B` | `#0B171C` | page |
-| `--color-surface` | `#241A12` | `#14262D` | narration panel, cards |
-| `--color-surface-raised` | `#30241A` | `#1C333B` | sheet bar, secondary buttons, "said" bubble |
-| `--color-surface-sunken` | `#100B07` | `#08121A` | inputs, transcript |
-| `--color-border` | `#5A4430` | `#2F5560` | **decorative only** |
-| `--color-border-strong` | `#8C6E4E` | `#5E8D97` | every control boundary (≥3:1) |
-| `--color-text` | `#F2E3C4` | `#F3E8D0` | body text |
-| `--color-text-muted` | `#C2AE8A` | `#B5C7C2` | older story, captions |
-| `--color-accent` / `--color-rule` | `#DDA94A` | `#D8A443` | primary button, TV banner / ornaments, caret, active tab |
-| `--color-on-accent` | `#16100B` | `#0B171C` | text on accent |
-| `--color-focus` | `#F5D27A` | `#F2CF7A` | 3 px focus ring, 2 px offset |
-| `--color-ok` | `#8FD694` | `#8FD694` | ✅ Ready, ● Live |
-| `--color-hp` / `--color-hp-track` | `#E0605A` / `#3B2C1F` | `#E8695E` / `#22404A` | HP bar |
-| `--chip-{hp,gold,dice,token,item,map,reject}-{bg,fg}` | see `tokens.css` | | event chips |
-| `--die-face` / `--die-edge` / `--die-num` | `#7A4E2A` / `#DDA94A` / `#FFF1DC` | `#5B3A22` / `#D8A443` / `#F3E8D0` | dice skin |
+| Token | Fantasy | Pirates | Sci-fi | Use |
+| --- | --- | --- | --- | --- |
+| `--color-bg` | `#16100B` | `#0B171C` | `#0E0C1A` | page |
+| `--color-surface` | `#241A12` | `#14262D` | `#1A1730` | narration panel, cards |
+| `--color-surface-raised` | `#30241A` | `#1C333B` | `#252140` | sheet bar, secondary buttons, "said" bubble |
+| `--color-surface-sunken` | `#100B07` | `#08121A` | `#090814` | inputs, transcript |
+| `--color-border` | `#5A4430` | `#2F5560` | `#3E3866` | **decorative only** |
+| `--color-border-strong` | `#8C6E4E` | `#5E8D97` | `#7A72AE` | every control boundary (≥3:1) |
+| `--color-text` | `#F2E3C4` | `#F3E8D0` | `#F3EDE4` | body text |
+| `--color-text-muted` | `#C2AE8A` | `#B5C7C2` | `#BDB6D6` | older story, captions |
+| `--color-accent` / `--color-rule` | `#DDA94A` | `#D8A443` | `#F2A65A` | primary button, TV banner / ornaments, caret, active tab |
+| `--color-on-accent` | `#16100B` | `#0B171C` | `#0E0C1A` | text on accent |
+| `--color-focus` | `#F5D27A` | `#F2CF7A` | `#FFD08A` | 3 px focus ring, 2 px offset |
+| `--color-ok` | `#8FD694` | `#8FD694` | `#8FD694` | ✅ Ready, ● Live |
+| `--color-hp` / `--color-hp-track` | `#E0605A` / `#3B2C1F` | `#E8695E` / `#22404A` | `#F0706A` / `#2E2850` | HP bar |
+| `--chip-{hp,gold,dice,token,item,map,reject}-{bg,fg}` | see `tokens.css` | | | event chips |
+| `--die-face` / `--die-edge` / `--die-num` | `#7A4E2A` / `#DDA94A` / `#FFF1DC` | `#5B3A22` / `#D8A443` / `#F3E8D0` | `#2C2F5E` / `#F2A65A` / `#F3EDE4` | dice skin |
 
 There is no `danger` token: the app has no destructive red button in play screens. Parent and admin screens use `--chip-hp-bg` with `--chip-hp-fg` for destructive actions (delete kid, delete campaign), always with a text label and a confirm step.
 
@@ -55,7 +55,7 @@ Components use only these tokens: no literal colors, sizes, durations or shadows
 
 | Role | Face | Weight | Size / line height |
 | --- | --- | --- | --- |
-| Display (headings only) | skin: Fraunces (fantasy), Pirata One (pirates) | `--font-display-weight` (600 / 400) | `--text-xl` × `--font-display-scale` for screen titles; landing h1 40 px × scale; TV title `--text-tv-heading` (44) × scale; `--leading-tight` 1.15 |
+| Display (headings only) | skin: Fraunces (fantasy), Pirata One (pirates), Oxanium (sci-fi) | `--font-display-weight` (600 / 400 / 600) | `--text-xl` × `--font-display-scale` for screen titles; landing h1 40 px × scale; TV title `--text-tv-heading` (44) × scale; `--leading-tight` 1.15 |
 | Body, buttons, chips | Atkinson Hyperlegible Next | 400, 700 | device base `--text-base` 18 / 1.45; story 1.55; secondary `--text-sm` 16; meta only `--text-xs` 14 (never story text) |
 | TV | Atkinson Hyperlegible Next | 400, 700 | narration `--text-tv-narration` 36 / 1.55; labels and party strip `--text-tv-body` 26 |
 | Inspector, code | JetBrains Mono | 400, 700 | 15 px panel, 14 px key/value rows, 12 px uppercase labels |
@@ -64,7 +64,7 @@ Every `--text-*` token is `calc(px × --text-scale)`. `--text-scale` is the per-
 
 Font loading: `next/font/google` (self-hosted at build time, no request to Google from the browser), Latin subset, `display: swap`, only the weights above. The display font of a skin loads only when that skin is active. No other faces or weights.
 
-Icons: the state and chip emoji (❤️ 🪙 ⭐ 🎲 🎒 🗺️ ✋ and the UI set: 🔊 🔇 🔁 🔧 📖 🎤 📜 🧙 ⚔️ 🔦 👀 💤 ✍️ ✅ 🔒 🧪 🛡️) render from one bundled SVG emoji set (Noto Emoji, Apache-2.0, credited on `/privacy` and in the README) through one `<Icon name>` component, never from the OS emoji font. Each skin adds a small SVG set: 4 archetype portraits, map markers, ornament. The mocks' emoji stand-ins (🏹 🛡️ 🔮 🔭) are placeholders for those.
+Icons: the state and chip emoji (❤️ 🪙 ⭐ 🎲 🎒 🗺️ ✋ and the UI set: 🔊 🔇 🔁 🔧 📖 🎤 📜 🧙 ⚔️ 🔦 👀 💤 ✍️ ✅ 🔒 🧪 🛡️) render from one bundled SVG emoji set (Noto Emoji, Apache-2.0, credited on `/privacy` and in the README) through one `<Icon name>` component, never from the OS emoji font. Each skin adds a small SVG set: 4 archetype portraits, map markers, ornament. The mocks' emoji stand-ins (🏹 🛡️ 🔮 🔭) are placeholders for those; sci-fi has its own portraits (`public/icons/scifi-*.svg`, F51).
 
 ## Components
 

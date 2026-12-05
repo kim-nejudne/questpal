@@ -3,6 +3,7 @@
 // one (A10), public/replays/demo.json is a scripted fixture. The file ships to every visitor, so it is
 // built only from projected, output-checked data: /admin's export of a finished session (`buildReplay`).
 import {
+  SKIN_IDS,
   skinFor,
   ThemeId,
   type DemoExport,
@@ -51,6 +52,7 @@ export function parseReplay(json: unknown): Replay {
   if (Object.keys(r).some((k) => !TOP_KEYS.includes(k))) fail('unknown key');
   if (!Number.isInteger(r.durationMs) || r.durationMs <= 0) fail('durationMs');
   if (!Array.isArray(r.frames) || r.frames[0]?.at !== 0) fail('the first frame must be at 0');
+  if (r.skin !== undefined && !SKIN_IDS.includes(r.skin)) fail('skin');
   if (r.trace !== undefined && !Array.isArray(r.trace?.turns)) fail('trace.turns');
   if (r.names !== undefined && !Object.values(r.names ?? 0).every(text)) fail('names');
   const traced = new Set(r.trace?.turns.map((t) => t.turnId));

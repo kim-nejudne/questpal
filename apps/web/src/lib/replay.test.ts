@@ -46,6 +46,7 @@ describe('replay', () => {
   it('refuses a broken file', () => {
     const ok = { version: 1, durationMs: 1000, frames: [{ at: 0, narration: 'Hi' }] };
     expect(() => parseReplay(ok)).not.toThrow();
+    expect(() => parseReplay({ ...ok, skin: 'scifi' })).not.toThrow();
     for (const bad of [
       null,
       { ...ok, version: 2 },
@@ -71,6 +72,7 @@ describe('replay', () => {
       { ...ok, frames: [{ at: 0, narration: 'Hi', turnId: 't1' }] }, // a turnId with no trace
       { ...ok, trace: { turns: 'nope' } },
       { ...ok, names: { wren: 42 } },
+      { ...ok, skin: 'steampunk' }, // no such skin in tokens.css: the page would lose its palette
     ])
       expect(() => parseReplay(bad)).toThrow(/replay/);
   });

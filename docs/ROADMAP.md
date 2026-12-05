@@ -130,13 +130,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F50 Campaign Workshop
 
-- [ ] F51 Sci-fi and pirates skins
-  - Spec: 4. Screens (4.8 Look); 10. Safety and privacy (10.1 Content policy)
-  - Depends: F24
-  - Done when:
-    - `pirates` (from `tokens.css`) and a new `scifi` skin (palette, display font, scale, pattern, ornament, dice, archetype SVG set) in the same token names; `pnpm contrast` runs `docs/design/mocks-src/contrast.py` logic over every skin in CI with 0 failures
-    - Kim check: the sci-fi skin's look on a phone
-  - Tests: `contrast.test.ts` — every skin passes; playtest `skins` screenshots `/demo/play` per skin
+- [x] F51 Sci-fi and pirates skins
 
 - [ ] F52 Sci-fi and pirates demo one-shots
   - Spec: 9. Public demo (9.1 Experience)

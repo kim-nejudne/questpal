@@ -1,5 +1,11 @@
 import type { Metadata, Viewport } from 'next';
-import { Atkinson_Hyperlegible_Next, Fraunces, JetBrains_Mono, Pirata_One } from 'next/font/google';
+import {
+  Atkinson_Hyperlegible_Next,
+  Fraunces,
+  JetBrains_Mono,
+  Oxanium,
+  Pirata_One,
+} from 'next/font/google';
 import type { ReactNode } from 'react';
 import { TEXT_SCALE_SCRIPT } from '../lib/text-scale';
 import './globals.css';
@@ -25,6 +31,14 @@ const pirata = Pirata_One({
   variable: '--font-next-pirata',
   preload: false,
 });
+// Sci-fi skin only, like Pirata One: only [data-skin='scifi'] uses it.
+const oxanium = Oxanium({
+  subsets: ['latin'],
+  weight: ['600'],
+  display: 'swap',
+  variable: '--font-next-oxanium',
+  preload: false,
+});
 // Inspector only, so it is not preloaded.
 const mono = JetBrains_Mono({
   subsets: ['latin'],
@@ -46,7 +60,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html
       lang="en"
       data-skin="fantasy"
-      className={`${body.variable} ${fraunces.variable} ${pirata.variable} ${mono.variable}`}
+      className={`${body.variable} ${fraunces.variable} ${pirata.variable} ${oxanium.variable} ${mono.variable}`}
       // The head script below sets --text-scale on <html> before React hydrates.
       suppressHydrationWarning
     >
