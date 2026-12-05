@@ -122,8 +122,36 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 - [ ] F75: with a keyboard on a laptop, Tab through /, /demo/play, /family and /table/<id> · every control shows a thick gold ring when it has focus, and the order follows the page from top to bottom
 - [ ] F76: after the deploy, on your phone open https://questpal.kimnejudne.dev/family › Transcripts, pick a family playthrough that has an ended session, open Grown-up log, then tap Markdown · the list shows the right heroes and counts; the session shows "Last time on…", the transcript in order and the log; the downloaded `.md` opens in a Markdown viewer as the Binder's "Session log" (hero lines, one entry per session with the log in a code block), with no stray headings or links from the kids' words. Tap JSON within the minute · "One download a minute. Try again in N seconds."
 - [ ] F76: on a test family (invite a second address from `/admin`, sign in as it, add a kid, start a library playthrough and play one short session), delete in this order: the adventure (Transcripts › Read › Delete adventure), the kid (Kid profile › Delete), then the family (Family › Delete family) · each asks for the PIN when one is set, each lands back on the right page, the family delete signs that parent out and goes to the landing page, and signing in again as that address fails; your own family is untouched. Try deleting while a table is open on the TV · "A session is still open at the table…"
+- [ ] F77: create a private B2 bucket and a key limited to it; on the droplet as root `apt install rclone`, then `rclone config` with a `b2` remote and a `questpal-crypt` crypt remote over the bucket (README → Runbook → Backups; save the crypt password and salt in your password manager); add `BACKUP_REMOTE=questpal-crypt:` to `/opt/questpal/.env`; install the new script and cron file with the two `install` lines in the README; run `/usr/local/sbin/questpal-backup; echo $?` · `0`; `rclone ls questpal-crypt:` lists the same names as `ls /opt/questpal/backups`, and `rclone ls b2:<bucket>` shows only scrambled names
+- [ ] F77: restore drill: in Neon create branch `restore-drill` and on it a database `restore`; `rclone copy questpal-crypt:questpal-<date>.sql.gz /tmp/` and pipe it through `zcat` into `/usr/lib/postgresql/17/bin/psql -v ON_ERROR_STOP=1 "<that branch's direct URL>/restore"` · no errors; `select count(*)` on `families`, `playthroughs` and `events` match production; then delete the branch
+- [ ] F77: set `BACKUP_REMOTE=b2:<bucket>` for one run of `/usr/local/sbin/questpal-backup` · exit 1 and an ntfy "QuestPal backup failed" saying it could not confirm a crypt remote; then put `questpal-crypt:` back
+- [ ] F77: after the deploy, open https://questpal.kimnejudne.dev/privacy · "Who else handles the data" lists Backblaze B2 with the encrypted 7-day copy
 
 <!-- entries below, newest first -->
+
+## F77 — Backups to B2 (2026-12-06)
+**What changed:**
+- `deploy/backup/questpal-backup.sh` (renamed from `questpal-backup`; still installed as `/usr/local/sbin/questpal-backup` at 03:30 UTC): the nightly `pg_dump` 17 over `DATABASE_URL_UNPOOLED` and its 7 gzipped copies, as before. With `BACKUP_REMOTE` set in `/opt/questpal/.env`, it then runs `rclone sync` to that remote (`--b2-hard-delete`, so B2 holds the same 7 copies and no hidden versions). It refuses any remote that isn't an rclone `crypt` remote. A failed dump, a failed upload or a refused remote each send their own ntfy alert and exit 1. `val` now takes the last of a repeated key, as compose does.
+- CI: a `shellcheck backup` step in `checks`.
+- README → Runbook → Backups: what it does, install/update, the B2 + rclone crypt setup, a check, and the restore drill into a scratch Neon branch.
+- `.env.example`: `BACKUP_REMOTE` (optional; only the script reads it). `/privacy` lists Backblaze B2 (an encrypted copy of the same 7 days of backups), as DECISIONS 61 asked.
+
+**Tests:**
+- `shellcheck deploy/backup/questpal-backup.sh`: clean (now in CI).
+- By hand, a scratch copy with fake `pg_dump`, `rclone` and `curl` (paths pointed at a temp folder): no remote: exit 0, the new dump kept and 9 old copies pruned to 7, no rclone call; crypt remote: one `rclone sync … --include questpal-*.sql.gz --b2-hard-delete`; rclone fails: exit 1 and the upload alert; plain `b2:` remote: exit 1, the crypt alert, no sync; dump fails: exit 1, the dump alert, the URL in pg_dump's error redacted, no `.tmp` left.
+- Verify: format, lint, typecheck, unit tests, build.
+
+**Decisions:** DECISIONS 97 (what turns B2 on, where the key lives, crypt only, sync not copy, failures).
+
+**New dependencies:** none in the repo; `rclone` on the droplet (apt), which spec §13 names.
+
+**Notes for next session:**
+- The script has no automated run (it needs root's paths); it is checked by shellcheck and by hand.
+- Lose the crypt password and salt and the B2 copies can't be read; the README says to keep them in a password manager.
+
+**How to try it:**
+- Run `shellcheck deploy/backup/questpal-backup.sh`.
+- On the droplet: Kim checks F77.
 
 ## F76 — Transcripts, export and deletion (2026-12-06)
 **What changed:**

@@ -44,10 +44,40 @@ To deploy by hand: Actions → Deploy QuestPal → Run workflow with an empty `t
 The API reads `/opt/questpal/.env` (owned by `deploy`, mode 600) through compose's `env_file`; `compose.yaml` adds `TRUST_PROXY` and `NODE_OPTIONS`. `.env.example` lists every name; the ones without `# optional` must be set before a deploy will swap.
 
 - Required (spec §13, enforced since F04): `DATABASE_URL` (Neon pooled), `DATABASE_URL_UNPOOLED` (Neon direct; start-up migrations run over it under an advisory lock), `BETTER_AUTH_SECRET` and `COOKIE_SECRET` (32+ characters each), `WEB_ORIGIN`. A bad or missing one stops the container with one `Start-up failed: Invalid environment: <NAME> …` line in `docker logs`
-- Optional (the feature reports "not configured"): `PORT`, `ANTHROPIC_API_KEY_DEMO`, `ANTHROPIC_API_KEY_FAMILY`, `ANTHROPIC_API_KEY_RESERVE`, `VOYAGE_API_KEY`, `TURNSTILE_SECRET_KEY`, `NTFY_TOPIC`, `EVAL_INGEST_TOKEN`
+- Optional (the feature reports "not configured"): `PORT`, `ANTHROPIC_API_KEY_DEMO`, `ANTHROPIC_API_KEY_FAMILY`, `ANTHROPIC_API_KEY_RESERVE`, `VOYAGE_API_KEY`, `TURNSTILE_SECRET_KEY`, `NTFY_TOPIC`, `EVAL_INGEST_TOKEN`; `BACKUP_REMOTE` is read only by the backup script (see Backups)
 - Set by the workflow: `IMAGE_TAG`
 - Web (public, committed in `apps/web/next.config.ts`): `NEXT_PUBLIC_API_ORIGIN`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`
 - GitHub secrets: `SSH_HOST`, `SSH_USER`, `SSH_KEY`, `SSH_KNOWN_HOSTS`, `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`; for evals `ANTHROPIC_API_KEY_TESTING`, `EVAL_INGEST_TOKEN`
+
+### Backups
+
+Neon keeps its own short restore window. On top of that, `deploy/backup/questpal-backup.sh` runs nightly at 03:30 UTC from root's cron on the droplet. It runs `pg_dump` 17 over `DATABASE_URL_UNPOOLED` from `/opt/questpal/.env` and keeps 7 gzipped copies in `/opt/questpal/backups` (root, 700). When `BACKUP_REMOTE` is set in the same `.env`, it then mirrors those 7 copies (`rclone sync`) to that rclone remote. The remote must be a `crypt` remote over B2, because `/privacy` promises an encrypted copy; the script refuses any other kind. Any failure sends a "QuestPal backup failed" ntfy alert to `NTFY_TOPIC` and exits 1. A failed upload keeps the droplet copy. The deploy never touches any of this.
+
+Install or update (as root, from a checkout or a copied file):
+
+```
+apt install postgresql-client-17 rclone      # PGDG apt repo for -17
+install -m 700 deploy/backup/questpal-backup.sh /usr/local/sbin/questpal-backup
+install -m 644 deploy/backup/questpal-backup.cron /etc/cron.d/questpal-backup
+/usr/local/sbin/questpal-backup && ls -l /opt/questpal/backups
+```
+
+Off-site copy (Backblaze B2):
+
+1. In B2, create a private bucket (e.g. `questpal-backups`), and an application key restricted to that bucket with read and write access.
+2. As root, run `rclone config` and add a remote `b2` (type `b2`, the key id and key). Then add `questpal-crypt` (type `crypt`, remote `b2:questpal-backups`, filename encryption `standard`, a generated password and salt). Keep both crypt secrets in your password manager: without them, the B2 copies can't be read.
+3. Add `BACKUP_REMOTE=questpal-crypt:` to `/opt/questpal/.env`. The API ignores it.
+4. Run `/usr/local/sbin/questpal-backup`, then `rclone ls questpal-crypt:`. You should see the same 7 names as `/opt/questpal/backups`, and `rclone ls b2:questpal-backups` shows only scrambled names.
+
+Restore (drill into a scratch Neon branch, never into production):
+
+```
+# Neon console: Branches → New branch "restore-drill"; on it, Databases → New database "restore".
+rclone copy questpal-crypt:questpal-<date>.sql.gz /tmp/     # or use /opt/questpal/backups
+zcat /tmp/questpal-<date>.sql.gz | /usr/lib/postgresql/17/bin/psql -v ON_ERROR_STOP=1 "<restore-drill direct URL, database restore>"
+```
+
+Compare a few row counts with production (`select count(*) from families; … playthroughs; … events;`), then delete the branch.
 
 ### Break glass (by hand on the droplet)
 
@@ -69,7 +99,7 @@ scripts/docker-smoke.sh questpal:<tag>
 docker save questpal:<tag> | gzip -1 | ssh deploy@<droplet> 'gunzip | docker load'
 ```
 
-then re-point `IMAGE_TAG` as above. nginx's vhost (`deploy/nginx/questpal.conf`) and the nightly backup (`deploy/backup/`) are root's and installed by hand; the deploy never touches them.
+then re-point `IMAGE_TAG` as above. nginx's vhost (`deploy/nginx/questpal.conf`) and the nightly backup (`deploy/backup/`, see Backups) are root's and installed by hand; the deploy never touches them.
 
 ## License
 

@@ -28,6 +28,9 @@ jobs:
         run: |
           curl -sSfL https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz | tar xz -C "$RUNNER_TEMP" actionlint
           "$RUNNER_TEMP/actionlint" -color -ignore 'SC2029:'
+      # The droplet's nightly backup (deploy/backup/, installed by hand), shellcheck from the runner.
+      - name: shellcheck backup
+        run: shellcheck deploy/backup/questpal-backup.sh
       # Reads the pnpm version from package.json's packageManager field.
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7

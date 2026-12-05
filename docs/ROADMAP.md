@@ -206,13 +206,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F76 Transcripts, export and deletion
 
-- [ ] F77 Backups to B2
-  - Spec: 13. Tech stack (intro)
-  - Depends: F04
-  - Done when:
-    - `deploy/backup/questpal-backup.sh` (pg_dump 17 over `DATABASE_URL_UNPOOLED`, 7 gzipped copies, rclone copy to B2 when configured, ntfy on failure) and its runbook section in the README
-    - Kim check: create the B2 bucket and key, configure rclone on the droplet, install the script in root's cron, and run a restore into a scratch Neon branch
-  - Tests: `shellcheck` on the script in CI
+- [x] F77 Backups to B2
 
 - [ ] F78 Admin traces, invites and monitoring
   - Spec: 7. AI engineering (7.11 Observability); 9. Public demo (9.5 Kill switch and fallback)

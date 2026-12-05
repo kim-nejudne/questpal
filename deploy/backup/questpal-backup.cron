@@ -1,2 +1,3 @@
-# Nightly pg_dump of the QuestPal Neon DB, 7 copies (bootstrap-autopilot; spec §13 Backups).
+# Nightly pg_dump of the QuestPal Neon DB, 7 copies, mirrored to B2 when BACKUP_REMOTE is set
+# (deploy/backup/questpal-backup.sh; spec §13 Backups).
 30 3 * * * root /usr/local/sbin/questpal-backup

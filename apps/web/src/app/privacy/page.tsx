@@ -71,6 +71,10 @@ export default function PrivacyPage() {
             <strong>Neon</strong> hosts the database. <strong>Vercel</strong> serves the web pages,
             and <strong>DigitalOcean</strong> runs the game server and keeps the backups.
           </li>
+          <li>
+            <strong>Backblaze B2</strong> stores an encrypted copy of the same nightly backups, in
+            case the server is lost. It holds the same 7 days of copies, no more.
+          </li>
         </ul>
       </section>
 
