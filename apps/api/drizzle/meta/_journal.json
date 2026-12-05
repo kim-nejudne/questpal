@@ -50,6 +50,13 @@
       "when": 1796455086854,
       "tag": "0006_safety_flags",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796460481243,
+      "tag": "0007_shiny_lethal_legion",
+      "breakpoints": true
     }
   ]
 }

@@ -3,6 +3,7 @@ import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule, type DemoConfig } from './app.module.js';
 import type { AlertConfig } from './alerts/alert.service.js';
+import type { AuthConfig } from './auth/auth.js';
 import type { Database } from './db/database.js';
 import type { LlmConfig } from './llm/llm.service.js';
 import { ZodBodyPipe } from './http/zod-body.pipe.js';
@@ -16,10 +17,18 @@ export async function createApp(
     alerts?: AlertConfig;
     cookieSecret?: string;
     demo?: DemoConfig;
+    auth?: AuthConfig;
   } = {},
 ): Promise<NestExpressApplication> {
   const app = await NestFactory.create<NestExpressApplication>(
-    AppModule.register(database, options.llm, options.alerts, options.cookieSecret, options.demo),
+    AppModule.register(
+      database,
+      options.llm,
+      options.alerts,
+      options.cookieSecret,
+      options.demo,
+      options.auth,
+    ),
     options,
   );
   app.setGlobalPrefix('api');

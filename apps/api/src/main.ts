@@ -27,6 +27,7 @@ const app = await createApp(db, {
   },
   alerts: { ntfyTopic: env.NTFY_TOPIC },
   cookieSecret: env.COOKIE_SECRET,
+  auth: { secret: env.BETTER_AUTH_SECRET, webOrigin: env.WEB_ORIGIN },
   demo: {
     turnstileSecret: env.TURNSTILE_SECRET_KEY,
     limits:

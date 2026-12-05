@@ -1,6 +1,8 @@
 import { randomBytes } from 'node:crypto';
 import { Module, type DynamicModule } from '@nestjs/common';
 import { AlertsModule } from './alerts/alerts.module.js';
+import { AuthModule } from './auth/auth.module.js';
+import type { AuthConfig } from './auth/auth.js';
 import type { AlertConfig } from './alerts/alert.service.js';
 import { ClockModule } from './clock.js';
 import type { Database } from './db/database.js';
@@ -29,6 +31,11 @@ export class AppModule {
     // Tests: a random secret, so guest cookies last only as long as this process.
     cookieSecret = randomBytes(32).toString('base64'),
     demo: DemoConfig = {},
+    // Tests: a random secret and the local web origin (host-only cookies).
+    auth: AuthConfig = {
+      secret: randomBytes(32).toString('base64'),
+      webOrigin: 'http://localhost:3000',
+    },
   ): DynamicModule {
     // Fake mode (dev, tests, CI) passes Turnstile with Cloudflare's test secret; live mode without a
     // secret is "not configured" and the demo stays paused (DECISIONS 54).
@@ -46,6 +53,7 @@ export class AppModule {
         PlayModule,
         TurnsModule,
         DemoModule.forRoot(cookieSecret, turnstileSecret, demo.limits),
+        AuthModule.forRoot(auth),
       ],
     };
   }

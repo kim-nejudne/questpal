@@ -1,0 +1,58 @@
+/* Parent and admin screens (DESIGN.md): fantasy surfaces, body-font headings, one column. */
+.account-page {
+  max-width: 640px;
+  margin-inline: auto;
+  padding: var(--space-4) var(--space-4) var(--space-8);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  /* The body's pattern repeats below a short page otherwise. */
+  min-height: 100dvh;
+}
+.account-page h1 {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-tight);
+}
+.account-page p {
+  margin: 0;
+}
+.account-form,
+.account-done {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.account-done .btn {
+  justify-content: center;
+}
+.account-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.account-field > label {
+  font-weight: var(--weight-bold);
+}
+.account-help {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+/* --color-hp, as the demo's field errors (DECISIONS 49). */
+.account-error {
+  color: var(--color-hp);
+}
+.account-page a:not(.btn) {
+  color: var(--color-text-muted);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  min-height: var(--tap-min);
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+}
+.account-page a:not(.btn):focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}

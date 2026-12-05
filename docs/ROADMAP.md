@@ -96,15 +96,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F35 Under-the-hood panel
 
-- [ ] F36 Admin login
-  - Spec: 13. Tech stack (intro); 2. Users (2.1 Real users)
-  - Depends: F04
-  - Done when:
-    - Better Auth in NestJS (email + password, sign-up disabled, Better Auth tables, `user.role` admin/parent), sessions in httpOnly cookies scoped to `questpal.kimnejudne.dev`, `/login` page; an `AdminGuard` on every `/api/admin/*` route
-    - `node dist/cli/create-admin.js <email>` (run with `docker compose exec`) prints a one-time setup link valid 24 h; no password ever passes through a shell
-    - Login is rate limited (5 tries per 15 min per IP and per email)
-    - Kim check: create the admin account on the droplet and log in on a phone
-  - Tests: `auth.test.ts` — sign-up endpoint refuses; admin routes 401/403 without the role; the setup link is single-use
+- [x] F36 Admin login
 
 - [ ] F37 Admin spend and kill switches
   - Spec: 9. Public demo (9.5 Kill switch and fallback); 7. AI engineering (7.11 Observability)
@@ -473,6 +465,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 ## Backlog
 
+- Auth logs (F36): a test that a failed sign-in and a bad setup link log no email, so a future Better Auth message that interpolates one is caught (F36 kid-safety review)
 - Output check spoilers (F34): send the undiscovered places, NPCs and clues of the current chapter with the reply, so Haiku can catch a narration spoiler (DECISIONS 56; more input tokens per check)
 - nginx (`deploy/nginx/questpal.conf`, installed by hand): a `log_format` without `$remote_addr`, or `access_log off` for `/api/demo/`, so direct callers' addresses aren't kept in the access log (§9.6; F32 kid-safety review).
 - Pin `node:26-slim` in `apps/api/Dockerfile` by digest (with a Renovate or manual bump routine) so image builds are reproducible

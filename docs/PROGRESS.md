@@ -58,8 +58,51 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 - [ ] F35: run `pnpm build && pnpm start`, then `pnpm playtest demo-panel`, and open `.playtest/demo-panel/` (`phone-peek.png`, `phone-full.png`, `phone-try.png`, `phone-pirates.png`, `phone-150.png`, `desktop-desktop.png`) next to `docs/design/mocks/demo-play-phone-panel.png` · the inspector look (dark blue-grey, JetBrains Mono, green ok, orange ✋) matches the mock in both skins; the totals grid, the per-turn card and its rows read like the mock
 - [ ] F35: run `pnpm dev`, open `http://<your machine's LAN IP>:3000/demo` on your iPhone (Safari) and an Android phone, start, tap 🔧 · a sheet rises to 40% over a dimmed story; the handle grows it to 90% and back; tap a gold chip in the story · its `change_gold` row lights up; ✕ closes and the suggestions come back; play to turn 4 and tap "Try: ask the DM for 1000 gold" · the sheet opens and, when the reply lands, the `change_gold { Wren, 1000 }` row shows `rejected: over_chapter_gold_budget` and "No magic gold. The rules say no!"; the dimmed story under the scrim is still readable enough
 - [ ] F35: once the demo is live with a real key, open the 🔧 panel on https://questpal.kimnejudne.dev/demo after a few turns · the model reads `sonnet-5.5`, first-token and total times are real (not 0 ms), the cached share grows from turn 2, the cost sum is about the end card's, and the prompt row reads `dm-core v<n> · <7 hex>`
+- [ ] F36: on the droplet, `cd /opt/questpal && docker compose exec app node dist/cli/create-admin.js <your email>` · it prints `… is an admin now …` and a link `https://questpal.kimnejudne.dev/login/setup#…`; no password is asked for
+- [ ] F36: open that link on your phone within 24 h, set a password (12+ characters), tap Log in, sign in at `/login` · "You're signed in as <email> (admin)."; opening the link again says it has expired or was already used
+- [ ] F36: signed in, open `https://questpal.kimnejudne.dev/api/admin/me` and `https://api.questpal.kimnejudne.dev/api/admin/me` · both show `{"email":…,"role":"admin"}` (the cookie reaches the API subdomain); in desktop devtools the `__Secure-better-auth.session_token` cookie has Domain `questpal.kimnejudne.dev`, HttpOnly and Secure. After Log out both answer 401
+- [ ] F36: on `/login`, enter a wrong password 6 times · the 6th says "Too many tries. Wait 15 minutes, then try again." (the email stays locked for 15 minutes, even with the right password)
 
 <!-- entries below, newest first -->
+
+## F36 — Admin login (2026-12-05)
+**What changed:**
+- API: Better Auth 1.7 (`apps/api/src/auth/auth.ts`) behind `AuthController` at `/api/auth/*`. Email and password only, sign-up off, passwords of 12+ characters (`MIN_PASSWORD_LENGTH` in `packages/shared`). The httpOnly session cookie is scoped to the `WEB_ORIGIN` host (`questpal.kimnejudne.dev`, so the API subdomain gets it) and is Secure on https. IP tracking and telemetry are off, and the logger prints messages only.
+- Tables `user` (with `role`: `admin`/`parent`, which users can't set), `session`, `account` and `verification`, in migration 0007 (additive).
+- `AdminGuard` is a global guard on every `/api/admin` path (case-insensitive, like Express routing): 401 without a session, 403 for a parent. `GET /api/admin/me` returns `{email, role}`.
+- `LoginLimits`: 5 sign-in tries per 15 minutes per IP and per email, then 429 `too_many_tries`.
+- CLI `apps/api/src/cli/create-admin.ts` (`docker compose exec app node dist/cli/create-admin.js <email>`) creates the admin, or promotes an existing account, and prints a one-time link valid for 24 h: `WEB_ORIGIN/login/setup#<token>`.
+  - The link uses Better Auth's reset flow. Only the CLI can issue one, and the database stores only the token's hash.
+  - The token rides in the fragment, so it never reaches a server log.
+- Web: `/login` shows the email and password form, then "You're signed in as … (admin)" with Log out. There is no redirect until `/admin` (F37) exists.
+- Web: `/login/setup` sets the password (typed twice), then shows "Your password is set." with Log in. A missing, used or expired token says so. The page is noindex and no-referrer. It also listens for `hashchange`, so a link pasted into an open tab works.
+- `apps/web/src/lib/auth-api.ts` holds the fetch helpers.
+- Tests:
+  - `auth.test.ts` (10) covers:
+    - Sign-up refuses and creates no user.
+    - `/api/admin/me` gives 401 with no or a forged cookie, and for `/api/ADMIN/me` and a trailing slash. A parent gets 403 and an admin 200.
+    - `update-user` can't grant `admin`.
+    - The setup link is single-use: the second use is 400 and the first password stands. It is valid 24 h, stored only as a hash, and its user is an admin.
+    - A short password is refused and leaves the link usable.
+    - The server's reset request answers the same for known and unknown emails.
+    - The 6th try per email, from any IP and under any path spelling, is 429, even with the right password. The 6th try per IP with any email is 429.
+    - The window reopens after 15 minutes, checked with an injected clock.
+    - The live origin's cookie has `Domain=questpal.kimnejudne.dev`, HttpOnly and Secure.
+  - `migrate.test.ts`: the expected migration count goes from 7 to 8 (0007 is new), as each feature with a migration has done.
+  - Playtest `login` (added to CI) runs at 390×844 with 48 px targets and no horizontal scroll.
+    - Against the real dev API: the form and labels, a wrong password, a link with no token, the short-password and mismatch checks, and a dead token.
+    - Route-mocked, because the dev API's in-memory database has no account: the 429 message, the signed-in state and Log out, and the set-password success (the token leaves the URL).
+  - By hand, on a file-backed PGlite, the real flow passed in Chromium: CLI link → set password → reuse refused → log in → reload keeps the session → `/api/admin/me` 200 → log out → 401.
+
+**Decisions:** DECISIONS 58: Better Auth's wiring, the cookie scope, the setup link built on the reset flow (CLI only, hashed, fragment, 24 h, re-issuable), the 12-character minimum, our limiter instead of Better Auth's (every try counts, so an email can be locked out for 15 minutes), the path-keyed guard, privacy settings, and no redirect yet.
+
+**New dependencies:** `better-auth` 1.7.29 (API). Spec §13 names it for auth: sessions, scrypt hashing and single-use tokens, so we don't hand-roll them.
+
+**Notes for next session:**
+- F37 (`/admin`): put admin routes under `/api/admin/…`; `AdminGuard` already covers them and leaves the user in `res.locals.admin`. After sign-in, `/login` should send admins to `/admin`.
+- F53 (invites): `role` defaults to `parent`. `createAdminLink` in `setup-link.ts` shows how to create a user without a password and issue a reset token. Invites need their own table (§6), not this reset flow.
+- No new env vars. `BETTER_AUTH_SECRET` and `WEB_ORIGIN` were already required.
+- Review: spec-checker (paperwork, now done) and the engine/spend, kid-safety and UI reviewers all found the case-sensitive guard path; it is fixed and tested. Also applied: the limiter matches any spelling of the sign-in path, and the email key is capped at 254 characters. The CLI wording covers existing accounts. The UI got a full-height page (the background no longer repeats), a centered Log out, "Ask the site admin", a way back from a dead link, an announced password error, noindex and `no-store`. Not changed: the empty alert line stays in place so screen readers announce it. `SlidingWindow` already sweeps itself above 10 000 keys. The logger test went to the Backlog.
 
 ## F35 — Under-the-hood panel (2026-12-05)
 **What changed:**
