@@ -1,10 +1,10 @@
-// The placeholder loads on a 390×844 phone with the fantasy skin, the /api rewrite works, no console errors.
+// The landing page loads on a 390×844 phone with the fantasy skin, the /api rewrite works, no console errors.
 import assert from 'node:assert/strict';
 import type { Harness } from './harness.ts';
 
 export default async function smoke(h: Harness): Promise<void> {
   const { page, errors } = await h.openRole('visitor', 'phone', '/');
-  await page.getByText('QuestPal is being built.').waitFor();
+  await page.getByRole('heading', { name: 'Claude is the Dungeon Master.' }).waitFor();
 
   const look = await page.evaluate(async () => ({
     // The self-hosted next/font face, not the literal 'Atkinson Hyperlegible' fallback in the stack.

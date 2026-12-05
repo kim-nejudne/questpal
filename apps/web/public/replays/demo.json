@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "durationMs": 12000,
+  "frames": [
+    {
+      "at": 0,
+      "narration": "The castle gate creaks open. Warm smoke curls over the wall. Ember the dragon must be close!"
+    },
+    { "at": 2500, "chip": { "type": "dice", "roll": 17, "outcome": "Success!" } },
+    { "at": 3300, "chip": { "type": "gold", "amount": 5 } },
+    { "at": 5000, "narration": "A goblin guard snorts awake. “Who goes there?”" },
+    {
+      "at": 7500,
+      "choices": [
+        { "icon": "sneak", "text": "Sneak past" },
+        { "icon": "talk", "text": "Say hello" }
+      ]
+    }
+  ]
+}

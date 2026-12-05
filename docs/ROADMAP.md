@@ -64,13 +64,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F24 Design system components
 
-- [ ] F25 Landing page
-  - Spec: 4. Screens (4.1 Screen list); 9. Public demo (9.5 Kill switch and fallback)
-  - Depends: F24
-  - Done when:
-    - `/` matches `docs/design/mocks-src/landing.html`: nav, hero with Play the demo, the clip, "How it's built" in the inspector register, invite-only note, footer links (GitHub, /lab, Campaign Workshop, Privacy); desktop centered at max 640 px
-    - The clip replays ~12 s of a recorded session file (`apps/web/public/replays/demo.json`, a scripted fixture for now) with the play components, muted, looping, static under reduced motion
-  - Tests: playtest `landing` — 390×844 and 1280×800, no console errors, no horizontal scroll, Play the demo links to `/demo`; reduced-motion run shows the static frame
+- [x] F25 Landing page
 
 - [ ] F26 Theme and hero pick
   - Spec: 4. Screens (4.1 Screen list, 4.2 Visitor); 9. Public demo (9.1 Experience)

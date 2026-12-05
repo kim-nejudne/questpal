@@ -1,0 +1,233 @@
+/* `/` Landing, ported from docs/design/mocks-src/landing.html. Tokens only; px literals are the mock's. */
+.landing {
+  max-width: 640px;
+  margin-inline: auto;
+  padding: var(--space-4) var(--space-4) var(--space-8);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+.landing a:not(.btn):focus-visible,
+.clip-toggle:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.landing-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.landing-logo {
+  flex: 1;
+  font-family: var(--font-display);
+  font-weight: var(--font-display-weight);
+  font-size: calc(var(--text-xl) * var(--font-display-scale));
+  line-height: var(--leading-tight);
+}
+.landing-nav a,
+.landing-footer a {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  min-height: var(--tap-min);
+  min-width: var(--tap-min);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.landing-nav a,
+.landing-footer a,
+.landing-built .card a {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.landing-hero {
+  text-align: center;
+  padding: var(--space-6) var(--space-2) var(--space-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.landing-hero h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: var(--font-display-weight);
+  font-size: calc(40px * var(--font-display-scale) * var(--text-scale));
+  line-height: var(--leading-tight);
+}
+.landing-hero p {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+.landing-hero .landing-meta {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+.landing-play {
+  font-size: var(--text-xl);
+  gap: var(--space-3);
+  text-decoration: none;
+}
+.landing-play svg,
+.clip-toggle svg {
+  fill: currentColor;
+}
+
+/* ── Clip ── */
+.clip {
+  position: relative;
+  overflow: hidden;
+  padding: var(--space-4) var(--space-4) calc(var(--tap-min) + var(--space-2));
+}
+.clip p {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-sm);
+  line-height: var(--leading-body);
+}
+.clip .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.clip .chip {
+  margin: 0 var(--space-2) var(--space-2) 0;
+  font-size: var(--text-xs);
+}
+.clip .chip .seal {
+  width: 22px;
+  height: 22px;
+}
+.clip-frame:has(.chip) {
+  display: inline-block;
+}
+.clip-frame {
+  transition: opacity var(--dur-slow) var(--ease-out);
+}
+.clip-frame[data-shown='false'] {
+  opacity: 0;
+  visibility: hidden;
+}
+.clip-toggle {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: inherit;
+  padding: 0;
+  cursor: pointer;
+  background: linear-gradient(to top, rgb(0 0 0 / 0.55), transparent 70%);
+  color: var(--color-on-accent);
+}
+.clip-toggle > span {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  display: grid;
+  place-items: center;
+  box-shadow: var(--shadow-raise);
+}
+/* While playing, the toggle shrinks to a 48 px pause button in the corner. */
+.clip[data-playing='true'] .clip-toggle {
+  inset: auto var(--space-2) var(--space-1) auto;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  background: none;
+}
+.clip[data-playing='true'] .clip-toggle > span {
+  width: var(--tap-min);
+  height: var(--tap-min);
+  background: var(--color-surface-raised);
+  border: 2px solid var(--color-border-strong);
+  color: var(--color-text);
+}
+.clip[data-playing='true'] .clip-toggle svg {
+  width: 18px;
+  height: 18px;
+}
+.clip .clip-caption {
+  position: absolute;
+  left: var(--space-4);
+  bottom: var(--space-3);
+  margin: 0;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  color: var(--color-text);
+  pointer-events: none;
+}
+
+/* ── How it's built (inspector register) ── */
+.insp {
+  background: var(--insp-bg);
+  color: var(--insp-text);
+  font-family: var(--font-mono);
+  font-size: var(--insp-font-size);
+}
+.insp .card {
+  background: var(--insp-surface);
+  border: 1px solid var(--insp-border);
+  border-radius: 10px;
+  padding: var(--space-3);
+}
+.insp .label {
+  color: var(--insp-muted);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.landing-built {
+  border-radius: var(--radius-sheet);
+  padding: var(--space-5) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.landing-built h2 {
+  font-family: var(--font-body);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+  margin: 0;
+  color: var(--insp-text);
+}
+.landing-built h3 {
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  font-weight: var(--weight-bold);
+  margin: 0 0 var(--space-1);
+}
+.landing-built .card p {
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  margin: 0 0 var(--space-1);
+  color: var(--insp-muted);
+  line-height: var(--leading-body);
+}
+.landing-built .card a {
+  color: var(--insp-accent);
+  font-size: var(--text-xs);
+  min-height: var(--tap-min);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+.landing-built .card a:focus-visible {
+  outline-color: var(--insp-accent);
+}
+
+.landing-invite {
+  font-size: var(--text-base);
+}
+.landing-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-1) var(--space-4);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clip-frame {
+    transition: none;
+  }
+}

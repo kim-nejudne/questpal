@@ -33,8 +33,65 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 - [ ] F17: create a private ntfy topic (a long random name), subscribe to it in the ntfy phone app, set `NTFY_TOPIC=<topic>` in `/opt/questpal/.env` and restart the API · `docker logs <api container> 2>&1 | grep Alerts` shows `Alerts go to ntfy`; once F37 exists, switching the demo on in `/admin` buzzes your phone with `QuestPal kill switch: demo_enabled on`. Then, in Neon, `select count(*) from drizzle.__drizzle_migrations;` is 3 and `alerts_sent` exists
 - [ ] F19: read `EXAMPLES` and `sessionBlock` in `apps/api/src/dm/context.ts`, and the new last sentence of "Player input" in `packages/prompts/dm-core.md` (v2) · the three example DM replies sound like the voice you want for ages 6–8, 9–10 and 11–12, and the demo/family mode notes match how strikes and parent flags should work
 - [ ] F24: run `pnpm dev`, open `http://<your machine's LAN IP>:3000/dev/components` on a real phone (iPhone Safari and an Android Chrome if you have one), switch Fantasy/Pirates and 100/125/150% · icons are the Noto set (not the phone's emoji), chips read well, the Pirata One title looks right, nothing scrolls sideways at 150%, and the text size survives a reload. Also confirm the Noto Emoji licensing choice in DECISIONS 47 (SVGs from the last Apache-2.0 commit, `41e31b1`)
+- [ ] F25: open https://questpal.kimnejudne.dev/ on your phone and on a laptop (1280 px wide) next to `docs/design/mocks/landing-phone.png` · same order and look (nav, ornament, title, gold Play the demo, clip, dark "How it's built" block, invite note, footer); the clip plays its 12 s scene and loops, the pause button stops it; on the laptop the column is centered and no wider than 640 px
+- [ ] F25: turn on Reduce Motion (iPhone: Settings → Accessibility → Motion; macOS: System Settings → Accessibility → Display) and reload `/` · the clip shows only its first paragraph with the round play button and does not move until you tap it
 
 <!-- entries below, newest first -->
+
+## F25 — Landing page (2026-12-05)
+**What changed:**
+- `/` (`apps/web/src/app/page.tsx`, `landing.css`) follows `mocks-src/landing.html`. Top to bottom:
+  - nav: "QuestPal", Family login
+  - hero: ornament, "Claude is the Dungeon Master.", the pitch, an xl primary "Play the demo" linking to `/demo`, and the meta line
+  - the clip
+  - "How it's built" in the inspector register, with three cards: 🧮 → `/demo`, 🧪 → `/lab`, 💸 → `apps/api/src/spend` on GitHub
+  - the invite-only note
+  - footer: GitHub, /lab, Campaign Workshop, Privacy
+  
+  On desktop the column is centered at 640 px max. All links are plain `<a>` because every internal target is a later feature
+- Clip (`app/clip.tsx`): replays `apps/web/public/replays/demo.json`, a 12 s scripted fixture, with `EventChip` and `Button`/`CHOICE_ICON`.
+  - It is muted and loops, and its height stays fixed because every frame is laid out from the start.
+  - The server renders the paused first frame with the play overlay. The browser plays it unless reduced motion is on, which keeps the static frame until the play button is pressed. While playing, a 48 px pause button sits in the corner.
+- Replay format (`lib/replay.ts`): `{version: 1, durationMs, frames: [{at, narration | chip | choices}]}`.
+  - `parseReplay` rejects unknown keys, out-of-order or out-of-range times, unknown chips or chips missing a number, and unknown choice icons. The page parses the file at build time.
+  - `firstStep`/`nextStep` drive the loop.
+- Icons: 🧮 `abacus`, 💸 `money-wings` and 👪 `family` added from the same pinned Noto commit.
+- Tests:
+  - `replay.test.ts` (3): the fixture parses and runs 10–14 s with narration, chips and choices; broken files are refused (including a `dmOnly` key and a gold chip without its amount); frame stepping, grouping and looping.
+  - Playtest `landing` (also in CI) covers 390×844, 1280×800 and 360×640 at 150% text, with screenshots. It checks:
+    - no console errors and no horizontal scroll
+    - Play the demo → `/demo`, plus the footer and Family login hrefs
+    - links and the clip toggle are ≥48 px
+    - icons load; the desktop column is ≤640 px and centered
+    - the clip advances without changing height, and pausing stops it
+    - under reduced motion it stays on the first frame for 6 s with "Play the clip"
+  - Playtest `smoke` now waits for the landing's heading instead of the old placeholder text, which this feature removed. Its checks are unchanged.
+
+**Decisions:** DECISIONS 48 covers:
+- the replay format and fixture
+- what the first frame is
+- the pause control
+- `inert` replay content
+- plain links instead of next/link (a prefetch of a missing route logs a 404)
+- the paused state left to F26's `/demo` redirect
+- the three icons
+- the ported mock literals, and why the clip's narration stays at 16 px
+
+**New dependencies:** none
+
+**Notes for next session:**
+- F26: `/demo` must send a visitor to `/demo/paused` when the demo is off. The landing always links to `/demo`. Once `/demo` and the other targets exist, the landing's links could become `next/link`.
+- F35: `/admin`'s export must write `lib/replay.ts`'s format from projected, output-checked turns only. The file ships to every visitor. `/demo/paused` can reuse `parseReplay`/`nextStep`.
+- Playtests: don't wait for `networkidle` on pages that link to missing routes (Next keeps the prefetch open). `landing.ts` waits for load, images and fonts instead.
+- Review: spec-checker, kid-safety and UI all passed with fixes, and all are applied:
+  - paperwork; import order
+  - stricter `parseReplay` plus the projection note
+  - one continuous card link; chip text at `--text-xs`; a fuller clip description
+  - 360 px/150% and constant-height playtest checks
+  
+  Left as mock literals, recorded in DECISIONS 48: 16 px clip narration, the scrim color, and the 10 px card radius.
+
+**How to try it:** `pnpm build && pnpm start`, then http://localhost:3000/ at 390×844 and 1280×800 (devtools; toggle "prefers-reduced-motion: reduce" under Rendering); `pnpm playtest landing`; `pnpm exec vitest run apps/web`
 
 ## F24 — Design system components (2026-12-05)
 **What changed:**
