@@ -27,6 +27,10 @@ export type TraceToolCall = {
   ok: boolean;
   /** The engine's or the validator's rejection code. */
   code?: string;
+  /** The engine's kid-safe sentence for `code` (none for the validator's codes). */
+  reason?: string;
+  /** An accepted call's engine events, as players see them. */
+  events?: PlayerEvent[];
 };
 
 export type TurnStreamEvent =

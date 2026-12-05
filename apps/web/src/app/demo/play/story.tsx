@@ -7,9 +7,17 @@ import { Button } from '../../../components/button';
 import { EventChip, type EventChipProps } from '../../../components/event-chip';
 import { Ornament } from '../../../components/panel';
 
-export type Part = { text: string } | { chips: EventChipProps[] };
-/** `rewrote`: the reply failed its output check and our redirect replaced it (§4.8). */
-export type StoryTurn = { said?: string; parts: Part[]; rewrote?: boolean };
+/** `tool`: the DM tool whose call made the chip, so the 🔧 panel can jump to it (§9.2). */
+export type StoryChip = EventChipProps & { tool?: string };
+export type Part = { text: string } | { chips: StoryChip[] };
+/**
+ * `rewrote`: the reply failed its output check and our redirect replaced it (§4.8). `turnId`: the
+ * stored turn, from `done`, for the 🔧 panel.
+ */
+export type StoryTurn = { said?: string; parts: Part[]; rewrote?: boolean; turnId?: string };
+
+/** A chip's tool call: the `nth` chip of `tool` in that turn (rejections counted apart). */
+export type ChipTarget = { turnId: string; tool: string; nth: number; rejected: boolean };
 
 /** A turn's whole narration, for the live region and read-aloud. */
 export const replyText = (t: StoryTurn): string =>
@@ -35,9 +43,18 @@ type StoryProps = {
   reducedMotion: boolean;
   /** 🔁 Hear again under the newest finished reply; left out when there is nothing to speak. */
   onHearAgain?: () => void;
+  /** Set only while the 🔧 panel is open: chips become buttons that jump to their tool call. */
+  onChip?: (target: ChipTarget) => void;
 };
 
-export function Story({ turns, live, waitingText, reducedMotion, onHearAgain }: StoryProps) {
+export function Story({
+  turns,
+  live,
+  waitingText,
+  reducedMotion,
+  onHearAgain,
+  onChip,
+}: StoryProps) {
   const scroller = useRef<HTMLDivElement>(null);
   const following = useRef(true);
   const [unseen, setUnseen] = useState(false);
@@ -75,7 +92,13 @@ export function Story({ turns, live, waitingText, reducedMotion, onHearAgain }: 
       >
         <div className="story-flow">
           {turns.map((t, i) => (
-            <Turn key={i} turn={t} first={i === 0} old={i < turns.length - 1 || live !== null} />
+            <Turn
+              key={i}
+              turn={t}
+              first={i === 0}
+              old={i < turns.length - 1 || live !== null}
+              onChip={onChip}
+            />
           ))}
           {!live && newest && onHearAgain && (
             <Button size="sm" icon="repeat" className="story-hear" onClick={onHearAgain}>
@@ -113,14 +136,28 @@ function Turn({
   first,
   old,
   live,
+  onChip,
 }: {
   turn: StoryTurn;
   first: boolean;
   old: boolean;
   live?: LiveOpts;
+  onChip?: (target: ChipTarget) => void;
 }) {
   const caret = <span className="caret" aria-hidden="true" />;
   const parts = turn.parts;
+  // How many chips of the same tool (and kind) came before each one, to find its call.
+  const seen = new Map<string, number>();
+  const jump = (c: StoryChip): (() => void) | undefined => {
+    const { turnId } = turn;
+    if (!onChip || !turnId || !c.tool) return undefined;
+    const rejected = c.type === 'reject';
+    const key = `${c.tool}/${rejected}`;
+    const nth = seen.get(key) ?? 0;
+    seen.set(key, nth + 1);
+    const target = { turnId, tool: c.tool, nth, rejected };
+    return () => onChip(target);
+  };
   const empty = !parts.some((p) => ('text' in p ? p.text.trim() : p.chips.length));
   return (
     <div className={old ? 'story-turn old' : 'story-turn'}>
@@ -137,8 +174,8 @@ function Turn({
         if ('chips' in p)
           return (
             <div key={i} className="chips">
-              {p.chips.map((c, j) => (
-                <EventChip key={j} {...c} />
+              {p.chips.map(({ tool, ...c }, j) => (
+                <EventChip key={j} {...c} onClick={jump({ ...c, tool })} />
               ))}
               {live && last && !empty && caret}
             </div>

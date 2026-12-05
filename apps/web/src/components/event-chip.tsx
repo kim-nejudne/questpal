@@ -20,7 +20,12 @@ export type EventChipProps = (
   | ({ type: 'move'; move: string; icon: IconName } & Who)
   | { type: 'map'; place: string }
   | { type: 'reject'; message: string }
-) & { tv?: boolean; className?: string };
+) & {
+  tv?: boolean;
+  className?: string;
+  /** Only while the 🔧 panel is open: the chip becomes a button that jumps to its tool call. */
+  onClick?: () => void;
+};
 
 const ICON: Record<Exclude<EventChipProps['type'], 'move'>, IconName> = {
   hp: 'heart',
@@ -69,12 +74,27 @@ export function EventChip(props: EventChipProps) {
   const classes = ['chip', `chip-${color}`, props.tv && 'chip-tv', props.className]
     .filter(Boolean)
     .join(' ');
-  return (
-    <span className={classes} data-chip={props.type}>
+  const body = (
+    <>
       <span className="seal">
         <Icon name={icon} />
       </span>
       {chipText(props)}
+    </>
+  );
+  return props.onClick ? (
+    <button
+      type="button"
+      className={`${classes} chip-jump`}
+      data-chip={props.type}
+      aria-label={`${chipText(props)}: show its tool call`}
+      onClick={props.onClick}
+    >
+      {body}
+    </button>
+  ) : (
+    <span className={classes} data-chip={props.type}>
+      {body}
     </span>
   );
 }

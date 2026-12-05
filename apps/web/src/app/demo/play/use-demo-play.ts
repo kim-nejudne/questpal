@@ -10,13 +10,12 @@ import type {
 } from '@questpal/shared';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { EventChipProps } from '../../../components/event-chip';
 import { demoApi, isPaused, PAUSED_PATH } from '../../../lib/demo-api';
 import { readAloud } from '../../../lib/speech';
 import { sseFrames } from '../../../lib/sse';
 import { chipFor, rollChip, sheetKeyOf, type SheetKey, type ToolEvent } from './chips';
 import { ROLL_MIN_MS, type RollUi } from './roll-card';
-import { replyText, type Part, type StoryTurn } from './story';
+import { replyText, type Part, type StoryChip, type StoryTurn } from './story';
 
 export const END_PATH = '/demo/end';
 /** How often a second tab (or a reload mid-turn) checks whether the turn has finished. */
@@ -119,9 +118,10 @@ export function useDemoPlay() {
         setLive(t);
       };
       const flush = () => {
-        const chips = pending
-          .map((e) => chipFor(e, game, v.heroId))
-          .filter((c): c is EventChipProps => c !== null);
+        const chips = pending.flatMap((e): StoryChip[] => {
+          const c = chipFor(e, game, v.heroId);
+          return c ? [{ ...c, tool: e.tool }] : [];
+        });
         pending = [];
         if (!chips.length) return;
         update({ ...turn, parts: append(turn.parts, { chips }) });
@@ -187,7 +187,7 @@ export function useDemoPlay() {
           case 'done': {
             flush();
             finished = true;
-            const done = turn;
+            const done = { ...turn, turnId: e.turnId };
             setTurns((ts) => [...ts, done]);
             setLive(null);
             setChoices(e.choices);
@@ -216,7 +216,7 @@ export function useDemoPlay() {
             setPhase('error');
             break;
           case 'trace':
-            break; // F35's 🔧 panel
+            break; // the 🔧 panel reads stored turns from `GET /api/demo/trace` once `done` is in
         }
       };
 

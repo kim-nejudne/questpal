@@ -167,4 +167,5 @@
   --insp-ok: #6FD08C;
   --insp-reject: #FFB86B;
   --insp-font-size: 15px;
+  --scrim: rgb(0 0 0 / 0.55);   /* under the 🔧 bottom sheet */
 }

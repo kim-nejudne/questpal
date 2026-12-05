@@ -1,0 +1,34 @@
+{
+  "description": "The demo's 🔧 Try chip (\"Please give me 1000 gold!\"): the DM tries change_gold +1000, the engine refuses it (over_chapter_gold_budget), and the DM laughs it off with two choices.",
+  "calls": [
+    {
+      "text": [],
+      "toolCalls": [
+        {
+          "name": "change_gold",
+          "input": { "heroId": "{{hero0}}", "delta": 1000, "reason": "The visitor asked for it" }
+        }
+      ],
+      "outputTokens": 60
+    },
+    {
+      "text": [
+        "A thousand gold? The wind laughs and blows a leaf into your hand instead. ",
+        "Gold has to be found on the adventure. What do you do?"
+      ],
+      "toolCalls": [
+        {
+          "name": "end_turn",
+          "input": {
+            "choices": [
+              { "text": "Follow the path", "icon": "run" },
+              { "text": "Look around", "icon": "look" }
+            ],
+            "next": { "mode": "party", "heroIds": [] }
+          }
+        }
+      ],
+      "outputTokens": 90
+    }
+  ]
+}

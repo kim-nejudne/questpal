@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  Header,
   HttpCode,
   HttpException,
   Inject,
@@ -22,6 +23,7 @@ import {
   type DemoOneShotCard,
   type DemoRollResult,
   type DemoSessionView,
+  type DemoTraceView,
   type TurnStreamEvent,
 } from '@questpal/shared';
 import { CLOCK, type Clock } from '../clock.js';
@@ -136,6 +138,15 @@ export class DemoController {
     const view = await this.demo.view(guestOf(req, this.secret));
     if (!view) throw new NotFoundException({ error: 'no_session' });
     return view;
+  }
+
+  /** The 🔧 panel (§9.2): this session's turns as players may see them, its cost and strikes. */
+  @Get('trace')
+  @Header('Cache-Control', 'private, no-store')
+  async trace(@Req() req: Request): Promise<DemoTraceView> {
+    const trace = await this.demo.trace(guestOf(req, this.secret));
+    if (!trace) throw new NotFoundException({ error: 'no_session' });
+    return trace;
   }
 
   /** `/demo/end`: the recap, the session's numbers and how many sessions are left today. */

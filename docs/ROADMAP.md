@@ -94,13 +94,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F34 Output check with stream and retract
 
-- [ ] F35 Under-the-hood panel
-  - Spec: 9. Public demo (9.2 Under-the-hood panel); 4. Screens (4.8 Look)
-  - Depends: F34
-  - Done when:
-    - The 🔧 panel matches `docs/design/mocks-src/demo-play.html?state=panel`: bottom sheet with 40%/90% heights on phones, 420 px side panel on desktop, sticky session totals, one collapsible card per turn (real tool names, args as collapsed JSON with copy, results, ✓/✋ with the engine's reason, guard verdicts, memory, prompt name/version/hash), strikes shown only here; chips jump to their tool call while the panel is open
-    - Sending the "🔧 Try" chip opens the peek at the rejection
-  - Tests: playtest `demo-panel` — the 1000-gold try shows `change_gold` rejected with `over_chapter_gold_budget`; panel text uses the inspector tokens in both skins
+- [x] F35 Under-the-hood panel
 
 - [ ] F36 Admin login
   - Spec: 13. Tech stack (intro); 2. Users (2.1 Real users)
@@ -497,3 +491,4 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 - Chips for level-ups and chapter ends in the demo (DESIGN.md has no chip type for them yet)
 - Drop a check's `target` from the pre-roll player projection (`checks`, `check_requested`) so a curious kid can't read it in devtools; the roll card already hides it until the result (DECISIONS 51)
 - Demo end card: a Haiku recap of the story (§7.12's demo recap) once F34's output check exists, instead of the engine-built one (DECISIONS 53)
+- 🔧 panel chip jumps (F35): tag each `tool_event` with its call's index in the turn, so a chip maps to its exact call rather than the nth call of the same tool (DECISIONS 57)

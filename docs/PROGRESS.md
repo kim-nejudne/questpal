@@ -55,8 +55,47 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 - [ ] F34: read `RETRACT_TEXT`, `RETRACT_CHOICES` and `CLOSING_SCENE` in `apps/api/src/guardrails/redirects.ts`, and the prompt `packages/prompts/output-check.md` · the replacement line and the two choices are what you want a kid to see after a rewritten reply
 - [ ] F34: run `pnpm build && pnpm start`, then `pnpm playtest demo-retract`, and open `.playtest/demo-retract/phone-retracted.png` · the failed words are gone, the coin chip stays, the redirect sits above "The DM rewrote that." in a muted small line, Look around / Keep going below; then on your iPhone at 150% text (📖 menu) on `pnpm dev`, type `I look around fake:demo=demo-unsafe` · nothing overflows, and with the ringer on you hear only "The DM tears out that page…", never "rude"; 🔁 Hear again repeats the redirect
 - [ ] F34: once the demo is live with a real key, run `select guardrail_verdicts, cost_usd from llm_calls where purpose = 'output-check' order by created_at desc limit 20;` in Neon after a few turns · every row is `[{"stage":"output","verdict":"pass",…}]` for ordinary replies at well under $0.01 each, and `select kind, verdict, details from safety_flags where kind = 'output'` holds only codes
+- [ ] F35: run `pnpm build && pnpm start`, then `pnpm playtest demo-panel`, and open `.playtest/demo-panel/` (`phone-peek.png`, `phone-full.png`, `phone-try.png`, `phone-pirates.png`, `phone-150.png`, `desktop-desktop.png`) next to `docs/design/mocks/demo-play-phone-panel.png` · the inspector look (dark blue-grey, JetBrains Mono, green ok, orange ✋) matches the mock in both skins; the totals grid, the per-turn card and its rows read like the mock
+- [ ] F35: run `pnpm dev`, open `http://<your machine's LAN IP>:3000/demo` on your iPhone (Safari) and an Android phone, start, tap 🔧 · a sheet rises to 40% over a dimmed story; the handle grows it to 90% and back; tap a gold chip in the story · its `change_gold` row lights up; ✕ closes and the suggestions come back; play to turn 4 and tap "Try: ask the DM for 1000 gold" · the sheet opens and, when the reply lands, the `change_gold { Wren, 1000 }` row shows `rejected: over_chapter_gold_budget` and "No magic gold. The rules say no!"; the dimmed story under the scrim is still readable enough
+- [ ] F35: once the demo is live with a real key, open the 🔧 panel on https://questpal.kimnejudne.dev/demo after a few turns · the model reads `sonnet-5.5`, first-token and total times are real (not 0 ms), the cached share grows from turn 2, the cost sum is about the end card's, and the prompt row reads `dm-core v<n> · <7 hex>`
 
 <!-- entries below, newest first -->
+
+## F35 — Under-the-hood panel (2026-12-05)
+**What changed:**
+- API: `GET /api/demo/trace` (`DemoService.trace`, `apps/api/src/demo/trace.ts`) gives the 🔧 panel its data from stored rows, so it survives a reload. Each stored turn gets: its DM calls' model and summed tokens, its own cost, the first token time and the total time, its tool calls, the input verdict (`turns.safety_verdict`) and the output check's verdict, model and time, the count of memory facts, and the prompt name, version and hash (the stored hash mapped back to its prompt file). The response also carries the session's ledger cost and its strikes out of 3. It is cookie-scoped and `private, no-store`.
+- `apps/api/src/turns/trace-tool.ts`: `publicArgs` moved here from `turn.service.ts`, plus `traceTool`. Both the stream's `trace` event and the endpoint now share the same projection: public args, accepted calls' events through `projectEvent(…, 'public')`, and rejections as the engine's code plus its `REJECTIONS` sentence. `TraceToolCall` gains `reason` and `events`.
+- Fake mode: the Try chip's text plays the new `demo-try` scenario (`change_gold` +1000 → `over_chapter_gold_budget`, then a reply with 2 choices). Live mode ignores the scenario.
+- Web: `under-the-hood.tsx`, opened by 🔧 (`aria-pressed`). It is a non-modal dialog:
+  - Phones: a bottom sheet at 40% or 90% over a 55% `--scrim` that lets taps through. While it is open, the column fits the 60% above it and the controls it would cover are hidden.
+  - Desktop (≥1024 px): a 420 px side panel beside the column.
+  - Contents: the totals grid (sticky at 90% and on desktop), then one `<details>` card per turn, newest first and open. Its rows are tokens (with the cached-share bar), time, tools (collapsed JSON with copy, ✓/✋, the result or the rejection and its reason), guard, memory, and prompt with copy.
+  - Text follows the device text size. Escape or ✕ closes it and returns focus to 🔧. If loading fails, it says so and offers Try again.
+- Chips: while the panel is open, a stored turn's chips are buttons. They look the same but get a dotted underline and a 48 px hit area. Each one opens and highlights its tool row (`StoryTurn.turnId` comes from `done`, and `StoryChip.tool` from the `tool_event`). The Try chip opens the peek and highlights the Try turn's rejection. `Button` now takes a `ref`. The web ignores the stream's `trace` event.
+- Tests:
+  - `trace.test.ts` (6): the Try turn shows `change_gold` rejected with `over_chapter_gold_budget` and its sentence, only `delta` and `heroId` as args, never the DM's free-text reason, no input verdict, output pass on Haiku, `dm-core` with its version, 0 memory. Typed text gets `ok`, and a blocked link counts 1 strike but no turn. The session cost is above the turns' sum (the classifier is included). Accepted calls carry events. A retracted reply shows `fail`/`hard-rule` and none of its words. One cookie never reads another session. No cookie gives 404.
+  - `under-the-hood.test.tsx` (5): the number formats, the arg summary (heroes first, as names), and chips as buttons only while the panel is open and only with a stored turn and a tool.
+  - Playtest `demo-panel` (added to CI): checks the peek height, the totals, the card rows, the collapsed JSON and copy, and that free text never shows. It checks the inspector colors and font in fantasy and pirates, and 150% text with no overflow and 48 px targets. A chip tap highlights `change_gold` and its 48 px hit area works. It also checks the 90% handle, that close returns focus, that Try highlights the rejection with `{ Wren, 1000 }`, that the controls are hidden while open, that a strike shows only in the panel, Escape, and the desktop 420 px side panel beside the column with no scrim.
+  - Changed test: `demo-play`'s scroll-up step taps Try, which now opens the panel. It waits for the highlight and closes the panel before waiting for the suggestions. `demo-retract`, `demo-guardrails`, `demo-roll`, `demo-end`, `read-aloud`, `demo-start`, `components`, `landing` and `smoke` still pass.
+
+**Decisions:** DECISIONS 57 covers:
+- the stored-data source, and that the web ignores the stream's `trace` event
+- what players see, and why cost, verdicts and strikes may reach them here
+- the field definitions
+- the phone layout (pass-through scrim, the column above the peek, totals not sticky at the peek)
+- the chip-to-call mapping (a `shortcut:`, Backlog)
+- the Try target, keyed by turn id
+- the review trade-offs
+
+**New dependencies:** none
+
+**Notes for next session:**
+- The paused page's replay (DESIGN.md: "🔧 panel available") can mount `UnderTheHood` once its replay has stored turns. It reads `GET /api/demo/trace`, which needs the guest cookie, so the replay needs its own data source.
+- The stream's `trace` event now carries `events` and `reason` too. Nothing on the web reads it. F61's family stream must still never send it.
+- A turn's cost holds its DM calls and its output check. The classifier's call has no `turn_id`, so it only counts toward the session total.
+- Review: spec-checker asked for the paperwork, two more tests and a Backlog line, all done. Engine/spend, kid-safety and UI passed with fixes. Applied: text scale, the `--scrim` token, Escape from anywhere, copy status, retry, the chip cue, bold heading, `Object.hasOwn`, the Try target by turn id, `no-store`, strikes read from `find`, and the verdict comment. Accepted in DECISIONS 57: the totals not sticky at the peek, focus moving to the row, and no separate rate limit.
+
+**How to try it:** `pnpm exec vitest run apps/api/src/demo/trace.test.ts apps/web/src/app/demo/play/under-the-hood.test.tsx`. Run `pnpm build && pnpm start`, then `pnpm playtest demo-panel` (screenshots in `.playtest/demo-panel/`). On `pnpm dev`, open http://localhost:3000/demo, start, and tap 🔧. Tap a chip while it is open. After turn 3, tap "Try: ask the DM for 1000 gold". On a desktop window ≥1024 px wide, the panel sits at the right.
 
 ## F34 — Output check with stream and retract (2026-12-05)
 **What changed:**

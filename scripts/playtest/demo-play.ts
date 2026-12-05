@@ -212,6 +212,9 @@ export default async function demoPlay(h: Harness): Promise<void> {
   // Scrolled up, new text shows the "↓ New story" pill instead of pulling the reader down.
   await story(page).evaluate((el) => el.scrollTo({ top: 0 }));
   await page.getByRole('button', { name: /Try: ask the DM/ }).click();
+  // The Try chip opens the 🔧 peek (F35, demo-panel covers it); close it to get the controls back.
+  await page.locator('.uth-tool.uth-hit').waitFor();
+  await page.getByRole('dialog', { name: 'Under the hood' }).getByRole('button', { name: 'Close' }).click(); // prettier-ignore
   await settled(page);
   await page.getByRole('button', { name: '↓ New story' }).click();
   await page.getByRole('button', { name: '↓ New story' }).waitFor({ state: 'detached' });

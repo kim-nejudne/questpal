@@ -1,11 +1,12 @@
 // Button (DESIGN.md "Button"): icon + label, ≥48 px, 3 px focus ring. Icon-only buttons must carry an
 // aria-label: the props type requires it and the component throws without one.
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react';
 import { Icon, type IconName } from './icon';
 
 type Base = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'aria-label'> & {
   /** Keeps the label, swaps the icon for a spinner, sets aria-busy and blocks taps. */
   loading?: boolean;
+  ref?: Ref<HTMLButtonElement>;
 };
 
 type Labeled = Base & {

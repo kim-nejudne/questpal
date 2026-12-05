@@ -5,7 +5,7 @@ import type { AgeGroupId } from './age-groups.js';
 import { ArchetypeId, type Stat } from './campaign.js';
 import type { PlayerGame } from './projection.js';
 import type { SkinId } from './themes.js';
-import type { TurnChoice } from './turn-events.js';
+import type { TraceToolCall, TurnChoice } from './turn-events.js';
 
 /**
  * Campaign slugs a visitor may start, chosen by explicit slug (DECISIONS 41). `test-oneshot` is
@@ -78,6 +78,42 @@ export type DemoSessionView = {
   turnInFlight: boolean;
   /** The adventure is over (its last chapter, or the 20-turn or $0.30 closing scene): go to `/demo/end`. */
   ended: boolean;
+};
+
+/** One stored turn in the 🔧 panel (§9.2): its DM calls summed, its guard verdicts, its prompt. */
+export type DemoTraceTurn = {
+  turnId: string;
+  /** The DM's model; null for our own closing scene, which had no call. */
+  model: string | null;
+  /** Uncached input; the cached share is `cacheReadTokens`. */
+  inputTokens: number;
+  cacheReadTokens: number;
+  cacheWriteTokens: number;
+  outputTokens: number;
+  /** This turn's calls (the DM's and the output check's). */
+  costUsd: number;
+  /** The first DM call's time to first token. */
+  firstTokenMs: number | null;
+  /** All of this turn's calls, end to end. */
+  totalMs: number;
+  tools: TraceToolCall[];
+  /** `input`: the classifier's verdict on typed text, null when nothing was typed (a tap, the Try chip). */
+  guard: {
+    input: string | null;
+    output: { verdict: string; category: string | null; model: string; ms: number | null } | null;
+  };
+  /** Memory facts retrieved for the turn (none until RAG). */
+  memory: number;
+  prompt: { name: string; version: number; hash: string } | null;
+};
+
+/** `GET /api/demo/trace`: the session's turns, oldest first, and what the totals need. */
+export type DemoTraceView = {
+  turns: DemoTraceTurn[];
+  /** Every call of the session, the classifier's included: the same sum the $0.30 cap reads. */
+  costUsd: number;
+  strikes: number;
+  strikesToEnd: number;
 };
 
 /** The engine's and the ledger's numbers for one finished session (§4.2 step 6). */

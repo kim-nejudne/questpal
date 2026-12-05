@@ -13,7 +13,7 @@ import {
   TRY_TEXT,
 } from '@questpal/shared';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from 'react';
 import { Button } from '../../../components/button';
 import { HpBar } from '../../../components/hp-bar';
 import { CHOICE_ICON, Icon } from '../../../components/icon';
@@ -26,6 +26,7 @@ import { skinOf, useSkin } from '../skin';
 import type { SheetKey } from './chips';
 import { RollCard, type RollUi } from './roll-card';
 import { Story } from './story';
+import { UnderTheHood, type PanelSize, type PanelTarget } from './under-the-hood';
 import { END_PATH, useDemoPlay } from './use-demo-play';
 
 const LEVEL: Record<DemoSessionView['ageGroup'], string> = {
@@ -52,6 +53,12 @@ export function DemoPlay() {
   );
   const [text, setText] = useState('');
   const [menu, setMenu] = useState(false);
+  // The 🔧 panel (§9.2): closed by default; on phones a peek or a full sheet.
+  const [panel, setPanel] = useState<PanelSize | null>(null);
+  const [target, setTarget] = useState<PanelTarget | null>(null);
+  // The story's length when Try was tapped: the next turn stored after it is the Try turn.
+  const [tryFrom, setTryFrom] = useState<number | null>(null);
+  const wrench = useRef<HTMLButtonElement>(null);
   const speech = useReadAloud();
   const speaker = speech.on && !speech.blocked;
   const headerRef = useRef<HTMLElement>(null);
@@ -64,6 +71,12 @@ export function DemoPlay() {
     document.addEventListener('pointerdown', close);
     return () => document.removeEventListener('pointerdown', close);
   }, [menu]);
+  // Once the Try turn is in, the panel points at it (by its id, so a redirect can't skew it).
+  const tryTurnId = tryFrom !== null && turns.length > tryFrom ? turns[tryFrom]?.turnId : undefined;
+  const panelTarget = useMemo<PanelTarget | null>(
+    () => (tryTurnId ? { tryTurnId } : target),
+    [tryTurnId, target],
+  );
   const theme = view && ThemeId.safeParse(view.state.campaign.meta.themeId);
   useSkin(theme ? (theme.success ? skinOf(skinFor(theme.data)) : 'fantasy') : null);
 
@@ -142,10 +155,18 @@ export function DemoPlay() {
             )}
           </Button>
         )}
-        {/* shortcut: F35 builds the 🔧 panel; until then the button says so. */}
-        <Button variant="icon" icon="wrench" aria-label="Under the hood, coming soon" disabled>
-          soon
-        </Button>
+        <Button
+          ref={wrench}
+          variant="icon"
+          icon="wrench"
+          aria-label="Under the hood"
+          aria-pressed={panel !== null}
+          onClick={() => {
+            setTarget(null);
+            setTryFrom(null);
+            setPanel(panel ? null : 'peek');
+          }}
+        />
         {speech.available && speech.blocked && !menu && (
           // The browser wants a tap before it talks (iOS); this tap is it.
           <Button
@@ -180,6 +201,14 @@ export function DemoPlay() {
         onHearAgain={speech.available && speech.replay ? () => readAloud().hearAgain() : undefined}
         waitingText={
           turns.length === 0 ? 'The DM is setting the scene…' : 'The DM is telling the story…'
+        }
+        onChip={
+          panel
+            ? (t) => {
+                setTryFrom(null);
+                setTarget(t);
+              }
+            : undefined
         }
       />
 
@@ -232,7 +261,13 @@ export function DemoPlay() {
                   variant="try"
                   size="sm"
                   icon="wrench"
-                  onClick={() => void send({ text: TRY_TEXT }, `${hero.name}: ${TRY_TEXT}`)}
+                  onClick={() => {
+                    // §9.2: watch the engine refuse it, peeking at the rejection.
+                    setTarget(null);
+                    setTryFrom(turns.length);
+                    setPanel((p) => p ?? 'peek');
+                    void send({ text: TRY_TEXT }, `${hero.name}: ${TRY_TEXT}`);
+                  }}
                 >
                   Try: ask the DM for 1000 gold
                 </Button>
@@ -276,6 +311,21 @@ export function DemoPlay() {
           </svg>
         </button>
       </form>
+
+      {panel && (
+        <UnderTheHood
+          size={panel}
+          onSize={setPanel}
+          onClose={() => {
+            setPanel(null);
+            wrench.current?.focus();
+          }}
+          // Read again whenever a turn is stored (or a typed line blocked, for the strikes).
+          version={turns.length}
+          names={Object.fromEntries(view.state.heroes.map((h) => [h.id, h.name]))}
+          target={panelTarget}
+        />
+      )}
     </div>
   );
 }

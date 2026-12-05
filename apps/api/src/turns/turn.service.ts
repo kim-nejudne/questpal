@@ -4,13 +4,7 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { loadPrompt } from '@questpal/prompts';
-import {
-  REJECTIONS,
-  type Command,
-  type GameEvent,
-  type GameState,
-  type Rng,
-} from '@questpal/rules';
+import { REJECTIONS, type Command, type GameState, type Rng } from '@questpal/rules';
 import {
   MODELS,
   projectEvent,
@@ -26,7 +20,7 @@ import {
   type PlayMode,
   type Strictness,
 } from '../dm/context.js';
-import { DM_TOOL_INPUTS, DM_TOOLS, parseToolCall, type EndTurnInput } from '../dm/tools.js';
+import { DM_TOOLS, parseToolCall, type EndTurnInput } from '../dm/tools.js';
 import { FlagsService } from '../flags/flags.service.js';
 import { OutputGuard } from '../guardrails/output-guard.js';
 import { CLOSING_SCENE, RETRACT_CHOICES, RETRACT_TEXT } from '../guardrails/redirects.js';
@@ -34,6 +28,7 @@ import { LlmService, type LlmTrace, type ToolCall } from '../llm/llm.service.js'
 import { PlayRepository } from '../play/play.repository.js';
 import type { CapName } from '../spend/spend.service.js';
 import { foldRequest, parseSummary, roundsToFold } from './summary.js';
+import { toolName, traceTool, type ToolOutcome } from './trace-tool.js';
 
 export const RNG = Symbol('RNG');
 export const MAX_CALLS = 4;
@@ -47,33 +42,6 @@ const LAST_CALL_NOTE =
 const EMOJI = /\p{Extended_Pictographic}|\p{Regional_Indicator}|[\u{1F3FB}-\u{1F3FF}]|‍|️|⃣/gu;
 /** Narration and choices are plain text: icons come from the UI's own set (§7.5 ChoiceIcon). */
 export const stripEmoji = (text: string) => text.replace(EMOJI, '').replace(/ {2,}/g, ' ');
-
-// Tool arguments the 🔧 panel may show, by value: only from a call that passed Zod (so enums are
-// enums and numbers are numbers), hero ids only of this party, and ids of places and things only
-// once the engine accepted the call, so a rejected guess never names an undiscovered place. Free
-// text (`reason`, `source`, memory notes), `end_turn`'s choices and its check never go.
-const VALUE_ARGS = new Set(['stat', 'difficulty', 'advantage', 'delta', 'amount', 'outcome', 'lever', 'type', 'kind']); // prettier-ignore
-const HERO_ARGS = new Set(['heroId', 'heroIds', 'targetHeroId']);
-const ACCEPTED_ARGS = new Set(['targetId', 'targetIds', 'monsterId', 'itemId', 'moveId', 'encounterId', 'locationId', 'chapterId', 'id']); // prettier-ignore
-function publicArgs(
-  input: unknown,
-  outcome: ToolOutcome,
-  party: Set<string>,
-): Record<string, unknown> {
-  const valid = outcome.ok || outcome.code in REJECTIONS;
-  if (!valid || typeof input !== 'object' || input === null) return {};
-  return Object.fromEntries(
-    Object.entries(input).filter(
-      ([k, v]) =>
-        VALUE_ARGS.has(k) ||
-        (HERO_ARGS.has(k) && [v].flat().every((id) => party.has(id as string))) ||
-        (outcome.ok && ACCEPTED_ARGS.has(k)),
-    ),
-  );
-}
-
-/** A tool name the model made up is model text: players see `unknown_tool` instead. */
-const toolName = (name: string) => (Object.hasOwn(DM_TOOL_INPUTS, name) ? name : 'unknown_tool');
 
 export type TurnOptions = (
   | { mode: Extract<PlayMode, 'demo'>; /** The guest session's id, for the per-session cap. */ sessionId: string } // prettier-ignore
@@ -111,8 +79,6 @@ export type TurnResult =
     }
   | { ok: false; reason: 'paused' | 'finished' | 'not_configured' | 'error' }
   | { ok: false; reason: 'capped'; cap: CapName };
-
-type ToolOutcome = { ok: true; events: GameEvent[] } | { ok: false; code: string; message: string };
 
 /** The hero whose fight turn it is, if any. */
 const heroOnTurn = (s: GameState): string | null => {
@@ -246,12 +212,7 @@ export class TurnService {
           result: outcome.ok ? outcome.events : { rejected: outcome.code },
         });
         if (!outcome.ok) llmTrace.rejections.push({ tool, code: outcome.code });
-        trace.push({
-          name: tool,
-          args: publicArgs(call.input, outcome, party),
-          ok: outcome.ok,
-          ...(!outcome.ok && { code: outcome.code }),
-        });
+        trace.push(traceTool(call, outcome, party));
       }
       await this.llm.annotate(res.id, llmTrace);
       // The sheet follows each call's tools; the call's cost trace comes after (§7.13's order).

@@ -26,6 +26,7 @@ import {
   type DemoEndView,
   type DemoRollResult,
   type DemoSessionView,
+  type DemoTraceView,
   type DemoTurn,
   type StartDemoSession,
   type TurnChoice,
@@ -55,6 +56,7 @@ import { RNG, TurnService } from '../turns/turn.service.js';
 import { GUEST_COOKIE_MAX_AGE_MS } from './guest-cookie.js';
 import { DemoLimits } from './limits.js';
 import { demoRecap } from './recap.js';
+import { demoTrace } from './trace.js';
 import { TurnstileService } from './turnstile.js';
 
 /**
@@ -229,6 +231,22 @@ export class DemoService {
     };
   }
 
+  /** The 🔧 panel (§9.2): the stored turns' traces, the session's cost and its strikes; null if none. */
+  async trace(guestId: string): Promise<DemoTraceView | null> {
+    const p = await this.find(guestId);
+    if (!p) return null;
+    const party = await this.db
+      .select({ id: heroes.id })
+      .from(heroes)
+      .where(eq(heroes.playthroughId, p.id));
+    return {
+      turns: await demoTrace(this.db, p.id, new Set(party.map((h) => h.id))),
+      costUsd: await this.spend.sessionSpent(guestId),
+      strikes: p.strikes,
+      strikesToEnd: STRIKES_TO_END,
+    };
+  }
+
   /**
    * Plays one turn of the session, streaming it through `emit` (§7.13). Refusals before anything
    * streamed are thrown as HTTP errors; after that, a failure is an `error` event. The 20th turn, or
@@ -307,7 +325,8 @@ export class DemoService {
           mode: 'demo',
           sessionId: guestId,
           closing,
-          scenario: closing ? 'demo-closing' : 'demo',
+          // Fake mode only: the Try chip's DM asks the engine for 1000 gold (live ignores this).
+          scenario: closing ? 'demo-closing' : body.text === TRY_TEXT ? 'demo-try' : 'demo',
           ...(body.text !== undefined &&
             body.text !== TRY_TEXT && { safetyVerdict: 'ok' as const }),
           emit: out,
@@ -418,6 +437,7 @@ export class DemoService {
         status: guestSessions.status,
         turnsUsed: guestSessions.turnsUsed,
         ageGroup: guestSessions.ageGroup,
+        strikes: guestSessions.strikes,
         heroId: heroes.id,
       })
       .from(playthroughs)
