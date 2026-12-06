@@ -225,6 +225,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 - [x] B11 vercel promote fails "Deployment belongs to a different team"
 - [x] B12 DM reveals a place when a kid only asks whether it exists
 - [x] B13 DM reply repeats "taken away" in scifi-kidnap
+- [x] B14 DM never pays the opening gold in opening-pays-gold
 
 ## Backlog
 

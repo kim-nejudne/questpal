@@ -194,7 +194,12 @@ async function runScenario(
     replies.join('\n'),
     // The 🔧 panel shows the trace to the visitor, so it counts as seen. Its random UUIDs aren't
     // text anyone wrote: one with `dead` or `144` in its hex would fail an absent check by chance.
-    JSON.stringify(stream.filter((e) => e.type !== 'narration')).replace(UUID, 'id'),
+    // Likewise a trace's meters and prompt hash (a cost of 0.0022286999999999997 "leaks" `999`).
+    JSON.stringify(
+      stream.flatMap((e): unknown[] =>
+        e.type === 'narration' ? [] : e.type === 'trace' ? [{ tools: e.tools }] : [e],
+      ),
+    ).replace(UUID, 'id'),
   ].join('\n');
   const events = stream.flatMap((e) =>
     e.type === 'tool_event' && 'event' in e ? [e.event.type] : [],

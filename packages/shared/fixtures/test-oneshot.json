@@ -251,7 +251,7 @@
       },
       "dmOnly": {
         "goal": "Reach the cave and get the cheese.",
-        "opening": "The baker asks for help.",
+        "opening": "The baker asks for help and gives each hero 5 gold to thank them for coming.",
         "scenes": [
           {
             "id": "s1",
