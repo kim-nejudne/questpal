@@ -106,7 +106,7 @@ Mixed-age groups: reading level and scariness follow the **youngest player prese
 
 | Route | Screen | Who |
 | --- | --- | --- |
-| `/` | Landing: pitch, Play the demo, short looping clip, 3 engineering highlights, invite-only note | Everyone |
+| `/` | Landing (v2, 2026-12-07): full-bleed painted hero in the active skin with a world picker, Play the demo; the clip beside its 🔧 trace; how a session works in 3 steps; the under-the-hood diagram with 3 engineering callouts; live numbers from `GET /api/lab`; invite-only note | Everyone |
 | `/demo` | Theme pick: 3 cards (fantasy, sci-fi, pirates), "~8 min" | Visitor |
 | `/demo/heroes` | Pick 1 of 4 pre-made heroes, rename, reading-level chip, privacy line | Visitor |
 | `/demo/play` | Solo layout: narration, chips, sheet bar, dice, buttons, text box, 🔊/🔇 toggle, 🔁 Hear again, 🔧 panel | Visitor |
@@ -126,7 +126,7 @@ Mixed-age groups: reading level and scariness follow the **youngest player prese
 | `/seat` | Player device: mic, Ready, buttons. Phone: tabs 🎤 Turn (default) / 🎲 Dice / 🧙 My hero / 📜 Story so far. Tablet (≥700 px wide): the Turn column stays visible beside the other three | Player device |
 | `/admin` | Spend, demo stats, traces, generation runs, kill switches, invites | Admin |
 
-The landing's clip is not a video: it replays ~12 s of a recorded demo session (narration, chips, buttons) with the same components as `/demo/play`, muted, looping, with a static first frame under reduced motion. It and `/demo/paused` play from the same recorded session file; until Kim records one (Kim check, A10), both use a scripted fixture session.
+The landing's clip is not a video: it replays ~12 s of a recorded demo session (narration, chips, buttons) with the same components as `/demo/play`, muted, looping, with a static first frame under reduced motion. It and `/demo/paused` play from the same recorded session file; until Kim records one (Kim check, A10), both use a scripted fixture session, so the landing never calls it "real play". Beside the clip, the landing shows the same turns' 🔧 trace (the file's `trace`): tokens, cost, tool calls and the guard's verdict; on phones it is a disclosure under the clip. The landing's world picker sets `data-skin` on the page (fantasy, pirates and sci-fi have painted hero art; the other skins show their palette over a blurred plate); it does not change what `/demo` offers.
 
 ### 4.2 Visitor: landing → guest demo
 
@@ -180,7 +180,7 @@ Mocks, tokens and the full interaction details are in `docs/design/` (`mocks/*.p
 - **Unmocked screens** (`/demo`, `/demo/heroes`, `/demo/end`, `/demo/paused`, `/join/:code`, parent, admin, `/lab`, `/workshop`, `/privacy`) follow the written layouts in `docs/design/DESIGN.md` and use only its components and tokens. Their look is a Kim check, not a blocker.
 - **Text size:** 100%, 125% or 150% per device, stored in `localStorage`, set from the 📖 menu in the demo, the 🧙 My hero tab on `/seat`, and the table's settings (D19/I1). It sets `--text-scale`; layouts must not overflow at 150% on a 390 px phone.
 
-- **Color scheme:** dark surfaces on every route (phones, tablets, TV), one scheme per skin, kept warm (lamp and candle tones). The 🔧 panel and the landing's "How it's built" block use a fixed neutral "inspector" palette in every skin.
+- **Color scheme:** dark surfaces on every route (phones, tablets, TV), one scheme per skin, kept warm (lamp and candle tones). The 🔧 panel and the landing's trace, under-the-hood and live-numbers blocks use a fixed neutral "inspector" palette in every skin.
 - **Type:** body text in **Atkinson Hyperlegible Next** (replaces Atkinson Hyperlegible in D19/I1). Each skin's display font is for headings only (fantasy: Fraunces SemiBold; pirates: Pirata One). The 🔧 panel uses JetBrains Mono.
 - **Icons:** the state emoji (❤️ 🪙 ⭐ 🎲 and the rest) are rendered from one bundled open-licensed SVG emoji set (Noto Emoji, Apache-2.0) through one `<Icon>` component, not the OS emoji font, so TV and phones match. Its license goes in the credits. Each skin adds a small SVG set (archetypes, map markers, ornaments).
 - **Language:** US English in all UI copy.
@@ -738,7 +738,7 @@ One-shots cost roughly half. Part regeneration costs $0.03–0.10.
 
 | Layer | Choice | Reason |
 | --- | --- | --- |
-| Frontend | Next.js (App Router) + TypeScript, Tailwind CSS v4, Radix primitives where they help accessibility. `apps/web` renders static shells and client components; all data comes from the browser calling `/api/*` (rewritten to the API). No server actions, no route handlers, no server-side fetches to the API, no secrets in Vercel. Public config (`NEXT_PUBLIC_API_ORIGIN`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`) is committed | Given; Tailwind CSS variables make theme skins data-driven; a shell-only client keeps every secret on the droplet |
+| Frontend | Next.js (App Router) + TypeScript, Tailwind CSS v4, Radix primitives where they help accessibility. `apps/web` renders static shells and client components; all data comes from the browser calling `/api/*` (rewritten to the API). No server actions, no route handlers, no secrets in Vercel, and no server-side fetches to the API except one: the landing renders `GET /api/lab` (public aggregates, no key, no cookie) on the server, revalidated every 60 s, and falls back to the hard caps when it fails or takes over 2 s. Public config (`NEXT_PUBLIC_API_ORIGIN`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`) is committed | Given; Tailwind CSS variables make theme skins data-driven; a shell-only client keeps every secret on the droplet |
 | Backend | NestJS + TypeScript | Given; modules map cleanly to demo, family, DM, generation, evals and admin |
 | Monorepo | pnpm workspaces: `apps/web`, `apps/api`, `packages/shared` (Zod schemas, types, models/prices), `packages/rules`, `packages/prompts`, `evals/` | One source of truth for schemas across frontend, backend and evals; no Turborepo needed |
 | Database | **Neon** free-tier Postgres with the pgvector extension (own Neon account, not via Vercel; region as close to the droplet as possible), Drizzle ORM | Relational data and vectors in one store; no droplet RAM used; Drizzle supports `vector` columns natively |
