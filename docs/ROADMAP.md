@@ -84,7 +84,6 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
     - It seeds as a library one-shot offered by `/demo`; a fake-LLM scenario plays it end to end
     - Kim check: play it on the live site after the demo is switched on
   - Tests: `fantasy-oneshot.test.ts` — validates, fits the size cap, plays to the end with the fake
-  - Gate: Kim approves the fantasy one-shot's story and wording before visitors can play it
 
 ## M6 — Demo protection (definition of done)
 
@@ -154,7 +153,6 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
   - Done when:
     - The Dragonfall Keep fixture seeds as an approved library campaign visible to families
   - Tests: the seed test lists it as approved
-  - Gate: Kim approves the Dragonfall Keep JSON as a faithful transcription of the Binder and Handbook
 
 ## M10 — Table and player devices
 
