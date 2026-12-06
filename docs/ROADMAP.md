@@ -228,6 +228,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] B01 Vercel build installs with npm instead of pnpm
 - [x] B02 Droplet deploy doesn't wait for the Vercel build
+- [x] B03 Family heading locator also matches "Delete your family"
 
 ## Backlog
 

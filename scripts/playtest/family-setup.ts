@@ -86,7 +86,7 @@ export default async function familySetup(h: Harness): Promise<void> {
   const fake = fakeFamily(page);
   await fake.install();
   await page.goto('/family');
-  await page.getByRole('heading', { name: 'Your family' }).waitFor();
+  await page.getByRole('heading', { name: 'Your family', exact: true }).waitFor();
   await page.getByText('No kids yet.').waitFor();
   assert.equal(await page.getByLabel('Session time limit').inputValue(), '45');
   assert.equal(await page.getByRole('button', { name: 'Table read-aloud' }).getAttribute('aria-pressed'), 'true'); // prettier-ignore

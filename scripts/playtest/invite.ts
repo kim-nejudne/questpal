@@ -113,7 +113,7 @@ export default async function invite(h: Harness): Promise<void> {
   await parent.getByRole('button', { name: 'Create account' }).click();
   await parent.waitForURL('**/family');
   assert.deepEqual(signedIn, { email: 'new@example.test', password: PASSWORD });
-  await parent.getByRole('heading', { name: 'Your family' }).waitFor();
+  await parent.getByRole('heading', { name: 'Your family', exact: true }).waitFor();
   await parent.getByRole('heading', { name: 'Parent PIN' }).waitFor();
   await h.screenshot('invite-done');
 

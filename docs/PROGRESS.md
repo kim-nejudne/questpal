@@ -142,6 +142,18 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 
 <!-- entries below, newest first -->
 
+## B03 — Family heading locator also matches "Delete your family" (2026-12-06)
+**What changed:**
+- `scripts/playtest/invite.ts`, `scripts/playtest/family-setup.ts`: `getByRole('heading', { name: 'Your family', exact: true })`. The name match was a substring, so the `/family` page's `Delete your family` h2 made it resolve to two headings and Playwright's strict mode failed CI's `playwright smoke` step.
+
+**Tests:** repro: both playtests failed locally with the strict mode violation against `pnpm build && pnpm start`; both pass after. All 27 playtests CI runs pass. Verify: format, lint, typecheck, tests, build.
+
+**Decisions:** none
+
+**New dependencies:** none
+
+**How to try it:** `pnpm build && pnpm start`, then `pnpm playtest invite` and `pnpm playtest family-setup`.
+
 ## B02 — Droplet deploy waits for the Vercel build (2026-12-06)
 **What changed:**
 - `.github/workflows/deploy.yml`: new `web build` job (`vercel pull`, `vercel build`, the output packed as `vercel-output.tgz` and uploaded as a 1-day artifact) runs beside `checks`. `droplet` needs both and is skipped if either fails or is cancelled, so a client that can't build no longer leaves a new API in production behind the old client. `vercel` downloads that output and deploys it with `vercel deploy --prebuilt --prod`, so the client that ships is the one that built before the API went out. A re-point dispatch (`tag`) skips both and still re-points the API.
