@@ -222,6 +222,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 - [x] B08 API host leaks the nginx version and sends no HSTS or nosniff
 - [x] B09 Seat POST routes check the body before the seat token
 - [x] B10 Vercel deploy URL includes the CLI's pnpm-lock warning
+- [x] B11 vercel promote fails "Deployment belongs to a different team"
 
 ## Backlog
 

@@ -148,6 +148,20 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 - [ ] F56: after the autopilot's deploy, with family play on in `/admin`, sign in as a parent and open `/family/library` · a "Dragonfall Keep" card (fantasy, full campaign, ages 7–11, "A kind red dragon has gone mad…") is listed next to "The Honey Fair Muddle"; tap Start · it opens a new playthrough. The F65 check can use it now.
 
 <!-- entries below, newest first -->
+## B11 — vercel promote fails "Deployment belongs to a different team" (2026-12-06)
+**Cause:** vercel@54's `promote` takes the current team only from `--scope` or the CLI's global config, not from `VERCEL_ORG_ID` or the project link. On the runner there is no global config, so it saw no team and refused the team's deployment with "Deployment belongs to a different team". `deploy` and `inspect` worked in the same runs; only promote failed.
+
+**What changed:**
+- `.github/workflows/deploy.yml`: both `vercel promote` calls (`deploy, promote, gate` in the `vercel` job and `restore the client` in `restore`) pass `--scope "$VERCEL_ORG_ID"`. Both jobs already have `VERCEL_ORG_ID` in their env.
+
+**Tests:** `scripts/deploy-workflow.test.ts` › `deploy workflow: vercel promote` reads every `vercel promote` line from `deploy.yml` (expects 2) and runs each against a stub `vercel` that, like CLI 54, fails unless `--scope` names `VERCEL_ORG_ID` (failed before the fix). Verify: format, lint, typecheck, tests (1187), build. Deploy-verified waits on the next autopilot deploy run (no real `vercel promote` ran in this session).
+
+**Decisions:** none
+
+**New dependencies:** none
+
+**How to try it:** `pnpm exec vitest run scripts/deploy-workflow.test.ts`; after the next deploy, the `vercel` job's promote succeeds and https://questpal.kimnejudne.dev shows the app.
+
 
 ## B10 — Vercel deploy URL includes the CLI's pnpm-lock warning (2026-12-06)
 **Cause:** `vercel deploy --prebuilt` (vercel@54.0.0) prints `Error while parsing config file: "…/pnpm-lock.yaml"` on stdout before the deployment URL (the same lockfile it can't parse in B01), so the `vercel` job's `url=$(vercel deploy …)` held both lines. The upload succeeded, but `vercel inspect "$url"` failed with `Can't find the deployment "Error while parsing config file: …"`, the step stopped before `vercel promote`, and production kept the F03 placeholder (deploy run 47610458510). `vercel inspect` was not affected: the same run's `record the live deployment` and `restore` steps read clean ids.

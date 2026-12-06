@@ -302,7 +302,7 @@ jobs:
           url=$(vercel deploy --prebuilt --prod --skip-domain --token "$VERCEL_TOKEN" | tail -n 1)
           echo "deployed $url"
           id=$(vercel inspect "$url" --format json --token "$VERCEL_TOKEN" | jq -r '.id // empty')
-          vercel promote "$url" --token "$VERCEL_TOKEN"
+          vercel promote "$url" --scope "$VERCEL_ORG_ID" --token "$VERCEL_TOKEN"
           live=$(vercel inspect "questpal.kimnejudne.dev" --format json --token "$VERCEL_TOKEN" | jq -r '.id // empty')
           [ -n "$id" ] && [ "$live" = "$id" ] || { echo "the domain serves ${live:-<unknown>}, not $id"; exit 1; }
           # The client's page, and the API's health through the rewrite.
@@ -353,7 +353,7 @@ jobs:
           [ -n "$cur" ] && [ -n "$PREV" ] || { echo "can't tell or restore the client; the API stays as it is"; exit 1; }
           [ "$cur" = "$PREV" ] && { echo "client unchanged"; exit 0; }
           # promote, not rollback: no Hobby limit, and auto-assignment stays on for the next deploy.
-          vercel promote "$PREV" --token "$VERCEL_TOKEN" || true
+          vercel promote "$PREV" --scope "$VERCEL_ORG_ID" --token "$VERCEL_TOKEN" || true
           cur=$(live)
           [ "$cur" = "$PREV" ] || { echo "client still at ${cur:-<unknown>}; the API stays as it is"; exit 1; }
           echo "client restored to $PREV"
