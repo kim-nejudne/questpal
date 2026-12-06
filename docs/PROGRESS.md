@@ -140,8 +140,42 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 - [ ] B02: push to `main` (or Actions → Deploy QuestPal → Run workflow with an empty `tag`) · `checks` and `web build` run side by side, then `droplet`, then `vercel`; `vercel`'s log shows the artifact download and `vercel deploy --prebuilt` with no build of its own, and https://questpal.kimnejudne.dev serves the new commit
 - [ ] B02: if a client build ever fails on `main` · that run's `droplet` and `vercel` jobs show as skipped and `IMAGE_TAG` on the droplet is unchanged
 - [ ] B04: after the autopilot's deploy run, open it in Actions · `web build`'s `check the packed build` step prints `… carries every file its functions refer to`, the `vercel` job is green, and `pnpm smoke https://questpal.kimnejudne.dev` passes `/demo is the theme pick` and `/lab`
+- [ ] B05: after the autopilot's deploy run, open it in Actions · `droplet` and `vercel` are green and `restore` shows as skipped; `web build` logs `live production deployment: dpl_…`, `droplet` logs `live tag: <old sha>`, and `vercel`'s `deploy, promote, gate` logs `deployed https://…` then `healthy after N attempt(s)` (if it says `the domain serves …, not …`, `--skip-domain` with `--prebuilt` or `vercel promote` behaves differently on CLI 54: tell the next session)
+- [ ] B05: restore drill, once, when nobody is playing: on a throwaway commit to `main` make `pnpm smoke` fail (e.g. `exit 1` at the top of its script), push, then revert and push again · in the first run `vercel` is red at `smoke`, `restore` logs `client restored to dpl_…` and `healthy after N attempt(s)`, then `curl -s https://questpal.kimnejudne.dev/` serves the earlier client and `ssh deploy@<droplet> grep IMAGE_TAG /opt/questpal/.env` shows the earlier sha; the second run deploys normally (auto-assignment back on)
 
 <!-- entries below, newest first -->
+
+## B05 — Droplet ships the API before the Vercel deploy succeeds (2026-12-06)
+**What changed:**
+- `.github/workflows/deploy.yml`: new `restore` job (needs `web build`, `droplet`, `vercel`; runs on `always()` whenever `droplet` wasn't skipped and `vercel` didn't go green, cancelled runs included). It promotes the production deployment `web build` recorded as live before the run (new `record the live deployment` step) if the domain serves another, and only once the client is back re-points `IMAGE_TAG` to the tag `droplet` recorded (new `record the live tag` step) with `force`.
+- `vercel`: `vercel deploy --prebuilt --prod --skip-domain`, then `vercel promote`, then a check that the domain serves that deployment before the page and health gate. The inline `vercel rollback` is gone (`restore` does it, with `promote`, which keeps auto-assignment on).
+- `deploy/swap.sh` (new): the droplet's swap script moved out of the workflow's heredoc unchanged, so `droplet` and `restore` run the same drain, swap, gate and self-rollback. `README.md` runbook updated.
+
+**Failure paths** (what production serves after each; "old" = live before the run):
+
+| Fails at | API | Client |
+| --- | --- | --- |
+| `checks` or `web build` | old (`droplet` skipped) | old |
+| `droplet` before the swap (ssh, image smoke, ship, missing env, live connections) | old (swap never ran; `restore` sees the tag unchanged or none recorded) | old |
+| `droplet` swap unhealthy | old (`swap.sh` rolls back; `restore` re-points if that rollback failed) | old |
+| `droplet` cancelled mid-swap | old (`restore` re-points to the recorded tag) | old |
+| `vercel` before the deploy (pull, download, unpack) | old (`restore`) | old (domain never moved) |
+| `vercel` deploy, promote, domain check or health gate | old (`restore`) | old (`restore` promotes it back if the domain moved) |
+| `vercel` smoke (both sides new) | old (`restore`) | old (`restore`) |
+| `vercel` cancelled or timed out | old (`restore`) | old (`restore`) |
+| `restore` can't read or restore the client | new, run red | unknown (new if the promote failed); the API stays new, since it must serve the old client and an old API can't serve the new one |
+| `restore` API swap unhealthy | `swap.sh` goes back to the new tag, run red | old: an old client on the new API (the pair the API must support, but a mismatch); needs a person |
+| first deploy (nothing recorded) | new, run red | placeholder; nothing to go back to |
+
+**Tests:** no unit test (workflow config; nothing in the workspace runs GitHub Actions). actionlint 1.7.12 with CI's `-ignore 'SC2029:'` passes (shellcheck on the path, so the `run:` scripts were checked). `bash -n deploy/swap.sh` passes. Verify: format, lint, typecheck, tests, build. Deploy-verified (`droplet` and `vercel` green, `restore` skipped) is the autopilot's deploy run; the restore drill is a Kim check. Vercel docs (CLI `deploy`, `promote`, Instant Rollback) were read for `--skip-domain`, `promote` and the auto-assignment rule; `--skip-domain` together with `--prebuilt` isn't documented either way.
+
+**Decisions:** DECISIONS 108.
+
+**New dependencies:** none
+
+**Notes for next session:** if the next deploy's `vercel` job fails at `the domain serves …, not …`, `--skip-domain` or `promote` behaves differently from the docs on CLI 54. Fall back to plain `--prod` plus a `promote` of the new deployment.
+
+**How to try it:** `/tmp/actionlint -ignore 'SC2029:'` (actionlint 1.7.12) from the repo root; the deploy run after the push.
 
 ## B04 — Vercel prebuilt deploy can't find apps/web/.next files (2026-12-06)
 **What changed:**

@@ -127,7 +127,8 @@ A push to `main` runs `.github/workflows/deploy.yml` (Markdown and `docs/` chang
    - stops with `ABORT: missing env: …` (nothing changed) if a name without `# optional` in `.env.example` is unset in `/opt/questpal/.env`;
    - waits up to 10 min for live connections on `:3010` to drain (`ABORT: N live connection(s) after 10 min` otherwise);
    - sets `IMAGE_TAG` in `.env`, runs `docker compose up -d`, waits for `http://127.0.0.1:3010/api/health`, and rolls `IMAGE_TAG` back to the previous tag if it never becomes healthy.
-3. `vercel`: `vercel pull`, unpacks `web build`'s output, `vercel deploy --prebuilt --prod`, waits for the page and `/api/health` through the rewrite (rolls back to the previous production deployment otherwise), then `pnpm smoke https://questpal.kimnejudne.dev`.
+3. `vercel`: `vercel pull`, unpacks `web build`'s output, `vercel deploy --prebuilt --prod --skip-domain`, `vercel promote`s it, checks the domain serves it, waits for the page and `/api/health` through the rewrite, then `pnpm smoke https://questpal.kimnejudne.dev`.
+4. `restore` (only when `droplet` ran and `vercel` didn't go green, cancelled runs included): promotes the production deployment `web build` recorded as live before the run if the domain serves another, then, once the client is back, runs `deploy/swap.sh` with `force` to put `IMAGE_TAG` back to the tag `droplet` recorded. A failure on either side leaves both at the versions that were live before the run. If the client can't be restored, the API stays new (it serves the old client; a new client on an old API is unsupported) and the run stays red.
 
 The Vercel project has no Git connection: only this workflow deploys it.
 
@@ -136,7 +137,7 @@ To deploy by hand: Actions → Deploy QuestPal → Run workflow with an empty `t
 ### Roll back
 
 - API: Actions → Deploy QuestPal → Run workflow with `tag` set to an earlier short sha that is still on the box (`docker images questpal` lists them). It skips the checks and the build, re-points `IMAGE_TAG` and gates on health. It does not touch the client.
-- Client: `vercel rollback <deployment-url-or-id> --scope kim-nejudne-projects` (list with `vercel ls questpal --scope kim-nejudne-projects`), or Instant Rollback in the Vercel dashboard.
+- Client: `vercel promote <deployment-url-or-id> --scope kim-nejudne-projects` (list with `vercel ls questpal --scope kim-nejudne-projects`). Prefer it to `vercel rollback` or Instant Rollback, which turn off the domain's auto-assignment (the workflow promotes explicitly, so it ships either way).
 - The schema never rolls back: migrations are additive, so an older image runs on a newer schema.
 
 ### Environment

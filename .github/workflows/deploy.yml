@@ -1,8 +1,8 @@
 # Push-to-deploy for questpal.kimnejudne.dev.
 #
 # The checks run on the runner, the image is built and smoke-tested there
-# (scripts/docker-smoke.sh), shipped with `docker save | ssh docker load`, and one script on the
-# box re-points IMAGE_TAG, restarts the container and waits for /api/health, rolling back if it
+# (scripts/docker-smoke.sh), shipped with `docker save | ssh docker load`, and one script
+# (deploy/swap.sh, piped over ssh) re-points IMAGE_TAG, restarts the container and waits for /api/health, rolling back if it
 # never answers. The droplet builds nothing.
 #
 # The job names (`checks`, `droplet`), the step names, the "ABORT: N live connection(s) after
@@ -30,8 +30,10 @@
 # the API to api.questpal.kimnejudne.dev; then the `vercel` job deploys that same build to
 # questpal.kimnejudne.dev (kim-nejudne-projects/questpal, no Git connection), where
 # apps/web/vercel.json rewrites /api/* to https://api.questpal.kimnejudne.dev. The API goes first,
-# so it must keep serving the client that is still live until the `vercel` job finishes. A `tag`
-# re-point rolls back the API only; roll the client back with `vercel rollback`. The `web build`
+# so it must keep serving the client that is still live until the `vercel` job finishes. If that
+# job doesn't go green, `restore` puts the client and then the API back to what was live before
+# the run, so a failure on either side leaves both sides at matching versions (B05). A `tag`
+# re-point rolls back the API only; roll the client back with `vercel promote`. The `web build`
 # job keeps its `vercel build` step name. The client holds no secrets: its config is public and
 # committed. Secrets add VERCEL_TOKEN (Kim's token, scoped to kim-nejudne-projects), VERCEL_ORG_ID and
 # VERCEL_PROJECT_ID.
@@ -104,6 +106,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: production
+    outputs:
+      prev: ${{ steps.live.outputs.prev }}
     env:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
@@ -123,6 +127,14 @@ jobs:
 
       - name: project settings
         run: vercel pull --yes --environment=production --token "$VERCEL_TOKEN"
+
+      # What the domain serves before anything ships, for `restore` (B05). Empty on the very first deploy.
+      - name: record the live deployment
+        id: live
+        run: |
+          prev=$(vercel inspect "questpal.kimnejudne.dev" --format json --token "$VERCEL_TOKEN" 2>/dev/null | jq -r '.id // empty' || true)
+          echo "live production deployment: ${prev:-<none>}"
+          echo "prev=$prev" >> "$GITHUB_OUTPUT"
 
       # scripts/autopilot.sh treats a failure here as the code's (a repair session): keep the name.
       - name: vercel build
@@ -152,6 +164,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: production
+    outputs:
+      prev: ${{ steps.live.outputs.prev }}
     steps:
       - uses: actions/checkout@v7
 
@@ -224,7 +238,15 @@ jobs:
             ssh droplet 'rm -f /opt/questpal/env.example'
           fi
 
-      # Everything that mutates the box happens in this one script: wait for live connections
+      # The tag live before this run, for `restore` to go back to if the client doesn't ship (B05).
+      - name: record the live tag
+        id: live
+        run: |
+          prev=$(ssh droplet "sed -n 's/^IMAGE_TAG=//p' /opt/questpal/.env 2>/dev/null | tail -1")
+          echo "live tag: ${prev:-<none>}"
+          echo "prev=$prev" >> "$GITHUB_OUTPUT"
+
+      # Everything that mutates the box happens in deploy/swap.sh: wait for live connections
       # to drain, re-point, restart, gate, roll back if needed. The previous image stays on the
       # box (`docker image prune` removes only untagged ones), so it is always there to roll
       # back to.
@@ -232,93 +254,7 @@ jobs:
         env:
           TAG: ${{ steps.tag.outputs.tag }}
           FORCE: ${{ github.event.inputs.force == 'true' && '1' || '0' }}
-        run: |
-          ssh droplet "TAG=$TAG FORCE=$FORCE bash -s" <<'EOF'
-          set -euo pipefail
-          cd /opt/questpal
-
-          docker image inspect "questpal:$TAG" >/dev/null 2>&1 || {
-            echo "ABORT: questpal:$TAG is not on the box. Known tags:"
-            docker images questpal --format '  {{.Tag}}  {{.CreatedSince}}'
-            exit 1
-          }
-
-          # Every env var the app needs is set (names only; values are never printed).
-          if [ -f env.example ]; then
-            missing=""
-            for k in $(grep -E '^[A-Za-z_][A-Za-z0-9_]*=' env.example | grep -viE '#[[:space:]]*optional' | cut -d= -f1); do
-              [ "$k" = IMAGE_TAG ] && continue
-              # Set by compose.yaml's `environment:` instead.
-              grep -qE "^[[:space:]]+$k:" compose.yaml && continue
-              v=$(sed -n "s/^$k=//p" .env | tail -1 | tr -d "\"' ")
-              [ -n "$v" ] || missing="$missing $k"
-            done
-            if [ -n "$missing" ]; then
-              echo "ABORT: missing env:$missing (set in /opt/questpal/.env); nothing changed."
-              exit 1
-            fi
-          fi
-
-          live() { ss -Htn state established '( sport = :3010 )' | wc -l; }
-          if [ "$FORCE" = 1 ]; then
-            echo "force: restarting with $(live) live connection(s)"
-          else
-            for i in $(seq 1 20); do
-              n=$(live)
-              [ "$n" -eq 0 ] && { echo "no live connections"; break; }
-              [ "$i" -eq 20 ] && {
-                echo "ABORT: $n live connection(s) after 10 min; nothing changed."
-                echo "Deploy when the app is idle, or dispatch with force=true."
-                exit 1
-              }
-              echo "  $n live connection(s); waiting ($i/20)"
-              sleep 30
-            done
-          fi
-
-          PREV="$(sed -n 's/^IMAGE_TAG=//p' .env)"
-          echo "IMAGE_TAG: ${PREV:-<none>} -> $TAG"
-
-          set_tag() {
-            if grep -q '^IMAGE_TAG=' .env; then
-              sed -i "s/^IMAGE_TAG=.*/IMAGE_TAG=$1/" .env
-            else
-              printf 'IMAGE_TAG=%s\n' "$1" >> .env
-            fi
-            chmod 600 .env
-          }
-
-          wait_healthy() {
-            local i h
-            for i in $(seq 1 30); do
-              h=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 http://127.0.0.1:3010/api/health || true)
-              if [ "$h" = 200 ]; then echo "  healthy after $i attempt(s)"; return 0; fi
-              sleep 2
-            done
-            echo "  not healthy (health=${h:-none})"
-            return 1
-          }
-
-          set_tag "$TAG"
-          docker compose up -d
-          echo "waiting for questpal:$TAG ..."
-          if wait_healthy; then
-            docker image prune -f >/dev/null
-            docker ps --filter name=questpal --format '  {{.Names}}  {{.Image}}  {{.Status}}'
-          else
-            echo "questpal:$TAG never became healthy. Recent logs:"
-            docker compose logs --tail 50 app || true
-            if [ -n "$PREV" ] && [ "$PREV" != "$TAG" ]; then
-              echo "rolling IMAGE_TAG back to $PREV"
-              set_tag "$PREV"
-              docker compose up -d app
-              wait_healthy || echo "WARNING: rollback did not report healthy — inspect the box."
-            else
-              echo "no prior tag to roll back to (first deploy or same tag)"
-            fi
-            exit 1
-          fi
-          EOF
+        run: ssh droplet "TAG=$TAG FORCE=$FORCE bash -s" < deploy/swap.sh
 
   deploy-web:
     name: vercel
@@ -357,13 +293,17 @@ jobs:
       - name: unpack the build
         run: tar -xzf "$RUNNER_TEMP/vercel-output.tgz"
 
-      - name: deploy, gate, roll back if needed
+      # --skip-domain then promote: the domain moves only by an explicit promote, which also turns
+      # auto-assignment back on after a `restore` (Vercel turns it off after a rollback). A failure
+      # here leaves the rest to `restore`.
+      - name: deploy, promote, gate
         run: |
-          # What the domain serves now, to roll back to (none on the very first deploy).
-          prev=$(vercel inspect "questpal.kimnejudne.dev" --format json --token "$VERCEL_TOKEN" 2>/dev/null | jq -r '.id // empty' || true)
-          echo "previous production deployment: ${prev:-<none>}"
-          url=$(vercel deploy --prebuilt --prod --token "$VERCEL_TOKEN")
+          url=$(vercel deploy --prebuilt --prod --skip-domain --token "$VERCEL_TOKEN")
           echo "deployed $url"
+          id=$(vercel inspect "$url" --format json --token "$VERCEL_TOKEN" | jq -r '.id // empty')
+          vercel promote "$url" --token "$VERCEL_TOKEN"
+          live=$(vercel inspect "questpal.kimnejudne.dev" --format json --token "$VERCEL_TOKEN" | jq -r '.id // empty')
+          [ -n "$id" ] && [ "$live" = "$id" ] || { echo "the domain serves ${live:-<unknown>}, not $id"; exit 1; }
           # The client's page, and the API's health through the rewrite.
           for i in $(seq 1 30); do
             p=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "https://questpal.kimnejudne.dev/" || true)
@@ -374,14 +314,85 @@ jobs:
           echo "questpal:${GITHUB_SHA::12} never became healthy (page=${p:-none}, health through the rewrite=${h:-none}). Its answer:"
           curl -s --max-time 5 "https://questpal.kimnejudne.dev/api/health" | head -c 2000 || true
           echo
-          if [ -n "$prev" ]; then
-            echo "rolling back to $prev"
-            vercel rollback "$prev" --yes --token "$VERCEL_TOKEN" || echo "WARNING: rollback failed; check the project in the Vercel dashboard."
-          else
-            echo "no previous production deployment to roll back to"
-          fi
           exit 1
 
       # The client and, through the rewrite, the API, from outside.
       - name: smoke
         run: pnpm smoke https://questpal.kimnejudne.dev
+
+  # B05: once the API may have changed, any outcome but a green `vercel` (a failed or cancelled
+  # deploy, gate or smoke, or a failed `droplet`) puts both sides back to what was live before
+  # this run. The client goes first: the API keeps serving the client that is still live, but a
+  # new client on an old API is unsupported, so the API stays new if the client can't be restored.
+  # DECISIONS 108.
+  restore:
+    name: restore
+    needs: [web-build, deploy, deploy-web]
+    if: ${{ always() && github.event.inputs.tag == '' && needs.deploy.result != 'skipped' && needs.deploy-web.result != 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: restore the client
+        env:
+          PREV: ${{ needs.web-build.outputs.prev }}
+          VERCEL_JOB: ${{ needs.deploy-web.result }}
+        run: |
+          [ "$VERCEL_JOB" = skipped ] && { echo "the vercel job never ran; client unchanged"; exit 0; }
+          npm install -g vercel@54.0.0
+          live() { vercel inspect "questpal.kimnejudne.dev" --format json --token "$VERCEL_TOKEN" 2>/dev/null | jq -r '.id // empty' || true; }
+          cur=$(live)
+          echo "client: live ${cur:-<unknown>}, before this run ${PREV:-<none>}"
+          [ -n "$cur" ] && [ -n "$PREV" ] || { echo "can't tell or restore the client; the API stays as it is"; exit 1; }
+          [ "$cur" = "$PREV" ] && { echo "client unchanged"; exit 0; }
+          # promote, not rollback: no Hobby limit, and auto-assignment stays on for the next deploy.
+          vercel promote "$PREV" --token "$VERCEL_TOKEN" || true
+          cur=$(live)
+          [ "$cur" = "$PREV" ] || { echo "client still at ${cur:-<unknown>}; the API stays as it is"; exit 1; }
+          echo "client restored to $PREV"
+
+      - name: ssh
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<EOF
+          Host droplet
+            HostName $SSH_HOST
+            User $SSH_USER
+            IdentityFile ~/.ssh/id_ed25519
+            IdentitiesOnly yes
+            BatchMode yes
+            StrictHostKeyChecking yes
+            ServerAliveInterval 30
+          EOF
+          chmod 600 ~/.ssh/config
+
+      # force: the new API was live for minutes, and SSE clients reconnect and replay (Last-Event-ID).
+      - name: restore the API
+        env:
+          PREV: ${{ needs.deploy.outputs.prev }}
+          DROPLET_JOB: ${{ needs.deploy.result }}
+        run: |
+          # Recorded just before the swap: empty after a failed `droplet` means the swap never ran.
+          if [ -z "$PREV" ]; then
+            [ "$DROPLET_JOB" = success ] || { echo "droplet stopped before the swap; API unchanged"; exit 0; }
+            echo "no tag was live before this run (the first deploy); nothing to restore the API to"
+            exit 1
+          fi
+          cur=$(ssh droplet "sed -n 's/^IMAGE_TAG=//p' /opt/questpal/.env | tail -1")
+          echo "API: live ${cur:-<none>}, before this run $PREV"
+          [ "$cur" = "$PREV" ] && { echo "API unchanged"; exit 0; }
+          ssh droplet "TAG=$PREV FORCE=1 bash -s" < deploy/swap.sh
