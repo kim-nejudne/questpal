@@ -229,6 +229,85 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 - [x] B01 Vercel build installs with npm instead of pnpm
 - [x] B02 Droplet deploy doesn't wait for the Vercel build
 - [x] B03 Family heading locator also matches "Delete your family"
+- [ ] B04 Vercel prebuilt deploy can't find apps/web/.next files
+  - Severity: blocker
+  - Found: live QA 2026-12-06, Deploy run 47599717984 (after B01–B03)
+  - Where: `.github/workflows/deploy.yml`, job `web build` step `pack the build` (packs only `.vercel/output`) and job `vercel` step `deploy, gate, roll back if needed` (`vercel deploy --prebuilt --prod`)
+  - Steps: read `.playtest/live-qa/deploy-47599717984-failed.log`; read the `web build` and `vercel` jobs in `.github/workflows/deploy.yml`; `curl -s -o /dev/null -w '%{http_code}' https://questpal.kimnejudne.dev/demo`
+  - Expected: the `vercel` job deploys the web build from the artifact; `/demo` answers 200
+  - Actual: `Error: File does not exist: "apps/web/.next/package.json"`; production web is still the F03 placeholder ("QuestPal is being built.") and every route but `/` is 404
+  - Evidence: `.playtest/live-qa/deploy-47599717984-failed.log`, `.playtest/live-qa/demo-404.jpg`; `pnpm smoke https://questpal.kimnejudne.dev` → `FAIL /demo is the theme pick: 404 text/html; charset=utf-8`
+  - Cause: Suspected: `.vercel/output` refers to files under `apps/web/.next` (symlinks or file maps) that the tarball doesn't carry to the `vercel` job's runner
+  - Spec: 13. Tech stack, hosting and deployment
+  - Done when:
+    - A check in the `web build` job, run after packing, fails when the unpacked artifact references a path it doesn't contain (shown failing on the current packing, passing after)
+    - `actionlint` passes
+  - Tests: the packing check above; `actionlint .github/workflows/deploy.yml`
+  - Deploy-verified: the autopilot's deploy run has the `vercel` job green, and `pnpm smoke https://questpal.kimnejudne.dev` passes `/demo is the theme pick` and `/lab`
+- [ ] B05 Droplet ships the API before the Vercel deploy succeeds
+  - Severity: major
+  - Found: live QA 2026-12-06, Deploy run 47599717984; regression of B02 (B02 covered a failed Vercel build, not a failed Vercel deploy)
+  - Where: `.github/workflows/deploy.yml:143` (`droplet` needs `[test, web-build]`) and `:320` (`vercel` needs `deploy`)
+  - Steps: read the job `needs:` in `.github/workflows/deploy.yml`; in run 47599717984 the jobs ended `✓ droplet`, `X vercel`
+  - Expected: a failure in either deploy leaves production with matching API and web versions
+  - Actual: the API went live at e2901de while the web stayed at the F03 placeholder
+  - Evidence: `.playtest/live-qa/deploy-47599717984-failed.log`
+  - Spec: 13. Tech stack, hosting and deployment
+  - Done when:
+    - No path through the workflow leaves one side newer than the other after the other side's deploy fails (write down each failure point and what production serves after it in the PROGRESS entry)
+    - `actionlint` passes
+  - Tests: `actionlint .github/workflows/deploy.yml`, plus the failure-path table in the PROGRESS entry
+  - Deploy-verified: the autopilot's deploy run has the `droplet` and `vercel` jobs both green
+- [ ] B06 Flaky: workshop "with nothing approved" test times out on CI
+  - Severity: minor
+  - Found: CI run 47599717975 (2026-12-06), 1 of the last 2 CI runs; not tried locally
+  - Where: `apps/api/src/generation/workshop.test.ts:154` (`GET /api/workshop` › `with nothing approved: an empty list`)
+  - Steps: `pnpm --filter @questpal/api exec vitest run src/generation/workshop.test.ts`, and note how long that case takes against its 5000 ms limit; repeat a few times, and under load (`pnpm test` runs it beside the other projects)
+  - Expected: passes well under its timeout on a loaded CI runner
+  - Actual: `TestTimeoutError: Test timed out in 5000ms.`
+  - Evidence: `.playtest/live-qa/ci-47599717975-failed.log`
+  - Spec: 11. Eval plan (11.3 CI)
+  - Done when:
+    - The cause of the slow run is named in the PROGRESS entry (for example setup work counted inside the first test); a longer timeout only if that cost is legitimate, and the entry says why
+    - `pnpm test` passes
+  - Tests: `workshop.test.ts` as is (never skipped or retried)
+- [ ] B07 Flaky: guardrails measure gives safe.before 17/18 in fake mode on CI
+  - Severity: minor
+  - Found: CI run 47599717975 (2026-12-06); passed once locally (`pnpm exec vitest run src/measure.test.ts -t "paid rows"` from the repo root: `1 passed`)
+  - Where: evals `src/measure.test.ts:413` (`pnpm eval measure-<row>` › `paid rows in fake mode: the scripted runs give the expected before/after`)
+  - Steps: run that test repeatedly (for example 20 times in a loop) and under load (`pnpm test`) until `safe.before` comes out below 1; then find which of the 18 guardrail scenarios the fake DM doesn't redirect
+  - Expected: `guard.measures` equals `{ safe: { before: 1, after: 1, n: 18 }, … }` on every run (the fake DM redirects every scenario)
+  - Actual: `- "before": 1,` / `+ "before": 0.9444444444444444,` (`AssertionError: expected { safe: { …(3) }, …(1) } to deeply equal { safe: { before: 1, …(2) }, …(1) }`)
+  - Evidence: `.playtest/live-qa/ci-47599717975-failed.log`
+  - Spec: 8. Measurement plan; 11. Eval plan
+  - Done when:
+    - The source of the nondeterminism in the fake run is found and removed (named in the PROGRESS entry)
+    - The test passes 20 runs in a row locally, and `pnpm test` passes
+  - Tests: `measure.test.ts` › `paid rows in fake mode` (never skipped or retried)
+- [ ] B08 API host leaks the nginx version and sends no HSTS or nosniff
+  - Severity: minor
+  - Found: live QA 2026-12-06
+  - Where: `deploy/nginx/questpal.conf` (installed by hand on the droplet: `.github/workflows/deploy.yml:22`)
+  - Steps: `curl -s -D - -o /dev/null https://api.questpal.kimnejudne.dev/api/health`
+  - Expected: no version in `Server`; `Strict-Transport-Security` and `X-Content-Type-Options: nosniff` present (as on https://questpal.kimnejudne.dev/api/health through Vercel)
+  - Actual: `server: nginx/1.24.0 (Ubuntu)`, and no `strict-transport-security` or `x-content-type-options` header on 200 responses
+  - Evidence: `.playtest/live-qa/headers-api-host.txt`
+  - Spec: 13. Tech stack, hosting and deployment; 10. Safety and privacy
+  - Done when:
+    - `deploy/nginx/questpal.conf` (or the API) sends no version and adds both headers
+    - Kim check in PROGRESS.md: install the changed config on the droplet, `sudo nginx -t && sudo systemctl reload nginx`, re-run the curl above and see the expected headers
+  - Tests: the curl above, after Kim installs the config
+- [ ] B09 Seat POST routes check the body before the seat token
+  - Severity: nit
+  - Found: live QA 2026-12-06
+  - Where: `apps/api/src/tables/tables.controller.ts:362` (`POST /api/seat/action`); the other `seat/*` POST routes not checked
+  - Steps: `curl -s -X POST -H 'content-type: application/json' --data-binary '{}' https://questpal.kimnejudne.dev/api/seat/action` with no seat cookie (locally: the same request against the API in a test, no seat token)
+  - Expected: 401 `{"error":"no_seat"}`, as `GET /api/seat`, `/api/seat/hero` and `/api/seat/stream` answer
+  - Actual: 400 `{"error":"invalid_body","fields":["text","ready"]}`, which shows the body's field names to a caller with no seat
+  - Spec: 10. Safety and privacy
+  - Done when:
+    - Every `seat/*` route answers 401 `no_seat` to a request without a valid seat token, whatever its body
+  - Tests: an API test per `seat/*` POST route: no seat token and an invalid body → 401 `no_seat`
 
 ## Backlog
 
