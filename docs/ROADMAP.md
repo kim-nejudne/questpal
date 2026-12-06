@@ -210,6 +210,49 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F81 Release check
 
+## M16 — Landing v2
+
+The approved redesign of `/` (design pass 2026-12-07, Kim): `docs/design/DESIGN.md` "`/` Landing (v2)" and `docs/design/mocks/landing-v2-*.jpg`; art is already in `apps/web/public/landing/`. Each feature leaves the page shippable: sections not yet rebuilt keep their v1 look.
+
+- [ ] F82 Landing v2: hero art and world picker
+  - Spec: 4. Screens and main user flows (4.1 Screen list, 4.8 Look and accessibility)
+  - Depends: F25, F74
+  - Done when:
+    - `tokens.css` and `tokens.md` gain the landing tokens DESIGN.md lists (`--text-display-hero`, `--text-display-section`, the four `--landing-scrim-*`, `--color-accent-hover`, `--dur-crossfade`, `--landing-max`); `pnpm contrast` checks `--color-on-accent` on `--color-accent-hover` in every skin with 0 failures
+    - The hero matches `landing-v2-desktop-1440`, `-hero-pirates-1440`, `-hero-scifi-1440`, `-hero-1280x800`, `-tablet-820`, `-phone-390` and `-hero-360x640`: three art layers of the active skin from `public/landing/<skin>/` with `alt=""`, the scrims, nav (How it works, GitHub, /lab, the Family login pill; phone "Log in"), h1, pitch, Play the demo + How it works ↓ (desktop and tablet), meta line, no scroll cue
+    - The world picker: radiogroup of fantasy, pirates, sci-fi (selected inverted with ✓, roving tabindex, arrows select) and the More worlds ▾ listbox of the other 7 skins (Esc closes and returns focus; phone bottom sheet); picking sets `data-skin` on `<html>` for the visit only; skins without art use `plate-blur.webp`
+    - Motion per DESIGN.md (parallax, ≤40 particles paused when hidden, 600 ms art crossfade), all of it off under `prefers-reduced-motion: reduce`; only the active skin's layers load, the others prefetch on chip hover or focus
+    - At `--text-scale` 1.5 the h1 caps at 88 px and the hero grows (`landing-v2-hero-text-150`); buttons hug their content with equal padding (phone Play full width)
+  - Tests: unit tests for the picker (arrow keys, Home/End, More worlds open/close/Esc focus return, `data-skin` set, `aria-checked`/`aria-selected`); playtest `landing` at 360×640, 390×844, 820×1180, 1280×800 and 1440×900: no console errors, no horizontal scroll, Play the demo inside the first viewport, the picker row inside it at 390×844 and 1280×800, picking pirates sets `data-skin="pirates"` and loads `pirates/plate.webp`, reduced-motion run has no running animations
+
+- [ ] F83 Landing v2: clip with its trace, steps and art interlude
+  - Spec: 4. Screens and main user flows (4.1 Screen list); 9. Public demo (9.2 Under-the-hood panel)
+  - Depends: F82, F38
+  - Done when:
+    - ② matches DESIGN.md: header copy, the clip without its backdrop, caption "Demo replay · 12 s loop, muted" (no "real"), one 48 px Pause/Play toggle (`aria-pressed`) inside the panel; paused and reduced-motion show the first frame only (`landing-v2-states` E)
+    - Beside the clip (desktop) the trace card renders the replay file's `trace` read-only with the 🔧 panel's existing card components (totals, first turn expanded, rest collapsed) and links to the demo's 🔧 panel; while the clip shows a chip, its tool row is tinted and the chip ringed; tablet and phone get the "🔧 Show this turn's trace" disclosure (`aria-expanded`)
+    - ③ the three steps with `public/landing/steps/*.webp`, the copy from DESIGN.md, the h2 on one line at ≥1024 px; the art interlude band between ③ and ④ in the active skin (blurred plate for skins without art), parallax off under reduced motion
+  - Tests: unit test that the trace card shows the fixture's turns, cost and tool names and that the chip-to-row link follows the clip's frame; playtest `landing` gains: the trace card is visible at 1280×800, the disclosure opens at 390×844, Pause toggles `aria-pressed`, no horizontal scroll
+
+- [ ] F84 Landing v2: under-the-hood diagram and callouts
+  - Spec: 4. Screens and main user flows (4.1 Screen list, 4.8 Look and accessibility)
+  - Depends: F82
+  - Done when:
+    - ④ matches `landing-v2-desktop-1440` at ≥1024 px: six equal nodes with fixed line breaks (no token wraps), solid state arrows, the drawn reject loop 04 → 02 with its pill, the dashed narration lane through the Output check node into 06, the legend, and the three callouts with their links; HTML text with inline SVG arrows (`aria-hidden`), the diagram's order readable as a list by a screen reader
+    - Below 1024 px the vertical layout of `landing-v2-tablet-820` and `landing-v2-phone-390`, callouts under their node
+    - v1's "How it's built" block and its `money-wings`/`abacus` card markup are removed; the cap figures come from `CAPS` (moved from `apps/api/src/spend/caps.ts` to `packages/shared`, re-exported by the API with no behavior change)
+  - Tests: unit test that the caps callout prints the `CAPS` values; the API's existing spend tests pass unchanged after the move; playtest `landing`: at 1440×900 the six nodes sit on one row, at 390×844 they stack, no horizontal scroll at 820×1180
+
+- [ ] F85 Landing v2: live numbers from GET /api/lab
+  - Spec: 4. Screens and main user flows (4.1 Screen list); 8. Measurement plan (D23/M3); 13. Tech stack, hosting and deployment
+  - Depends: F84, F44
+  - Done when:
+    - `/` fetches `GET /api/lab` on the server from `NEXT_PUBLIC_API_ORIGIN` with `revalidate: 60` and a 2 s timeout (the one server-side fetch the spec allows; no cookie, no key), and renders ⑤ per DESIGN.md: the eval tile from the `dm-smoke` suite's newest version as `k/n` rows with gate labels, hard gates first, misses shown; the caps tile; testing budget used; cost per demo play or its "Not measured yet" state; "updated HH:MM UTC · cached 60 s"
+    - A failed, slow or unreachable fetch (including at build time) renders the offline panel from `CAPS` (`landing-v2-states` A) and never fails the build or the page
+    - ⑥ invite note and footer per DESIGN.md (band at 60%); sections spaced per DESIGN.md; the whole page matches `landing-v2-desktop-1440` and `landing-v2-phone-390`
+  - Tests: unit tests for the mapping from `LabData` (k = round(value × n), only present metrics, gate order, missing caching measurement → empty state) and for the fallback on a rejected or timed-out fetch; playtest `landing` with the fake API: the eval rows and caps render, and with the API stopped the offline panel shows with no console errors
+  - Gate: Kim applies the spec proposal that allows this one server-side fetch (`scripts/spec-edit.sh .claude/spec-edits/landing-v2.md`)
+
 ## Bugs
 
 - [x] B01 Vercel build installs with npm instead of pnpm
