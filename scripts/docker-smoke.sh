@@ -2,7 +2,7 @@
 # Container smoke check (F02): build the image, run it with the droplet's settings and
 # memory limit (read from deploy/compose.deploy.yaml, so a dropped key fails here) against a
 # throwaway Postgres 17 + pgvector (F04: it migrates at start-up), and prove it serves /api/health
-# and /api/health/db (pnpm smoke <url> --api-only), runs as non-root, reports healthy and stops on
+# /api/health/db, the demo's status and /lab's data (pnpm smoke <url> --api-only), runs as non-root, reports healthy and stops on
 # SIGTERM in under 5 s. Removes both containers and their network on exit.
 #
 #   pnpm smoke:docker [image-tag]      # or scripts/docker-smoke.sh [image-tag]

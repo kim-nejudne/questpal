@@ -111,8 +111,9 @@ QuestPal is a portfolio project for one family and visitors to a short demo. The
 pnpm install
 pnpm dev            # web on :3000, API on :3001; /api/* is rewritten to the API
 pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build
-pnpm smoke <url>    # /api/health and the landing page; --api-only for the API alone
+pnpm smoke <url>    # health, db health, demo status, /lab data, and the landing, /demo and /lab pages; --api-only for the API alone
 pnpm smoke:docker   # build the API image and check it with the droplet's settings (needs Docker)
+pnpm --filter "@questpal/api..." build && pnpm --filter @questpal/api memory:load   # the API's peak memory under 8 demo sessions and a 4-device table
 ```
 
 ## Runbook
@@ -143,7 +144,10 @@ To deploy by hand: Actions → Deploy QuestPal → Run workflow with an empty `t
 The API reads `/opt/questpal/.env` (owned by `deploy`, mode 600) through compose's `env_file`; `compose.yaml` adds `TRUST_PROXY` and `NODE_OPTIONS`. `.env.example` lists every name; the ones without `# optional` must be set before a deploy will swap.
 
 - Required (spec §13, enforced since F04): `DATABASE_URL` (Neon pooled), `DATABASE_URL_UNPOOLED` (Neon direct; start-up migrations run over it under an advisory lock), `BETTER_AUTH_SECRET` and `COOKIE_SECRET` (32+ characters each), `WEB_ORIGIN`. A bad or missing one stops the container with one `Start-up failed: Invalid environment: <NAME> …` line in `docker logs`
+- Modes (optional, default `fake`; production sets both to `live`): `LLM_MODE` (scripted replies, no API calls) and `EMBEDDINGS_MODE` (hash embeddings)
 - Optional (the feature reports "not configured"): `PORT`, `ANTHROPIC_API_KEY_DEMO`, `ANTHROPIC_API_KEY_FAMILY`, `ANTHROPIC_API_KEY_RESERVE`, `VOYAGE_API_KEY`, `TURNSTILE_SECRET_KEY`, `NTFY_TOPIC`, `EVAL_INGEST_TOKEN`; `BACKUP_REMOTE` is read only by the backup script (see Backups)
+- Dev and CI only, ignored on Postgres (leave unset on the droplet): `PGLITE_FLAGS_ON`, `PGLITE_DEMO_LIMITS` (`apps/api/dev.env`)
+- Memory: `compose.yaml` sets `mem_limit: 320m` and `--max-old-space-size=160` from a measured peak of 238 MB (DECISIONS 104); `docker stats questpal-app-1` shows the live figure
 - Set by the workflow: `IMAGE_TAG`
 - Web (public, committed in `apps/web/next.config.ts`): `NEXT_PUBLIC_API_ORIGIN`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`
 - GitHub secrets: `SSH_HOST`, `SSH_USER`, `SSH_KEY`, `SSH_KNOWN_HOSTS`, `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`; for evals `ANTHROPIC_API_KEY_TESTING`, `EVAL_INGEST_TOKEN`

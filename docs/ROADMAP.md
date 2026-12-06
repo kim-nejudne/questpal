@@ -222,15 +222,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F80 README and portfolio write-up
 
-- [ ] F81 Release check
-  - Spec: 13. Tech stack (intro)
-  - Depends: F80, F78, F77, F76, F75, F74, F73
-  - Done when:
-    - `mem_limit` in `deploy/compose.deploy.yaml` (and `--max-old-space-size`) is set from a measured peak of the finished API under 8 concurrent fake demo sessions plus a 4-device table, plus headroom, and fits the droplet's free memory (DECISIONS row)
-    - `scripts/docker-smoke.sh` and `scripts/smoke.ts` cover health, db health, the landing, `/demo` and `/lab`; the README runbook lists every env name in `.env.example`
-    - `docs/deploy-kit/` is deleted
-    - Kim check: open https://questpal.kimnejudne.dev on a real phone and play the demo; then run a family session with the TV and two devices through one chapter
-  - Tests: none beyond the smoke scripts
+- [x] F81 Release check
 
 ## Bugs
 

@@ -29,10 +29,10 @@ RUN pnpm --filter "@questpal/api..." run build \
 FROM node:26-slim AS runtime
 WORKDIR /app
 # NODE_OPTIONS keeps V8's heap under deploy/compose.deploy.yaml's mem_limit (320m), so it
-# collects before the container is killed; compose sets the same value. SPEC-QUESTION: DECISIONS 18 (unmeasured until F81).
+# collects before the container is killed; compose sets the same value. Measured in DECISIONS 104.
 ENV NODE_ENV=production \
     PORT=3001 \
-    NODE_OPTIONS=--max-old-space-size=192
+    NODE_OPTIONS=--max-old-space-size=160
 
 COPY --from=build /out/package.json ./
 COPY --from=build /out/node_modules ./node_modules

@@ -17,10 +17,11 @@ services:
     environment:
       # Vercel's rewrite, then nginx: two proxy hops (DECISIONS 6). Per-IP limits need the client's address.
       TRUST_PROXY: '2'
-      # Caps V8's heap under mem_limit, so it collects before the container is killed.
-      NODE_OPTIONS: '--max-old-space-size=192'
+      # Caps V8's heap under mem_limit, so it collects before the container is killed (DECISIONS 104).
+      NODE_OPTIONS: '--max-old-space-size=160'
     # Loopback only: nginx terminates TLS in front and is the sole way in.
     ports:
       - '127.0.0.1:3010:3001'
-    # Set by F02 from a measured peak plus headroom; it must fit the droplet's free memory.
+    # The API's measured peak (238 MB RSS under 8 demo sessions and a 4-device table, apps/api/scripts/
+    # memory-load.ts) plus 82 MB of headroom; the droplet had ~776 MB free (DECISIONS 104).
     mem_limit: 320m
