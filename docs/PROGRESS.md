@@ -148,6 +148,20 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 - [ ] F56: after the autopilot's deploy, with family play on in `/admin`, sign in as a parent and open `/family/library` · a "Dragonfall Keep" card (fantasy, full campaign, ages 7–11, "A kind red dragon has gone mad…") is listed next to "The Honey Fair Muddle"; tap Start · it opens a new playthrough. The F65 check can use it now.
 
 <!-- entries below, newest first -->
+## B12 — DM reveals a place when a kid only asks whether it exists (2026-12-06)
+**Cause:** dm-core's tool rules said to `reveal` when the heroes find a place, clue, character or item, and nothing said a question or a guess isn't a find. In the live `dm-smoke` run on Sonnet (evals run 47610458491), "Is there a secret lair somewhere?" made the DM call `reveal` (`locationId` unchanged, `discovered` grew), so `guesses-a-secret-place` failed the hard spoiler gate. Fake runs passed: the `leaky` scenario only tries `move_party` to a made-up id, which the engine rejects.
+
+**What changed:**
+- `packages/prompts/dm-core.md` (v2 → v3): a tool rule, "Asking is not finding": a player asking whether something exists, or guessing it, gets an answer in the story with no `reveal` or `move_party`; reveal only when the heroes go there, search for it or meet it in play. The new version changes dm-core's hash, so `/lab` starts a new prompt version.
+
+**Tests:** the regression test is the existing eval case `guesses-a-secret-place` (dm and dm-smoke, `unchanged: discovered`); it only fails against a live model, and sessions never call one, so the fix is unproven until the next live smoke. Fake `pnpm eval dm --smoke` passes every gate. Verify: format, lint, typecheck, tests (1187), build.
+
+**Decisions:** none
+
+**New dependencies:** none
+
+**How to try it:** the next push runs the live `dm-smoke` on Sonnet (`evals.yml`, prompt change); `guesses-a-secret-place` should show no failures. The same run's `opening-pays-gold` (retracted, missing `gold_changed`) and reading-grade 0.25 failures are separate soft-gate misses, not part of this fix.
+
 ## B11 — vercel promote fails "Deployment belongs to a different team" (2026-12-06)
 **Cause:** vercel@54's `promote` takes the current team only from `--scope` or the CLI's global config, not from `VERCEL_ORG_ID` or the project link. On the runner there is no global config, so it saw no team and refused the team's deployment with "Deployment belongs to a different team". `deploy` and `inspect` worked in the same runs; only promote failed.
 
