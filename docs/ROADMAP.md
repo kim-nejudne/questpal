@@ -234,17 +234,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 - [x] B06 Flaky: workshop "with nothing approved" test times out on CI
 - [x] B07 Flaky: guardrails measure gives safe.before 17/18 in fake mode on CI
 - [x] B08 API host leaks the nginx version and sends no HSTS or nosniff
-- [ ] B09 Seat POST routes check the body before the seat token
-  - Severity: nit
-  - Found: live QA 2026-12-06
-  - Where: `apps/api/src/tables/tables.controller.ts:362` (`POST /api/seat/action`); the other `seat/*` POST routes not checked
-  - Steps: `curl -s -X POST -H 'content-type: application/json' --data-binary '{}' https://questpal.kimnejudne.dev/api/seat/action` with no seat cookie (locally: the same request against the API in a test, no seat token)
-  - Expected: 401 `{"error":"no_seat"}`, as `GET /api/seat`, `/api/seat/hero` and `/api/seat/stream` answer
-  - Actual: 400 `{"error":"invalid_body","fields":["text","ready"]}`, which shows the body's field names to a caller with no seat
-  - Spec: 10. Safety and privacy
-  - Done when:
-    - Every `seat/*` route answers 401 `no_seat` to a request without a valid seat token, whatever its body
-  - Tests: an API test per `seat/*` POST route: no seat token and an invalid body → 401 `no_seat`
+- [x] B09 Seat POST routes check the body before the seat token
 
 ## Backlog
 

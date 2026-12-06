@@ -146,6 +146,20 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 
 <!-- entries below, newest first -->
 
+## B09 — Seat POST routes check the body before the seat token (2026-12-06)
+**Cause:** the seat POST handlers looked up the seat inside the handler (`mySeat()`), but Nest runs the global body pipe before the handler, so a caller with no seat got 400 `invalid_body` with the body's field names instead of 401.
+
+**What changed:**
+- `apps/api/src/tables/tables.controller.ts`: `mySeat()` becomes `SeatGuard` (same-origin check, then the seat cookie lookup, 401 `no_seat` without one) plus a `@MySeat()` param decorator. Guards run before pipes, so `seat/action`, `roll`, `device`, `level-up`, `hero` (POST and GET) and `start` refuse a missing or unknown seat before reading the body. Valid requests behave as before. `GET seat` and `seat/stream` were already right and are unchanged (the stream is cross-origin on the API host, so it must not get the same-origin check).
+
+**Tests:** `tables.test.ts` › `answers every seat POST without a valid seat token 401 no_seat, before reading the body`: all six POST routes, with no cookie and with a bogus seat cookie, and an invalid body → 401 `{"error":"no_seat"}`. It failed with 400 before the fix. Verify: format, lint, typecheck, tests (1173), build.
+
+**Decisions:** none
+
+**New dependencies:** none
+
+**How to try it:** `pnpm --filter @questpal/api exec vitest run src/tables/tables.test.ts -t no_seat`; after deploy, `curl -s -X POST -H 'content-type: application/json' --data-binary '{}' https://questpal.kimnejudne.dev/api/seat/action` → `{"error":"no_seat"}`.
+
 ## B08 — API host leaks the nginx version and sends no HSTS or nosniff (2026-12-06)
 **What changed:**
 - `deploy/nginx/questpal.conf`: `server_tokens off` in both server blocks (no version in `Server` or nginx's error pages); the 443 block adds `Strict-Transport-Security: max-age=63072000` (the value Vercel sends on the client domain) and `X-Content-Type-Options: nosniff`, both `always` so 4xx/5xx carry them too. The placeholder location has its own `add_header`s, which in nginx drop the server-level ones, so it repeats both. The headers live in nginx rather than the API so the 503 placeholder (served while the container is down) gets them too. No `includeSubDomains`: the API host has no subdomains, and the parent domain is Kim's other apps.

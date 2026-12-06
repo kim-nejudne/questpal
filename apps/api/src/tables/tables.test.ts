@@ -23,6 +23,7 @@ import { FAMILY_FALLBACK, RETRACT_CHOICES } from '../guardrails/redirects.js';
 import { appendTableEvents, PlayRepository } from '../play/play.repository.js';
 import { seedTestOneShot } from '../play/seed.js';
 import { TableHub } from '../play/table-hub.js';
+import { SEAT_COOKIE } from './tables.controller.js';
 
 // A real (non-local) web origin, so the seat cookie's Domain and the stream's CORS are as in production.
 const WEB = 'https://questpal.kimnejudne.dev';
@@ -350,6 +351,17 @@ describe('tables, seats and device streams', () => {
       .orderBy(events.id);
     const visible = all.filter((r) => r.visibility === 'public').map((r) => r.id);
     expect([...ids.slice(0, 3), ...again.frames.map((f) => f.id)]).toEqual(visible);
+  });
+
+  it('answers every seat POST without a valid seat token 401 no_seat, before reading the body', async () => {
+    const routes = ['action', 'roll', 'device', 'level-up', 'hero', 'start'];
+    for (const route of routes) {
+      for (const cookie of [undefined, `${SEAT_COOKIE}=not-a-seat`]) {
+        const res = await request(`seat/${route}`, { body: { bogus: 1 }, cookie });
+        expect([route, res.status]).toEqual([route, 401]);
+        expect(await res.json()).toEqual({ error: 'no_seat' });
+      }
+    }
   });
 
   it('tells a seat its table and seats, and the mic only when its kid’s parent turned it on', async () => {

@@ -4,10 +4,12 @@
 import {
   Body,
   Controller,
+  createParamDecorator,
   Delete,
   Get,
   HttpCode,
   Inject,
+  Injectable,
   Logger,
   NotFoundException,
   Param,
@@ -17,6 +19,9 @@ import {
   Req,
   Res,
   UnauthorizedException,
+  UseGuards,
+  type CanActivate,
+  type ExecutionContext,
 } from '@nestjs/common';
 import {
   CreateHero,
@@ -305,6 +310,33 @@ export class FamilyTablesController {
   }
 }
 
+/**
+ * A device POST's seat: same origin, and the seat cookie (the hero is never in the body). A guard,
+ * so a caller with no seat gets 401 `no_seat` before the body pipe can name the body's fields (B09).
+ */
+@Injectable()
+export class SeatGuard implements CanActivate {
+  constructor(
+    @Inject(TablesService) private readonly tables: TablesService,
+    @Inject(AUTH) private readonly auth: Auth,
+  ) {}
+
+  async canActivate(context: ExecutionContext): Promise<boolean> {
+    const req = context.switchToHttp().getRequest<Request & { seat?: SeatSession }>();
+    refuseCrossOrigin(req, this.auth);
+    const seat = await this.tables.seatOf(cookieValue(req, SEAT_COOKIE));
+    if (!seat) throw new UnauthorizedException({ error: 'no_seat' });
+    req.seat = seat;
+    return true;
+  }
+}
+
+/** The seat SeatGuard resolved. */
+const MySeat = createParamDecorator(
+  (_: unknown, ctx: ExecutionContext) =>
+    ctx.switchToHttp().getRequest<{ seat: SeatSession }>().seat,
+);
+
 /** The kid devices' side: no account, only the code or QR, then the seat cookie. */
 @Controller()
 export class JoinController {
@@ -361,8 +393,9 @@ export class JoinController {
    */
   @Post('seat/action')
   @HttpCode(204)
-  async act(@Body() body: SeatActionBody, @Req() req: Request): Promise<void> {
-    await this.rounds.act(await this.mySeat(req), body);
+  @UseGuards(SeatGuard)
+  act(@MySeat() seat: SeatSession, @Body() body: SeatActionBody): Promise<void> {
+    return this.rounds.act(seat, body);
   }
 
   /**
@@ -371,50 +404,48 @@ export class JoinController {
    */
   @Post('seat/roll')
   @HttpCode(200)
-  async roll(@Body() body: SeatRollBody, @Req() req: Request): Promise<DemoRollResult> {
-    return this.actions.roll(await this.mySeat(req), body);
+  @UseGuards(SeatGuard)
+  roll(@MySeat() seat: SeatSession, @Body() body: SeatRollBody): Promise<DemoRollResult> {
+    return this.actions.roll(seat, body);
   }
 
   /** 🧪 potion, ⭐ token or 🛡️ Shield Up (F63): 204, or 409 off the hero's turn or when refused. */
   @Post('seat/device')
   @HttpCode(204)
-  async device(@Body() body: SeatDeviceBody, @Req() req: Request): Promise<void> {
-    await this.actions.device(await this.mySeat(req), body);
+  @UseGuards(SeatGuard)
+  device(@MySeat() seat: SeatSession, @Body() body: SeatDeviceBody): Promise<void> {
+    return this.actions.device(seat, body);
   }
 
   /** The chapter-end level-up choice (F65): 204, or 409 while the DM writes or when refused. */
   @Post('seat/level-up')
   @HttpCode(204)
-  async levelUp(@Body() body: SeatLevelUpBody, @Req() req: Request): Promise<void> {
-    await this.actions.levelUp(await this.mySeat(req), body);
+  @UseGuards(SeatGuard)
+  levelUp(@MySeat() seat: SeatSession, @Body() body: SeatLevelUpBody): Promise<void> {
+    return this.actions.levelUp(seat, body);
   }
 
   /** What a seat may make its hero from (F64): the archetype cards and the family's free kids. */
   @Get('seat/hero')
-  async heroOptions(@Req() req: Request): Promise<HeroOptions> {
-    return this.heroes.options(await this.mySeat(req));
+  @UseGuards(SeatGuard)
+  heroOptions(@MySeat() seat: SeatSession): Promise<HeroOptions> {
+    return this.heroes.options(seat);
   }
 
   /** The seat's hero on a new playthrough (F64): 204, or 409 once it has one or the game started. */
   @Post('seat/hero')
   @HttpCode(204)
-  async createHero(@Body() body: CreateHeroBody, @Req() req: Request): Promise<void> {
-    await this.heroes.create(await this.mySeat(req), body);
+  @UseGuards(SeatGuard)
+  createHero(@MySeat() seat: SeatSession, @Body() body: CreateHeroBody): Promise<void> {
+    return this.heroes.create(seat, body);
   }
 
   /** Starts play once every joined seat has a hero (F64); the DM opens Chapter 1. */
   @Post('seat/start')
   @HttpCode(204)
-  async start(@Body() body: StartTableBody, @Req() req: Request): Promise<void> {
-    await this.heroes.start(await this.mySeat(req), body);
-  }
-
-  /** A device POST's seat: same origin, and the seat cookie (the hero is never in the body). */
-  private async mySeat(req: Request): Promise<SeatSession> {
-    refuseCrossOrigin(req, this.auth);
-    const seat = await this.tables.seatOf(cookieValue(req, SEAT_COOKIE));
-    if (!seat) throw new UnauthorizedException({ error: 'no_seat' });
-    return seat;
+  @UseGuards(SeatGuard)
+  start(@MySeat() seat: SeatSession, @Body() body: StartTableBody): Promise<void> {
+    return this.heroes.start(seat, body);
   }
 
   /** A seat's stream: public rows and its own hero's (`hero:<id>`), never another hero's. */
