@@ -251,7 +251,6 @@ The approved redesign of `/` (design pass 2026-12-07, Kim): `docs/design/DESIGN.
     - A failed, slow or unreachable fetch (including at build time) renders the offline panel from `CAPS` (`landing-v2-states` A) and never fails the build or the page
     - ⑥ invite note and footer per DESIGN.md (band at 60%); sections spaced per DESIGN.md; the whole page matches `landing-v2-desktop-1440` and `landing-v2-phone-390`
   - Tests: unit tests for the mapping from `LabData` (k = round(value × n), only present metrics, gate order, missing caching measurement → empty state) and for the fallback on a rejected or timed-out fetch; playtest `landing` with the fake API: the eval rows and caps render, and with the API stopped the offline panel shows with no console errors
-  - Gate: Kim applies the spec proposal that allows this one server-side fetch (`scripts/spec-edit.sh .claude/spec-edits/landing-v2.md`)
 
 ## Bugs
 
