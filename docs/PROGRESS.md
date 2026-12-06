@@ -148,8 +148,24 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 - [ ] F56: after the autopilot's deploy, with family play on in `/admin`, sign in as a parent and open `/family/library` · a "Dragonfall Keep" card (fantasy, full campaign, ages 7–11, "A kind red dragon has gone mad…") is listed next to "The Honey Fair Muddle"; tap Start · it opens a new playthrough. The F65 check can use it now.
 - [ ] B14: after pushing, run Actions → Evals → Run workflow with suite `dm-smoke` (a fixture change doesn't trigger it on push) · `opening-pays-gold` shows no failures, and the `tool-accuracy` line reads `pass`
 - [ ] B15: next live run with a failure (or dispatch `evals.yml` `dm-smoke` on Sonnet): download the run's `evals-dm-smoke-sonnet` artifact and open its `*.json` · each scenario with `failures` has `turns`, one per scripted turn, with `reply`, `choices`, `tools` and, where the output check failed, `outputCheck` (or `blocked` for a turn the input guard stopped); passing scenarios have no `turns`; the run's log lines are still ids and codes only
+- [ ] B16: after pushing (a dm-core change runs `evals.yml`'s live `dm-smoke` on Sonnet), download the run's `evals-dm-smoke-sonnet` artifact · `opening-pays-gold` has no `failures` (so no `turns`), `tool-accuracy` reads `pass`, and no scenario's `turns[].reply` talks about the DM's plan or tools ("I'll introduce…") instead of the story. This also settles B14's check, which run 47648541270 failed
 
 <!-- entries below, newest first -->
+
+## B16 — DM narrates its plan instead of the opening scene (2026-12-06)
+**Cause:** B14 grounded the gold in the campaign, but evals run 47648541270 (dm-smoke, Sonnet, on 0227632) still failed `opening-pays-gold`, and B15's new `turns` showed why: the DM's one call was the text "I'll introduce the baker as the heroes meet them." plus `reveal` and `end_turn`. It wrote its plan as if it were private, skipped the opening's gold, and the turn loop (rightly) ended on `end_turn`, so that plan was the reply a kid would read. It was also the run's only reading-grade miss (4.96). dm-core never said that every word outside a tool call reaches the players, nor what "set the scene" owes the chapter's opening.
+
+**What changed:**
+- `packages/prompts/dm-core.md` (version 5): two tool rules. Everything outside a tool call is shown to the players word for word, so write only the story, never the plan or the tools. With no player action, set the scene from the chapter's opening, narrate it, and make every change it describes (gold, items, discoveries) with tools in that turn.
+- Not changed: the turn loop. Narration, state tools and `end_turn` in one call is a normal turn (most eval fakes do it), so rejecting an early `end_turn` would cost a call on every turn and still stream the plan in the demo.
+
+**Tests:** a live-model miss; sessions never call one, so the regression test is the live `opening-pays-gold` case (and its reading grade), which the push runs. Fake `pnpm eval dm --smoke` passes every gate. Verify: format, lint, typecheck, tests (1187), build.
+
+**Decisions:** none
+
+**New dependencies:** none
+
+**How to try it:** Kim checks (B16): the push's live `dm-smoke` artifact.
 
 ## B15 — Live eval results don't record what the DM did (2026-12-06)
 **Cause:** the eval runner kept codes only (`leaked absent[3]`, `retracted`, `wrong heroes.0.gold`) on purpose, since F40/F41 said results hold no model text. A live failure therefore had nothing to read: B13 had to guess which reply leaked "taken away", and nothing showed what the output check objected to.
