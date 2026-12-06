@@ -145,8 +145,27 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 - [ ] B08: from a checkout of this commit, `scp deploy/nginx/questpal.conf root@165.245.189.5:/etc/nginx/sites-available/questpal`; then `ssh root@165.245.189.5 'nginx -t && systemctl reload nginx'`; then `curl -s -D - -o /dev/null https://api.questpal.kimnejudne.dev/api/health` · `nginx -t` says the syntax is ok; the curl shows `server: nginx` with no version, `strict-transport-security: max-age=63072000` and `x-content-type-options: nosniff`; `curl -sI http://api.questpal.kimnejudne.dev/` shows `Server: nginx` with no version on the 301
 - [ ] F31: after the autopilot's deploy, `ssh deploy@165.245.189.5 'docker logs $(docker ps -qf name=api) 2>&1 | tail -20'`, then in Neon `select slug, status from campaigns;` · the API started (no `Start-up failed`, so the image carries `content/oneshots/fantasy.json`); `fantasy-oneshot | approved` is there
 - [ ] F31: switch the demo on at `/admin`, then on your phone play "The Honey Fair Muddle" at https://questpal.kimnejudne.dev/demo to the end, once as the Knight at 9–10 and once at 6–8 · the card and the four heroes (Knight, Ranger, Rogue, Wizard) show; the story reaches the fair's ending in about 10–12 turns; the bees, the goblins and Fuzz the bear cub feel kid-friendly; the 🔧 panel and the story never show Fuzz before the mill or any DM-only text (the goblins "hoping to sell" the honey, Fuzz's lost mother before the end)
+- [ ] F56: after the autopilot's deploy, with family play on in `/admin`, sign in as a parent and open `/family/library` · a "Dragonfall Keep" card (fantasy, full campaign, ages 7–11, "A kind red dragon has gone mad…") is listed next to "The Honey Fair Muddle"; tap Start · it opens a new playthrough. The F65 check can use it now.
 
 <!-- entries below, newest first -->
+
+## F56 — Dragonfall Keep in the family library (2026-12-06)
+**What changed:**
+- `apps/api/src/play/seed.ts`: `seedLibraryContent` seeds `LIBRARY_CONTENT` (the fantasy one-shot, then `@questpal/shared/fixtures/dragonfall-keep.json`) on every start, as approved library campaigns with no family. It now returns the version ids in that order. `/demo` still offers only `DEMO_ONE_SHOT_IDS`, so Dragonfall Keep is family-only.
+- `packages/shared/fixtures/dragonfall-keep.json`: `meta.approval` records Kim's approval (the ungate commit's time, `approvedBy: 'admin'`) in place of `null`.
+- The F65 Kim check ("Dragonfall Keep once F56 is approved") can now use it: the gate was Kim's approval, so no new approval step.
+
+**Tests:**
+- `apps/api/src/family/library.test.ts` › `lists Dragonfall Keep, seeded at start-up, as an approved library campaign any family can start`: the card is fantasy, full, library, approved, carries no `dmOnly`/Malgrim/Collar text, and Start answers 201.
+- `apps/api/src/db/migrate.test.ts`: opening the database twice leaves one version each of `dragonfall-keep` and `fantasy-oneshot`, both approved with no family.
+- `apps/api/src/demo/fantasy-oneshot.test.ts`: reads the fantasy id as `[0]` of the new return.
+- Verify: format, lint, typecheck, tests (1181), build. No UI changed, so no playtest.
+
+**Decisions:** DECISIONS 110.
+
+**New dependencies:** none
+
+**How to try it:** `pnpm --filter @questpal/api exec vitest run src/family/library.test.ts src/db/migrate.test.ts`; locally, `pnpm dev`, turn family play on, and open `/family/library`. Live: Kim check F56.
 
 ## F31 — Fantasy demo one-shot (2026-12-06)
 **What changed:**

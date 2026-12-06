@@ -101,10 +101,13 @@ describe('migrations through postgres.js (the production driver)', () => {
       expect(
         await query(second, sql`select count(*)::int as n from drizzle.__drizzle_migrations`),
       ).toEqual([{ n: 18 }]);
-      // The fantasy demo one-shot (F31) is seeded at start-up, once however often it starts.
+      // The library content (F31, F56) is seeded at start-up, once however often it starts.
       expect(
-        await query(second, sql`select c.slug, c.status, v.version from campaigns c join campaign_versions v on v.campaign_id = c.id`), // prettier-ignore
-      ).toEqual([{ slug: 'fantasy-oneshot', status: 'approved', version: 1 }]);
+        await query(second, sql`select c.slug, c.status, c.family_id, v.version from campaigns c join campaign_versions v on v.campaign_id = c.id order by c.slug`), // prettier-ignore
+      ).toEqual([
+        { slug: 'dragonfall-keep', status: 'approved', family_id: null, version: 1 },
+        { slug: 'fantasy-oneshot', status: 'approved', family_id: null, version: 1 },
+      ]);
       expect(await advisoryLocks(second)).toEqual([{ n: 0 }]);
     } finally {
       await second.close();

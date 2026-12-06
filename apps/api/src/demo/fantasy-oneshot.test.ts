@@ -124,13 +124,13 @@ describe('fantasy one-shot in play', () => {
     const outage = new OutageService(() => clock, flags);
     llm = new LlmService({ mode: 'fake', keys: {} }, spend, database.db, () => clock, alerts, outage); // prettier-ignore
     play = new PlayRepository(database.db, new TableHub());
-    versionId = await seedLibraryContent(database.db);
+    versionId = (await seedLibraryContent(database.db))[0]!;
     await flags.set('demo_enabled', true);
   });
   afterAll(() => database.close());
 
   it('seeds once, however often it runs', async () => {
-    expect(await seedLibraryContent(database.db)).toBe(versionId);
+    expect((await seedLibraryContent(database.db))[0]).toBe(versionId);
   });
 
   async function turn(id: string, scenario: string, text: string | null, ...dice: number[]) {

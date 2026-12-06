@@ -17,6 +17,7 @@ import {
 import { testDatabase } from '../db/test-db.js';
 import type { AuthConfig } from '../auth/auth.js';
 import { createAdminLink } from '../auth/setup-link.js';
+import { seedLibraryContent } from '../play/seed.js';
 
 const config: AuthConfig = {
   secret: 'test-better-auth-secret-at-least-32-chars',
@@ -216,5 +217,14 @@ describe('family library', () => {
     expect((await library(me.cookie)).campaigns.find((c) => c.id === shared.id)!.status).toBe('in-progress'); // prettier-ignore
     const theirs = (await library(other.cookie)).campaigns.find((c) => c.id === shared.id)!;
     expect(theirs).toMatchObject({ status: 'approved', playthroughs: [] });
+  });
+
+  it('lists Dragonfall Keep, seeded at start-up, as an approved library campaign any family can start', async () => {
+    await seedLibraryContent(database.db);
+    const me = await parent('dragonfall@example.com');
+    const card = (await library(me.cookie)).campaigns.find((c) => c.title === 'Dragonfall Keep')!;
+    expect(card).toMatchObject({ themeId: 'fantasy', length: 'full', source: 'library', status: 'approved', playthroughs: [] }); // prettier-ignore
+    expect(JSON.stringify(card)).not.toMatch(/dmOnly|Malgrim|Collar/);
+    expect((await start(me.cookie, card.id)).status).toBe(201);
   });
 });

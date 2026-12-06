@@ -140,12 +140,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F55 Family library
 
-- [ ] F56 Dragonfall Keep in the family library
-  - Spec: 5. Campaign format (5.3 Dragonfall Keep mapped onto the schema); 9. Public demo (9.1 Experience)
-  - Depends: F55
-  - Done when:
-    - The Dragonfall Keep fixture seeds as an approved library campaign visible to families
-  - Tests: the seed test lists it as approved
+- [x] F56 Dragonfall Keep in the family library
 
 ## M10 — Table and player devices
 

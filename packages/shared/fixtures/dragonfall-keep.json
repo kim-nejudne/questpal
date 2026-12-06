@@ -9,7 +9,7 @@
     "tone": "adventurous",
     "partyBaseline": 2,
     "source": "library",
-    "approval": null,
+    "approval": { "approvedBy": "admin", "approvedAt": "2026-12-06T04:24:39Z" },
     "rulesVariant": "core-v1",
     "summary": {
       "public": "A kind red dragon has gone mad. She takes things and scares the towns. Find out why, and set things right."
