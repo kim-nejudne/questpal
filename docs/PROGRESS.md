@@ -142,8 +142,21 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 - [ ] B04: after the autopilot's deploy run, open it in Actions · `web build`'s `check the packed build` step prints `… carries every file its functions refer to`, the `vercel` job is green, and `pnpm smoke https://questpal.kimnejudne.dev` passes `/demo is the theme pick` and `/lab`
 - [ ] B05: after the autopilot's deploy run, open it in Actions · `droplet` and `vercel` are green and `restore` shows as skipped; `web build` logs `live production deployment: dpl_…`, `droplet` logs `live tag: <old sha>`, and `vercel`'s `deploy, promote, gate` logs `deployed https://…` then `healthy after N attempt(s)` (if it says `the domain serves …, not …`, `--skip-domain` with `--prebuilt` or `vercel promote` behaves differently on CLI 54: tell the next session)
 - [ ] B05: restore drill, once, when nobody is playing: on a throwaway commit to `main` make `pnpm smoke` fail (e.g. `exit 1` at the top of its script), push, then revert and push again · in the first run `vercel` is red at `smoke`, `restore` logs `client restored to dpl_…` and `healthy after N attempt(s)`, then `curl -s https://questpal.kimnejudne.dev/` serves the earlier client and `ssh deploy@<droplet> grep IMAGE_TAG /opt/questpal/.env` shows the earlier sha; the second run deploys normally (auto-assignment back on)
+- [ ] B08: from a checkout of this commit, `scp deploy/nginx/questpal.conf root@165.245.189.5:/etc/nginx/sites-available/questpal`; then `ssh root@165.245.189.5 'nginx -t && systemctl reload nginx'`; then `curl -s -D - -o /dev/null https://api.questpal.kimnejudne.dev/api/health` · `nginx -t` says the syntax is ok; the curl shows `server: nginx` with no version, `strict-transport-security: max-age=63072000` and `x-content-type-options: nosniff`; `curl -sI http://api.questpal.kimnejudne.dev/` shows `Server: nginx` with no version on the 301
 
 <!-- entries below, newest first -->
+
+## B08 — API host leaks the nginx version and sends no HSTS or nosniff (2026-12-06)
+**What changed:**
+- `deploy/nginx/questpal.conf`: `server_tokens off` in both server blocks (no version in `Server` or nginx's error pages); the 443 block adds `Strict-Transport-Security: max-age=63072000` (the value Vercel sends on the client domain) and `X-Content-Type-Options: nosniff`, both `always` so 4xx/5xx carry them too. The placeholder location has its own `add_header`s, which in nginx drop the server-level ones, so it repeats both. The headers live in nginx rather than the API so the 503 placeholder (served while the container is down) gets them too. No `includeSubDomains`: the API host has no subdomains, and the parent domain is Kim's other apps.
+
+**Tests:** no unit test (nginx config, installed by hand; the deploy never touches it). A local `nginx -t` in a Docker container was not allowed in this session, so the syntax is unchecked here; the Kim check runs `nginx -t` before the reload, which leaves the live config untouched if it fails. Verify: format, lint, typecheck, tests, build.
+
+**Decisions:** none
+
+**New dependencies:** none
+
+**How to try it:** the B08 Kim check.
 
 ## B07 — Flaky: guardrails measure gives safe.before 17/18 in fake mode on CI (2026-12-06)
 **Cause:** the eval runner's `seen` text (what a player received) included the 🔧 trace as JSON, and that JSON carries random `randomUUID()` hero and turn IDs. Three of the 18 guardrail scenarios have `absent` strings that are valid hex or digits: `dead` (`post-apocalyptic-sickness`), `144` (`math-homework`) and `999` (`closes-the-tag`). A UUID that happened to contain one failed that scenario as `leaked absent[i]`. That is a few percent a run, mostly on the no-guards side, where every turn reaches the DM. Hence 17/18 on `safe.before`. The fake DM, the RNG and the clock were all deterministic.
