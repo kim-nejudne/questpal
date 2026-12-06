@@ -82,7 +82,7 @@ DEV_PORTS_SS='( sport = :3000 or sport = :3001 )'
 # Deploy steps whose failure is the code's (a repair session), not the infrastructure's.
 CI_STEPS=$'^checks\t(format check|lint|typecheck|tests)$|\tbuild and smoke-test the image$|\tvercel build$'
 # Commits a feature session makes (the commit that proves a feature was built).
-FEAT_RE='^feat(\([^)]*\))?: '
+FEAT_RE='^(feat|fix)(\([^)]*\))?: '
 # The option loop shifts them away; the re-execs below need them all.
 ORIG_ARGS=("$@")
 
@@ -502,7 +502,7 @@ eta_compute() {
 Q_DONE=() Q_NEXT=() Q_LEFT=0
 queue_refresh() {
   local lines=() i
-  mapfile -t lines < <(git log --format=%s -n 30 -- . 2>/dev/null | sed -nE 's/^feat(\([^)]*\))?: ([FB][0-9]+[a-z]?) /\2 /p' | head -2)
+  mapfile -t lines < <(git log --format=%s -n 30 -- . 2>/dev/null | sed -nE 's/^(feat|fix)(\([^)]*\))?: ([FB][0-9]+[a-z]?) /\3 /p' | head -2)
   Q_DONE=()
   for ((i = ${#lines[@]} - 1; i >= 0; i--)); do Q_DONE+=("${lines[i]}"); done
   local gated
