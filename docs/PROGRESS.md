@@ -145,6 +145,20 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 
 <!-- entries below, newest first -->
 
+## B06 — Flaky: workshop "with nothing approved" test times out on CI (2026-12-06)
+**Cause:** the case opened a second PGlite database (WASM start and every migration) and booted a second Nest app inside its own body, so that setup counted against the 5000 ms test limit. It took 1066 ms on an idle 16-core machine. On CI's loaded runner the same boot takes several seconds: `migrate.test.ts` (3352 ms) and `health.test.ts` (3496 ms) show it in the same run's log. The request itself takes about 5 ms.
+
+**What changed:**
+- `apps/api/src/generation/workshop.test.ts`: the empty database and app now boot in a nested `describe('with nothing approved')`'s `beforeAll`/`afterAll`, the way every API test file boots its own. The case is renamed `with nothing approved › an empty list` and keeps its assertion. No timeout was raised. The hook runs under Vitest's default 10 s `hookTimeout`, the same budget every other API file's boot already fits on CI. That leaves about 3x headroom over the slowest boot in the failing run.
+
+**Tests:** `workshop.test.ts` is unchanged in what it checks, with nothing skipped or retried. Before the fix the case took 1066 ms alone. After it, the case took 5–6 ms over three runs alone and 6 ms under load (`vitest run --project api`, 49 files on 4 workers). Verify: format, lint, typecheck, tests (1171), build.
+
+**Decisions:** none
+
+**New dependencies:** none
+
+**How to try it:** `pnpm --filter @questpal/api exec vitest run src/generation/workshop.test.ts --reporter=verbose`
+
 ## B05 — Droplet ships the API before the Vercel deploy succeeds (2026-12-06)
 **What changed:**
 - `.github/workflows/deploy.yml`: new `restore` job (needs `web build`, `droplet`, `vercel`; runs on `always()` whenever `droplet` wasn't skipped and `vercel` didn't go green, cancelled runs included). It promotes the production deployment `web build` recorded as live before the run (new `record the live deployment` step) if the domain serves another, and only once the client is back re-points `IMAGE_TAG` to the tag `droplet` recorded (new `record the live tag` step) with `force`.

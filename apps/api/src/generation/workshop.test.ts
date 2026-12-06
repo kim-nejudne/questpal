@@ -151,16 +151,23 @@ describe('GET /api/workshop', () => {
     ]);
   });
 
-  it('with nothing approved: an empty list', async () => {
-    const empty = await testDatabase();
-    const other = await createApp(empty, { logger: false });
-    await other.listen(0, '127.0.0.1');
-    try {
+  // B06: the second database and app boot in hooks, not the test, so their cost isn't timed as the test.
+  describe('with nothing approved', () => {
+    let empty: Database;
+    let other: NestExpressApplication;
+    beforeAll(async () => {
+      empty = await testDatabase();
+      other = await createApp(empty, { logger: false });
+      await other.listen(0, '127.0.0.1');
+    });
+    afterAll(async () => {
+      await other?.close();
+      await empty?.close();
+    });
+
+    it('an empty list', async () => {
       const res = await fetch(`${await other.getUrl()}/api/workshop`);
       expect(await res.json()).toEqual({ campaigns: [] });
-    } finally {
-      await other.close();
-      await empty.close();
-    }
+    });
   });
 });
