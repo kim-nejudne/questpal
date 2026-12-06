@@ -298,7 +298,8 @@ jobs:
       # here leaves the rest to `restore`.
       - name: deploy, promote, gate
         run: |
-          url=$(vercel deploy --prebuilt --prod --skip-domain --token "$VERCEL_TOKEN")
+          # The URL is stdout's last line: CLI 54 prints its pnpm-lock parse warning there first (B10).
+          url=$(vercel deploy --prebuilt --prod --skip-domain --token "$VERCEL_TOKEN" | tail -n 1)
           echo "deployed $url"
           id=$(vercel inspect "$url" --format json --token "$VERCEL_TOKEN" | jq -r '.id // empty')
           vercel promote "$url" --token "$VERCEL_TOKEN"

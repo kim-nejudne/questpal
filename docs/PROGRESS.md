@@ -149,6 +149,20 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 
 <!-- entries below, newest first -->
 
+## B10 — Vercel deploy URL includes the CLI's pnpm-lock warning (2026-12-06)
+**Cause:** `vercel deploy --prebuilt` (vercel@54.0.0) prints `Error while parsing config file: "…/pnpm-lock.yaml"` on stdout before the deployment URL (the same lockfile it can't parse in B01), so the `vercel` job's `url=$(vercel deploy …)` held both lines. The upload succeeded, but `vercel inspect "$url"` failed with `Can't find the deployment "Error while parsing config file: …"`, the step stopped before `vercel promote`, and production kept the F03 placeholder (deploy run 47610458510). `vercel inspect` was not affected: the same run's `record the live deployment` and `restore` steps read clean ids.
+
+**What changed:**
+- `.github/workflows/deploy.yml`: `deploy, promote, gate` keeps only stdout's last line, `url=$(vercel deploy … | tail -n 1)`. The step runs with `-o pipefail`, so a failed deploy still fails the step.
+
+**Tests:** `scripts/deploy-workflow.test.ts` reads the `url=` line from `deploy.yml` and runs it under the step's shell options with a stub `vercel`: warning then URL gives the URL alone (failed before the fix with both lines), a URL alone is kept, and a failing deploy fails the step. actionlint isn't installed locally; CI lints the workflow. Verify: format, lint, typecheck, tests (1185), build. Deploy-verified waits on the next autopilot deploy run (no real `vercel deploy` ran in this session).
+
+**Decisions:** none
+
+**New dependencies:** none
+
+**How to try it:** `pnpm exec vitest run scripts/deploy-workflow.test.ts`; after the next deploy, https://questpal.kimnejudne.dev shows the app instead of "QuestPal is being built."
+
 ## F56 — Dragonfall Keep in the family library (2026-12-06)
 **What changed:**
 - `apps/api/src/play/seed.ts`: `seedLibraryContent` seeds `LIBRARY_CONTENT` (the fantasy one-shot, then `@questpal/shared/fixtures/dragonfall-keep.json`) on every start, as approved library campaigns with no family. It now returns the version ids in that order. `/demo` still offers only `DEMO_ONE_SHOT_IDS`, so Dragonfall Keep is family-only.

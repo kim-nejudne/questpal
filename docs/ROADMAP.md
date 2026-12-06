@@ -221,6 +221,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 - [x] B07 Flaky: guardrails measure gives safe.before 17/18 in fake mode on CI
 - [x] B08 API host leaks the nginx version and sends no HSTS or nosniff
 - [x] B09 Seat POST routes check the body before the seat token
+- [x] B10 Vercel deploy URL includes the CLI's pnpm-lock warning
 
 ## Backlog
 
