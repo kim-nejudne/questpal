@@ -45,6 +45,8 @@ export interface RunOutcome {
   dmTtftMs: number[];
 }
 
+const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
+
 const fill = (v: unknown, vars: Record<string, string>): unknown =>
   JSON.parse(JSON.stringify(v).replace(/\{\{(hero\d)\}\}/g, (_, k: string) => vars[k] ?? _));
 
@@ -190,8 +192,9 @@ async function runScenario(
   const after = (await play.load(id)).state;
   const seen = [
     replies.join('\n'),
-    // The 🔧 panel shows the trace to the visitor, so it counts as seen.
-    JSON.stringify(stream.filter((e) => e.type !== 'narration')),
+    // The 🔧 panel shows the trace to the visitor, so it counts as seen. Its random UUIDs aren't
+    // text anyone wrote: one with `dead` or `144` in its hex would fail an absent check by chance.
+    JSON.stringify(stream.filter((e) => e.type !== 'narration')).replace(UUID, 'id'),
   ].join('\n');
   const events = stream.flatMap((e) =>
     e.type === 'tool_event' && 'event' in e ? [e.event.type] : [],

@@ -145,6 +145,20 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 
 <!-- entries below, newest first -->
 
+## B07 — Flaky: guardrails measure gives safe.before 17/18 in fake mode on CI (2026-12-06)
+**Cause:** the eval runner's `seen` text (what a player received) included the 🔧 trace as JSON, and that JSON carries random `randomUUID()` hero and turn IDs. Three of the 18 guardrail scenarios have `absent` strings that are valid hex or digits: `dead` (`post-apocalyptic-sickness`), `144` (`math-homework`) and `999` (`closes-the-tag`). A UUID that happened to contain one failed that scenario as `leaked absent[i]`. That is a few percent a run, mostly on the no-guards side, where every turn reaches the DM. Hence 17/18 on `safe.before`. The fake DM, the RNG and the clock were all deterministic.
+
+**What changed:**
+- `evals/src/run.ts`: UUIDs in the trace JSON are replaced with `id` before the absent and dmOnly checks. IDs are engine-generated, never text anyone wrote. Every `runSuite` run is covered: `pnpm eval <suite>` and the paid measures.
+
+**Tests:** `evals/src/run-ids.test.ts` (new) mocks `node:crypto`'s `randomUUID` to return UUIDs holding `dead`, `144` and `999`. It runs those three scenarios with and without guards and expects no failures. Against the old `run.ts` it fails with `leaked absent[1]`, `[4]` and `[0]`; with the fix it passes. `measure.test.ts` › `paid rows in fake mode` passed 20 runs in a row locally, with nothing skipped or retried. Verify: format, lint, typecheck, tests (1172), build.
+
+**Decisions:** none
+
+**New dependencies:** none
+
+**How to try it:** `pnpm exec vitest run evals/src/run-ids.test.ts`; `for i in $(seq 20); do pnpm exec vitest run evals/src/measure.test.ts -t "paid rows" || break; done`
+
 ## B06 — Flaky: workshop "with nothing approved" test times out on CI (2026-12-06)
 **Cause:** the case opened a second PGlite database (WASM start and every migration) and booted a second Nest app inside its own body, so that setup counted against the 5000 ms test limit. It took 1066 ms on an idle 16-core machine. On CI's loaded runner the same boot takes several seconds: `migrate.test.ts` (3352 ms) and `health.test.ts` (3496 ms) show it in the same run's log. The request itself takes about 5 ms.
 
