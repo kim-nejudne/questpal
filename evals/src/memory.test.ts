@@ -49,7 +49,7 @@ describe('recall@8 in fake mode', () => {
       expect(r.blockTokens).toBeLessThan(r.allTokens);
       expect(r.hits + r.missed.length).toBe(r.questions);
     }
-  });
+  }, 60_000); // a fresh PGlite plus 60 questions: past the 5 s default on a loaded CI runner
 
   it('scores the lower of the 30- and 100-session recalls against 90%', () => {
     const r = (sessions: number, recall: number) => ({ sessions, recall, questions: 20 }) as MemoryResult; // prettier-ignore
