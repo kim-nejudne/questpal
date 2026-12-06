@@ -22,7 +22,8 @@ export default defineConfig({
       {
         // The eval runner drives the API's services in process.
         plugins: [nestSwc()],
-        test: { name: 'evals', root: 'evals', include: ['src/**/*.test.ts'] },
+        // Its runs boot Nest + PGlite in process: past the 5 s default on a loaded CI runner.
+        test: { name: 'evals', root: 'evals', include: ['src/**/*.test.ts'], testTimeout: 60_000 },
       },
       {
         test: {
