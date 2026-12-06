@@ -226,6 +226,8 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 ## Bugs
 
+- [x] B01 Vercel build installs with npm instead of pnpm
+
 ## Backlog
 
 - `/lab` Before and after (F79a UI review): show the change ("−92%", "no change") next to each pair, so a reader needn't compare two numbers; the meta line could split onto two lines on phones

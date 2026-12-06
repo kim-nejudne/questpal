@@ -1,6 +1,8 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
+  "installCommand": "pnpm install --frozen-lockfile",
+  "buildCommand": "pnpm --filter @questpal/web... run build",
   "rewrites": [
     { "source": "/api/:path*", "destination": "https://api.questpal.kimnejudne.dev/api/:path*" }
   ],

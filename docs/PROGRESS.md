@@ -140,6 +140,18 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 
 <!-- entries below, newest first -->
 
+## B01 — Vercel build installs with npm instead of pnpm (2026-12-06)
+**What changed:**
+- `apps/web/vercel.json`: `installCommand` `pnpm install --frozen-lockfile` and `buildCommand` `pnpm --filter @questpal/web... run build`. `vercel build` couldn't parse pnpm 12's two-document `pnpm-lock.yaml`, fell back to `npm install` and failed on `workspace:*` (`@questpal/shared`), so every deploy since F04 stopped at the `vercel build` step and production kept serving the F03 placeholder. The filter also builds `@questpal/shared` first, since `next build` imports its `dist/`.
+
+**Tests:** no unit test (deploy config). Reproduced and fixed with `vercel@54.0.0` in a clean copy of HEAD (`git archive`, `pnpm install --frozen-lockfile`, a local `.vercel/project.json` with the Next.js preset and root `apps/web`): before, `Error while parsing config file` then `npm install` exited 1; after (with `packages/shared/dist` removed), "Build completed successfully." Verify: format, lint, typecheck, tests, build.
+
+**Decisions:** DECISIONS 105.
+
+**New dependencies:** none
+
+**How to try it:** after the push, the deploy workflow's `vercel` job should pass `vercel build` and the smoke step; https://questpal.kimnejudne.dev then shows the current landing page instead of the F03 placeholder.
+
 ## F81 — Release check (2026-12-06)
 **What changed:**
 - **Memory**: `apps/api/scripts/memory-load.ts` (`pnpm --filter @questpal/api memory:load [--rounds N] [--heap MB]`, after `pnpm --filter "@questpal/api..." build`) runs the built API with a 100 ms memory sampler under 8 concurrent demo sessions played to their end plus a 4-device family table (TV stream + 3 seats: invite → sign in → library start → open table → join → heroes → start → 10 rounds). No Docker here, so the database is PGlite in the script's process behind `pglite-socket` and the API uses its production driver; a sticky handle keeps a connection's protocol cycle together on the one shared session. Measured peak RSS 238 MB uncapped, 231 MB at heap 192, 207 MB at heap 160 (heap used ≤ 90 MB). `deploy/compose.deploy.yaml` keeps `mem_limit: 320m` and lowers `NODE_OPTIONS` to `--max-old-space-size=160`; `apps/api/Dockerfile` matches. `apps/api/tsconfig.json` typechecks `scripts/`.
