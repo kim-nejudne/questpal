@@ -132,8 +132,22 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 - [ ] F79b: after the deploy, GitHub → Actions → Evals → Run workflow four times, model `sonnet`, suites `measure-output-check` (≈$0.02), `measure-age-adaptation` (≈$0.67), `measure-caching-latency` (≈$0.79), `measure-guardrails` (≈$1.16); ≈$2.64 in all against the $19 testing ledger · each run prints its estimate, then each metric's before → after, and exits 0 (exit 2 with "Only its cost was posted" means a call failed: rerun); open https://questpal.kimnejudne.dev/lab · **Before and after** shows Family output check, Age adaptation, Prompt caching: latency and Guardrails cards with their date, model, prompt hash and run cost. While there, skim `evals/measure/unsafe-drafts.json`: 12 made-up replies a kid must not see, kept mild; reword any you'd rather not have in a public repo
 - [ ] F79c: after the deploy, GitHub → Actions → Evals → Run workflow: first suite `dm` with model `opus`, then `dm` with model `sonnet` (skip either if `/lab` already shows a full `dm` run on that model with the same prompt hash as the other), then `measure-model-routing` (≈$0.11) and `measure-spotlight` with model `sonnet` (≈$0.30) · each measure run prints its estimate, then each metric's before → after, and exits 0; `measure-model-routing` exiting 2 with "no full DM suite runs on both Opus and Sonnet" means a `dm` run is missing and nothing was spent; open https://questpal.kimnejudne.dev/lab · **Before and after** shows Model routing and Spotlight hints cards with their date, model, prompt hash and run cost. Read `packages/prompts/recap-judge.md` (not calibrated against your labels) and say if it grades recaps the way you would
 - [ ] F79d: after the deploy, GitHub → Actions → Evals → Run workflow: suite `measure-rules-engine` with model `sonnet` (≈$1.38), then `measure-rolling-summary-recall` with model `sonnet` (≈$0.22) · each prints its estimate, then `correct: <before> → <after> over 30` or `recall: <before> → <after> over 8`, and exits 0; open https://questpal.kimnejudne.dev/lab · **Before and after** shows "Rules engine + tools" and "Rolling summary: recall" cards with their date, model, prompt hash and run cost. In the run's artifact, glance at `prose` vs `truth` in the rules-engine JSON: a prose side near 100% would mean the fights are too easy to show the difference
+- [ ] F80: open https://github.com/kim-nejudne/questpal (after the push) and read `README.md` top to bottom before sharing it · the Mermaid diagram renders; every code link opens a file; the cost and cap numbers match what you want to say publicly; the credit line ("credited to Kim") and the `LICENSE` copyright line ("Kim (github.com/kim-nejudne)") name you the way you want; the CC BY-NC 4.0 content list is right (only Dragonfall Keep and hand-written content, not the generated one-shots)
 
 <!-- entries below, newest first -->
+
+## F80 — README and portfolio write-up (2026-12-06)
+**What changed:**
+- `README.md`: a portfolio front half above the existing Develop/Runbook: the live, demo and `/lab` links; what it is; an architecture diagram (Mermaid: browsers → Vercel shells → the API on the droplet with the engine and `LlmService` → Neon, Anthropic, Voyage, ntfy, Actions); "The LLM narrates, code enforces" as one turn's five steps linking `turn.service.ts`, `dm/tools.ts`, `rules/apply.ts` (`apply`, `REJECTIONS`), `output-guard.ts`, `play.repository.ts`, `rng.ts`, `simulate.ts`, `projection.ts`, `dm/context.ts`, `memory/`; Evals and `/lab`; Cost caps (`LlmService`, `reserve`/settle/sweep, `caps.ts` values, per-workspace keys, kill switch); Safety and privacy; What production would need (spec §10.5); Credits and licenses (code MIT, content CC BY-NC 4.0, Noto Emoji Apache-2.0, fonts OFL except Chewy Apache-2.0).
+- `LICENSE`: the MIT text the README already promised.
+
+**Tests:** none (docs only). Every relative link in the README resolves to a file (checked by a shell loop); verify green.
+
+**Decisions:** DECISIONS 103 (README structure, the LICENSE holder, Chewy's license).
+
+**New dependencies:** none
+
+**How to try it:** read `README.md` on GitHub after the push (the Mermaid block renders there). Kim check F80.
 
 ## F79d — Before/after measurements: rules engine + tools and the rolling summary's recall (2026-12-06)
 **What changed:**

@@ -220,13 +220,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F79d Before/after measurements: rules engine + tools and the rolling summary's recall
 
-- [ ] F80 README and portfolio write-up
-  - Spec: 1. Summary; 10. Safety and privacy (10.5 What production would need); 13. Tech stack (intro)
-  - Depends: F79d
-  - Done when:
-    - `README.md`: what it is, the live link, architecture diagram (Mermaid), the "LLM narrates, code enforces" story with links into the code, evals and `/lab`, cost caps, what production would need, credits and licenses (code MIT, content CC BY-NC 4.0, Noto Emoji Apache-2.0, fonts OFL), the runbook
-    - Kim check: read the write-up before sharing it
-  - Tests: none
+- [x] F80 README and portfolio write-up
 
 - [ ] F81 Release check
   - Spec: 13. Tech stack (intro)
