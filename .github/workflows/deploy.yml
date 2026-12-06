@@ -25,12 +25,14 @@
 # Vercel project's root directory is apps/web with the Next.js preset; apps/web/vercel.json holds
 # the rewrite and the security headers. Runbook: README.md.
 #
-# Split: the `droplet` job above ships the API to api.questpal.kimnejudne.dev; then the `vercel` job builds the
-# client and deploys it to questpal.kimnejudne.dev (kim-nejudne-projects/questpal, no Git connection),
-# where apps/web/vercel.json rewrites /api/* to https://api.questpal.kimnejudne.dev. The API goes first, so it
-# must keep serving the client that is still live until the `vercel` job finishes. A `tag`
-# re-point rolls back the API only; roll the client back with `vercel rollback`. The `vercel` job
-# also keeps its `vercel build` step name. The client holds no secrets: its config is public and
+# Split: the `web build` job builds the client beside `checks`; the `droplet` job waits for both,
+# so a client that can't build never leaves a new API behind an old client (B02). `droplet` ships
+# the API to api.questpal.kimnejudne.dev; then the `vercel` job deploys that same build to
+# questpal.kimnejudne.dev (kim-nejudne-projects/questpal, no Git connection), where
+# apps/web/vercel.json rewrites /api/* to https://api.questpal.kimnejudne.dev. The API goes first,
+# so it must keep serving the client that is still live until the `vercel` job finishes. A `tag`
+# re-point rolls back the API only; roll the client back with `vercel rollback`. The `web build`
+# job keeps its `vercel build` step name. The client holds no secrets: its config is public and
 # committed. Secrets add VERCEL_TOKEN (Kim's token, scoped to kim-nejudne-projects), VERCEL_ORG_ID and
 # VERCEL_PROJECT_ID.
 
@@ -93,12 +95,55 @@ jobs:
       - name: tests
         run: pnpm test
 
+  # Builds the client before the API ships; `vercel` deploys exactly this output.
+  # SPEC-QUESTION: §13 CI/CD puts `vercel build` in the `vercel` job, after `droplet` (DECISIONS 106).
+  web-build:
+    name: web build
+    # A re-point dispatch rolls back the API only.
+    if: ${{ github.event.inputs.tag == '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v7
+      # Reads the pnpm version from package.json's packageManager field.
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+          cache: pnpm
+      - name: install
+        run: |
+          pnpm install --frozen-lockfile
+          npm install -g vercel@54.0.0
+
+      - name: project settings
+        run: vercel pull --yes --environment=production --token "$VERCEL_TOKEN"
+
+      # scripts/autopilot.sh treats a failure here as the code's (a repair session): keep the name.
+      - name: vercel build
+        run: vercel build --prod --token "$VERCEL_TOKEN"
+
+      # A tarball keeps the output's symlinks, and upload-artifact skips hidden paths like .vercel/.
+      - name: pack the build
+        run: tar -czf "$RUNNER_TEMP/vercel-output.tgz" .vercel/output
+      - uses: actions/upload-artifact@v7
+        with:
+          name: vercel-output
+          path: ${{ runner.temp }}/vercel-output.tgz
+          retention-days: 1
+          if-no-files-found: error
+
   deploy:
     name: droplet
-    needs: test
-    # On a re-point dispatch the checks are skipped; a skip must not block the deploy, a
-    # failure must.
-    if: ${{ !cancelled() && needs.test.result != 'failure' }}
+    needs: [test, web-build]
+    # On a re-point dispatch the checks and the web build are skipped; a skip must not block the
+    # deploy, a failure (or a timed-out job) must.
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: production
@@ -298,9 +343,13 @@ jobs:
       - name: project settings
         run: vercel pull --yes --environment=production --token "$VERCEL_TOKEN"
 
-      # scripts/autopilot.sh treats a failure here as the code's (a repair session): keep the name.
-      - name: vercel build
-        run: vercel build --prod --token "$VERCEL_TOKEN"
+      # The output `web build` made before the API shipped.
+      - uses: actions/download-artifact@v8
+        with:
+          name: vercel-output
+          path: ${{ runner.temp }}
+      - name: unpack the build
+        run: tar -xzf "$RUNNER_TEMP/vercel-output.tgz"
 
       - name: deploy, gate, roll back if needed
         run: |

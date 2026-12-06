@@ -137,8 +137,23 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 - [ ] F81: run a family session: log in on a laptop or TV browser, start a library adventure and open the table on the TV; join on two phones by QR and by the typed code, make a hero on each, Start, and play until Chapter 1 ends (level-up choice on each phone), then End session from the TV · the join card, both seats filling, rounds resolving when both phones tap Ready, read-aloud on the TV, the chapter end, and a "Last time on…" recap when you open the table again
 - [ ] F81: after the deploy, on the droplet run `docker stats --no-stream questpal-app-1` while the session above (or a demo) is running, and `free -m` · MEM USAGE stays well under the 320 MiB LIMIT (expect ~150–240 MiB); `free -m` still shows room for nginx; `docker inspect questpal-app-1 --format '{{.HostConfig.Memory}} {{.Config.Env}}'` shows 335544320 and `--max-old-space-size=160` (DECISIONS 104)
 - [ ] F81: `scripts/autopilot.sh` line ~972 still says "F03 writes it from docs/deploy-kit/", which F81 deleted; reword or drop that log line when you next edit the script · cosmetic only
+- [ ] B02: push to `main` (or Actions → Deploy QuestPal → Run workflow with an empty `tag`) · `checks` and `web build` run side by side, then `droplet`, then `vercel`; `vercel`'s log shows the artifact download and `vercel deploy --prebuilt` with no build of its own, and https://questpal.kimnejudne.dev serves the new commit
+- [ ] B02: if a client build ever fails on `main` · that run's `droplet` and `vercel` jobs show as skipped and `IMAGE_TAG` on the droplet is unchanged
 
 <!-- entries below, newest first -->
+
+## B02 — Droplet deploy waits for the Vercel build (2026-12-06)
+**What changed:**
+- `.github/workflows/deploy.yml`: new `web build` job (`vercel pull`, `vercel build`, the output packed as `vercel-output.tgz` and uploaded as a 1-day artifact) runs beside `checks`. `droplet` needs both and is skipped if either fails or is cancelled, so a client that can't build no longer leaves a new API in production behind the old client. `vercel` downloads that output and deploys it with `vercel deploy --prebuilt --prod`, so the client that ships is the one that built before the API went out. A re-point dispatch (`tag`) skips both and still re-points the API.
+- `README.md` runbook lists the new job.
+
+**Tests:** no unit test (deploy config; no YAML parser in the workspace's dependencies). The bug was in the job graph: `vercel` needed `droplet` and nothing ran before `droplet` except `checks`. actionlint 1.7.12 (the CI pin) passes on all workflows. Verify: format, lint, typecheck, tests, build. The workflow itself only runs on GitHub (Kim checks).
+
+**Decisions:** DECISIONS 106; spec proposal `.claude/spec-edits/b02-web-build.md`.
+
+**New dependencies:** none (`actions/upload-artifact@v7` is already in `ci.yml`; `actions/download-artifact@v8` is the current release)
+
+**How to try it:** after the push, the Deploy QuestPal run shows `checks` and `web build` side by side, then `droplet`, then `vercel`.
 
 ## B01 — Vercel build installs with npm instead of pnpm (2026-12-06)
 **What changed:**

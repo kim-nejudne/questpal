@@ -122,12 +122,12 @@ pnpm --filter "@questpal/api..." build && pnpm --filter @questpal/api memory:loa
 
 A push to `main` runs `.github/workflows/deploy.yml` (Markdown and `docs/` changes are skipped):
 
-1. `checks`: format, lint, typecheck, tests.
-2. `droplet`: builds `questpal:<short sha>` on the runner, smoke-tests it (`scripts/docker-smoke.sh`), ships it with `docker save | ssh docker load` as the `deploy` user, copies `deploy/compose.deploy.yaml` to `/opt/questpal/compose.yaml` and `.env.example` to `/opt/questpal/env.example`, then:
+1. `checks`: format, lint, typecheck, tests. Beside it, `web build`: `vercel pull` and `vercel build`, kept as a run artifact.
+2. `droplet` (only once `checks` and `web build` pass, so a client that can't build never leaves a new API live): builds `questpal:<short sha>` on the runner, smoke-tests it (`scripts/docker-smoke.sh`), ships it with `docker save | ssh docker load` as the `deploy` user, copies `deploy/compose.deploy.yaml` to `/opt/questpal/compose.yaml` and `.env.example` to `/opt/questpal/env.example`, then:
    - stops with `ABORT: missing env: …` (nothing changed) if a name without `# optional` in `.env.example` is unset in `/opt/questpal/.env`;
    - waits up to 10 min for live connections on `:3010` to drain (`ABORT: N live connection(s) after 10 min` otherwise);
    - sets `IMAGE_TAG` in `.env`, runs `docker compose up -d`, waits for `http://127.0.0.1:3010/api/health`, and rolls `IMAGE_TAG` back to the previous tag if it never becomes healthy.
-3. `vercel`: `vercel pull`, `vercel build`, `vercel deploy --prebuilt --prod`, waits for the page and `/api/health` through the rewrite (rolls back to the previous production deployment otherwise), then `pnpm smoke https://questpal.kimnejudne.dev`.
+3. `vercel`: `vercel pull`, unpacks `web build`'s output, `vercel deploy --prebuilt --prod`, waits for the page and `/api/health` through the rewrite (rolls back to the previous production deployment otherwise), then `pnpm smoke https://questpal.kimnejudne.dev`.
 
 The Vercel project has no Git connection: only this workflow deploys it.
 
