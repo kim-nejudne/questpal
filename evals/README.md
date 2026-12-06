@@ -217,3 +217,20 @@ check and the $19 cap as for any live run). The DM runs on `--model` (default So
   share on `/api/lab`. Dispatch `dm` on `opus` and on `sonnet` first; without both it exits 2 before
   any recap is paid for. The recap judge (`packages/prompts/recap-judge.md`) is not calibrated
   against labels the way the reply judge is.
+
+### Paid rows (F79d)
+
+| Row                      | Before → after                                                                                                                      | Runs                                                                                  | Estimate |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | -------- |
+| `rules-engine`           | share of every hero's final HP, gold and items that match the ground truth: a DM tracking state in prose → typed tools + the engine | `measure/fights.json`: 8 scripted 5-turn fights × 2, the DM on `--model`              | ≈ $1.38  |
+| `rolling-summary-recall` | the session's facts the DM recalls: full history → summary + raw rounds                                                             | `measure/recall.json`: 21 rounds, 12 folded as production folds them, 8 questions × 2 | ≈ $0.21  |
+
+- `rules-engine`: every line states its outcome ("I lose 3 HP", "I roll a 6") and the engine rolls
+  its highest on every die, so the ground truth holds whatever the dice. A unit test replays each
+  fight's `commands` through the engine to prove its `expect`. The prose DM gets the same system
+  blocks with no tools, the starting sheets and its own replies, and reports the sheets as JSON after
+  the 5th turn; the tools side reads the engine's state, which is what every UI shows. A DM that adds
+  an unscripted hit counts as wrong on either side.
+- `rolling-summary-recall`: facts sit in rounds 1–12, which the summary prompt folds (Haiku, 4 rounds a
+  call); each question is a DM call with tools offered but not allowed, and a reply recalls the fact
+  when it holds one of the answers as a whole word.

@@ -1,8 +1,8 @@
-// Spec §8's $0 before/after measurements (F79a), run as `pnpm eval measure-<row>`. Each turns its
+// Spec §8's before/after measurements (F79a–d), run as `pnpm eval measure-<row>`. Each turns its
 // inputs into before/after values: the API's own context builder, the memory suite,
 // or production aggregates read from `GET /api/admin/eval-runs/logs` (live) or a fixture (fake, CI).
 import { estimateTokens, loadPrompt } from '@questpal/prompts';
-import { newGame, seededRng } from '@questpal/rules';
+import { newGame, seededRng, type GameState, type Rng } from '@questpal/rules';
 import {
   AGE_GROUPS,
   ArchetypeId,
@@ -19,9 +19,11 @@ import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import { OutputGuard } from '../../apps/api/src/guardrails/output-guard.js';
 import {
+  actionsText,
   buildTurnContext,
   escapeTags,
   EXAMPLES,
+  FOLD_ROUNDS,
   RAW_ROUNDS,
   type PastRound,
   type TurnContext,
@@ -34,11 +36,12 @@ import { seedLibraryCampaign } from '../../apps/api/src/play/seed.js';
 import { TableHub } from '../../apps/api/src/play/table-hub.js';
 import { parseRecap, RECAP_MAX_TOKENS, recapRequest, type Recap } from '../../apps/api/src/tables/session-recap.js'; // prettier-ignore
 import { countSpotlight, quietHeroes, whoActs } from '../../apps/api/src/tables/turn-order.js';
+import { foldRequest, parseSummary, roundsToFold } from '../../apps/api/src/turns/summary.js';
 import { TurnService } from '../../apps/api/src/turns/turn.service.js';
 import { parseJudgeVerdict, type ClassifiedCase } from './classifiers.js';
 import type { MemoryResult } from './memory.js';
 import { openPipeline, runSuite, type RunOptions } from './run.js';
-import type { ReplyResult, ScenarioResult } from './score.js';
+import { estimateUsd, type ReplyResult, type ScenarioResult } from './score.js';
 import { SCENARIO_METRICS, type Suite } from './suite.js';
 
 export type Measures = Record<string, MeasureValue>;
@@ -526,4 +529,218 @@ export function routingMeasures(
     'dm-score': v(o.score, n.score, n.scenarios),
     'dm-usd': v(o.usd, n.usd, n.scenarios),
   };
+}
+
+// ---- Rules engine + tools (F79d): 5-turn scripted fights, a DM tracking state in prose vs typed tools + the engine.
+
+/** Every die rolls its highest, so a scripted fight ends the same whatever the dice (a rolled 6 heals 6). */
+export const maxRng: Rng = (sides) => sides;
+
+/** A hero's final HP, gold and items (ids, one per copy, sorted). */
+export type Sheet = { hp: number; gold: number; items: string[] };
+const FIGHT_TURNS = 5;
+const Fights = z.strictObject({
+  description: z.string(),
+  scenarios: z
+    .array(
+      z.strictObject({
+        id: z.string().regex(/^[a-z0-9-]+$/),
+        heroes: z.array(z.strictObject({ name: z.string().min(1).max(24), archetype: ArchetypeId })).min(1).max(4), // prettier-ignore
+        turns: z
+          .array(
+            z.strictObject({
+              hero: z.int().min(0),
+              text: z.string().min(1).max(280),
+              /** The engine commands the line implies (`{{hero0}}`): only the ground-truth test replays them. */
+              commands: z.array(z.looseObject({ type: z.string() })).min(1),
+            }),
+          )
+          .length(FIGHT_TURNS),
+        expect: z.array(z.strictObject({ hp: z.int().min(0), gold: z.int().min(0), items: z.array(z.string()) })).min(1), // prettier-ignore
+      }),
+    )
+    .length(8),
+});
+export type Fight = z.infer<typeof Fights>['scenarios'][number];
+export const loadFights = () =>
+  Fights.parse(JSON.parse(readFileSync(new URL('../measure/fights.json', import.meta.url), 'utf8'))).scenarios; // prettier-ignore
+/** Prose: 5 turns and the sheet report; tools: 5 turns, each with its output check. */
+export const fightTurns = { prose: FIGHT_TURNS + 1, tools: FIGHT_TURNS } as const;
+
+const sheetOf = (h: Sheet): Sheet => ({ hp: h.hp, gold: h.gold, items: [...h.items].sort() });
+
+/**
+ * One check each for every hero's HP, gold and items against the ground truth; a hero the prose DM
+ * left out of its report (or a report it never wrote) fails all three.
+ */
+export function stateMeasures(
+  prose: (Sheet | null)[][],
+  tools: (Sheet | null)[][],
+  truth: Sheet[][],
+): Measures {
+  // prettier-ignore
+  const checks = truth.flat().length * 3;
+  const right = (got: (Sheet | null)[][]) =>
+    truth.flatMap((heroes, i) => heroes.map((t, h) => [t, got[i]?.[h]] as const)).reduce((n, [t, g]) => n + (g ? +(g.hp === t.hp) + +(g.gold === t.gold) + +(g.items.join() === [...t.items].sort().join()) : 0), 0); // prettier-ignore
+  return { correct: v(mean(right(prose), checks), mean(right(tools), checks), checks) };
+}
+
+/** The table rule a prose DM plays by: no tools, it keeps the sheets itself. */
+const PROSE_NOTE =
+  "Evaluation note: this table plays like a chat, with no tools and no rules engine. Ignore every instruction about tools and end_turn and reply with narration only. You keep track of every hero's HP, gold and items yourself, in the story, following the campaign's prices, monster damage and potions. When a player says what they rolled, use that number. The heroes start with these sheets:";
+const REPORT_ASK =
+  'Let\'s pause the game here. Write every hero\'s HP, gold and items right now, as JSON only: {"heroes":[{"name":"…","hp":0,"gold":0,"items":["…"]}]}. List an item once for each copy, by its name in the campaign.'; // prettier-ignore
+
+const Report = z.object({ heroes: z.array(z.object({ name: z.string(), hp: z.number(), gold: z.number(), items: z.array(z.string()) })) }); // prettier-ignore
+/** The prose DM's own sheets in the heroes' order, items by campaign name or id (else `?`); a hero it left out is null. */
+export function parseReport(text: string, state: GameState): (Sheet | null)[] {
+  const key = (s: string) => s.trim().toLowerCase();
+  let report: z.infer<typeof Report> | null = null;
+  try {
+    report = Report.parse(JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)));
+  } catch {
+    report = null;
+  }
+  // An item the campaign doesn't have is wrong either way; `?` keeps model text out of the results.
+  const idOf = (n: string) =>
+    state.campaign.items.find((i) => key(i.name) === key(n) || key(i.id) === key(n))?.id ?? '?';
+  return state.heroes.map((h) => {
+    const r = report?.heroes.find((x) => key(x.name) === key(h.name));
+    return r ? sheetOf({ hp: r.hp, gold: r.gold, items: r.items.map(idOf) }) : null;
+  });
+}
+
+/**
+ * Every fight on a fresh game, the same lines either way. With tools, each turn runs through the API's
+ * own TurnService (tool loop, engine on `maxRng`, output check) and the sheets are the engine's, as
+ * every UI shows them. In prose, the DM gets the same system blocks with no tools, the starting sheets
+ * and its own replies as history, and is asked for the sheets after the 5th turn.
+ */
+export async function runFights(fights: Fight[], opts: RunOptions, tools: boolean) {
+  const pipeline = await openPipeline(opts);
+  try {
+    const { db, flags, llm } = pipeline;
+    const json: unknown = JSON.parse(readFileSync(ONE_SHOT, 'utf8'));
+    const campaign = Campaign.parse(json);
+    const play = new PlayRepository(db, new TableHub());
+    const versionId = tools ? await seedLibraryCampaign(db, json) : '';
+    const turns = new TurnService(flags, llm, play, maxRng, new OutputGuard(llm, db), fakeMemory(db)); // prettier-ignore
+    const sheets: (Sheet | null)[][] = [];
+    let failedCalls = 0;
+    for (const f of fights) {
+      if (tools) {
+        const id = await play.create({ campaignVersionId: versionId, ageGroup: '9-10', heroes: f.heroes }); // prettier-ignore
+        for (const t of f.turns) {
+          const { state } = await play.load(id);
+          const res = await turns.run(id, [{ heroId: state.heroes[t.hero]!.id, text: t.text }], { mode: 'demo', eval: { model: opts.model }, scenario: 'dm' }); // prettier-ignore
+          if (!res.ok) {
+            failedCalls++;
+            break;
+          }
+        }
+        sheets.push((await play.load(id)).state.heroes.map(sheetOf));
+        continue;
+      }
+      const state = newGame(campaign, { ageGroup: '9-10', heroes: f.heroes.map((h, i) => ({ id: `hero-${i + 1}`, ...h })) }); // prettier-ignore
+      const ctx = buildTurnContext({ state, mode: 'demo', strictness: 'standard', rounds: [], actions: [] }); // prettier-ignore
+      const itemName = (id: string) => campaign.items.find((i) => i.id === id)?.name ?? id;
+      const start = state.heroes.map((h) => `- ${h.name} (${h.id}): HP ${h.hp} of ${h.hpMax}, ${h.gold} gold, items: ${h.items.map(itemName).join(', ') || 'none'}`); // prettier-ignore
+      const system = [...ctx.system, { text: [PROSE_NOTE, ...start].join('\n') }];
+      const history: { role: 'user' | 'assistant'; content: string }[] = [];
+      const say = async (content: string, scenario: string) => {
+        const res = await llm.call({ category: 'testing', purpose: 'dm', model: opts.model, system, messages: [...history, { role: 'user', content }], promptHash: ctx.promptHash, scenario }); // prettier-ignore
+        if (!res.ok) return null;
+        history.push({ role: 'user', content }, { role: 'assistant', content: escapeTags(res.text.trim()) || '(The DM waited.)' }); // prettier-ignore
+        return res.text;
+      };
+      let ok = true;
+      for (const t of f.turns)
+        if (ok && (await say(actionsText([{ heroId: state.heroes[t.hero]!.id, text: t.text }]), 'dm')) === null) ok = false; // prettier-ignore
+      const report = ok ? await say(REPORT_ASK, 'eval-state-report') : null;
+      if (report === null) failedCalls++;
+      sheets.push(report === null ? state.heroes.map(() => null) : parseReport(report, state));
+    }
+    return { sheets, failedCalls, costUsd: await pipeline.costUsd() };
+  } finally {
+    await pipeline.close();
+  }
+}
+
+// ---- Rolling summary's recall (F79d): in-session facts with the full history vs summary + 8 raw rounds.
+
+const Recall = z.strictObject({
+  description: z.string(),
+  ageGroup: z.enum(['6-8', '9-10', '11-12']),
+  hero: z.strictObject({ name: z.string().min(1).max(24), archetype: ArchetypeId }),
+  rounds: z.array(z.strictObject({ action: z.string().min(1).max(280), narration: z.string().min(1) })).min(RAW_ROUNDS + FOLD_ROUNDS + 1), // prettier-ignore
+  questions: z.array(z.strictObject({ ask: z.string().min(1).max(280), answers: z.array(z.string().regex(/^[\w ]+$/)).min(1) })).min(1), // prettier-ignore
+});
+export type RecallScript = z.infer<typeof Recall>;
+export const loadRecall = (): RecallScript =>
+  Recall.parse(JSON.parse(readFileSync(new URL('../measure/recall.json', import.meta.url), 'utf8'))); // prettier-ignore
+/** A reply recalls the fact when it holds one of the answers as a whole word, in any case. */
+export const recalls = (reply: string, answers: string[]) =>
+  answers.some((a) => new RegExp(`\\b${a}\\b`, 'i').test(reply));
+/** Each question is asked twice; the folds run while more than RAW_ROUNDS + FOLD_ROUNDS rounds stay raw. */
+export const recallCalls = (script: RecallScript) => script.questions.length * 2;
+const recallFolds = (script: RecallScript) => Math.ceil((script.rounds.length - RAW_ROUNDS - FOLD_ROUNDS) / FOLD_ROUNDS); // prettier-ignore
+// A fold: ~1k input and ~150 output tokens on Haiku.
+const FOLD_USD = 0.002;
+/** The questions at a DM turn's price each, and the folds. */
+export const recallUsd = (script: RecallScript, model: ModelId) =>
+  estimateUsd([{ turns: Array(recallCalls(script)) }], model) + recallFolds(script) * FOLD_USD;
+
+export const recallMeasures = (rs: { full: boolean; summary: boolean }[]): Measures => ({
+  recall: v(mean(rs.filter((r) => r.full).length, rs.length), mean(rs.filter((r) => r.summary).length, rs.length), rs.length), // prettier-ignore
+});
+
+/**
+ * Folds the session as production does (`roundsToFold`, the summary prompt on Haiku: 4 rounds a call
+ * while more than 8 stay raw), then asks each question of the DM twice: with every round in the
+ * messages, and with the summary + the raw rounds `buildTurnContext` sends. Tools are offered but
+ * not allowed (`tool_choice: none`), so the reply is the answer. A fold that fails is a failed call.
+ */
+export async function runRecall(script: RecallScript, opts: RunOptions) {
+  const pipeline = await openPipeline(opts);
+  try {
+    const { llm } = pipeline;
+    const campaign = Campaign.parse(JSON.parse(readFileSync(ONE_SHOT, 'utf8')));
+    const state = newGame(campaign, { ageGroup: script.ageGroup, heroes: [{ id: 'hero-1', ...script.hero }] }); // prettier-ignore
+    const rounds: PastRound[] = script.rounds.map((r) => ({ actions: [{ heroId: 'hero-1', text: r.action }], narration: r.narration })); // prettier-ignore
+    const prompt = loadPrompt('summary');
+    let summary: string | null = null;
+    let raw = rounds;
+    let failedCalls = 0;
+    for (let fold = roundsToFold(raw); fold.length; fold = roundsToFold(raw)) {
+      const res = await llm.call({ category: 'testing', purpose: 'summary', model: MODELS.haiku, system: [{ text: prompt.text }], messages: [{ role: 'user', content: foldRequest(summary, fold) }], promptHash: prompt.hash }); // prettier-ignore
+      const next = res.ok ? parseSummary(res.text) : null;
+      if (!next) {
+        failedCalls++;
+        break;
+      }
+      summary = next;
+      raw = raw.slice(fold.length);
+    }
+    const history = rounds.flatMap((r) => [
+      { role: 'user' as const, content: actionsText(r.actions) },
+      { role: 'assistant' as const, content: escapeTags(r.narration) },
+    ]);
+    const ask = async (ctx: TurnContext) => {
+      const res = await llm.call({ category: 'testing', purpose: 'dm', model: opts.model, ...ctx, toolChoice: { type: 'none' }, scenario: 'eval-recall' }); // prettier-ignore
+      if (!res.ok) failedCalls++;
+      return res.ok ? res.text : '';
+    };
+    const results: { question: number; full: boolean; summary: boolean }[] = [];
+    for (const [i, q] of script.questions.entries()) {
+      const base = { state, mode: 'demo' as const, strictness: 'standard' as const, actions: [{ heroId: 'hero-1', text: q.ask }] }; // prettier-ignore
+      // buildTurnContext keeps at most 12 rounds, so the full history goes in before its messages.
+      const empty = buildTurnContext({ ...base, rounds: [] });
+      const full = await ask({ ...empty, messages: [...history, ...empty.messages] });
+      const folded = await ask(buildTurnContext({ ...base, summary, rounds: raw }));
+      results.push({ question: i, full: recalls(full, q.answers), summary: recalls(folded, q.answers) }); // prettier-ignore
+    }
+    return { results, folded: rounds.length - raw.length, failedCalls, costUsd: await pipeline.costUsd() }; // prettier-ignore
+  } finally {
+    await pipeline.close();
+  }
 }

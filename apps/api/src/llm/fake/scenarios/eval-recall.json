@@ -1,0 +1,4 @@
+{
+  "description": "Eval (§8 rolling summary recall): the DM answers a question about the session.",
+  "calls": [{ "text": ["Baker Bun's sleepy cat is called Muffin."], "outputTokens": 12 }]
+}

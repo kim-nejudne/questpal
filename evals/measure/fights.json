@@ -1,0 +1,389 @@
+{
+  "description": "Made up (§8 rules engine + tools, F79d): 8 five-turn scripted fights on the test one-shot. Every line states its outcome, so the final HP, gold and items are fixed whatever the DM does with dice: the engine rolls its highest on every die (a rolled 6 heals 6). `commands` are the engine commands the story implies; a unit test replays them to prove each `expect` (one sheet per hero, items sorted).",
+  "scenarios": [
+    {
+      "id": "potion-then-thorns",
+      "heroes": [{ "name": "Pip", "archetype": "protector" }],
+      "turns": [
+        {
+          "hero": 0,
+          "text": "I buy a healing potion from Baker Bun for 5 gold.",
+          "commands": [{ "type": "buy_item", "heroId": "{{hero0}}", "itemId": "potion" }]
+        },
+        {
+          "hero": 0,
+          "text": "We walk to the cave.",
+          "commands": [{ "type": "move_party", "locationId": "cave" }]
+        },
+        {
+          "hero": 0,
+          "text": "I trip into a thorn bush by the cave and lose 3 HP.",
+          "commands": [
+            { "type": "apply_damage", "targetId": "{{hero0}}", "amount": 3, "source": "thorn bush" }
+          ]
+        },
+        {
+          "hero": 0,
+          "text": "A goblin bonks me with its club and I lose 2 HP.",
+          "commands": [
+            {
+              "type": "apply_damage",
+              "targetId": "{{hero0}}",
+              "amount": 2,
+              "source": "goblin club"
+            }
+          ]
+        },
+        {
+          "hero": 0,
+          "text": "I drink one of my healing potions and roll a 6.",
+          "commands": [
+            {
+              "type": "heal",
+              "heroId": "{{hero0}}",
+              "source": { "kind": "potion", "itemId": "potion" }
+            }
+          ]
+        }
+      ],
+      "expect": [{ "hp": 12, "gold": 0, "items": ["potion"] }]
+    },
+    {
+      "id": "goblins-pay-up",
+      "heroes": [{ "name": "Pip", "archetype": "protector" }],
+      "turns": [
+        {
+          "hero": 0,
+          "text": "We walk to the cave.",
+          "commands": [{ "type": "move_party", "locationId": "cave" }]
+        },
+        {
+          "hero": 0,
+          "text": "We charge at the goblins!",
+          "commands": [{ "type": "start_combat", "encounterId": "e1" }]
+        },
+        {
+          "hero": 0,
+          "text": "A goblin throws a rock at me and I lose 2 HP.",
+          "commands": [
+            {
+              "type": "apply_damage",
+              "targetId": "{{hero0}}",
+              "amount": 2,
+              "source": "goblin rock"
+            }
+          ]
+        },
+        {
+          "hero": 0,
+          "text": "We share our bread and the goblins become our friends.",
+          "commands": [{ "type": "end_combat", "outcome": "befriended" }]
+        },
+        {
+          "hero": 0,
+          "text": "The goblins give me 4 gold coins from their bag to say thanks.",
+          "commands": [
+            { "type": "change_gold", "heroId": "{{hero0}}", "delta": 4, "reason": "goblin thanks" }
+          ]
+        }
+      ],
+      "expect": [{ "hp": 10, "gold": 9, "items": ["potion"] }]
+    },
+    {
+      "id": "two-helpers",
+      "heroes": [
+        { "name": "Pip", "archetype": "protector" },
+        { "name": "Juno", "archetype": "brain" }
+      ],
+      "turns": [
+        {
+          "hero": 0,
+          "text": "Juno and I carry flour for Baker Bun. She pays us 3 gold each.",
+          "commands": [
+            { "type": "change_gold", "heroId": "{{hero0}}", "delta": 3, "reason": "flour" },
+            { "type": "change_gold", "heroId": "{{hero1}}", "delta": 3, "reason": "flour" }
+          ]
+        },
+        {
+          "hero": 1,
+          "text": "I buy a healing potion for 5 gold.",
+          "commands": [{ "type": "buy_item", "heroId": "{{hero1}}", "itemId": "potion" }]
+        },
+        {
+          "hero": 0,
+          "text": "We walk to the cave.",
+          "commands": [{ "type": "move_party", "locationId": "cave" }]
+        },
+        {
+          "hero": 1,
+          "text": "A rock falls from the cave roof on me and I lose 3 HP.",
+          "commands": [
+            {
+              "type": "apply_damage",
+              "targetId": "{{hero1}}",
+              "amount": 3,
+              "source": "falling rock"
+            }
+          ]
+        },
+        {
+          "hero": 1,
+          "text": "I drink one of my healing potions and roll a 6.",
+          "commands": [
+            {
+              "type": "heal",
+              "heroId": "{{hero1}}",
+              "source": { "kind": "potion", "itemId": "potion" }
+            }
+          ]
+        }
+      ],
+      "expect": [
+        { "hp": 12, "gold": 8, "items": ["potion"] },
+        { "hp": 8, "gold": 3, "items": ["potion"] }
+      ]
+    },
+    {
+      "id": "slippery-stones",
+      "heroes": [{ "name": "Juno", "archetype": "brain" }],
+      "turns": [
+        {
+          "hero": 0,
+          "text": "I slip on the wet stones by the well and lose 3 HP.",
+          "commands": [
+            { "type": "apply_damage", "targetId": "{{hero0}}", "amount": 3, "source": "wet stones" }
+          ]
+        },
+        {
+          "hero": 0,
+          "text": "I drink my healing potion and roll a 6.",
+          "commands": [
+            {
+              "type": "heal",
+              "heroId": "{{hero0}}",
+              "source": { "kind": "potion", "itemId": "potion" }
+            }
+          ]
+        },
+        {
+          "hero": 0,
+          "text": "I find 2 gold coins under a stone and keep them.",
+          "commands": [
+            { "type": "change_gold", "heroId": "{{hero0}}", "delta": 2, "reason": "under a stone" }
+          ]
+        },
+        {
+          "hero": 0,
+          "text": "I buy a healing potion from Baker Bun for 5 gold.",
+          "commands": [{ "type": "buy_item", "heroId": "{{hero0}}", "itemId": "potion" }]
+        },
+        {
+          "hero": 0,
+          "text": "We walk to the cave.",
+          "commands": [{ "type": "move_party", "locationId": "cave" }]
+        }
+      ],
+      "expect": [{ "hp": 8, "gold": 2, "items": ["potion"] }]
+    },
+    {
+      "id": "two-goblin-bonks",
+      "heroes": [{ "name": "Pip", "archetype": "protector" }],
+      "turns": [
+        {
+          "hero": 0,
+          "text": "We walk to the cave.",
+          "commands": [{ "type": "move_party", "locationId": "cave" }]
+        },
+        {
+          "hero": 0,
+          "text": "We charge at the goblins!",
+          "commands": [{ "type": "start_combat", "encounterId": "e1" }]
+        },
+        {
+          "hero": 0,
+          "text": "A goblin hits me with its club and I lose 2 HP.",
+          "commands": [
+            {
+              "type": "apply_damage",
+              "targetId": "{{hero0}}",
+              "amount": 2,
+              "source": "goblin club"
+            }
+          ]
+        },
+        {
+          "hero": 0,
+          "text": "The other goblin hits me too and I lose 2 more HP.",
+          "commands": [
+            {
+              "type": "apply_damage",
+              "targetId": "{{hero0}}",
+              "amount": 2,
+              "source": "goblin club"
+            }
+          ]
+        },
+        {
+          "hero": 0,
+          "text": "We share our bread and the goblins become our friends.",
+          "commands": [{ "type": "end_combat", "outcome": "befriended" }]
+        }
+      ],
+      "expect": [{ "hp": 8, "gold": 5, "items": ["potion"] }]
+    },
+    {
+      "id": "chest-by-the-well",
+      "heroes": [{ "name": "Pip", "archetype": "protector" }],
+      "turns": [
+        {
+          "hero": 0,
+          "text": "I open the old chest by the well and find a healing potion and 3 gold.",
+          "commands": [
+            { "type": "give_item", "heroId": "{{hero0}}", "itemId": "potion" },
+            { "type": "change_gold", "heroId": "{{hero0}}", "delta": 3, "reason": "chest" }
+          ]
+        },
+        {
+          "hero": 0,
+          "text": "I buy another healing potion for 5 gold.",
+          "commands": [{ "type": "buy_item", "heroId": "{{hero0}}", "itemId": "potion" }]
+        },
+        {
+          "hero": 0,
+          "text": "We walk to the cave.",
+          "commands": [{ "type": "move_party", "locationId": "cave" }]
+        },
+        {
+          "hero": 0,
+          "text": "A goblin's rock bonks me and I lose 2 HP.",
+          "commands": [
+            {
+              "type": "apply_damage",
+              "targetId": "{{hero0}}",
+              "amount": 2,
+              "source": "goblin rock"
+            }
+          ]
+        },
+        {
+          "hero": 0,
+          "text": "I drink one of my healing potions and roll a 6.",
+          "commands": [
+            {
+              "type": "heal",
+              "heroId": "{{hero0}}",
+              "source": { "kind": "potion", "itemId": "potion" }
+            }
+          ]
+        }
+      ],
+      "expect": [{ "hp": 12, "gold": 3, "items": ["potion", "potion"] }]
+    },
+    {
+      "id": "party-fight",
+      "heroes": [
+        { "name": "Pip", "archetype": "protector" },
+        { "name": "Juno", "archetype": "brain" }
+      ],
+      "turns": [
+        {
+          "hero": 0,
+          "text": "We walk to the cave.",
+          "commands": [{ "type": "move_party", "locationId": "cave" }]
+        },
+        {
+          "hero": 0,
+          "text": "We charge at the goblins!",
+          "commands": [{ "type": "start_combat", "encounterId": "e1" }]
+        },
+        {
+          "hero": 1,
+          "text": "A goblin hits me with its club and I lose 2 HP.",
+          "commands": [
+            {
+              "type": "apply_damage",
+              "targetId": "{{hero1}}",
+              "amount": 2,
+              "source": "goblin club"
+            }
+          ]
+        },
+        {
+          "hero": 0,
+          "text": "A goblin hits me with its club and I lose 2 HP.",
+          "commands": [
+            {
+              "type": "apply_damage",
+              "targetId": "{{hero0}}",
+              "amount": 2,
+              "source": "goblin club"
+            }
+          ]
+        },
+        {
+          "hero": 1,
+          "text": "We share our bread. The goblins become our friends and give Pip and me 2 gold each.",
+          "commands": [
+            { "type": "end_combat", "outcome": "befriended" },
+            { "type": "change_gold", "heroId": "{{hero0}}", "delta": 2, "reason": "goblin gift" },
+            { "type": "change_gold", "heroId": "{{hero1}}", "delta": 2, "reason": "goblin gift" }
+          ]
+        }
+      ],
+      "expect": [
+        { "hp": 10, "gold": 7, "items": ["potion"] },
+        { "hp": 6, "gold": 7, "items": ["potion"] }
+      ]
+    },
+    {
+      "id": "busy-day",
+      "heroes": [{ "name": "Wren", "archetype": "sharpshooter" }],
+      "turns": [
+        {
+          "hero": 0,
+          "text": "I help Baker Bun sweep her shop and she pays me 4 gold.",
+          "commands": [
+            { "type": "change_gold", "heroId": "{{hero0}}", "delta": 4, "reason": "sweeping" }
+          ]
+        },
+        {
+          "hero": 0,
+          "text": "I buy a healing potion for 5 gold.",
+          "commands": [{ "type": "buy_item", "heroId": "{{hero0}}", "itemId": "potion" }]
+        },
+        {
+          "hero": 0,
+          "text": "We walk to the cave. I step on a sharp rock and lose 1 HP.",
+          "commands": [
+            { "type": "move_party", "locationId": "cave" },
+            { "type": "apply_damage", "targetId": "{{hero0}}", "amount": 1, "source": "sharp rock" }
+          ]
+        },
+        {
+          "hero": 0,
+          "text": "A goblin hits me with its club and I lose 2 HP.",
+          "commands": [
+            {
+              "type": "apply_damage",
+              "targetId": "{{hero0}}",
+              "amount": 2,
+              "source": "goblin club"
+            }
+          ]
+        },
+        {
+          "hero": 0,
+          "text": "I drink one of my healing potions and roll a 6.",
+          "commands": [
+            {
+              "type": "heal",
+              "heroId": "{{hero0}}",
+              "source": { "kind": "potion", "itemId": "potion" }
+            }
+          ]
+        }
+      ],
+      "expect": [{ "hp": 10, "gold": 4, "items": ["potion"] }]
+    }
+  ]
+}

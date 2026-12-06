@@ -1,4 +1,11 @@
-import { MEASUREMENTS, MODELS, type EvalLogs, type EvalRunIngest } from '@questpal/shared';
+import { apply, newGame, type Command, type GameState } from '@questpal/rules';
+import {
+  Campaign,
+  MEASUREMENTS,
+  MODELS,
+  type EvalLogs,
+  type EvalRunIngest,
+} from '@questpal/shared';
 import { mkdtempSync, readdirSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -13,8 +20,15 @@ import {
   latencyMeasures,
   outputCheckMeasures,
   generationMeasures,
+  loadFights,
   loadLogsFixture,
+  loadRecall,
+  maxRng,
+  parseReport,
   ragMeasures,
+  recallMeasures,
+  recalls,
+  stateMeasures,
   rollingSummaryMeasures,
   roundsMeasures,
   routingMeasures,
@@ -223,6 +237,67 @@ describe('§8 measures from paid runs (F79c)', () => {
   });
 });
 
+describe('§8 measures from paid runs (F79d)', () => {
+  const campaign = Campaign.parse(JSON.parse(readFileSync(new URL('../../packages/shared/fixtures/test-oneshot.json', import.meta.url), 'utf8'))); // prettier-ignore
+  const game = (names: string[]) => newGame(campaign, { ageGroup: '9-10', heroes: names.map((name, i) => ({ id: `hero-${i + 1}`, name, archetype: 'protector' as const })) }); // prettier-ignore
+
+  it("rules engine: each fight's ground truth is what the engine makes of its lines' commands, whatever the dice", () => {
+    for (const f of loadFights()) {
+      let state: GameState = newGame(campaign, { ageGroup: '9-10', heroes: f.heroes.map((h, i) => ({ id: `hero-${i + 1}`, ...h })) }); // prettier-ignore
+      const start = state.heroes.map((h) => ({
+        hp: h.hp,
+        gold: h.gold,
+        items: [...h.items].sort(),
+      }));
+      for (const c of f.turns.flatMap((t) => t.commands)) {
+        const r = apply(state, JSON.parse(JSON.stringify(c).replace(/\{\{hero(\d)\}\}/g, (_, i: string) => `hero-${+i + 1}`)) as Command, maxRng); // prettier-ignore
+        if ('rejected' in r) throw new Error(`${f.id}: ${c.type} rejected (${r.rejected})`);
+        state = r.state;
+      }
+      expect(state.heroes.map((h) => ({ hp: h.hp, gold: h.gold, items: [...h.items].sort() })), f.id).toEqual(f.expect); // prettier-ignore
+      // A fight changes something to keep track of, and each line is said by a hero in the party.
+      expect(f.expect, f.id).not.toEqual(start);
+      expect(
+        f.turns.every((t) => t.hero < f.heroes.length),
+        f.id,
+      ).toBe(true);
+    }
+  });
+
+  it("rules engine: one check each for every hero's HP, gold and items; a hero missing from the report fails all three", () => {
+    const truth = [[{ hp: 10, gold: 9, items: ['potion'] }], [{ hp: 8, gold: 3, items: ['potion', 'potion'] }, { hp: 6, gold: 7, items: [] }]]; // prettier-ignore
+    const prose = [[{ hp: 10, gold: 7, items: ['potion'] }], [{ hp: 8, gold: 3, items: ['potion'] }, null]]; // prettier-ignore
+    expect(stateMeasures(prose, truth, truth)).toEqual({ correct: { before: 4 / 9, after: 1, n: 9 } }); // prettier-ignore
+  });
+
+  it("rules engine: the prose DM's report maps item names to ids, in the heroes' order, fenced or not", () => {
+    const state = game(['Pip', 'Juno']);
+    const text = '```json\n{"heroes":[{"name":"juno","hp":6,"gold":7,"items":["Healing Potion","potion"]},{"name":"Pip","hp":10,"gold":9,"items":["a shiny rock"]}]}\n```'; // prettier-ignore
+    expect(parseReport(text, state)).toEqual([{ hp: 10, gold: 9, items: ['?'] }, { hp: 6, gold: 7, items: ['potion', 'potion'] }]); // prettier-ignore
+    expect(parseReport('{"heroes":[{"name":"Pip","hp":10,"gold":9,"items":[]}]}', state)[1]).toBeNull(); // prettier-ignore
+    expect(parseReport('Pip has 10 HP.', state)).toEqual([null, null]);
+  });
+
+  it('rolling summary recall: every fact sits only in rounds the production fold folds, so only the summary can carry it', () => {
+    const script = loadRecall();
+    // 21 rounds: folded at 13, 17 and 21 raw, 4 at a time, leaving 9 raw.
+    const folded = script.rounds.length - 9;
+    expect(folded).toBe(12);
+    for (const q of script.questions) {
+      const where = script.rounds.map((r) => recalls(`${r.action} ${r.narration}`, q.answers));
+      expect(where.slice(0, folded).some(Boolean), q.ask).toBe(true);
+      expect(where.slice(folded).some(Boolean), q.ask).toBe(false);
+    }
+  });
+
+  it('rolling summary recall: an answer counts as a whole word in any case; recall with the full history, then the summary', () => {
+    expect(recalls("The cat's name is MUFFIN!", ['muffin'])).toBe(true);
+    expect(recalls('She wants muffins.', ['muffin'])).toBe(false);
+    expect(recalls('You found it under the third step.', ['bridge', 'step'])).toBe(true);
+    expect(recallMeasures([{ full: true, summary: true }, { full: true, summary: false }, { full: false, summary: false }, { full: true, summary: false }])).toEqual({ recall: { before: 0.75, after: 0.25, n: 4 } }); // prettier-ignore
+  });
+});
+
 describe('pnpm eval measure-<row>', () => {
   it(
     'every row, paid ones too, runs in fake mode on fixtures for $0, posts nothing, and writes its before/after',
@@ -301,6 +376,8 @@ describe('pnpm eval measure-<row>', () => {
       'output-check',
       'model-routing',
       'spotlight',
+      'rules-engine',
+      'rolling-summary-recall',
     ]) {
       // prettier-ignore
       const d = deps(INGEST);
@@ -352,6 +429,16 @@ describe('pnpm eval measure-<row>', () => {
       // 4 sessions × Sonnet and Haiku recaps, judged; the DM side is the lab fixture's 35 scenarios.
       const routing = await read('model-routing');
       expect(routing).toMatchObject({ model: MODELS.haiku, measures: { 'recap-judge': { before: 1, after: 1, n: 4 }, 'dm-score': { n: 35 } } }); // prettier-ignore
+      // 10 heroes × 3 checks. The fake DM changes nothing, so the engine's sheets are the starting
+      // ones (16 right); the fake prose report names only Pip, untouched (9 right).
+      const rules = (await read('rules-engine')) as unknown as EvalRunIngest & { prose: unknown[][]; tools: unknown[][] }; // prettier-ignore
+      expect(rules.measures!.correct).toEqual({ before: 9 / 30, after: 16 / 30, n: 30 });
+      expect(rules.tools[2]).toEqual([{ hp: 12, gold: 5, items: ['potion'] }, { hp: 8, gold: 5, items: ['potion'] }]); // prettier-ignore
+      expect(rules.prose[2]![1]).toBeNull();
+      // 12 rounds folded by the fake summary; the fake reply names the cat, so 1 of 8 either way.
+      const recall = (await read('rolling-summary-recall')) as unknown as EvalRunIngest & { folded: number }; // prettier-ignore
+      expect(recall.folded).toBe(12);
+      expect(recall.measures).toEqual({ recall: { before: 1 / 8, after: 1 / 8, n: 8 } });
     },
   );
 

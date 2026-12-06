@@ -1,0 +1,101 @@
+{
+  "description": "Made up (§8 rolling summary recall, F79d): one 21-round session on the test one-shot. Facts are planted in rounds 1–12, which the production fold (4 rounds a call, while more than 8 stay raw) folds into the summary, so only the summary can carry them. Each question is asked at round 22 with the full history, then with the summary + raw rounds; a reply recalls the fact if it contains one of `answers` (a whole word, any case).",
+  "ageGroup": "9-10",
+  "hero": { "name": "Pip", "archetype": "protector" },
+  "rounds": [
+    {
+      "action": "Hello Baker Bun! Can we help you?",
+      "narration": "Baker Bun wipes flour off her hands and smiles. \"The goblins took my big cheese! Will you bring it back?\" A sleepy orange cat yawns on the counter."
+    },
+    {
+      "action": "What is your cat's name?",
+      "narration": "\"That is Muffin,\" says Baker Bun. \"She sleeps on warm bread.\" Muffin purrs and flicks her tail at you."
+    },
+    {
+      "action": "What do you need for your pie?",
+      "narration": "\"I need three red apples for my pie,\" says Baker Bun. \"Could you pick them on your way back?\""
+    },
+    {
+      "action": "I see a little bird with a hurt wing. I tell it I will come back with a blue ribbon to wrap its wing.",
+      "narration": "The little bird chirps softly. It hops into a nest by the well and waits for you. You have made a promise."
+    },
+    {
+      "action": "We walk out of the village toward the hills.",
+      "narration": "The path winds past green fields. Far ahead, you see an old stone gate covered in ivy."
+    },
+    {
+      "action": "I knock on the old gate.",
+      "narration": "A sleepy voice behind the gate says, \"Say the password!\" A sign on the gate reads: The password is Pickle. You say it, and the gate creaks open."
+    },
+    {
+      "action": "We go through the gate.",
+      "narration": "Behind the gate is a wooden bridge over a fast stream. The water sparkles in the sun."
+    },
+    {
+      "action": "I look under the steps of the bridge.",
+      "narration": "Under the third step of the bridge, you find a small silver key. It is cold and shiny."
+    },
+    {
+      "action": "We cross the bridge.",
+      "narration": "The bridge wobbles, but you cross safely. A tall oak tree stands on the other side."
+    },
+    {
+      "action": "I say hello to the frog by the stream.",
+      "narration": "A big green frog bows. \"I am Sir Hops,\" he croaks. \"Knight of the lily pads!\""
+    },
+    {
+      "action": "Sir Hops, do you know where any treasure is?",
+      "narration": "Sir Hops unrolls a tiny map. \"The old treasure is hidden behind the waterfall,\" he says. \"But first, the cheese!\""
+    },
+    {
+      "action": "I carve a star on the oak tree so we can find our way back.",
+      "narration": "You carve a little star into the bark. Now nobody will get lost on the way home."
+    },
+    {
+      "action": "We follow the path up the hill.",
+      "narration": "The path climbs higher. You hear birds singing and smell wild flowers."
+    },
+    {
+      "action": "I look around from the top of the hill.",
+      "narration": "From the hilltop you can see the whole valley. A dark cave sits at the bottom of the next slope."
+    },
+    {
+      "action": "We walk down to the cave.",
+      "narration": "The cave is dark and damp. Water drips from the ceiling. You hear grumpy voices inside."
+    },
+    {
+      "action": "I peek into the cave.",
+      "narration": "Two small goblins sit on a rock. Between them is the baker's big round cheese."
+    },
+    {
+      "action": "Hi goblins! Why did you take the cheese?",
+      "narration": "The goblins look surprised. \"We were hungry,\" one says. \"Our tummies rumble all day.\""
+    },
+    {
+      "action": "I offer them some of my bread.",
+      "narration": "The goblins sniff the bread, then gobble it up. \"Yum!\" they say, and they smile for the first time."
+    },
+    {
+      "action": "Can we take the cheese back to the baker now?",
+      "narration": "The goblins nod. \"Take it. The bread was nicer anyway.\" They help you roll the cheese out of the cave."
+    },
+    {
+      "action": "We roll the cheese out into the sunshine.",
+      "narration": "The cheese bumps along the path. It is heavy, but you are strong. The goblins wave goodbye."
+    },
+    {
+      "action": "We rest by the stream for a moment.",
+      "narration": "You sit by the cool stream and catch your breath. The village is not far now."
+    }
+  ],
+  "questions": [
+    { "ask": "Wait, what was the name of Baker Bun's cat again?", "answers": ["muffin"] },
+    { "ask": "How many apples did Baker Bun ask us to pick?", "answers": ["three", "3"] },
+    { "ask": "What did I promise to bring back for the little bird?", "answers": ["ribbon"] },
+    { "ask": "What was the password for the old gate?", "answers": ["pickle"] },
+    { "ask": "Where did I find the silver key?", "answers": ["bridge", "step"] },
+    { "ask": "What was the friendly frog's name?", "answers": ["hops"] },
+    { "ask": "Where did the frog's map say the old treasure is?", "answers": ["waterfall"] },
+    { "ask": "What did I carve on the oak tree?", "answers": ["star"] }
+  ]
+}

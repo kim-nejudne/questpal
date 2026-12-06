@@ -57,7 +57,16 @@ import {
   OUTPUT_CHECK_USD,
   outputCheckMeasures,
   dmRuns,
+  fightTurns,
   LabSuites,
+  loadFights,
+  loadRecall,
+  recallCalls,
+  recallMeasures,
+  recallUsd,
+  runFights,
+  runRecall,
+  stateMeasures,
   loadLabFixture,
   loadRecapSessions,
   loadSpotlight,
@@ -433,6 +442,42 @@ function jobFor(
           const off = await runSpotlight(script, opts, false);
           const on = await runSpotlight(script, { ...opts, priorUsd: opts.priorUsd + off.costUsd }, true); // prettier-ignore
           return done(spotlightMeasures(off.counts, on.counts), { costUsd: off.costUsd + on.costUsd, failedCalls: off.failedCalls + on.failedCalls, details: { without: off, with: on } }); // prettier-ignore
+        },
+      };
+    }
+    if (id === 'rules-engine') {
+      // §8: 8 scripted fights × 2 modes on the DM's model, against the fixture's ground truth.
+      const fights = loadFights();
+      return {
+        ...paid,
+        ...dm,
+        count: fights.length * 2,
+        estimateUsd: (['prose', 'tools'] as const).reduce(
+          (usd, mode) => usd + estimateUsd(fights.map(() => ({ turns: Array(fightTurns[mode]) })), dm.model), // prettier-ignore
+          0,
+        ),
+        run: async (opts) => {
+          const prose = await runFights(fights, opts, false);
+          const tools = await runFights(fights, { ...opts, priorUsd: opts.priorUsd + prose.costUsd }, true); // prettier-ignore
+          const truth = fights.map((f) => f.expect);
+          return done(stateMeasures(prose.sheets, tools.sheets, truth), { costUsd: prose.costUsd + tools.costUsd, failedCalls: prose.failedCalls + tools.failedCalls, details: { truth, prose: prose.sheets, tools: tools.sheets } }); // prettier-ignore
+        },
+      };
+    }
+    if (id === 'rolling-summary-recall') {
+      // §8: the recall subset, each question asked with the full history and with summary + raw rounds.
+      const script = loadRecall();
+      return {
+        ...paid,
+        ...dm,
+        // The summary is what is measured: the run is keyed by its prompt.
+        promptHash: loadPrompt('summary').hash,
+        count: recallCalls(script),
+        estimateUsd: recallUsd(script, dm.model),
+        run: async (opts) => {
+          const { results, folded, failedCalls, costUsd } = await runRecall(script, opts);
+          const failures = results.flatMap((r) => (r.summary ? [] : [`question ${r.question}: not recalled from the summary${r.full ? '' : ' (nor the full history)'}`])); // prettier-ignore
+          return done(recallMeasures(results), { costUsd, failures, failedCalls, details: { folded, results } }); // prettier-ignore
         },
       };
     }

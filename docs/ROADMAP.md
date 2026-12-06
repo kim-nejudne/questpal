@@ -218,13 +218,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F79c Before/after measurements: model routing and spotlight hints
 
-- [ ] F79d Before/after measurements: rules engine + tools and the rolling summary's recall
-  - Spec: 8. Measurement plan; 11. Eval plan (11.4 Cost)
-  - Depends: F79c
-  - Done when:
-    - Rules engine + tools (a prose DM vs tools and the engine, 8 five-turn scripted fights against ground truth) and the rolling summary's recall subset (in-session facts with full history vs summary + 8 raw rounds) each have a dispatch job with the testing key that posts its before/after through `measure-<row>`
-    - Kim check: dispatch the runs and confirm `/lab` shows them
-  - Tests: each job runs in fake mode in CI
+- [x] F79d Before/after measurements: rules engine + tools and the rolling summary's recall
 
 - [ ] F80 README and portfolio write-up
   - Spec: 1. Summary; 10. Safety and privacy (10.5 What production would need); 13. Tech stack (intro)

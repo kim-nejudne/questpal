@@ -18,6 +18,10 @@
 #   then with, the spotlight hint. `measure-model-routing` (F79c, Haiku and Sonnet recaps, judged)
 #   compares them, and reads the newest full `dm` runs on Opus and Sonnet from /api/lab, so dispatch
 #   `dm` on both models first; with none it stops before spending.
+# - `measure-rules-engine` (F79d, the DM on `model`) plays 8 scripted 5-turn fights with a DM tracking
+#   state in prose, then with the tools and the engine, against ground truth.
+#   `measure-rolling-summary-recall` (F79d) asks a 21-round session's facts with the full history,
+#   then with the summary + raw rounds.
 #
 # The runner (evals/src/cli.ts) reads the $19 testing ledger from the API before spending, refuses
 # past it, posts its results to POST /api/admin/eval-runs and writes the same JSON to evals/results/,
@@ -57,6 +61,8 @@ on:
             measure-output-check,
             measure-model-routing,
             measure-spotlight,
+            measure-rules-engine,
+            measure-rolling-summary-recall,
           ]
         default: dm-smoke
       model:

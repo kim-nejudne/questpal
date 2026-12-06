@@ -1,0 +1,9 @@
+{
+  "description": "Eval (§8 rules engine + tools): a prose DM, asked for the heroes' sheets, reports one hero untouched.",
+  "calls": [
+    {
+      "json": { "heroes": [{ "name": "Pip", "hp": 12, "gold": 5, "items": ["Healing potion"] }] },
+      "outputTokens": 30
+    }
+  ]
+}

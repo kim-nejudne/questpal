@@ -1,5 +1,5 @@
 // Spec §8's before/after measurements (F79a): what each row measures, posted as an eval run named
-// `measure-<row>` and shown on `/lab`. Only the rows that are built are listed; F79d adds the last paid ones.
+// `measure-<row>` and shown on `/lab`.
 import { z } from 'zod';
 
 /** `rate` 0–1 (shown as %), `usd`, `ms`, `tokens`, `count` (a mean such as calls per round), `sessions`. */
@@ -15,6 +15,14 @@ type Row = {
 };
 
 export const MEASUREMENTS = {
+  // Paid (F79d): 8 five-turn scripted fights, a prose DM vs the tools and the engine, against ground truth.
+  'rules-engine': {
+    feature: 'Rules engine + tools',
+    before: 'DM tracks state in prose (the chat experience)',
+    after: 'Typed tools + engine',
+    source: '8 scripted 5-turn fights',
+    metrics: { correct: { label: 'Final HP, gold and items correct', unit: 'rate' } },
+  },
   caching: {
     feature: 'Prompt caching',
     before: 'No cache_control (the same usage at the base input price)',
@@ -77,6 +85,14 @@ export const MEASUREMENTS = {
       'tokens-40': { label: 'Input tokens at turn 40', unit: 'tokens' },
       'tokens-60': { label: 'Input tokens at turn 60', unit: 'tokens' },
     },
+  },
+  // Paid (F79d): its own row, so the $0 token row above needs no key and no live run.
+  'rolling-summary-recall': {
+    feature: 'Rolling summary: recall',
+    before: 'Full history',
+    after: 'Summary + 8 raw rounds',
+    source: 'a scripted 21-round session',
+    metrics: { recall: { label: 'In-session facts recalled', unit: 'rate' } },
   },
   rag: {
     feature: 'RAG',
