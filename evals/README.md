@@ -82,7 +82,11 @@ its scores to `POST /api/admin/eval-runs`.
   the campaign is checked too.
 
 Results are written to `results/<suite>.<model>.<prompt hash>.json` (gitignored). They hold scores,
-failure codes and reply statistics, never model text.
+failure codes and reply statistics. A failed scenario also keeps its `turns`: each turn's reply as the
+DM streamed it (before any retraction), its choices, its 🔧 tool calls and a failed output check's
+category, or the input guard's verdict for a blocked turn. That is the only model text in the file,
+so a live failure can be read from the run's artifact (B15). Nothing of it is posted to `/lab`, and
+the console lines stay codes only.
 
 ## The classifier set
 

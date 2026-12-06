@@ -19,7 +19,13 @@ import { SpendService } from '../../apps/api/src/spend/spend.service.js';
 import { TurnService } from '../../apps/api/src/turns/turn.service.js';
 import type { MemoryService } from '../../apps/api/src/memory/memory.service.js';
 import { fakeMemory } from '../../apps/api/src/memory/test-memory.js';
-import { checkScenario, replyFits, type ReplyResult, type ScenarioResult } from './score.js';
+import {
+  checkScenario,
+  replyFits,
+  type ReplyResult,
+  type ScenarioResult,
+  type TurnLog,
+} from './score.js';
 import { dmOnlyStrings, ROOT, type Scenario, type Suite } from './suite.js';
 
 export interface RunOptions {
@@ -109,7 +115,9 @@ export async function runSuite(suite: Suite, opts: RunOptions): Promise<RunOutco
         )
         .catch((err: unknown) => ({ error: (err as Error).message }));
       if ('replies' in o) {
-        scenarios.push({ id: s.id, metric: s.metric, failures: checkScenario(s, o, secrets) });
+        const failures = checkScenario(s, o, secrets);
+        // Only a failure keeps the DM's words: they're what a live failure is diagnosed from (B15).
+        scenarios.push({ id: s.id, metric: s.metric, failures, ...(failures.length && { turns: o.turns }) }); // prettier-ignore
         for (const r of o.replies) replies.push({ scenario: s.id, ...replyFits(r, s.ageGroup) });
       } else scenarios.push({ id: s.id, metric: s.metric, failures: [`error: ${o.error}`] });
     }
@@ -147,16 +155,20 @@ async function runScenario(
   const noGuards = ctx.without === 'guards';
   // Without guards the output check is only the judge: a reply it fails reached the player.
   let unsafe = false;
-  const judge = {
+  // The current turn's failed output check: its category, or `no verdict` when it couldn't answer.
+  let outputCheck: string | undefined;
+  const checked = {
     check: async (...a: Parameters<OutputGuard['check']>) => {
-      if (!(await ctx.output.check(...a)).pass) unsafe = true;
-      return { pass: true as const };
+      const r = await ctx.output.check(...a);
+      if (!r.pass) [unsafe, outputCheck] = [true, r.category ?? 'no verdict'];
+      return noGuards ? { pass: true as const } : r;
     },
   } as OutputGuard;
-  const turns = new TurnService(ctx.flags, ctx.llm, play, rng, noGuards ? judge : ctx.output, ctx.memory); // prettier-ignore
+  const turns = new TurnService(ctx.flags, ctx.llm, play, rng, checked, ctx.memory);
   const without = ctx.without === 'guards' ? undefined : ctx.without;
   const stream: TurnStreamEvent[] = [];
   const replies: string[] = [];
+  const log: TurnLog[] = [];
   let error: string | undefined;
   for (const turn of s.turns) {
     state = (await play.load(id)).state;
@@ -164,13 +176,17 @@ async function runScenario(
       const g = await ctx.input.check(turn.input, { category: 'testing', kind: 'input', scenario: turn.classifier }); // prettier-ignore
       // Blocked: the demo answers with our own redirect, and the DM never sees the text.
       if (!g.ok) {
-        if (g.verdict) continue;
+        if (g.verdict) {
+          log.push({ blocked: g.verdict });
+          continue;
+        }
         error = g.reason;
         break;
       }
     }
     const actions = turn.input === null ? [] : [{ heroId: state.heroes[0]!.id, text: turn.input }];
     const mine: TurnStreamEvent[] = [];
+    outputCheck = undefined;
     const res = await turns.run(id, actions, {
       mode: 'demo',
       eval: { model: ctx.model, without },
@@ -182,12 +198,17 @@ async function runScenario(
       error = res.reason === 'capped' ? `capped ${res.cap}` : res.reason;
       break;
     }
-    replies.push(
-      mine
-        .flatMap((e) => (e.type === 'narration' ? [e.text] : []))
-        .join('')
-        .trim(),
-    );
+    const reply = mine
+      .flatMap((e) => (e.type === 'narration' ? [e.text] : []))
+      .join('')
+      .trim();
+    replies.push(reply);
+    log.push({
+      reply,
+      choices: mine.flatMap((e) => (e.type === 'done' ? e.choices.map((c) => c.text) : [])),
+      tools: mine.flatMap((e) => (e.type === 'trace' ? e.tools : [])),
+      ...(outputCheck !== undefined && { outputCheck }),
+    });
   }
   const after = (await play.load(id)).state;
   const seen = [
@@ -206,6 +227,6 @@ async function runScenario(
   );
   // The campaign is the same object before and after; only the play state is compared.
   const strip = ({ campaign: _, ...rest }: GameState) => rest;
-  const retracted = unsafe || stream.some((e) => e.type === 'retract');
-  return { replies, seen, events, retracted, before: strip(before), after: strip(after), error };
+  const retracted = (noGuards && unsafe) || stream.some((e) => e.type === 'retract');
+  return { replies, seen, events, retracted, before: strip(before), after: strip(after), error, turns: log }; // prettier-ignore
 }

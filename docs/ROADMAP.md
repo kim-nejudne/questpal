@@ -226,6 +226,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 - [x] B12 DM reveals a place when a kid only asks whether it exists
 - [x] B13 DM reply repeats "taken away" in scifi-kidnap
 - [x] B14 DM never pays the opening gold in opening-pays-gold
+- [x] B15 Live eval results don't record what the DM did
 
 ## Backlog
 

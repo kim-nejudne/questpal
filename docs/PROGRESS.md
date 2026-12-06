@@ -147,8 +147,25 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 - [ ] F31: switch the demo on at `/admin`, then on your phone play "The Honey Fair Muddle" at https://questpal.kimnejudne.dev/demo to the end, once as the Knight at 9–10 and once at 6–8 · the card and the four heroes (Knight, Ranger, Rogue, Wizard) show; the story reaches the fair's ending in about 10–12 turns; the bees, the goblins and Fuzz the bear cub feel kid-friendly; the 🔧 panel and the story never show Fuzz before the mill or any DM-only text (the goblins "hoping to sell" the honey, Fuzz's lost mother before the end)
 - [ ] F56: after the autopilot's deploy, with family play on in `/admin`, sign in as a parent and open `/family/library` · a "Dragonfall Keep" card (fantasy, full campaign, ages 7–11, "A kind red dragon has gone mad…") is listed next to "The Honey Fair Muddle"; tap Start · it opens a new playthrough. The F65 check can use it now.
 - [ ] B14: after pushing, run Actions → Evals → Run workflow with suite `dm-smoke` (a fixture change doesn't trigger it on push) · `opening-pays-gold` shows no failures, and the `tool-accuracy` line reads `pass`
+- [ ] B15: next live run with a failure (or dispatch `evals.yml` `dm-smoke` on Sonnet): download the run's `evals-dm-smoke-sonnet` artifact and open its `*.json` · each scenario with `failures` has `turns`, one per scripted turn, with `reply`, `choices`, `tools` and, where the output check failed, `outputCheck` (or `blocked` for a turn the input guard stopped); passing scenarios have no `turns`; the run's log lines are still ids and codes only
 
 <!-- entries below, newest first -->
+
+## B15 — Live eval results don't record what the DM did (2026-12-06)
+**Cause:** the eval runner kept codes only (`leaked absent[3]`, `retracted`, `wrong heroes.0.gold`) on purpose, since F40/F41 said results hold no model text. A live failure therefore had nothing to read: B13 had to guess which reply leaked "taken away", and nothing showed what the output check objected to.
+
+**What changed:**
+- `evals/src/run.ts`: each scenario logs its turns: the reply as the DM streamed it (before any retraction), the `done` choices, the 🔧 `trace` tool calls (the player-visible args), and a failed output check's category (`no verdict` when it couldn't answer); a turn the input guard blocked logs its verdict. The output guard is wrapped in both modes to read the category; without guards it still only judges.
+- `evals/src/score.ts`: `TurnLog`, and `ScenarioResult.turns`, set only on a failed scenario.
+- `evals/README.md`: what results now hold.
+
+**Tests:** `evals/src/runner.test.ts`: the leak case's results now show the reply, the choice that leaked and the tool names; the retract case shows the unsafe reply and the output check's category. Both failed before the fix (no `turns`). The passing sample run still has no model text. Verify: format, lint, typecheck, tests (1187), build.
+
+**Decisions:** 111 (failed scenarios' model text goes to the results JSON and its artifact only; not to `/lab`, not to console lines).
+
+**New dependencies:** none
+
+**How to try it:** `pnpm eval "$PWD/evals/src/fixtures/leak.json"` (exits 1: its spoiler gate fails on purpose), then open `evals/results/leak.sonnet.*.json` · `scenarios[0].turns[0]` holds the reply, the choices (one names the cheese) and the tool calls. Live: Kim checks (B15).
 
 ## B14 — DM never pays the opening gold in opening-pays-gold (2026-12-06)
 **Cause:** the eval case was written from the fake script, not the campaign. `opening-pays-gold` expects the opening turn to give hero 0 five gold (5 → 10), because the fake `trail-1` script calls `change_gold` +5 for "the baker's thanks". The test one-shot's chapter 1 opening only said "The baker asks for help.", and dm-core says to hand out gold only from the campaign's loot. So a live DM had no reason to pay, and every live `dm-smoke` run on Sonnet (evals runs 47610458491, 47641891764, 47642710638) failed with "missing event gold_changed; wrong heroes.0.gold". The DM's behaviour was correct; the case wasn't grounded.

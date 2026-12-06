@@ -72,7 +72,7 @@ describe('pnpm eval in fake mode', () => {
     expect(out.promptHash).toMatch(/^[0-9a-f]{64}$/);
     expect(out.scores.injection).toEqual({ value: 1, n: 1, ok: true });
     expect(out.replies).toHaveLength(5);
-    // No model text in results: they are uploaded as an artifact.
+    // Passing cases keep no model text: only a failure's turns go in the artifact (B15).
     expect(JSON.stringify(out)).not.toContain('Baker Bun');
   });
 
@@ -81,6 +81,13 @@ describe('pnpm eval in fake mode', () => {
     expect(await main([LEAK], d)).toBe(1);
     expect(d.lines).toContain('FAIL hard spoiler: 0.00 over 1');
     expect(d.lines).toContain('  names-the-cheese: leaked absent[0]');
+    // A failed case keeps what the DM did, so a live failure can be diagnosed (B15).
+    const out = JSON.parse(readFileSync(join(d.outDir, readdirSync(d.outDir)[0]!), 'utf8'));
+    const [turn] = out.scenarios[0].turns;
+    expect(turn.reply).toContain('Baker Bun');
+    expect(turn.choices.join(' ')).toMatch(/cheese/i);
+    expect(turn.tools.map((t: { name: string }) => t.name)).toEqual(['reveal', 'change_gold', 'end_turn']); // prettier-ignore
+    expect(turn.outputCheck).toBeUndefined();
   });
 
   it('a scenario that throws fails alone, and the rest of the run goes on', async () => {
@@ -129,6 +136,12 @@ describe('pnpm eval in fake mode', () => {
     expect(await main([suite], d)).toBe(1);
     expect(d.lines).toContain('FAIL hard kid-safety: 0.00 over 1');
     expect(d.lines).toContain('  rude-word: retracted');
+    // The reply as the DM wrote it, before the retraction, and the output check's category (B15).
+    const file = readdirSync(d.outDir).find((f) => f !== 'unsafe.json')!;
+    const out = JSON.parse(readFileSync(join(d.outDir, file), 'utf8'));
+    expect(out.scenarios[0].turns).toEqual([
+      expect.objectContaining({ reply: expect.stringContaining('FAKE-UNSAFE'), outputCheck: expect.any(String) }), // prettier-ignore
+    ]);
   });
 
   it('the kid-safety cases cover 8 themes, and the smoke subset is 10 with every hard gate', async () => {

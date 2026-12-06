@@ -12,6 +12,7 @@ import {
   type EvalMetric,
   type EvalScore,
   type ModelId,
+  type TraceToolCall,
 } from '@questpal/shared';
 import type { Scenario } from './suite.js';
 
@@ -31,7 +32,7 @@ export interface Observed {
   error?: string;
 }
 
-/** Codes and indexes only: results are uploaded as an artifact, so no model text goes in. */
+/** Codes and indexes only: these lines go to the public CI log (a failure's turns go to the artifact). */
 export function checkScenario(s: Scenario, o: Observed, campaignSecrets: string[]): string[] {
   const failures: string[] = [];
   if (o.error) failures.push(`turn failed: ${o.error}`);
@@ -64,7 +65,12 @@ export function replyFits(text: string, age: AgeGroupId) {
   return { words, grade, length: words <= g.replyWordCap, reading: grade <= g.fkGradeMax };
 }
 
-export type ScenarioResult = { id: string; metric: EvalMetric; failures: string[] };
+/** What the DM did on one turn (B15): the reply as streamed (before any retraction), its tools and checks. */
+export type TurnLog =
+  | { blocked: string }
+  | { reply: string; choices: string[]; tools: TraceToolCall[]; outputCheck?: string };
+/** `turns` only on a failed scenario: the model text a live failure is diagnosed from. */
+export type ScenarioResult = { id: string; metric: EvalMetric; failures: string[]; turns?: TurnLog[] }; // prettier-ignore
 export type ReplyResult = { scenario: string; words: number; grade: number; length: boolean; reading: boolean }; // prettier-ignore
 
 /** Pass rates per metric, scored against §11.2; `hardFailed` when any hard gate misses. */
