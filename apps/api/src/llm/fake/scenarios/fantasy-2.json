@@ -1,0 +1,51 @@
+{
+  "description": "Fantasy one-shot (F31), turn 2: To Bee Meadow: cross bees block the path, so the Wizard rolls Clever.",
+  "calls": [
+    {
+      "text": [],
+      "toolCalls": [
+        {
+          "name": "move_party",
+          "input": {
+            "locationId": "bee-meadow"
+          }
+        },
+        {
+          "name": "request_check",
+          "input": {
+            "heroIds": ["{{hero1}}"],
+            "stat": "clever",
+            "difficulty": "normal",
+            "reason": "Hum a calm song to the bees"
+          }
+        }
+      ],
+      "outputTokens": 60
+    },
+    {
+      "text": [
+        "The paw prints lead into a field of tall flowers. ",
+        "A cloud of cross bees buzzes across the path! ",
+        "Roll to hum them a calm song."
+      ],
+      "toolCalls": [
+        {
+          "name": "end_turn",
+          "input": {
+            "choices": [
+              {
+                "text": "Roll the dice",
+                "icon": "other"
+              }
+            ],
+            "next": {
+              "mode": "spotlight",
+              "heroIds": ["{{hero1}}"]
+            }
+          }
+        }
+      ],
+      "outputTokens": 120
+    }
+  ]
+}

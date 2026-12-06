@@ -1,0 +1,65 @@
+{
+  "description": "Fantasy one-shot (F31), turn 4: The fight starts; Snik takes the honey cake and gives up, so Snak is left alone and runs off.",
+  "calls": [
+    {
+      "text": [],
+      "toolCalls": [
+        {
+          "name": "start_combat",
+          "input": {
+            "encounterId": "e-mill"
+          }
+        },
+        {
+          "name": "remove_item",
+          "input": {
+            "heroId": "{{hero0}}",
+            "itemId": "honey-cake"
+          }
+        },
+        {
+          "name": "trigger_mechanic",
+          "input": {
+            "monsterId": "snik-1"
+          }
+        },
+        {
+          "name": "end_combat",
+          "input": {
+            "outcome": "befriended"
+          }
+        }
+      ],
+      "outputTokens": 60
+    },
+    {
+      "text": [
+        "Snik grabs the honey cake and gobbles it up. ",
+        "He drops his pot hat and sits down, full and happy. ",
+        "Snak looks around, all alone, and runs off! A sad growl comes from inside."
+      ],
+      "toolCalls": [
+        {
+          "name": "end_turn",
+          "input": {
+            "choices": [
+              {
+                "text": "Look inside the mill",
+                "icon": "look"
+              },
+              {
+                "text": "Ask Snik about the honey",
+                "icon": "talk"
+              }
+            ],
+            "next": {
+              "mode": "party",
+              "heroIds": []
+            }
+          }
+        }
+      ],
+      "outputTokens": 120
+    }
+  ]
+}

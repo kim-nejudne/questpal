@@ -9,7 +9,8 @@
       "development": "./src/index.ts",
       "default": "./dist/index.js"
     },
-    "./fixtures/*": "./fixtures/*"
+    "./fixtures/*": "./fixtures/*",
+    "./content/*": "./content/*"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",

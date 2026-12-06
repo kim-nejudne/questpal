@@ -5,6 +5,7 @@ import { drizzle } from 'drizzle-orm/postgres-js';
 import { migrate } from 'drizzle-orm/postgres-js/migrator';
 import postgres from 'postgres';
 import type { Env } from '../config/env.js';
+import { seedLibraryContent } from '../play/seed.js';
 import * as schema from './schema.js';
 
 export type Db = PgDatabase<PgQueryResultHKT, typeof schema>;
@@ -34,9 +35,23 @@ export async function migrateLocked<D extends Db>(
 /**
  * Runs pending migrations over DATABASE_URL_UNPOOLED (one connection, so the advisory lock and the
  * migration share a session), then opens the pooled client. A pglite:// DATABASE_URL is one
- * in-process database for both (DECISIONS 24).
+ * in-process database for both (DECISIONS 24). Then seeds the hand-written library content
+ * (DECISIONS 109); a seed that fails closes the database and fails the start.
  */
 export async function openDatabase(
+  env: Pick<Env, 'DATABASE_URL' | 'DATABASE_URL_UNPOOLED' | 'PGLITE_FLAGS_ON'>,
+): Promise<Database> {
+  const database = await openMigrated(env);
+  try {
+    await seedLibraryContent(database.db);
+  } catch (err) {
+    await database.close();
+    throw err;
+  }
+  return database;
+}
+
+async function openMigrated(
   env: Pick<Env, 'DATABASE_URL' | 'DATABASE_URL_UNPOOLED' | 'PGLITE_FLAGS_ON'>,
 ): Promise<Database> {
   if (env.DATABASE_URL.startsWith('pglite://')) {

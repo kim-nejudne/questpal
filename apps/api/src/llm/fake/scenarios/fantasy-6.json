@@ -1,0 +1,43 @@
+{
+  "description": "Fantasy one-shot (F31), turn 6: Home along the stream: the fair begins and the one-shot ends.",
+  "calls": [
+    {
+      "text": [],
+      "toolCalls": [
+        {
+          "name": "move_party",
+          "input": {
+            "locationId": "oakhollow"
+          }
+        },
+        {
+          "name": "complete_chapter",
+          "input": {
+            "chapterId": "ch1"
+          }
+        }
+      ],
+      "outputTokens": 60
+    },
+    {
+      "text": [
+        "You carry the honey jars back to the fair, with Fuzz in tow. ",
+        "Fuzz's mom waits by the woods with a big bear hug. ",
+        "The Honey Fair begins, and everyone cheers. The end!"
+      ],
+      "toolCalls": [
+        {
+          "name": "end_turn",
+          "input": {
+            "choices": [],
+            "next": {
+              "mode": "party",
+              "heroIds": []
+            }
+          }
+        }
+      ],
+      "outputTokens": 120
+    }
+  ]
+}

@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { Campaign, validateCampaign } from '@questpal/shared';
 import { and, eq } from 'drizzle-orm';
 import type { Db } from '../db/database.js';
@@ -52,3 +53,17 @@ const TEST_ONESHOT = new URL(
 /** The scripted test one-shot (not for visitors) as a library campaign. */
 export const seedTestOneShot = (db: Db): Promise<string> =>
   seedLibraryCampaign(db, JSON.parse(readFileSync(TEST_ONESHOT, 'utf8')));
+
+const require = createRequire(import.meta.url);
+
+/**
+ * The hand-written library content every database gets at start-up (Postgres and PGlite alike):
+ * the fantasy demo one-shot (F31, DECISIONS 109). Idempotent, so every start runs it; a new `meta.version` adds a version.
+ */
+export const seedLibraryContent = (db: Db): Promise<string> =>
+  seedLibraryCampaign(
+    db,
+    JSON.parse(
+      readFileSync(require.resolve('@questpal/shared/content/oneshots/fantasy.json'), 'utf8'),
+    ),
+  );

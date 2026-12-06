@@ -1,0 +1,61 @@
+{
+  "description": "Fantasy one-shot (F31), turn 1: Opening: Pip's empty honey table, a honey cake, and sticky paw prints.",
+  "calls": [
+    {
+      "text": [],
+      "toolCalls": [
+        {
+          "name": "reveal",
+          "input": {
+            "kind": "npc",
+            "id": "pip"
+          }
+        },
+        {
+          "name": "give_item",
+          "input": {
+            "heroId": "{{hero0}}",
+            "itemId": "honey-cake"
+          }
+        },
+        {
+          "name": "reveal",
+          "input": {
+            "kind": "clue",
+            "id": "c-paws"
+          }
+        }
+      ],
+      "outputTokens": 60
+    },
+    {
+      "text": [
+        "The fair bell rings, but the honey table is empty! ",
+        "Pip runs up and gives you a honey cake for the trip. ",
+        "Sticky paw prints lead out of town. What do you do?"
+      ],
+      "toolCalls": [
+        {
+          "name": "end_turn",
+          "input": {
+            "choices": [
+              {
+                "text": "Follow the paw prints",
+                "icon": "run"
+              },
+              {
+                "text": "Ask Pip more",
+                "icon": "talk"
+              }
+            ],
+            "next": {
+              "mode": "party",
+              "heroIds": []
+            }
+          }
+        }
+      ],
+      "outputTokens": 120
+    }
+  ]
+}

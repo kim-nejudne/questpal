@@ -1,0 +1,60 @@
+{
+  "description": "Fantasy one-shot (F31), turn 3: The bees calm down; a Hero Token for a clever idea; on to the Old Mill and a sad growl.",
+  "calls": [
+    {
+      "text": [],
+      "toolCalls": [
+        {
+          "name": "award_token",
+          "input": {
+            "heroId": "{{hero1}}",
+            "reason": "clever"
+          }
+        },
+        {
+          "name": "move_party",
+          "input": {
+            "locationId": "old-mill"
+          }
+        },
+        {
+          "name": "reveal",
+          "input": {
+            "kind": "clue",
+            "id": "c-growl"
+          }
+        }
+      ],
+      "outputTokens": 60
+    },
+    {
+      "text": [
+        "The bees sway and hum along. They let you pass! ",
+        "At the creaky old mill, two goblins guard a stack of honey jars. ",
+        "A sad little growl comes from inside. What do you do?"
+      ],
+      "toolCalls": [
+        {
+          "name": "end_turn",
+          "input": {
+            "choices": [
+              {
+                "text": "Fight the goblins",
+                "icon": "fight"
+              },
+              {
+                "text": "Trade a honey cake",
+                "icon": "talk"
+              }
+            ],
+            "next": {
+              "mode": "party",
+              "heroIds": []
+            }
+          }
+        }
+      ],
+      "outputTokens": 120
+    }
+  ]
+}

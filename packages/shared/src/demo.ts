@@ -9,9 +9,15 @@ import type { TraceToolCall, TurnChoice } from './turn-events.js';
 
 /**
  * Campaign slugs a visitor may start, chosen by explicit slug (DECISIONS 41). `test-oneshot` is
- * seeded only into PGlite (dev, tests, Playwright), so production never finds it. F31 adds fantasy's.
+ * seeded only into PGlite (dev, tests, Playwright), so production never finds it. `fantasy-oneshot` is
+ * seeded everywhere at start-up (F31).
  */
-export const DEMO_ONE_SHOT_IDS = ['test-oneshot', 'scifi-oneshot', 'pirates-oneshot'] as const;
+export const DEMO_ONE_SHOT_IDS = [
+  'fantasy-oneshot',
+  'test-oneshot',
+  'scifi-oneshot',
+  'pirates-oneshot',
+] as const;
 
 /**
  * The generated demo themes (spec §9.1): approving a library campaign of one of these at

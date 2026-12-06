@@ -1,0 +1,368 @@
+{
+  "meta": {
+    "id": "fantasy-oneshot",
+    "version": 1,
+    "title": "The Honey Fair Muddle",
+    "themeId": "fantasy",
+    "ageRange": { "min": 7, "max": 11 },
+    "length": "one-shot",
+    "tone": "silly",
+    "partyBaseline": 2,
+    "source": "library",
+    "approval": null,
+    "rulesVariant": "core-v1",
+    "summary": {
+      "public": "It is Honey Fair day in Oakhollow, but all the honey is gone! Follow the sticky trail and save the fair."
+    }
+  },
+  "archetypes": [
+    {
+      "archetype": "protector",
+      "themedName": "Knight",
+      "public": { "description": "A brave knight in shiny armor who keeps friends safe." },
+      "stats": { "strong": 3, "quick": 1, "clever": 0 },
+      "hp": 12,
+      "defense": 13,
+      "moves": [
+        {
+          "id": "mighty-swing",
+          "name": "Mighty Swing",
+          "usage": "per-rest",
+          "effect": { "type": "extraDamageDice", "dice": 1 },
+          "public": { "description": "When you hit, roll two dice for harm, not one." }
+        },
+        {
+          "id": "shield-up",
+          "name": "Shield Up!",
+          "usage": "per-fight",
+          "effect": { "type": "autoMiss" },
+          "public": { "description": "One hit that would get you is a miss." }
+        }
+      ],
+      "startingGear": ["sword", "potion"],
+      "startingGold": 5
+    },
+    {
+      "archetype": "sharpshooter",
+      "themedName": "Ranger",
+      "public": { "description": "A sharp-eyed archer from the woods, with a pet fox." },
+      "stats": { "strong": 0, "quick": 3, "clever": 1 },
+      "hp": 10,
+      "defense": 13,
+      "moves": [
+        {
+          "id": "sharp-shot",
+          "name": "Sharp Shot",
+          "usage": "any",
+          "effect": { "type": "rangedAttack", "stat": "quick" },
+          "public": { "description": "Shoot your bow from far off. Use Quick." }
+        },
+        {
+          "id": "animal-friend",
+          "name": "Animal Friend",
+          "usage": "per-rest",
+          "effect": { "type": "petAssist", "options": ["advantage", "d6damage"] },
+          "public": { "description": "Your fox jumps in. It helps you, or it bites." }
+        }
+      ],
+      "startingGear": ["bow", "potion"],
+      "startingGold": 5
+    },
+    {
+      "archetype": "trickster",
+      "themedName": "Rogue",
+      "public": { "description": "A sneaky trickster who is great with locks." },
+      "stats": { "strong": 0, "quick": 2, "clever": 2 },
+      "hp": 9,
+      "defense": 12,
+      "moves": [
+        {
+          "id": "sneaky",
+          "name": "Sneaky",
+          "usage": "any",
+          "effect": { "type": "advantageOn", "on": "sneak" },
+          "public": {
+            "description": "Roll two dice and keep the best to hide, sneak or pick locks."
+          }
+        },
+        {
+          "id": "surprise-strike",
+          "name": "Surprise Strike",
+          "usage": "per-rest",
+          "effect": { "type": "extraDamageDice", "dice": 1, "when": "unseen" },
+          "public": { "description": "If the foe does not see you, add one more die." }
+        }
+      ],
+      "startingGear": ["lockpicks", "potion"],
+      "startingGold": 5
+    },
+    {
+      "archetype": "brain",
+      "themedName": "Wizard",
+      "public": { "description": "A smart spell caster with a glowing staff." },
+      "stats": { "strong": 0, "quick": 1, "clever": 3 },
+      "hp": 8,
+      "defense": 11,
+      "moves": [
+        {
+          "id": "magic-spark",
+          "name": "Magic Spark",
+          "usage": "any",
+          "effect": { "type": "rangedAttack", "stat": "clever", "dice": "d6" },
+          "public": { "description": "Shoot a spark from far off. Use Clever." }
+        },
+        {
+          "id": "fireball",
+          "name": "Fireball",
+          "usage": "per-rest",
+          "effect": { "type": "aoeDamage", "targets": 3, "dice": "d6" },
+          "public": { "description": "Hit up to three foes at once." }
+        },
+        {
+          "id": "little-magic",
+          "name": "Little Magic",
+          "usage": "any",
+          "effect": {
+            "type": "flavor",
+            "text": "Small tricks: make light, fix a broken thing, make sparkles"
+          },
+          "public": { "description": "Small tricks. Make light, fix a thing, or make sparkles." }
+        }
+      ],
+      "startingGear": ["staff", "potion"],
+      "startingGold": 5
+    }
+  ],
+  "world": {
+    "name": "Brightvale",
+    "public": { "description": "A sunny land of farms, woods and castles." },
+    "dmOnly": {
+      "bigSecret": "A lost, hungry bear cub named Fuzz took the honey. Snik and Snak the goblins found Fuzz and keep the honey at the old mill, hoping to sell it. Fuzz just wants a snack and the way home. Kindness ends this best."
+    }
+  },
+  "locations": [
+    {
+      "id": "oakhollow",
+      "name": "Oakhollow",
+      "chapterId": "ch1",
+      "connections": ["bee-meadow"],
+      "public": {
+        "description": "Your home town. Today the square is full of flags, stalls and a big empty honey table."
+      },
+      "dmOnly": {
+        "notes": "Pip runs the honey bun stall. Sticky paw prints lead out of town to the meadow."
+      }
+    },
+    {
+      "id": "bee-meadow",
+      "name": "Bee Meadow",
+      "chapterId": "ch1",
+      "connections": ["old-mill"],
+      "public": { "description": "A field of tall flowers. It hums with bees." },
+      "dmOnly": {
+        "notes": "The bees are cross: someone took their honey. A calm song or slow, soft steps get the heroes past. The trail goes on to the mill."
+      }
+    },
+    {
+      "id": "old-mill",
+      "name": "Old Mill",
+      "chapterId": "ch1",
+      "connections": ["oakhollow"],
+      "public": { "description": "A tall, creaky mill by a stream. Its wheel goes slosh, slosh." },
+      "dmOnly": {
+        "notes": "Snik and Snak guard the honey jars by the door. Fuzz hides inside with a sore, full tummy. A stream path leads straight home."
+      }
+    }
+  ],
+  "chapters": [
+    {
+      "id": "ch1",
+      "number": 1,
+      "title": "The Sticky Trail",
+      "public": { "goalHint": "Find the honey before the fair starts." },
+      "lootBudget": { "gold": 20, "itemIds": ["potion", "honey-cake", "lucky-coin"] },
+      "dmOnly": {
+        "goal": "Get the honey back to the fair, and help whoever took it.",
+        "opening": "The fair bell rings, but the honey table is empty. Pip runs up, upset: all the honey jars were gone at sunrise.",
+        "scenes": [
+          {
+            "id": "s-fair",
+            "kind": "social",
+            "description": "Pip tells the heroes about the missing honey and gives them a honey cake for the trip. Sticky paw prints lead away.",
+            "solutions": ["Talk to Pip", "Look at the honey table"],
+            "clueId": "c-paws"
+          },
+          {
+            "id": "s-bees",
+            "kind": "puzzle",
+            "description": "A cloud of cross bees blocks the path through the meadow.",
+            "solutions": ["Hum a calm song", "Tiptoe past", "Promise to bring their honey back"],
+            "check": { "stat": "clever", "difficulty": "normal" }
+          },
+          {
+            "id": "s-mill",
+            "kind": "fight",
+            "description": "Snik and Snak guard a stack of honey jars at the mill door.",
+            "solutions": ["Fight them", "Trick them", "Trade them a honey cake"],
+            "encounterId": "e-mill",
+            "clueId": "c-growl"
+          },
+          {
+            "id": "s-fuzz",
+            "kind": "social",
+            "description": "Inside, Fuzz the bear cub sits in a puddle of honey. Fuzz is lost and has a tummy ache.",
+            "solutions": ["Share a honey cake", "Sing a lullaby", "Offer to walk Fuzz home"],
+            "check": { "stat": "clever", "difficulty": "easy" }
+          }
+        ],
+        "chapterEnd": "The heroes bring the honey back to the fair, with Fuzz, and the fair begins. Fuzz's mother comes to the edge of the woods to fetch Fuzz. The town cheers. The story ends."
+      }
+    }
+  ],
+  "npcs": [
+    {
+      "id": "pip",
+      "name": "Pip",
+      "friendly": true,
+      "public": { "short": "A kid from the bread shop who makes honey buns." },
+      "dmOnly": {
+        "role": "Asks for help and gives the honey cake",
+        "personality": "Fast-talking and hopeful",
+        "voice": "Quick and squeaky",
+        "secrets": "Saw something furry by the bins at dawn."
+      }
+    },
+    {
+      "id": "fuzz",
+      "name": "Fuzz",
+      "friendly": true,
+      "public": { "short": "A small, round bear cub." },
+      "dmOnly": {
+        "role": "Took the honey",
+        "personality": "Shy, hungry, sorry",
+        "voice": "Soft little growls",
+        "secrets": "Lost its mother in the woods and followed the smell of honey."
+      }
+    }
+  ],
+  "monsters": [
+    {
+      "id": "goblin",
+      "name": "Snak",
+      "hp": 4,
+      "defense": 10,
+      "hit": 2,
+      "damage": 2,
+      "special": { "text": "Runs off when left alone", "mechanic": { "type": "fleeWhenLast" } },
+      "behavior": { "fleesAtHp": 1 },
+      "public": { "description": "A small green goblin with big ears and sticky hands." }
+    },
+    {
+      "id": "snik",
+      "name": "Snik",
+      "hp": 7,
+      "defense": 11,
+      "hit": 2,
+      "damage": 2,
+      "special": {
+        "text": "Gives up for a honey cake",
+        "mechanic": { "type": "pacifiedBy", "item": "honey cake" }
+      },
+      "behavior": { "surrendersAtHp": 2 },
+      "public": { "description": "The goblin boss, in a hat made of a pot." }
+    }
+  ],
+  "encounters": [
+    {
+      "id": "e-mill",
+      "chapterId": "ch1",
+      "monsters": [
+        { "monsterId": "snik", "count": 1 },
+        { "monsterId": "goblin", "count": 1 }
+      ],
+      "difficulty": "normal",
+      "alternativeSolutions": ["Trade a honey cake", "Trick them into a race"]
+    }
+  ],
+  "items": [
+    {
+      "id": "potion",
+      "name": "Healing potion",
+      "kind": "potion",
+      "price": 5,
+      "effect": { "type": "heal", "amount": "d6" },
+      "public": { "description": "Drink it to heal. It tastes like berries." },
+      "dmOnly": { "whereFound": "Shop; starting gear; the mill" }
+    },
+    {
+      "id": "honey-cake",
+      "name": "Honey cake",
+      "kind": "gear",
+      "price": 2,
+      "effect": { "type": "flavor", "text": "A treat that calms goblins and bears" },
+      "public": { "description": "A sweet, sticky cake." },
+      "dmOnly": { "whereFound": "Pip gives one; shop" }
+    },
+    {
+      "id": "lucky-coin",
+      "name": "Lucky Coin",
+      "kind": "magic",
+      "effect": { "type": "reroll", "per": "session" },
+      "public": { "description": "Roll one roll again, once each game." },
+      "dmOnly": { "whereFound": "Snik's pocket" }
+    },
+    {
+      "id": "sword",
+      "name": "Sword",
+      "kind": "weapon",
+      "effect": { "type": "flavor", "text": "Attack with Strong" },
+      "public": { "description": "A sword. Swing it with Strong." },
+      "dmOnly": { "whereFound": "Knight's gear" }
+    },
+    {
+      "id": "bow",
+      "name": "Bow",
+      "kind": "weapon",
+      "effect": { "type": "flavor", "text": "Attack from far off with Quick" },
+      "public": { "description": "A bow to shoot from far off." },
+      "dmOnly": { "whereFound": "Ranger's gear" }
+    },
+    {
+      "id": "lockpicks",
+      "name": "Lockpicks",
+      "kind": "gear",
+      "effect": { "type": "flavor", "text": "Pick locks" },
+      "public": { "description": "Thin tools to pick locks." },
+      "dmOnly": { "whereFound": "Rogue's gear" }
+    },
+    {
+      "id": "staff",
+      "name": "Staff",
+      "kind": "weapon",
+      "effect": { "type": "flavor", "text": "A glowing staff" },
+      "public": { "description": "A tall staff that glows." },
+      "dmOnly": { "whereFound": "Wizard's gear" }
+    }
+  ],
+  "shop": { "itemIds": ["potion", "honey-cake"] },
+  "clues": [
+    {
+      "id": "c-paws",
+      "chapterId": "ch1",
+      "public": { "text": "Sticky paw prints lead out of town." },
+      "dmOnly": { "meaning": "An animal took the honey, not only goblins." }
+    },
+    {
+      "id": "c-growl",
+      "chapterId": "ch1",
+      "public": { "text": "A sad little growl comes from inside the mill." },
+      "dmOnly": { "meaning": "Fuzz is inside, lost and sore." }
+    }
+  ],
+  "ending": {
+    "dmOnly": {
+      "ending": "The Honey Fair starts at last. Fuzz gets a seat of honor and a small jar to take home. The bees get a thank-you song.",
+      "sequelHooks": ["Why did Snik need gold so badly?", "What else is in the old mill?"]
+    }
+  }
+}

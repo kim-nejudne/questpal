@@ -1,0 +1,65 @@
+{
+  "description": "Fantasy one-shot (F31), turn 5: Inside the mill: Fuzz the bear cub; a kind Hero Token, Snik's Lucky Coin and gold for the honey.",
+  "calls": [
+    {
+      "text": [],
+      "toolCalls": [
+        {
+          "name": "reveal",
+          "input": {
+            "kind": "npc",
+            "id": "fuzz"
+          }
+        },
+        {
+          "name": "award_token",
+          "input": {
+            "heroId": "{{hero0}}",
+            "reason": "kind"
+          }
+        },
+        {
+          "name": "give_item",
+          "input": {
+            "heroId": "{{hero0}}",
+            "itemId": "lucky-coin"
+          }
+        },
+        {
+          "name": "change_gold",
+          "input": {
+            "heroId": "{{hero0}}",
+            "delta": 5,
+            "reason": "coins in the honey jars"
+          }
+        }
+      ],
+      "outputTokens": 60
+    },
+    {
+      "text": [
+        "Inside, a little bear cub sits in a puddle of honey. ",
+        "You pat Fuzz and share a song, and Fuzz stops crying. ",
+        "Snik hands over a Lucky Coin and some coins to say sorry. Time to go home?"
+      ],
+      "toolCalls": [
+        {
+          "name": "end_turn",
+          "input": {
+            "choices": [
+              {
+                "text": "Carry the honey home",
+                "icon": "run"
+              }
+            ],
+            "next": {
+              "mode": "party",
+              "heroIds": []
+            }
+          }
+        }
+      ],
+      "outputTokens": 120
+    }
+  ]
+}

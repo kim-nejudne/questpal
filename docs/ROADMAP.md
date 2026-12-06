@@ -76,14 +76,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F30 End card
 
-- [ ] F31 Fantasy demo one-shot
-  - Spec: 9. Public demo (9.1 Experience); 5. Campaign format (5.1 Principles)
-  - Depends: F08
-  - Done when:
-    - `packages/shared/content/oneshots/fantasy.json`: a Dragonfall Keep side story built to end in ~10–12 turns, ages 7–11, the fantasy archetype names, ≤3K tokens, passing `validate-campaign` with zero issues and the player-text reading level for 9–10
-    - It seeds as a library one-shot offered by `/demo`; a fake-LLM scenario plays it end to end
-    - Kim check: play it on the live site after the demo is switched on
-  - Tests: `fantasy-oneshot.test.ts` — validates, fits the size cap, plays to the end with the fake
+- [x] F31 Fantasy demo one-shot
 
 ## M6 — Demo protection (definition of done)
 

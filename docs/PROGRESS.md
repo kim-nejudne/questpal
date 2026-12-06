@@ -143,8 +143,32 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 - [ ] B05: after the autopilot's deploy run, open it in Actions · `droplet` and `vercel` are green and `restore` shows as skipped; `web build` logs `live production deployment: dpl_…`, `droplet` logs `live tag: <old sha>`, and `vercel`'s `deploy, promote, gate` logs `deployed https://…` then `healthy after N attempt(s)` (if it says `the domain serves …, not …`, `--skip-domain` with `--prebuilt` or `vercel promote` behaves differently on CLI 54: tell the next session)
 - [ ] B05: restore drill, once, when nobody is playing: on a throwaway commit to `main` make `pnpm smoke` fail (e.g. `exit 1` at the top of its script), push, then revert and push again · in the first run `vercel` is red at `smoke`, `restore` logs `client restored to dpl_…` and `healthy after N attempt(s)`, then `curl -s https://questpal.kimnejudne.dev/` serves the earlier client and `ssh deploy@<droplet> grep IMAGE_TAG /opt/questpal/.env` shows the earlier sha; the second run deploys normally (auto-assignment back on)
 - [ ] B08: from a checkout of this commit, `scp deploy/nginx/questpal.conf root@165.245.189.5:/etc/nginx/sites-available/questpal`; then `ssh root@165.245.189.5 'nginx -t && systemctl reload nginx'`; then `curl -s -D - -o /dev/null https://api.questpal.kimnejudne.dev/api/health` · `nginx -t` says the syntax is ok; the curl shows `server: nginx` with no version, `strict-transport-security: max-age=63072000` and `x-content-type-options: nosniff`; `curl -sI http://api.questpal.kimnejudne.dev/` shows `Server: nginx` with no version on the 301
+- [ ] F31: after the autopilot's deploy, `ssh deploy@165.245.189.5 'docker logs $(docker ps -qf name=api) 2>&1 | tail -20'`, then in Neon `select slug, status from campaigns;` · the API started (no `Start-up failed`, so the image carries `content/oneshots/fantasy.json`); `fantasy-oneshot | approved` is there
+- [ ] F31: switch the demo on at `/admin`, then on your phone play "The Honey Fair Muddle" at https://questpal.kimnejudne.dev/demo to the end, once as the Knight at 9–10 and once at 6–8 · the card and the four heroes (Knight, Ranger, Rogue, Wizard) show; the story reaches the fair's ending in about 10–12 turns; the bees, the goblins and Fuzz the bear cub feel kid-friendly; the 🔧 panel and the story never show Fuzz before the mill or any DM-only text (the goblins "hoping to sell" the honey, Fuzz's lost mother before the end)
 
 <!-- entries below, newest first -->
+
+## F31 — Fantasy demo one-shot (2026-12-06)
+**What changed:**
+- `packages/shared/content/oneshots/fantasy.json` (new): "The Honey Fair Muddle", a Dragonfall Keep side story for ages 7–11 (silly tone). The Honey Fair in Oakhollow has lost its honey: Pip hands over a honey cake, sticky paw prints lead to Bee Meadow (a Clever check to calm the bees), Snik and Snak guard the jars at the Old Mill (one fight, which a honey cake can end), and inside sits Fuzz, a lost bear cub. One chapter, three places in a loop, Knight / Ranger / Rogue / Wizard with the Binder's move names. It is about 2,300 of the 3,000 tokens. Exported as `@questpal/shared/content/*`.
+- `apps/api/src/play/seed.ts` `seedLibraryContent` and `apps/api/src/db/database.ts`: every start seeds it after the migrations, on Postgres and PGlite alike, as an approved library campaign. Runs are idempotent. A seed failure closes the database and fails the start (DECISIONS 109).
+- `packages/shared/src/demo.ts`: `fantasy-oneshot` leads `DEMO_ONE_SHOT_IDS`, so `/demo` offers it first.
+- `apps/api/src/llm/fake/scenarios/fantasy-1.json` … `fantasy-6.json`: a scripted run from the opening to the ending.
+- `scripts/playtest/demo-fantasy.ts` (new): `/demo` → the fantasy card → its heroes → Start → the play screen, at 390×844 and 360×640 @150%.
+
+**Tests:**
+- `apps/api/src/demo/fantasy-oneshot.test.ts`: validates with zero issues, at ages 7–11 and again at 9–10; fits the size cap; uses the fantasy archetype names; every encounter wins inside its target over 1,000 simulated fights (`balanceReport`); is a demo one-shot; `/demo` lists it and starts a session with no DM-only text; seeding twice gives one version; the fake DM plays it to `finished` (a device roll passes the bees' check, the honey cake pacifies Snik, Snak flees, the chapter completes at home) with no rejected tool call, and `rebuild` matches the live state.
+- `apps/api/src/db/migrate.test.ts`: opening the database twice leaves one `fantasy-oneshot` version.
+- Verify: format, lint, typecheck, tests (1180), build.
+- Playtests against `pnpm start`: `demo-fantasy`, `demo-start`, `demo-play`, `demo-end` and `a11y` pass. `pnpm dev`'s web server answered 500 in this session: Turbopack can't resolve `@questpal/shared`'s `.js` re-exports because the stray `~/package.json` and `~/pnpm-workspace.yaml` make Next pick `/home/kim` as its root. That is a machine problem, not this change.
+
+**Decisions:** DECISIONS 109 (seeding at start-up, where the one-shot shows, the story and the reading level).
+
+**New dependencies:** none
+
+**How to try it:**
+- `pnpm --filter @questpal/api exec vitest run src/demo/fantasy-oneshot.test.ts`
+- `pnpm build && pnpm start`, then `pnpm playtest demo-fantasy`, or open http://localhost:3000/demo and pick "The Honey Fair Muddle". Locally, the fake DM's turns are the generic demo scene.
 
 ## B09 — Seat POST routes check the body before the seat token (2026-12-06)
 **Cause:** the seat POST handlers looked up the seat inside the handler (`mySeat()`), but Nest runs the global body pipe before the handler, so a caller with no seat got 400 `invalid_body` with the body's field names instead of 401.
