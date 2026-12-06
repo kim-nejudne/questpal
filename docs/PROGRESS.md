@@ -139,8 +139,22 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 - [ ] F81: `scripts/autopilot.sh` line ~972 still says "F03 writes it from docs/deploy-kit/", which F81 deleted; reword or drop that log line when you next edit the script · cosmetic only
 - [ ] B02: push to `main` (or Actions → Deploy QuestPal → Run workflow with an empty `tag`) · `checks` and `web build` run side by side, then `droplet`, then `vercel`; `vercel`'s log shows the artifact download and `vercel deploy --prebuilt` with no build of its own, and https://questpal.kimnejudne.dev serves the new commit
 - [ ] B02: if a client build ever fails on `main` · that run's `droplet` and `vercel` jobs show as skipped and `IMAGE_TAG` on the droplet is unchanged
+- [ ] B04: after the autopilot's deploy run, open it in Actions · `web build`'s `check the packed build` step prints `… carries every file its functions refer to`, the `vercel` job is green, and `pnpm smoke https://questpal.kimnejudne.dev` passes `/demo is the theme pick` and `/lab`
 
 <!-- entries below, newest first -->
+
+## B04 — Vercel prebuilt deploy can't find apps/web/.next files (2026-12-06)
+**What changed:**
+- `scripts/vercel-output.ts` (new): `pack <tgz>` tars `.vercel/output` plus every file a function's `.vc-config.json` names in `filePathMap` outside it. Vercel CLI 54 references those files (`apps/web/.next/…`, `node_modules/.pnpm/…`) by path from the repo root instead of copying them, and `vercel deploy --prebuilt` uploads them from there, so the old tarball of `.vercel/output` alone failed in the `vercel` job with `File does not exist: "apps/web/.next/package.json"`. `check <tgz>` unpacks into a scratch directory and lists every named file it lacks and every output symlink that dangles or resolves outside it. Exits 1 on any.
+- `.github/workflows/deploy.yml`: `web build`'s `pack the build` uses `pack`, and a new `check the packed build` step runs `check` before the upload. `README.md` runbook updated.
+
+**Tests:** `scripts/vercel-output.test.ts` builds an output shaped like CLI 54's (a `filePathMap` naming `apps/web/.next/package.json` and a pnpm `node_modules` file, and a symlinked `.func`). The old packing (`tar -czf … .vercel/output`) fails the check with both files missing; `pack` passes; dangling and escaping symlinks are reported; a missing build throws. The CLI, run the way the workflow runs it on a fixture, exits 1 on the old tarball and 0 on the new one. actionlint 1.7.12 with CI's `-ignore 'SC2029:'` passes. Verify: format, lint, typecheck, tests (1171), build. Deploy-verified (the `vercel` job green, smoke on `/demo` and `/lab`) waits on the autopilot's deploy run (Kim check); no real `vercel build` ran in this session.
+
+**Decisions:** DECISIONS 107.
+
+**New dependencies:** none
+
+**How to try it:** `pnpm exec vitest run scripts/vercel-output.test.ts`; after a real `vercel build`, `pnpm exec tsx scripts/vercel-output.ts pack /tmp/o.tgz && pnpm exec tsx scripts/vercel-output.ts check /tmp/o.tgz`.
 
 ## B03 — Family heading locator also matches "Delete your family" (2026-12-06)
 **What changed:**

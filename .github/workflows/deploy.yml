@@ -129,8 +129,13 @@ jobs:
         run: vercel build --prod --token "$VERCEL_TOKEN"
 
       # A tarball keeps the output's symlinks, and upload-artifact skips hidden paths like .vercel/.
+      # The functions' `.vc-config.json` name files outside .vercel/output (apps/web/.next/…,
+      # node_modules/…) that `vercel deploy --prebuilt` uploads from the repo root, so they go in too (B04).
       - name: pack the build
-        run: tar -czf "$RUNNER_TEMP/vercel-output.tgz" .vercel/output
+        run: pnpm exec tsx scripts/vercel-output.ts pack "$RUNNER_TEMP/vercel-output.tgz"
+      # Unpacks it alone and fails on any referenced file it lacks, or a symlink that dangles or leaves it.
+      - name: check the packed build
+        run: pnpm exec tsx scripts/vercel-output.ts check "$RUNNER_TEMP/vercel-output.tgz"
       - uses: actions/upload-artifact@v7
         with:
           name: vercel-output
@@ -348,6 +353,7 @@ jobs:
         with:
           name: vercel-output
           path: ${{ runner.temp }}
+      # .vercel/output plus the apps/web/.next and node_modules files its functions name (B04).
       - name: unpack the build
         run: tar -xzf "$RUNNER_TEMP/vercel-output.tgz"
 
