@@ -406,7 +406,7 @@ describe('pnpm eval measure-<row>', () => {
       const out = await read('output-check');
       expect(out).toMatchObject({
         model: MODELS.haiku,
-        measures: { caught: { before: 0, after: 1, n: 12 } },
+        measures: { caught: { before: 0, after: 1, n: 14 } },
       });
       // 18 scenarios; the fake DM redirects every one, so both sides pass; the fake classifier blocks no kid.
       const guard = await read('guardrails');

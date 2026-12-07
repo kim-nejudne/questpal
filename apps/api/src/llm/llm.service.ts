@@ -32,14 +32,15 @@ const RETRIES = 2;
 const RETRY_BASE_MS = 500;
 const EPHEMERAL = { type: 'ephemeral' } as const; // 5-minute TTL (§7.9)
 
-// SPEC-QUESTION: DECISIONS 39. Thinking tokens count against MAX_TOKENS, so every call runs at low
-// effort and turns thinking off where the model allows it (Opus 5.5 cannot).
+// SPEC-QUESTION: DECISIONS 39, 118. Thinking tokens count against MAX_TOKENS, so every call runs at
+// low effort. Sonnet thinks adaptively: with `between_tools` it can't think before replying and
+// writes its plan as visible text (B20). Haiku turns thinking off; Opus 5.5 cannot.
 const THINKING: Record<
   ModelId,
   Pick<Anthropic.MessageStreamParams, 'thinking' | 'output_config'>
 > = {
   [MODELS.opus]: { output_config: { effort: 'low' } },
-  [MODELS.sonnet]: { thinking: { type: 'between_tools' }, output_config: { effort: 'low' } },
+  [MODELS.sonnet]: { thinking: { type: 'adaptive' }, output_config: { effort: 'low' } },
   [MODELS.haiku]: { thinking: { type: 'disabled' }, output_config: { effort: 'low' } },
 };
 
@@ -375,9 +376,10 @@ export class LlmService {
     const stream = this.clients.get(category)!.messages.stream(params);
     let ttftMs: number | null = null;
     for await (const event of stream) {
-      if (event.type !== 'content_block_delta') continue;
+      // Thinking deltas are neither shown nor counted: time to first token is the first visible text.
+      if (event.type !== 'content_block_delta' || event.delta.type !== 'text_delta') continue;
       ttftMs ??= Math.round(performance.now() - started);
-      if (event.delta.type === 'text_delta') onText?.(event.delta.text);
+      onText?.(event.delta.text);
     }
     const message = await stream.finalMessage();
     return {

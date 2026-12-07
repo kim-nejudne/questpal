@@ -28,7 +28,7 @@ import {
 const sdk = vi.hoisted(() => ({
   clients: [] as { apiKey: string; maxRetries: number }[],
   requests: [] as unknown[],
-  nextReply: null as null | { chunks: string[]; message: unknown },
+  nextReply: null as null | { chunks: string[]; message: unknown; thinking?: string[] },
   /** Thrown by the next stream() calls, one per call, before the reply. */
   failures: [] as Error[],
 }));
@@ -47,6 +47,12 @@ vi.mock('@anthropic-ai/sdk', async (importOriginal) => {
             const reply = sdk.nextReply!;
             return {
               async *[Symbol.asyncIterator]() {
+                for (const thinking of reply.thinking ?? [])
+                  yield {
+                    type: 'content_block_delta',
+                    index: 0,
+                    delta: { type: 'thinking_delta', thinking },
+                  };
                 for (const text of reply.chunks)
                   yield {
                     type: 'content_block_delta',
@@ -294,6 +300,28 @@ describe('live mode (SDK mocked)', () => {
     expect(await ledger()).toHaveLength(0);
   });
 
+  it("keeps Sonnet's thinking out of the reply text and the stream, and in the content sent back (B20)", async () => {
+    const reply = message({});
+    const thinkingBlock = {
+      type: 'thinking',
+      thinking: 'The opening pays gold.',
+      signature: 'sig',
+    };
+    reply.content.unshift(thinkingBlock as never);
+    sdk.nextReply = {
+      thinking: ['The opening pays gold.'],
+      chunks: ['Hello ', 'heroes.'],
+      message: reply,
+    };
+    const llm = service({ mode: 'live', keys: { demo: 'test-anthropic-key-demo' } });
+    const chunks: string[] = [];
+    const result = await llm.call(demoDm({ onText: (c) => chunks.push(c) }));
+
+    expect(result).toMatchObject({ ok: true, text: 'Hello heroes.' });
+    expect(chunks).toEqual(['Hello ', 'heroes.']);
+    expect(result.ok && result.content[0]).toEqual(thinkingBlock);
+  });
+
   it('streams with cache_control on the system breakpoints and the cached message, max_tokens 600', async () => {
     sdk.nextReply = { chunks: ['Hello ', 'heroes.'], message: message({}) };
     const llm = service({ mode: 'live', keys: { demo: 'test-anthropic-key-demo' } });
@@ -407,6 +435,17 @@ describe('live mode (SDK mocked)', () => {
     }
     expect(sdk.requests).toHaveLength(33); // 1 + 2 retries each time
     expect(alerts.sent.filter((a) => /demo_enabled off/.test(a.title))).toHaveLength(1);
+  });
+});
+
+describe('thinking', () => {
+  it('lets Sonnet think before it replies, at low effort (B20)', () => {
+    // `between_tools` has no thinking before the reply, so Sonnet wrote its plan as story text.
+    expect(buildParams(demoDm(), MODELS.sonnet)).toMatchObject({
+      thinking: { type: 'adaptive' },
+      output_config: { effort: 'low' },
+    });
+    expect(buildParams(demoDm(), MODELS.haiku).thinking).toEqual({ type: 'disabled' });
   });
 });
 
