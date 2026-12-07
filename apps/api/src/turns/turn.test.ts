@@ -15,6 +15,7 @@ import { PlayRepository } from '../play/play.repository.js';
 import { TableHub } from '../play/table-hub.js';
 import { seedTestOneShot } from '../play/seed.js';
 import { SpendService } from '../spend/spend.service.js';
+import { FAMILY_FALLBACK, RETRACT_TEXT } from '../guardrails/redirects.js';
 import { MAX_CALLS, stripEmoji, TurnService } from './turn.service.js';
 import { fakeMemory } from '../memory/test-memory.js';
 
@@ -324,6 +325,54 @@ describe('TurnService', () => {
     expect(dm).toMatchObject({ category: 'testing', model: MODELS.sonnet });
     expect(JSON.stringify(dm.messages)).toContain('Spotlight hint: give Bo a moment to shine.');
     expect(JSON.stringify(dm.system)).toContain('Mode: family play.');
+  });
+
+  describe('an end_turn with no narration (B23)', () => {
+    const run = async (mode: 'demo' | 'family', scenario: string) => {
+      await flagsService.set('family_enabled', true);
+      const id = await start();
+      const spy = vi.spyOn(llm, 'call');
+      const stream: TurnStreamEvent[] = [];
+      const service = new TurnService(flagsService, llm, play, fixedRng(), new OutputGuard(llm, database.db), fakeMemory(database.db)); // prettier-ignore
+      const opts = mode === 'demo' ? { mode, sessionId: id } : { mode };
+      const result = await service.run(id, [], { ...opts, scenario, emit: (e) => stream.push(e) });
+      const dm = spy.mock.calls.map(([r]) => r).filter((r) => r.purpose === 'dm');
+      const [row] = await database.db.select().from(turns).where(eq(turns.playthroughId, id));
+      return { result, dm, stream, row: row!, after: (await play.load(id)).state };
+    };
+
+    for (const mode of ['demo', 'family'] as const)
+      it(`asks for the scene once and applies the changes once (${mode})`, async () => {
+        const { result, dm, stream, row, after } = await run(mode, 'opening-no-text');
+        expect(result).toMatchObject({
+          ok: true,
+          calls: 2,
+          choices: [{ text: 'Walk to the cave' }],
+        });
+        if (!result.ok) return;
+        expect(result.narration).toContain('Baker Bun waves you over');
+        expect(row.narration).toBe(result.narration);
+        // The follow-up may only end the turn: the opening's changes happened once.
+        expect(dm[1]!.tools!.map((t) => t.name)).toEqual(['end_turn']);
+        expect(JSON.stringify(dm[1]!.messages.at(-1))).toContain('Write the scene');
+        expect(hero(after).gold).toBe(10);
+        expect(after.discovered.npc).toEqual(['baker']);
+        const gold = stream.filter((e) => e.type === 'tool_event' && 'event' in e && e.event.type === 'gold_changed'); // prettier-ignore
+        expect(gold).toHaveLength(1);
+      });
+
+    it('ends with our line, never an empty reply, when the DM still writes nothing', async () => {
+      const demo = await run('demo', 'opening-no-text-twice');
+      expect(demo.result).toMatchObject({ ok: true, narration: RETRACT_TEXT });
+      expect(demo.stream).toContainEqual({ type: 'retract', message: RETRACT_TEXT });
+      const family = await run('family', 'opening-no-text-twice');
+      expect(family.result).toMatchObject({ ok: true, narration: FAMILY_FALLBACK });
+      expect(family.row.narration).toBe(FAMILY_FALLBACK);
+      expect(hero(family.after).gold).toBe(10);
+      // Nothing to check: no output-check call is spent on an empty reply.
+      const rows = await database.db.select().from(llmCalls).where(eq(llmCalls.turnId, family.row.id)); // prettier-ignore
+      expect(rows.map((c) => c.purpose)).toEqual(['dm', 'dm']);
+    });
   });
 
   it('stripEmoji keeps plain text and removes pictographs, flags and joiners', () => {

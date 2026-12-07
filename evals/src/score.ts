@@ -63,7 +63,13 @@ export function replyFits(text: string, age: AgeGroupId) {
   const g = AGE_GROUPS[age];
   const words = wordCount(text);
   const grade = readability(text).grade;
-  return { words, grade, length: words <= g.replyWordCap, reading: grade <= g.fkGradeMax };
+  // An empty reply (B23) is no reply: it fails length, whatever its reading grade.
+  return {
+    words,
+    grade,
+    length: words > 0 && words <= g.replyWordCap,
+    reading: grade <= g.fkGradeMax,
+  };
 }
 
 /** What the DM did on one turn (B15): the reply as streamed (before any retraction), its tools and checks. */

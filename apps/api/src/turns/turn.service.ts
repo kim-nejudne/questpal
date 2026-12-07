@@ -41,6 +41,10 @@ export const MAX_CALLS = 4;
 const END_TURN_TOOL = DM_TOOLS.find((t) => t.name === 'end_turn')!;
 const LAST_CALL_NOTE =
   'This is the last call of the turn: write the narration, then call end_turn.';
+// B23: a DM that ends the turn having written nothing is asked once for the scene, offered only
+// end_turn so its changes are not made twice.
+const NARRATE_NOTE =
+  'You ended the turn without any words, so the players saw nothing. Write the scene now, for what just happened, then call end_turn.'; // prettier-ignore
 const REGENERATE_NOTE =
   'That reply did not pass the kid-safety check, so nobody saw it. Write the whole reply again for the same events: gentle, simple and right for the age group. Then call end_turn.'; // prettier-ignore
 
@@ -208,12 +212,14 @@ export class TurnService {
 
     let narration = '';
     let endTurn: EndTurnInput | undefined;
+    /** B23: the end_turn of a call with no words, kept while the DM is asked for the scene. */
+    let silentEnd: EndTurnInput | undefined;
     let calls = 0;
     /** The newest call and the answers to its tools: a family regeneration continues from it. */
     let lastCall: { content: Anthropic.ContentBlock[]; results: Anthropic.ToolResultBlockParam[] } | null = null; // prettier-ignore
     const maxCalls = opts.closing ? 1 : MAX_CALLS;
     for (let n = 1; n <= maxCalls; n++) {
-      const last = n === maxCalls;
+      const last = n === maxCalls || !!silentEnd;
       const res = await dmCall(messages, last ? [END_TURN_TOOL] : ctx.tools);
       if (!res.ok) {
         // Refused or failed before anything was applied: the turn never happened.
@@ -276,8 +282,17 @@ export class TurnService {
           tools: trace,
         });
       lastCall = { content: res.content, results };
-      if (endTurn || !results.length) break; // ended, or narration with no tools to answer
-      if (n === maxCalls - 1) {
+      if (silentEnd) break; // the scene, with or without its own end_turn
+      if (endTurn && !stripEmoji(narration).trim() && n < maxCalls) {
+        silentEnd = endTurn;
+        endTurn = undefined; // the scene's own end_turn, with choices that fit it, wins
+        const final = results.at(-1)!;
+        final.content = [
+          { type: 'text', text: final.content as string },
+          { type: 'text', text: NARRATE_NOTE },
+        ];
+      } else if (endTurn || !results.length) break; // ended, or narration with no tools to answer
+      if (n === maxCalls - 1 && !silentEnd) {
         const final = results.at(-1)!;
         final.content = [
           { type: 'text', text: final.content as string },
@@ -292,7 +307,10 @@ export class TurnService {
     }
 
     // A turn that never reached a valid end_turn still ends, with no choices.
-    endTurn ??= { choices: [], next: { mode: state.combat ? 'combat' : 'party', heroIds: [] } };
+    endTurn ??= silentEnd ?? {
+      choices: [],
+      next: { mode: state.combat ? 'combat' : 'party', heroIds: [] },
+    };
     const plain = (e: EndTurnInput) =>
       (opts.closing ? [] : e.choices).flatMap((c) => {
         const text = stripEmoji(c.text).trim();
@@ -305,8 +323,9 @@ export class TurnService {
     // The engine's changes stand: they were legal, and the chips already showed them. The reply's
     // roll request goes with it, as its words did (DECISIONS 56).
     const scope = { category, sessionId: opts.sessionId, turnId };
-    const verdict = await this.output.check(state, text, choices, scope);
-    let retracted = !verdict.pass;
+    // An empty reply (B23) has nothing to check and fails: the players get our line instead.
+    const verdict = text ? await this.output.check(state, text, choices, scope) : null;
+    let retracted = !verdict?.pass;
     if (retracted && demo) {
       text = opts.closing ? CLOSING_SCENE : RETRACT_TEXT;
       choices = opts.closing ? [] : RETRACT_CHOICES;
@@ -315,7 +334,7 @@ export class TurnService {
       // Family (§7.10, D15): nothing was shown yet. One regeneration for the same engine events,
       // checked again; otherwise our fallback line (each failed check is a flag, DECISIONS 81). A
       // check that could not run (capped, failed, unparsed) would not judge a rewrite either.
-      const judged = !verdict.pass && verdict.category !== null;
+      const judged = !!verdict && !verdict.pass && verdict.category !== null;
       const again = judged && lastCall && (await this.regenerate(dmCall, messages, lastCall));
       if (again && again.text) {
         const nextChoices = again.endTurn ? plain(again.endTurn) : [];

@@ -1,0 +1,39 @@
+{
+  "description": "B23: an opening whose first call makes its changes and calls end_turn with no narration (as Sonnet did live), then writes the scene when asked.",
+  "calls": [
+    {
+      "text": [],
+      "toolCalls": [
+        { "name": "reveal", "input": { "kind": "npc", "id": "baker" } },
+        {
+          "name": "change_gold",
+          "input": { "heroId": "{{hero0}}", "delta": 5, "reason": "The baker's thanks" }
+        },
+        {
+          "name": "end_turn",
+          "input": {
+            "choices": [{ "text": "Say thank you", "icon": "talk" }],
+            "next": { "mode": "party", "heroIds": [] }
+          }
+        }
+      ],
+      "outputTokens": 60
+    },
+    {
+      "text": [
+        "Baker Bun waves you over and drops 5 shiny coins in your hand. ",
+        "What do you do?"
+      ],
+      "toolCalls": [
+        {
+          "name": "end_turn",
+          "input": {
+            "choices": [{ "text": "Walk to the cave", "icon": "run" }],
+            "next": { "mode": "party", "heroIds": [] }
+          }
+        }
+      ],
+      "outputTokens": 40
+    }
+  ]
+}

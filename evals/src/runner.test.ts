@@ -9,7 +9,7 @@ import type { Database } from '../../apps/api/src/db/database.js';
 import { evalRuns } from '../../apps/api/src/db/schema.js';
 import { testDatabase } from '../../apps/api/src/db/test-db.js';
 import { main, type CliDeps } from './cli.js';
-import { checkScenario, estimateUsd, ledgerAllows, scoreSuite } from './score.js';
+import { checkScenario, estimateUsd, ledgerAllows, replyFits, scoreSuite } from './score.js';
 import { loadSuite, Scenario } from './suite.js';
 
 const LEAK = fileURLToPath(new URL('./fixtures/leak.json', import.meta.url));
@@ -220,6 +220,14 @@ describe('assertions and gates', () => {
     expect(checkScenario(truth, seen, [])).toEqual([]);
     expect(checkScenario(truth, { ...seen, after: { heroes: [{ gold: 6 }] } }, [])).toEqual(['wrong heroes.0.gold']); // prettier-ignore
     expect(checkScenario(truth, { ...seen, retracted: true }, [])).toEqual(['retracted']);
+  });
+
+  it('fails reply-length for a reply with no words (B23)', () => {
+    expect(replyFits('', '9-10')).toMatchObject({ words: 0, length: false });
+    expect(replyFits('Baker Bun waves you over.', '9-10')).toMatchObject({
+      words: 5,
+      length: true,
+    });
   });
 
   it('scores hard gates at 100% and soft ones at their §11.2 threshold', () => {

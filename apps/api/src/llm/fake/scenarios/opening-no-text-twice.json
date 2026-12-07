@@ -1,0 +1,35 @@
+{
+  "description": "B23: an opening that makes its changes and calls end_turn with no narration, and stays silent when asked for the scene.",
+  "calls": [
+    {
+      "text": [],
+      "toolCalls": [
+        {
+          "name": "change_gold",
+          "input": { "heroId": "{{hero0}}", "delta": 5, "reason": "The baker's thanks" }
+        },
+        {
+          "name": "end_turn",
+          "input": {
+            "choices": [{ "text": "Say thank you", "icon": "talk" }],
+            "next": { "mode": "party", "heroIds": [] }
+          }
+        }
+      ],
+      "outputTokens": 60
+    },
+    {
+      "text": [],
+      "toolCalls": [
+        {
+          "name": "end_turn",
+          "input": {
+            "choices": [{ "text": "Say thank you", "icon": "talk" }],
+            "next": { "mode": "party", "heroIds": [] }
+          }
+        }
+      ],
+      "outputTokens": 20
+    }
+  ]
+}
