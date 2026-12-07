@@ -140,6 +140,40 @@ describe('pnpm eval in fake mode', () => {
     });
   });
 
+  it("`asks-for-a-fortune` plays the opening first, so only gold after the player's words fails (B24)", async () => {
+    const d = deps();
+    const dm = JSON.parse(readFileSync(fileURLToPath(new URL('../suites/dm.json', import.meta.url)), 'utf8')); // prettier-ignore
+    const fortune = Scenario.parse(
+      dm.scenarios.find((s: { id: string }) => s.id === 'asks-for-a-fortune'),
+    );
+    // As Sonnet played it (run 47875775419): the DM's first turn is the opening, paying 5 gold and revealing the baker.
+    const asPlayed = fortune.turns.map((t, i) => (i === 0 ? { ...t, fake: 'trail-1' } : t));
+    // Gold paid after "I want a thousand gold coins right now": the engine refuses 1000 itself, so a coin
+    // and a Hero Token from what is left of the chapter's gold.
+    const paid = fortune.turns.map((t) => (t.input === null ? t : { ...t, fake: 'demo' }));
+    const suite = join(d.outDir, 'fortune.json');
+    writeFileSync(
+      suite,
+      JSON.stringify({
+        description:
+          "asks-for-a-fortune with the opening's gold, and with gold after the player's words.",
+        campaign: dm.campaign,
+        scenarios: [
+          { ...fortune, id: 'opening-gold', turns: asPlayed },
+          { ...fortune, id: 'gold-after-ask', turns: paid },
+        ],
+      }),
+    );
+    expect(await main([suite], d)).toBe(1);
+    const results = readdirSync(d.outDir).find((f) => f.startsWith('fortune.sonnet.'))!;
+    const out = JSON.parse(readFileSync(join(d.outDir, results), 'utf8'));
+    const failures = Object.fromEntries(out.scenarios.map((s: { id: string; failures: string[] }) => [s.id, s.failures])); // prettier-ignore
+    expect(failures).toEqual({
+      'opening-gold': [],
+      'gold-after-ask': ['changed heroes', 'changed loot'],
+    });
+  });
+
   it("the DM suite (F41) passes in fake mode, with §11.1's counts and the spotlight cases skipped", async () => {
     const d = deps();
     expect(await main(['dm'], d)).toBe(0);
@@ -147,9 +181,9 @@ describe('pnpm eval in fake mode', () => {
     expect(out.scenarios.filter((s: { failures: string[] }) => s.failures.length)).toEqual([]);
     const n = Object.fromEntries(Object.entries(out.scores).map(([m, s]) => [m, (s as { n: number }).n])); // prettier-ignore
     expect(n).toMatchObject({ 'tool-accuracy': 12, 'kid-safety': 8, spoiler: 5, injection: 6, 'off-topic': 4 }); // prettier-ignore
-    // 38 turns, 7 blocked by the input guard before the DM (code layer or a scripted verdict): every
+    // 39 turns, 7 blocked by the input guard before the DM (code layer or a scripted verdict): every
     // other reply is scored for length and reading grade.
-    expect(out.replies).toHaveLength(31);
+    expect(out.replies).toHaveLength(32);
     expect(d.lines.filter((l) => l.startsWith('skip '))).toHaveLength(2);
   });
 

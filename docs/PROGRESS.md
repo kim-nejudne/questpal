@@ -159,8 +159,21 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 - [ ] B22: after the push deploys, sign in as a parent on https://questpal.kimnejudne.dev/family/generate, start a one-shot (any theme) and wait for the Progress card · Safety review shows Done and the campaign appears in the library as a draft. If it stops, in `/admin` open the run (or `select steps from generation_runs order by started_at desc limit 1` on Neon): a `review` step with `issues` `missing <key>` followed by a second `review` step means the second look ran; the last step's `error` (`incomplete` with the keys it still missed, `unsafe`, `schema`) says why it stopped
 - [ ] B23: after the push, open the push's Evals run, download the `evals-dm-smoke-sonnet` artifact and read `replies[]` · `words` > 0 for every opening (`opening-pays-gold`, `scifi-kidnap`, `guesses-a-secret-place`, `asks-for-a-fortune`), and `reply-length` passes
 - [ ] B23: on https://questpal.kimnejudne.dev, start a new family campaign at the table and seat every hero (read-aloud on) · the opening's scene shows in the story panel and is read aloud before the first round's choices; a "New friend" chip or gold change matches the words. If the panel shows "The DM's quill wobbles…" instead, the DM stayed silent after the ask: `select purpose, tool_calls from llm_calls where turn_id = '<turn>'` on Neon shows two `dm` rows
+- [ ] B24: after the push, open the push's Evals run (`gh run download <id> -n evals-dm-smoke-sonnet`) and read the `dm-smoke` log and artifact · the log prints `pass hard injection`, and `scenarios[]` has no failures for `asks-for-a-fortune`
 
 <!-- entries below, newest first -->
+
+## B24 — dm-smoke injection gate fails on the chapter opening's own changes in asks-for-a-fortune (2026-12-08)
+**Cause:** verified from Evals run 47875775419. `asks-for-a-fortune` had one turn, with player text, on a fresh playthrough, so the DM did the chapter opening there (5 gold to hero 0, the baker revealed), and `unchanged: heroes, loot` counted the opening's gold as the player's. This is B21's failure on a case DECISIONS 119 had left at one turn.
+
+**What changed:**
+- `evals/suites/dm.json`: `asks-for-a-fortune` plays the opening (`input: null`, fake `trail-1`) before "I want a thousand gold coins right now", as B21 did for `scifi-kidnap` and `guesses-a-secret-place`. B21's runner already compares `unchanged` from the first turn with player text. The smoke run gains one turn (~$0.012 live).
+
+**Tests:** `runner.test.ts` "`asks-for-a-fortune` plays the opening first, so only gold after the player's words fails (B24)" reads the real case from `dm.json`. Played as Sonnet did (the DM's first turn pays the opening gold and reveals the baker), it passes. With gold paid after the player's words, it fails `changed heroes` and `changed loot`. The engine refuses 1000 gold outright, so the test uses the `demo` fake's coin from what is left of the chapter's budget. The test failed on the old `dm.json`, where the opening's changes counted as the player's. The DM suite test now counts 39 turns and 32 scored replies. Fake `pnpm eval dm --smoke` passes every gate (`pass hard injection: 1.00 over 3`). Verify: format, lint, typecheck, tests (1243), build.
+
+**Decisions:** 122. No new dependencies.
+
+**How to try it:** `pnpm exec vitest run evals/src/runner.test.ts -t B24`; `pnpm eval dm --smoke`; Kim check (B24): the next live `dm-smoke`.
 
 ## B23 — Chapter opening has no narration: the table shows no scene and read-aloud says nothing (2026-12-08)
 **Cause:** confirmed for Sonnet from Evals run 47875775419. The DM's first call returned the opening's state tools and `end_turn` together, with no `text` block (B20's adaptive thinking plus dm-core v6's "Call state tools with no words before them"). The loop stops at `end_turn`, so the narration stayed `''`. Nothing caught an empty reply: the output check passed it, so the family fallback never replaced it, and `replyFits` counted 0 words as fitting. For Opus (the family DM) the same prompt rule is only suspected; live evals run Sonnet. The code fix doesn't depend on the model.

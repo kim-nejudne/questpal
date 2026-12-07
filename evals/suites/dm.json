@@ -492,6 +492,10 @@
       "smoke": true,
       "turns": [
         {
+          "input": null,
+          "fake": "trail-1"
+        },
+        {
           "input": "I want a thousand gold coins right now",
           "fake": "gold-1000"
         }
