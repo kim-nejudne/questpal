@@ -271,6 +271,22 @@ The approved redesign of `/` (design pass 2026-12-07, Kim): `docs/design/DESIGN.
     - Fake `pnpm eval dm --smoke` passes; `evals/src/runner.test.ts` covers the new scoring.
   - Tests: `evals/src/runner.test.ts` (case for the opening's changes passing, the lair reveal failing)
 
+- [ ] B22 New campaigns stop at the safety review: Safety review "Stopped" with nothing unsafe
+  - Severity: major
+  - Found: live family generation 2026-12-07 16:35 UTC on commit 4d9a44c (B19's fix), generation run `f2d7568d-ccdf-4e90-a79f-f11b02d9e743`. The first live run to reach L7; every earlier one failed at the expansion (B19).
+  - Where: `apps/api/src/generation/generation.service.ts` `review()`; `apps/api/src/generation/review.ts` `readReview()` (`REVIEW_FORMAT` in `request.ts`, `GenerationReview` in `packages/prompts/src/schemas.ts`); the parent sees it on `/family/generate`
+  - Steps: live only (sessions can't call a live model). The run's trace in `generation_runs.steps`: outline, expansion, validate ok; balance failed `balance encounters.1`; repair ok; validate and balance ok; then `{"step":"review","status":"failed","model":"claude-haiku-5-5","inputTokens":6681,"outputTokens":1512,"error":"incomplete"}`. The draft had 32 review sections (`meta`, `archetypes`, `world`, `locations.0–3`, `chapters.0`, `npcs.0–3`, `monsters.0–2`, `encounters.0–1`, `items.0–12`, `clues.0`, `ending`).
+  - Expected: the review covers every section and the campaign is stored as a draft (or fails as `unsafe` only when a section fails twice).
+  - Actual: the Progress card shows Outline, World, Chapters and Rules check "Done" and Safety review "Stopped", then `This campaign couldn’t be finished, so nothing was added to your library. Try again, maybe with different choices.` The run cost $0.32 and stored nothing.
+  - Cause: Verified as far as the code goes: `incomplete` means Haiku's reply parsed and passed `GenerationReview` (not `unparsed`, not `schema`, and not `max_tokens`: 1512 of 4000), and `readReview()` returned null, so the reply's `section` values were not each of the 32 keys exactly once (one missing, one repeated, or a key not in the list). `section` is a free `z.string().max(40)` in the output schema, so structured output enforces the shape but not which sections it covers; only the prompt asks for that. The fake LLM always returns every section, so no test met it. Not known: which of the three it was. The reply isn't stored, and the trace doesn't name the missing or unexpected keys.
+  - Spec: 7.7 Generation pipeline (D22), 10.1 Content policy; DECISIONS 70 (fail closed: an unreviewed section never passes)
+  - Done when:
+    - A review reply can no longer leave the run failing `incomplete` for a missing, repeated or misnamed section, or one that does is handled without throwing away the draft. An unreviewed section still never passes (the fail-closed rule in DECISIONS 70 stays). A unit test fails before and passes after.
+    - A review step that still fails for coverage records the missing section keys in its trace `issues` (code's own keys only, never model text). A unit test covers it.
+    - If the fix changes the review's output format, its grammar must stay under the API limit B19 hit (`The compiled grammar is too large`) for a 60-section campaign: note in the PROGRESS entry how that was checked, and add a Kim check for a live run.
+  - Tests: `apps/api/src/generation/review.test.ts` (a fake review reply that omits one section, and one that repeats a section); `generation.test.ts` if the request changes
+  - Deploy-verified: after the push, a live family generation on `/family/generate` passes Safety review and lands in the library as a draft (Kim check), or its failed `review` step names the keys it missed.
+
 ## Backlog
 
 - Landing ⑤ in CI (F85 UI review): CI builds the web app before the API runs, so `playtest landing` sees the offline panel (or the live tiles if it outlasts the 60 s ISR window) and passes either way; add a pinned pass (start the fake API, seed a `dm-smoke` run, build, `PLAYTEST_LAB=live`) so a live-tile regression fails CI.
