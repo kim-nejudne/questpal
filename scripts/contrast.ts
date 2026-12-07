@@ -44,6 +44,7 @@ const SKIN: Pair[] = [
   ['Muted on raised', 'color-text-muted', 'color-surface-raised', 4.5, 'stat captions, inactive tabs'],
   ['Muted on input', 'color-text-muted', 'color-surface-sunken', 4.5, 'placeholder, counter'],
   ['Primary button label', 'color-on-accent', 'color-accent', 4.5, 'also TV turn banner'],
+  ['Primary button hover label', 'color-on-accent', 'color-accent-hover', 4.5, 'landing; accent 88% + white in oklab'],
   ['Gold rule / "DM is writing…" on page', 'color-rule', 'color-bg', 4.5, 'TV status text'],
   ['Gold rule on panel', 'color-rule', 'color-surface', 3, 'ornaments, caret, active-tab underline'],
   ['Ready / ok on panel', 'color-ok', 'color-surface', 4.5, '✅ Ready, ● Live'],
@@ -104,7 +105,50 @@ function rows(pairs: Pair[], t: Record<string, string>): Row[] {
   });
 }
 
-export const checkSkin = (colors: Record<string, string>) => rows(SKIN, colors);
+const lin = (x: number) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4);
+const gam = (x: number) => (x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055);
+const oklab = (hex: string) => {
+  const [r, g, b] = [1, 3, 5].map((i) => lin(parseInt(hex.slice(i, i + 2), 16) / 255)) as [number, number, number]; // prettier-ignore
+  const [l, m, s] = [
+    0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b,
+    0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b,
+    0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b,
+  ].map(Math.cbrt) as [number, number, number];
+  return [
+    0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+    1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+    0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+  ];
+};
+/** CSS `color-mix(in oklab, a p, b)` as a hex, as contrast.py's `oklab_mix`. */
+export function oklabMix(a: string, b: string, p: number): string {
+  const ob = oklab(b);
+  const [L, A, B] = oklab(a).map((v, i) => v * p + ob[i]! * (1 - p)) as [number, number, number];
+  const [l, m, s] = [
+    L + 0.3963377774 * A + 0.2158037573 * B,
+    L - 0.1055613458 * A - 0.0638541728 * B,
+    L - 0.0894841775 * A - 1.291485548 * B,
+  ].map((v) => v ** 3) as [number, number, number];
+  return (
+    '#' +
+    [
+      4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+      -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+      -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
+    ]
+      .map((v) =>
+        Math.round(Math.min(1, Math.max(0, gam(v))) * 255)
+          .toString(16)
+          .toUpperCase()
+          .padStart(2, '0'),
+      )
+      .join('')
+  );
+}
+
+// tokens.css's base layer derives the landing's hover from each skin's accent.
+export const checkSkin = (colors: Record<string, string>) =>
+  rows(SKIN, { ...colors, 'color-accent-hover': oklabMix(colors['color-accent']!, '#FFFFFF', 0.88) }); // prettier-ignore
 /** Each pair as `label fg bg need`, to compare with contrast.py's lists. */
 export const pairKeys = () =>
   [...SKIN, ...INSP].map(

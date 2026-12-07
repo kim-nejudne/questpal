@@ -7,6 +7,7 @@ import {
   checkSkin,
   contrastRatio,
   mix,
+  oklabMix,
   pairKeys,
   skinBlocks,
   TOKENS_PATH,
@@ -20,6 +21,9 @@ describe('contrast', () => {
     expect(contrastRatio('#FFFFFF', '#000000')).toBeCloseTo(21, 2);
     expect(contrastRatio('#777777', '#FFFFFF')).toBeCloseTo(4.48, 2);
     expect(mix('#FFFFFF', '#000000', 0.5)).toBe('#808080');
+    expect(oklabMix('#DDA94A', '#FFFFFF', 1)).toBe('#DDA94A');
+    expect(oklabMix('#DDA94A', '#FFFFFF', 0)).toBe('#FFFFFF');
+    expect(oklabMix('#DDA94A', '#FFFFFF', 0.88)).toBe('#E1B464'); // contrast.py
   });
 
   it('builds every skin the themes map to', () => {
@@ -50,6 +54,11 @@ describe('contrast', () => {
     ];
     const keys = tuples.map(([, l, f, b, n]) => `${l} ${f!.replace(/[()' ]/g, '')} ${b} ${n}`);
     expect(keys).toEqual(pairKeys());
+  });
+
+  it.each(SKIN_IDS)('%s checks the landing hover label', (s) => {
+    const row = checkSkin(skins[s]!.colors).find((r) => r.label === 'Primary button hover label');
+    expect(row?.pass).toBe(true);
   });
 
   it('fails a pair below its need', () => {

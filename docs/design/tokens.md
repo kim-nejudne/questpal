@@ -87,6 +87,22 @@ so a skin switch is a single `data-skin` attribute change with no rebuild.
 | `--dur-big-die` | 2000 ms | same (no spin) | TV center die |
 | `--typewriter-cps` | 40 | 0 = reveal at once | TV narration reveal |
 | `--round-timer` | 60 s | same | Waiting-for ring (D13) |
+| `--dur-crossfade` | 600 ms | 0 | Landing art swap on a skin change |
+
+### Landing v2 (base layer)
+
+Used by `/` only (DESIGN.md "`/` Landing (v2)"). Each is computed on `<html>`, which carries `data-skin`, so it follows the active skin.
+
+| Token | Value | Use |
+|---|---|---|
+| `--text-display-hero` | 72 px | Landing h1 (≥700 px; phone 40), × `--font-display-scale` × `--text-scale`, capped at 88 px |
+| `--text-display-section` | 44 px | Landing h2 (≥1024 px; phone 28), × `--font-display-scale` |
+| `--landing-max` | 1248 px | Landing content width |
+| `--color-accent-hover` | `color-mix(in oklab, var(--color-accent) 88%, white)` | Landing primary button hover; `--color-on-accent` on it is in the contrast check |
+| `--landing-scrim-x` | 90deg `--color-bg` 0.94 → 0.86 at 34% → 0.55 at 52% → 0 at 68% | Hero art, desktop only |
+| `--landing-scrim-top` | 180deg `--color-bg` 0.85 → 0 | Hero art top, 160 px (phone 120) |
+| `--landing-scrim-bottom` | 180deg 0 → `--color-bg` 0.85 at 70% → 1 | Hero art, its last 260 px |
+| `--landing-scrim-phone` | 180deg 0 → `--color-bg` 0.85 at 55% → 1 at 80% | Phone hero art, from y 200 |
 
 ## Skin tokens
 
@@ -206,6 +222,7 @@ Not in the table, on purpose:
 | Muted on raised | `--color-text-muted` #C2AE8A | `--color-surface-raised` #30241A | 6.97 | 4.5 | ✅ pass | stat captions, inactive tabs |
 | Muted on input | `--color-text-muted` #C2AE8A | `--color-surface-sunken` #100B07 | 9.05 | 4.5 | ✅ pass | placeholder, counter |
 | Primary button label | `--color-on-accent` #16100B | `--color-accent` #DDA94A | 8.85 | 4.5 | ✅ pass | also TV turn banner |
+| Primary button hover label | `--color-on-accent` #16100B | `--color-accent-hover` #E1B464 | 9.81 | 4.5 | ✅ pass | landing; accent 88% + white in oklab |
 | Gold rule / "DM is writing…" on page | `--color-rule` #DDA94A | `--color-bg` #16100B | 8.85 | 4.5 | ✅ pass | TV status text |
 | Gold rule on panel | `--color-rule` #DDA94A | `--color-surface` #241A12 | 8.00 | 3 | ✅ pass | ornaments, caret, active-tab underline |
 | Ready / ok on panel | `--color-ok` #8FD694 | `--color-surface` #241A12 | 9.92 | 4.5 | ✅ pass | ✅ Ready, ● Live |
@@ -243,6 +260,7 @@ Not in the table, on purpose:
 | Muted on raised | `--color-text-muted` #B5C7C2 | `--color-surface-raised` #1C333B | 7.51 | 4.5 | ✅ pass | stat captions, inactive tabs |
 | Muted on input | `--color-text-muted` #B5C7C2 | `--color-surface-sunken` #08121A | 10.72 | 4.5 | ✅ pass | placeholder, counter |
 | Primary button label | `--color-on-accent` #0B171C | `--color-accent` #D8A443 | 8.07 | 4.5 | ✅ pass | also TV turn banner |
+| Primary button hover label | `--color-on-accent` #0B171C | `--color-accent-hover` #DDAF5F | 8.99 | 4.5 | ✅ pass | landing; accent 88% + white in oklab |
 | Gold rule / "DM is writing…" on page | `--color-rule` #D8A443 | `--color-bg` #0B171C | 8.07 | 4.5 | ✅ pass | TV status text |
 | Gold rule on panel | `--color-rule` #D8A443 | `--color-surface` #14262D | 6.92 | 3 | ✅ pass | ornaments, caret, active-tab underline |
 | Ready / ok on panel | `--color-ok` #8FD694 | `--color-surface` #14262D | 9.08 | 4.5 | ✅ pass | ✅ Ready, ● Live |
@@ -280,6 +298,7 @@ Not in the table, on purpose:
 | Muted on raised | `--color-text-muted` #BDB6D6 | `--color-surface-raised` #252140 | 7.90 | 4.5 | ✅ pass | stat captions, inactive tabs |
 | Muted on input | `--color-text-muted` #BDB6D6 | `--color-surface-sunken` #090814 | 10.25 | 4.5 | ✅ pass | placeholder, counter |
 | Primary button label | `--color-on-accent` #0E0C1A | `--color-accent` #F2A65A | 9.55 | 4.5 | ✅ pass | also TV turn banner |
+| Primary button hover label | `--color-on-accent` #0E0C1A | `--color-accent-hover` #F4B170 | 10.47 | 4.5 | ✅ pass | landing; accent 88% + white in oklab |
 | Gold rule / "DM is writing…" on page | `--color-rule` #F2A65A | `--color-bg` #0E0C1A | 9.55 | 4.5 | ✅ pass | TV status text |
 | Gold rule on panel | `--color-rule` #F2A65A | `--color-surface` #1A1730 | 8.58 | 3 | ✅ pass | ornaments, caret, active-tab underline |
 | Ready / ok on panel | `--color-ok` #8FD694 | `--color-surface` #1A1730 | 10.10 | 4.5 | ✅ pass | ✅ Ready, ● Live |
@@ -317,6 +336,7 @@ Not in the table, on purpose:
 | Muted on raised | `--color-text-muted` #BFB394 | `--color-surface-raised` #2D271C | 7.11 | 4.5 | ✅ pass | stat captions, inactive tabs |
 | Muted on input | `--color-text-muted` #BFB394 | `--color-surface-sunken` #0E0C08 | 9.39 | 4.5 | ✅ pass | placeholder, counter |
 | Primary button label | `--color-on-accent` #15120C | `--color-accent` #E08A3C | 7.00 | 4.5 | ✅ pass | also TV turn banner |
+| Primary button hover label | `--color-on-accent` #15120C | `--color-accent-hover` #E59958 | 8.03 | 4.5 | ✅ pass | landing; accent 88% + white in oklab |
 | Gold rule / "DM is writing…" on page | `--color-rule` #E08A3C | `--color-bg` #15120C | 7.00 | 4.5 | ✅ pass | TV status text |
 | Gold rule on panel | `--color-rule` #E08A3C | `--color-surface` #221D15 | 6.27 | 3 | ✅ pass | ornaments, caret, active-tab underline |
 | Ready / ok on panel | `--color-ok` #8FD694 | `--color-surface` #221D15 | 9.74 | 4.5 | ✅ pass | ✅ Ready, ● Live |
@@ -354,6 +374,7 @@ Not in the table, on purpose:
 | Muted on raised | `--color-text-muted` #C8B3C8 | `--color-surface-raised` #2A1A30 | 8.33 | 4.5 | ✅ pass | stat captions, inactive tabs |
 | Muted on input | `--color-text-muted` #C8B3C8 | `--color-surface-sunken` #0B060D | 10.26 | 4.5 | ✅ pass | placeholder, counter |
 | Primary button label | `--color-on-accent` #120A14 | `--color-accent` #FF6FB5 | 7.59 | 4.5 | ✅ pass | also TV turn banner |
+| Primary button hover label | `--color-on-accent` #120A14 | `--color-accent-hover` #FF82BE | 8.51 | 4.5 | ✅ pass | landing; accent 88% + white in oklab |
 | Gold rule / "DM is writing…" on page | `--color-rule` #FF6FB5 | `--color-bg` #120A14 | 7.59 | 4.5 | ✅ pass | TV status text |
 | Gold rule on panel | `--color-rule` #FF6FB5 | `--color-surface` #1E1222 | 7.03 | 3 | ✅ pass | ornaments, caret, active-tab underline |
 | Ready / ok on panel | `--color-ok` #8FD694 | `--color-surface` #1E1222 | 10.49 | 4.5 | ✅ pass | ✅ Ready, ● Live |
@@ -391,6 +412,7 @@ Not in the table, on purpose:
 | Muted on raised | `--color-text-muted` #BDC0A0 | `--color-surface-raised` #242E1B | 7.57 | 4.5 | ✅ pass | stat captions, inactive tabs |
 | Muted on input | `--color-text-muted` #BDC0A0 | `--color-surface-sunken` #0A0E08 | 10.39 | 4.5 | ✅ pass | placeholder, counter |
 | Primary button label | `--color-on-accent` #0F140C | `--color-accent` #E9A23B | 8.61 | 4.5 | ✅ pass | also TV turn banner |
+| Primary button hover label | `--color-on-accent` #0F140C | `--color-accent-hover` #ECAE5A | 9.57 | 4.5 | ✅ pass | landing; accent 88% + white in oklab |
 | Gold rule / "DM is writing…" on page | `--color-rule` #E9A23B | `--color-bg` #0F140C | 8.61 | 4.5 | ✅ pass | TV status text |
 | Gold rule on panel | `--color-rule` #E9A23B | `--color-surface` #1A2214 | 7.56 | 3 | ✅ pass | ornaments, caret, active-tab underline |
 | Ready / ok on panel | `--color-ok` #8FD694 | `--color-surface` #1A2214 | 9.52 | 4.5 | ✅ pass | ✅ Ready, ● Live |
@@ -428,6 +450,7 @@ Not in the table, on purpose:
 | Muted on raised | `--color-text-muted` #B9BFD6 | `--color-surface-raised` #20284A | 7.85 | 4.5 | ✅ pass | stat captions, inactive tabs |
 | Muted on input | `--color-text-muted` #B9BFD6 | `--color-surface-sunken` #080B16 | 10.74 | 4.5 | ✅ pass | placeholder, counter |
 | Primary button label | `--color-on-accent` #0C1020 | `--color-accent` #FFC93C | 12.31 | 4.5 | ✅ pass | also TV turn banner |
+| Primary button hover label | `--color-on-accent` #0C1020 | `--color-accent-hover` #FFD05F | 13.00 | 4.5 | ✅ pass | landing; accent 88% + white in oklab |
 | Gold rule / "DM is writing…" on page | `--color-rule` #FFC93C | `--color-bg` #0C1020 | 12.31 | 4.5 | ✅ pass | TV status text |
 | Gold rule on panel | `--color-rule` #FFC93C | `--color-surface` #161C33 | 10.95 | 3 | ✅ pass | ornaments, caret, active-tab underline |
 | Ready / ok on panel | `--color-ok` #8FD694 | `--color-surface` #161C33 | 9.79 | 4.5 | ✅ pass | ✅ Ready, ● Live |
@@ -465,6 +488,7 @@ Not in the table, on purpose:
 | Muted on raised | `--color-text-muted` #A9C9C7 | `--color-surface-raised` #163039 | 7.83 | 4.5 | ✅ pass | stat captions, inactive tabs |
 | Muted on input | `--color-text-muted` #A9C9C7 | `--color-surface-sunken` #050E12 | 11.01 | 4.5 | ✅ pass | placeholder, counter |
 | Primary button label | `--color-on-accent` #071419 | `--color-accent` #FF8A70 | 8.12 | 4.5 | ✅ pass | also TV turn banner |
+| Primary button hover label | `--color-on-accent` #071419 | `--color-accent-hover` #FF9981 | 9.02 | 4.5 | ✅ pass | landing; accent 88% + white in oklab |
 | Gold rule / "DM is writing…" on page | `--color-rule` #FF8A70 | `--color-bg` #071419 | 8.12 | 4.5 | ✅ pass | TV status text |
 | Gold rule on panel | `--color-rule` #FF8A70 | `--color-surface` #0F222A | 7.11 | 3 | ✅ pass | ornaments, caret, active-tab underline |
 | Ready / ok on panel | `--color-ok` #8FD694 | `--color-surface` #0F222A | 9.52 | 4.5 | ✅ pass | ✅ Ready, ● Live |
@@ -502,6 +526,7 @@ Not in the table, on purpose:
 | Muted on raised | `--color-text-muted` #BDB8AE | `--color-surface-raised` #282724 | 7.56 | 4.5 | ✅ pass | stat captions, inactive tabs |
 | Muted on input | `--color-text-muted` #BDB8AE | `--color-surface-sunken` #0B0A09 | 10.01 | 4.5 | ✅ pass | placeholder, counter |
 | Primary button label | `--color-on-accent` #12110F | `--color-accent` #F5B841 | 10.62 | 4.5 | ✅ pass | also TV turn banner |
+| Primary button hover label | `--color-on-accent` #12110F | `--color-accent-hover` #F7C160 | 11.46 | 4.5 | ✅ pass | landing; accent 88% + white in oklab |
 | Gold rule / "DM is writing…" on page | `--color-rule` #F5B841 | `--color-bg` #12110F | 10.62 | 4.5 | ✅ pass | TV status text |
 | Gold rule on panel | `--color-rule` #F5B841 | `--color-surface` #1D1C1A | 9.58 | 3 | ✅ pass | ornaments, caret, active-tab underline |
 | Ready / ok on panel | `--color-ok` #8FD694 | `--color-surface` #1D1C1A | 9.90 | 4.5 | ✅ pass | ✅ Ready, ● Live |
@@ -539,6 +564,7 @@ Not in the table, on purpose:
 | Muted on raised | `--color-text-muted` #B5C1B5 | `--color-surface-raised` #212B26 | 7.83 | 4.5 | ✅ pass | stat captions, inactive tabs |
 | Muted on input | `--color-text-muted` #B5C1B5 | `--color-surface-sunken` #090C0A | 10.54 | 4.5 | ✅ pass | placeholder, counter |
 | Primary button label | `--color-on-accent` #0E1210 | `--color-accent` #F28C38 | 7.71 | 4.5 | ✅ pass | also TV turn banner |
+| Primary button hover label | `--color-on-accent` #0E1210 | `--color-accent-hover` #F59B56 | 8.72 | 4.5 | ✅ pass | landing; accent 88% + white in oklab |
 | Gold rule / "DM is writing…" on page | `--color-rule` #F28C38 | `--color-bg` #0E1210 | 7.71 | 4.5 | ✅ pass | TV status text |
 | Gold rule on panel | `--color-rule` #F28C38 | `--color-surface` #18201C | 6.80 | 3 | ✅ pass | ornaments, caret, active-tab underline |
 | Ready / ok on panel | `--color-ok` #8FD694 | `--color-surface` #18201C | 9.68 | 4.5 | ✅ pass | ✅ Ready, ● Live |
@@ -577,4 +603,4 @@ Not in the table, on purpose:
 | Card border vs sheet | `--insp-border` #3A4150 | `--insp-bg` #1B1F27 | 1.61 | — | decorative | decorative; cards also differ in fill |
 
 
-**Result: 0 failures** across 98 measured pairs.
+**Result: 0 failures** across 318 measured pairs.

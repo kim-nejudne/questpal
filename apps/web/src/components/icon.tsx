@@ -56,6 +56,17 @@ export const ICON_NAMES = [
   'goblin',
   'dizzy-face',
   'bandage',
+  // The landing's world picker (DESIGN.md "/ Landing (v2)").
+  'dragon',
+  'anchor',
+  'rocket',
+  'radioactive',
+  'cityscape',
+  't-rex',
+  'superhero',
+  'tropical-fish',
+  'satellite',
+  'ghost',
   // Skin art, not Noto (public/icons/README.md): the sci-fi archetype portraits.
   'scifi-protector',
   'scifi-sharpshooter',

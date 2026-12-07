@@ -1,4 +1,5 @@
-/* `/` Landing, ported from docs/design/mocks-src/landing.html. Tokens only; px literals are the mock's. */
+/* `/` Landing. ① the hero is v2 (DESIGN.md "/ Landing (v2)"); below it, v1 (mocks-src/landing.html)
+   until F83–F85. Tokens only; px literals are the mocks'. */
 .landing {
   max-width: 640px;
   margin-inline: auto;
@@ -13,19 +14,12 @@
   outline-offset: 2px;
 }
 
-.landing-nav {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
 .landing-logo {
-  flex: 1;
   font-family: var(--font-display);
   font-weight: var(--font-display-weight);
-  font-size: calc(var(--text-xl) * var(--font-display-scale));
+  font-size: calc(28px * var(--font-display-scale));
   line-height: var(--leading-tight);
 }
-.landing-nav a,
 .landing-footer a {
   color: var(--color-text-muted);
   font-size: var(--text-sm);
@@ -35,41 +29,12 @@
   align-items: center;
   justify-content: center;
 }
-.landing-nav a,
 .landing-footer a,
 .landing-built .card a {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
 
-.landing-hero {
-  text-align: center;
-  padding: var(--space-6) var(--space-2) var(--space-2);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-.landing-hero h1 {
-  margin: 0;
-  font-family: var(--font-display);
-  font-weight: var(--font-display-weight);
-  font-size: calc(40px * var(--font-display-scale) * var(--text-scale));
-  line-height: var(--leading-tight);
-}
-.landing-hero p {
-  margin: 0;
-  font-size: var(--text-lg);
-}
-.landing-hero .landing-meta {
-  font-size: var(--text-sm);
-  color: var(--color-text-muted);
-}
-.landing-play {
-  font-size: var(--text-xl);
-  gap: var(--space-3);
-  text-decoration: none;
-}
-.landing-play svg,
 .clip-toggle svg {
   fill: currentColor;
 }
@@ -211,5 +176,518 @@
 @media (prefers-reduced-motion: reduce) {
   .clip-frame {
     transition: none;
+  }
+}
+
+/* ── ① Hero (v2) ──
+   Landing-only layout literals: --gutter (64 px; 48 tablet, 16 phone; at 1440 --landing-max leaves
+   96), the nav block (20 px + 64), and the art positions, as % of the 1440×900 mock box on desktop
+   (anchored right), of 820 × 840 px on tablet and of 390 × 440 px on phones. */
+.hero {
+  --gutter: 64px;
+  --art-h: 100%;
+  --nav-block: 84px; /* nav margin 20 + 64 */
+  --copy-lift: 104px; /* lifts the centered copy so the picker ends by y 668 at 1280×800 */
+  --ring-room: 6px; /* the 3 px focus ring + 2 px offset, which the phone chip scroller would clip */
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: clamp(760px, 100svh, 1000px);
+  background: var(--color-bg);
+}
+.hero-nav,
+.hero-copy {
+  position: relative;
+  width: min(var(--landing-max), 100% - 2 * var(--gutter));
+  margin-inline: auto;
+}
+
+/* Art: three layers of the active skin, the scrims over them. */
+.hero-art {
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--art-h);
+  overflow: clip;
+}
+.hero-art-set {
+  position: absolute;
+  inset: 0;
+}
+.hero-art-set[data-entering] {
+  animation: hero-fade-in var(--dur-crossfade) var(--ease-out) both;
+}
+@keyframes hero-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+.hero-art img {
+  position: absolute;
+  display: block;
+  max-width: none;
+  height: auto;
+  will-change: transform;
+}
+/* Parallax: plate 0.2×, creature 0.5×, characters 0.9× the scroll speed. */
+.hero-art .hero-plate {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: right center;
+  transform: translate3d(0, calc(var(--parallax, 0px) * 0.8), 0);
+}
+.hero-creature {
+  right: 0;
+  top: 7.8%;
+  width: 38.9%;
+  transform: translate3d(0, calc(var(--parallax, 0px) * 0.5), 0);
+}
+.hero-characters {
+  right: 20.1%;
+  top: 61.4%;
+  width: 38.9%;
+  transform: translate3d(0, calc(var(--parallax, 0px) * 0.1), 0);
+}
+[data-art='pirates'] .hero-creature {
+  right: 8.3%;
+  top: 4.4%;
+  width: 34.7%;
+}
+[data-art='pirates'] .hero-characters {
+  right: -1.4%;
+  top: 40.3%;
+  width: 47.2%;
+}
+[data-art='scifi'] .hero-creature {
+  right: 1.4%;
+  top: 7.8%;
+  width: 38.9%;
+}
+[data-art='scifi'] .hero-characters {
+  right: 9.7%;
+  top: 60.3%;
+  width: 45.8%;
+}
+.hero-scrim {
+  position: absolute;
+  inset-inline: 0;
+  pointer-events: none;
+}
+.hero-scrim-x {
+  inset-block: 0;
+  background: var(--landing-scrim-x);
+}
+.hero-scrim-top {
+  top: 0;
+  height: 160px;
+  background: var(--landing-scrim-top);
+}
+.hero-scrim-bottom {
+  bottom: 0;
+  height: 260px;
+  background: var(--landing-scrim-bottom);
+}
+
+/* Ambient particles (≤40, 12–20 s loops): embers, spray, star motes. Paused while the tab is hidden. */
+.hero-particles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.hero-particles span {
+  position: absolute;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  opacity: 0;
+  animation: var(--d) linear var(--delay) infinite;
+}
+[data-art='fantasy'] .hero-particles span {
+  animation-name: hero-ember;
+  background: var(--color-accent);
+  box-shadow: 0 0 6px var(--color-accent);
+}
+[data-art='pirates'] .hero-particles span {
+  animation-name: hero-spray;
+  background: var(--color-text);
+}
+[data-art='scifi'] .hero-particles span {
+  animation-name: hero-twinkle;
+  background: var(--color-text);
+  box-shadow: 0 0 4px var(--color-focus);
+}
+.hero[data-hidden] .hero-particles span {
+  animation-play-state: paused;
+}
+@keyframes hero-ember {
+  15% {
+    opacity: 0.9;
+  }
+  to {
+    opacity: 0;
+    transform: translate(24px, -220px);
+  }
+}
+@keyframes hero-spray {
+  20% {
+    opacity: 0.7;
+  }
+  to {
+    opacity: 0;
+    transform: translate(-60px, 40px);
+  }
+}
+@keyframes hero-twinkle {
+  0%,
+  100% {
+    opacity: 0.1;
+    transform: scale(0.6);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+}
+
+/* Nav */
+.hero-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: var(--tap-xl);
+  margin-top: var(--space-5);
+}
+.hero-nav .landing-logo {
+  margin-right: var(--space-4);
+}
+.hero-link {
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  min-height: var(--tap-min);
+  min-width: var(--tap-min);
+  padding-inline: var(--space-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+/* Opaque pill: a bare link over the art measured 2.8–4.0:1. */
+.hero-login {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  padding: 0 var(--space-5);
+  border-radius: var(--radius-chip);
+  border: 2px solid var(--color-border-strong);
+  background: color-mix(in srgb, var(--color-bg) 85%, transparent);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.hero-narrow {
+  display: none;
+}
+
+/* Copy */
+.hero-copy {
+  margin-block: auto;
+  padding: var(--space-8) 0 var(--copy-lift);
+}
+.hero-copy > :not(.picker, h1) {
+  max-width: 660px;
+}
+.hero-ornament {
+  text-align: left;
+}
+.hero h1 {
+  margin: var(--space-4) 0 0;
+  font-family: var(--font-display);
+  font-weight: var(--font-display-weight);
+  font-size: min(
+    calc(var(--text-display-hero) * var(--font-display-scale) * var(--text-scale)),
+    88px
+  );
+  line-height: 1.04;
+}
+.hero h1 span {
+  display: block;
+}
+.hero-pitch {
+  margin: var(--space-5) 0 0;
+  font-size: calc(22px * var(--text-scale));
+  line-height: var(--leading-body);
+}
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin-top: var(--space-6);
+}
+.hero-actions .btn {
+  padding-inline: var(--space-6);
+  font-weight: var(--weight-bold);
+  text-decoration: none;
+}
+.hero-actions svg {
+  fill: currentColor;
+}
+.hero-how {
+  background: color-mix(in srgb, var(--color-bg) 85%, transparent);
+}
+.hero-meta {
+  margin: var(--space-5) 0 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+/* World picker (landing-v2-states C) */
+.picker {
+  margin-top: var(--space-10);
+}
+.picker-label {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+.picker-label strong {
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+.picker-row,
+.picker-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.picker-row {
+  margin-top: var(--space-3);
+}
+.picker-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: none;
+  min-height: var(--tap-min);
+  padding: 0 var(--space-5);
+  border-radius: var(--radius-chip);
+  border: 2px solid var(--color-border-strong);
+  background: color-mix(in srgb, var(--color-bg) 85%, transparent);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  cursor: pointer;
+}
+.picker-chip[aria-checked='true'],
+.picker-list [aria-selected='true'] {
+  background: var(--color-text);
+  border-color: var(--color-text);
+  color: var(--color-bg);
+}
+.picker-trigger {
+  border-style: dashed;
+}
+.picker-more {
+  position: relative;
+  flex: none;
+}
+.picker-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+}
+.picker-list {
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  left: 0;
+  z-index: 21;
+  min-width: 280px;
+  margin: 0;
+  padding: var(--space-2);
+  list-style: none;
+  background: var(--color-surface);
+  border: 2px solid var(--color-border-strong);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-raise);
+}
+.picker-list:focus {
+  outline: none;
+}
+.picker-list li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--tap-min);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-control);
+  font-weight: var(--weight-bold);
+  cursor: pointer;
+}
+.picker-list:focus-visible li[data-active='true'] {
+  box-shadow: inset 0 0 0 3px var(--color-focus);
+}
+
+/* Pointer hover is never the only cue (landing-v2-states C2). */
+@media (hover: hover) {
+  .hero-actions .btn-primary:hover {
+    background: var(--color-accent-hover);
+  }
+  .hero-how:hover,
+  .picker-list li:not([aria-selected='true']):hover {
+    background: var(--color-surface-raised);
+  }
+  .picker-chip:not([aria-checked='true']):hover {
+    border-color: var(--color-text-muted);
+  }
+  .hero-link:hover,
+  .hero-login:hover {
+    color: var(--color-focus);
+  }
+}
+
+/* Tablet (700–1023): art on top, fading into the page by y 840; the copy starts at y 620. */
+@media (max-width: 1023px) {
+  .hero {
+    --gutter: 48px;
+    --art-h: 840px;
+    min-height: 0;
+  }
+  .hero-scrim-x {
+    display: none;
+  }
+  .hero-copy {
+    margin: calc(620px - var(--nav-block)) auto 0;
+    padding: 0 0 var(--space-12);
+  }
+  .hero-art .hero-plate {
+    inset: 0 auto auto -31.7%;
+    width: 140.5%;
+    height: 720px;
+  }
+  .hero-art-set .hero-creature {
+    right: auto;
+    left: 46.3%;
+    top: 70px;
+    width: 53.7%;
+  }
+  .hero-art-set .hero-characters {
+    right: auto;
+    left: 4.9%;
+    top: 420px;
+    width: 51.2%;
+  }
+}
+
+/* Phone (<700): a 440 px art box, the copy from y 300; 360-wide phones: 380 and 232. */
+@media (max-width: 699px) {
+  .hero {
+    --gutter: 16px;
+    --art-h: 440px;
+    --copy-top: 300px;
+    --nav-block: 68px; /* nav margin 4 + 64 */
+  }
+  .hero-nav {
+    margin-top: var(--space-1);
+  }
+  .hero-link,
+  .hero-wide {
+    display: none;
+  }
+  .hero-narrow {
+    display: inline-flex;
+  }
+  .hero-copy {
+    margin-top: calc(var(--copy-top) - var(--nav-block));
+  }
+  .hero-art .hero-plate {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .hero-art-set .hero-creature {
+    left: 35.9%;
+    top: 12.7%;
+    width: 64.1%;
+  }
+  .hero-art-set .hero-characters {
+    left: -1%;
+    top: 53.6%;
+    width: 61.5%;
+  }
+  .hero-scrim-top {
+    height: 120px;
+  }
+  .hero-scrim-bottom {
+    top: 200px;
+    height: auto;
+    background: var(--landing-scrim-phone);
+  }
+  .hero h1 {
+    margin-top: var(--space-3);
+    /* 40 px; a little less under 378 px so "Dungeon Master." keeps one line at 360. */
+    font-size: calc(min(40px, 10.6vw) * var(--font-display-scale) * var(--text-scale));
+  }
+  .hero-pitch {
+    margin-top: var(--space-4);
+    font-size: calc(18px * var(--text-scale));
+  }
+  .hero-actions {
+    margin-top: var(--space-5);
+  }
+  .hero-actions .btn-primary {
+    flex: 1;
+    justify-content: center;
+  }
+  .hero-meta {
+    margin-top: var(--space-4);
+  }
+  .picker {
+    margin-top: var(--space-4);
+  }
+  /* The chips scroll sideways inside the row, never the page. */
+  .picker-row {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin-inline: calc(-1 * var(--gutter));
+    padding: var(--ring-room) var(--gutter);
+    margin-top: 0;
+  }
+  .picker-chips {
+    flex-wrap: nowrap;
+  }
+  .picker-backdrop {
+    background: var(--scrim);
+  }
+  .picker-list {
+    position: fixed;
+    inset: auto 0 0;
+    top: auto;
+    min-width: 0;
+    padding: var(--space-4) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom));
+    border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+    box-shadow: var(--shadow-sheet);
+  }
+}
+@media (max-width: 379px) {
+  .hero {
+    --art-h: 380px;
+    --copy-top: 232px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-particles {
+    display: none;
+  }
+  .hero .hero-art img {
+    transform: none;
+  }
+  .hero-art-set[data-entering] {
+    animation: none;
   }
 }

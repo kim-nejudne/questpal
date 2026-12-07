@@ -12,6 +12,7 @@ export const DEVICES = {
   small: { viewport: { width: 360, height: 640 }, isMobile: true, hasTouch: true },
   tablet: { viewport: { width: 820, height: 1180 }, isMobile: true, hasTouch: true },
   desktop: { viewport: { width: 1280, height: 800 } },
+  wide: { viewport: { width: 1440, height: 900 } },
   tv: { viewport: { width: 1920, height: 1080 } },
 } satisfies Record<string, BrowserContextOptions>;
 

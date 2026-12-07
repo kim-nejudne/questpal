@@ -10,6 +10,20 @@ def L(h):
 def cr(a, b): la, lb = sorted([L(a), L(b)], reverse=True); return (la+0.05)/(lb+0.05)
 def mix(fg, bg, a): return '#' + ''.join(f'{round(int(fg[i:i+2],16)*a + int(bg[i:i+2],16)*(1-a)):02X}' for i in (1, 3, 5))
 assert abs(cr('#FFFFFF', '#000000') - 21) < 0.01  # self-check
+def _lin(x): return x/12.92 if x <= 0.04045 else ((x+0.055)/1.055)**2.4
+def _gam(x): return 12.92*x if x <= 0.0031308 else 1.055*x**(1/2.4) - 0.055
+def oklab(h):
+    r, g, b = (_lin(int(h[i:i+2], 16)/255) for i in (1, 3, 5))
+    l, m, s = (v ** (1/3) for v in (0.4122214708*r + 0.5363325363*g + 0.0514459929*b, 0.2119034982*r + 0.6806995451*g + 0.1073969566*b, 0.0883024619*r + 0.2817188376*g + 0.6299787005*b))
+    return (0.2104542553*l + 0.7936177850*m - 0.0040720468*s, 1.9779984951*l - 2.4285922050*m + 0.4505937099*s, 0.0259040371*l + 0.7827717662*m - 0.8086757660*s)
+def oklab_mix(a, b, p):
+    """CSS color-mix(in oklab, a p, b), as a hex."""
+    L, A, B = (x*p + y*(1-p) for x, y in zip(oklab(a), oklab(b)))
+    l, m, s = ((L + 0.3963377774*A + 0.2158037573*B)**3, (L - 0.1055613458*A - 0.0638541728*B)**3, (L - 0.0894841775*A - 1.2914855480*B)**3)
+    rgb = (4.0767416621*l - 3.3077115913*m + 0.2309699292*s, -1.2684380046*l + 2.6097574011*m - 0.3413193965*s, -0.0041960863*l - 0.7034186147*m + 1.7076147010*s)
+    return '#' + ''.join(f'{round(min(1, max(0, _gam(v)))*255):02X}' for v in rgb)
+assert oklab_mix('#DDA94A', '#FFFFFF', 1) == '#DDA94A'  # self-check
+def skin(t): return {**t, 'color-accent-hover': oklab_mix(t['color-accent'], '#FFFFFF', 0.88)}  # base-layer color-mix
 # (label, fg, bg, need, note). fg/bg are token names, or ("mix", fg, bg, alpha) for opacity states.
 SKIN = [
   ('Body text on page', 'color-text', 'color-bg', 4.5, ''),
@@ -22,6 +36,7 @@ SKIN = [
   ('Muted on raised', 'color-text-muted', 'color-surface-raised', 4.5, 'stat captions, inactive tabs'),
   ('Muted on input', 'color-text-muted', 'color-surface-sunken', 4.5, 'placeholder, counter'),
   ('Primary button label', 'color-on-accent', 'color-accent', 4.5, 'also TV turn banner'),
+  ('Primary button hover label', 'color-on-accent', 'color-accent-hover', 4.5, 'landing; accent 88% + white in oklab'),
   ('Gold rule / "DM is writing…" on page', 'color-rule', 'color-bg', 4.5, 'TV status text'),
   ('Gold rule on panel', 'color-rule', 'color-surface', 3, 'ornaments, caret, active-tab underline'),
   ('Ready / ok on panel', 'color-ok', 'color-surface', 4.5, '✅ Ready, ● Live'),
@@ -65,7 +80,7 @@ def rows(pairs, t):
     return out, fails
 total = 0
 for name in re.findall(r'\[data-skin="([\w-]+)"\]', css):  # every skin in the file
-    o, f = rows(SKIN, block(f'[data-skin="{name}"]')); total += f; print(f'\n### {name}\n'); print('\n'.join(o))
+    o, f = rows(SKIN, skin(block(f'[data-skin="{name}"]'))); total += f; print(f'\n### {name}\n'); print('\n'.join(o))
 insp = {}
 for m in re.finditer(r':root\s*\{(.*?)\n\}', css, re.S): insp.update(re.findall(r'--([\w-]+):\s*(#[0-9A-Fa-f]{6})', m.group(1)))
 o, f = rows(INSP, dict(insp)); total += f; print('\n### Inspector (🔧 panel, every skin)\n'); print('\n'.join(o))

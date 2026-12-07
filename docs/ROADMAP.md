@@ -214,16 +214,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 The approved redesign of `/` (design pass 2026-12-07, Kim): `docs/design/DESIGN.md` "`/` Landing (v2)" and `docs/design/mocks/landing-v2-*.jpg`; art is already in `apps/web/public/landing/`. Each feature leaves the page shippable: sections not yet rebuilt keep their v1 look.
 
-- [ ] F82 Landing v2: hero art and world picker
-  - Spec: 4. Screens and main user flows (4.1 Screen list, 4.8 Look and accessibility)
-  - Depends: F25, F74
-  - Done when:
-    - `tokens.css` and `tokens.md` gain the landing tokens DESIGN.md lists (`--text-display-hero`, `--text-display-section`, the four `--landing-scrim-*`, `--color-accent-hover`, `--dur-crossfade`, `--landing-max`); `pnpm contrast` checks `--color-on-accent` on `--color-accent-hover` in every skin with 0 failures
-    - The hero matches `landing-v2-desktop-1440`, `-hero-pirates-1440`, `-hero-scifi-1440`, `-hero-1280x800`, `-tablet-820`, `-phone-390` and `-hero-360x640`: three art layers of the active skin from `public/landing/<skin>/` with `alt=""`, the scrims, nav (How it works, GitHub, /lab, the Family login pill; phone "Log in"), h1, pitch, Play the demo + How it works ↓ (desktop and tablet), meta line, no scroll cue
-    - The world picker: radiogroup of fantasy, pirates, sci-fi (selected inverted with ✓, roving tabindex, arrows select) and the More worlds ▾ listbox of the other 7 skins (Esc closes and returns focus; phone bottom sheet); picking sets `data-skin` on `<html>` for the visit only; skins without art use `plate-blur.webp`
-    - Motion per DESIGN.md (parallax, ≤40 particles paused when hidden, 600 ms art crossfade), all of it off under `prefers-reduced-motion: reduce`; only the active skin's layers load, the others prefetch on chip hover or focus
-    - At `--text-scale` 1.5 the h1 caps at 88 px and the hero grows (`landing-v2-hero-text-150`); buttons hug their content with equal padding (phone Play full width)
-  - Tests: unit tests for the picker (arrow keys, Home/End, More worlds open/close/Esc focus return, `data-skin` set, `aria-checked`/`aria-selected`); playtest `landing` at 360×640, 390×844, 820×1180, 1280×800 and 1440×900: no console errors, no horizontal scroll, Play the demo inside the first viewport, the picker row inside it at 390×844 and 1280×800, picking pirates sets `data-skin="pirates"` and loads `pirates/plate.webp`, reduced-motion run has no running animations
+- [x] F82 Landing v2: hero art and world picker
 
 - [ ] F83 Landing v2: clip with its trace, steps and art interlude
   - Spec: 4. Screens and main user flows (4.1 Screen list); 9. Public demo (9.2 Under-the-hood panel)
@@ -273,6 +264,7 @@ The approved redesign of `/` (design pass 2026-12-07, Kim): `docs/design/DESIGN.
 
 ## Backlog
 
+- Landing picker on phones (F82 UI review): "More worlds" sits past the right edge of the chip row's sideways scroll (as the mock has it); a right-edge fade would hint that the row scrolls. Tablet: the ornament sits over bright art above where the bottom scrim starts; it's decorative, but re-measure if the art changes.
 - `/lab` Before and after (F79a UI review): show the change ("−92%", "no change") next to each pair, so a reader needn't compare two numbers; the meta line could split onto two lines on phones
 - F78: `llm_calls` has no index on `created_at` alone (only `(category, created_at)`), so `/admin`'s cache rate and an unfiltered trace search scan the table once it grows; add `llm_calls_created_idx` (additive) when it does.
 - F78: the error-spike counter is shared by LLM errors and HTTP 5xx with one hour of quiet after an alert, so a second, different spike inside that hour is silent; split counters per source if that bites.
