@@ -48,7 +48,6 @@ function dragonfallJson(): string {
 }
 
 export const OUTLINE_FORMAT = outputFormat(GenerationOutline);
-export const CAMPAIGN_FORMAT = outputFormat(Campaign);
 export const PATCH_FORMAT = outputFormat(GenerationPatch);
 export const REVIEW_FORMAT = outputFormat(GenerationReview);
 
@@ -139,7 +138,7 @@ export function expansionMessage(i: GenerationInputs, outline: GenerationOutline
     gateText(i),
     settings(i),
     `<outline>\n${escapeTags(JSON.stringify(outline))}\n</outline>`,
-    'Step 2: write the full campaign from this outline.',
+    'Step 2: write the full campaign from this outline. Reply with only the campaign as one JSON object, no other text.',
   ]
     .filter(Boolean)
     .join('\n\n');

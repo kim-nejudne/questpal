@@ -13,6 +13,7 @@ import { SpendService } from '../spend/spend.service.js';
 import { FlagsService } from '../flags/flags.service.js';
 import { loadScenarios, scenarioStep } from './fake/fake-llm.js';
 import { OutageService } from './outage.js';
+import { EXPANSION_MAX_TOKENS, systemBlocks } from '../generation/request.js';
 import {
   buildParams,
   LlmService,
@@ -428,6 +429,25 @@ describe('worst case', () => {
       cache_creation_input_tokens: input,
       output_tokens: MAX_TOKENS,
     };
+    expect(worstCaseUsd(params, MODELS.opus)).toBeGreaterThan(costOf(usage, MODELS.opus));
+  });
+
+  it('covers the generation expansion at its measured Opus 5.5 token count (B19)', () => {
+    const inputs = { themeId: 'fantasy', length: 'one-shot', ageGroup: '9-10', tone: 'silly', partySize: 2 } as const; // prettier-ignore
+    const params = buildParams(
+      {
+        category: 'family',
+        purpose: 'generation',
+        model: MODELS.opus,
+        system: systemBlocks(inputs, 'expansion'),
+        messages: [{ role: 'user', content: 'Step 2: write the full campaign from this outline. Reply with only the campaign as one JSON object, no other text.' }], // prettier-ignore
+        maxTokens: EXPANSION_MAX_TOKENS,
+      },
+      MODELS.opus,
+    );
+    // count_tokens gave 13,531 input tokens for this request on 2026-12-08 (2.5 bytes a token for
+    // the prose, 2.2 for the Dragonfall JSON), all priced as a cache write, plus a full reply.
+    const usage = { input_tokens: 0, cache_creation_input_tokens: 13_531, output_tokens: EXPANSION_MAX_TOKENS }; // prettier-ignore
     expect(worstCaseUsd(params, MODELS.opus)).toBeGreaterThan(costOf(usage, MODELS.opus));
   });
 });

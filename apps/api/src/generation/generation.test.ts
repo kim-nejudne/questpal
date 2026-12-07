@@ -11,14 +11,15 @@ import { LlmService, type LlmRequest } from '../llm/llm.service.js';
 import { seedTestOneShot } from '../play/seed.js';
 import { CAPS } from '../spend/caps.js';
 import { SpendService } from '../spend/spend.service.js';
-import { GenerationService } from './generation.service.js';
+import { GenerationService, json } from './generation.service.js';
 import {
-  CAMPAIGN_FORMAT,
   EXPANSION_MAX_TOKENS,
   fixMeta,
   inputHash,
   OUTLINE_FORMAT,
   OUTLINE_MAX_TOKENS,
+  PATCH_FORMAT,
+  REVIEW_FORMAT,
 } from './request.js';
 
 const INPUTS: GenerationInputs = {
@@ -96,7 +97,10 @@ describe('GenerationService (fake LLM)', () => {
     expect(requests.every((q) => q.generationRunId === r.runId)).toBe(true);
     const [, outline, expansion] = requests;
     expect(outline).toMatchObject({ format: OUTLINE_FORMAT, maxTokens: OUTLINE_MAX_TOKENS });
-    expect(expansion).toMatchObject({ format: CAMPAIGN_FORMAT, maxTokens: EXPANSION_MAX_TOKENS });
+    expect(expansion).toMatchObject({ maxTokens: EXPANSION_MAX_TOKENS });
+    // B19: the Campaign schema compiles to a grammar the API refuses (400 "The compiled grammar is
+    // too large"), so the expansion asks for JSON in text and L4 checks it.
+    expect(expansion!.format).toBeUndefined();
     // The cached prefix: format spec + archetypes, theme, then the Dragonfall example (L3 only).
     expect(outline!.system.map((b) => b.cache)).toEqual([true, true]);
     expect(expansion!.system.map((b) => b.cache)).toEqual([true, true, true]);
@@ -107,6 +111,7 @@ describe('GenerationService (fake LLM)', () => {
     expect(message).toContain('<campaign_request>\nidea: A lost lantern in the woods\n');
     expect(message).toContain('under 3000 tokens');
     expect(message).toContain('<outline>');
+    expect(message).toMatch(/only the campaign as one JSON object/);
 
     const row = await runRow(r.runId);
     expect(row.status).toBe('stored');
@@ -311,6 +316,15 @@ describe('GenerationService (fake LLM)', () => {
 });
 
 describe('request helpers', () => {
+  it('reads the JSON in a reply past a code fence or a line around it (B19: no output format)', () => {
+    const reply = (text: string) =>
+      ({ text, stopReason: 'end_turn' }) as Parameters<typeof json>[0];
+    expect(json(reply('{"a":1}'))).toEqual({ ok: true, value: { a: 1 } });
+    expect(json(reply('```json\n{"a":{"b":[1]}}\n```'))).toEqual({ ok: true, value: { a: { b: [1] } } }); // prettier-ignore
+    expect(json(reply('Here it is:\n{"a":1}\nDone.'))).toEqual({ ok: true, value: { a: 1 } });
+    expect(json(reply('no campaign today'))).toEqual({ ok: false, error: 'unparsed' });
+  });
+
   it('hashes choices and normalised words', () => {
     const h = inputHash(INPUTS);
     expect(inputHash({ ...INPUTS, idea: 'a lost LANTERN in  the woods' })).toBe(h);
@@ -346,7 +360,7 @@ describe('request helpers', () => {
   it('sends structured-output schemas the API accepts (no unsupported keywords)', () => {
     const banned =
       /"(minimum|maximum|exclusiveMinimum|exclusiveMaximum|multipleOf|minLength|maxLength|maxItems|prefixItems)"/;
-    for (const f of [OUTLINE_FORMAT, CAMPAIGN_FORMAT]) {
+    for (const f of [OUTLINE_FORMAT, PATCH_FORMAT, REVIEW_FORMAT]) {
       const text = JSON.stringify(f.schema);
       expect(text).not.toMatch(banned);
       expect(text).not.toContain('"additionalProperties":true');

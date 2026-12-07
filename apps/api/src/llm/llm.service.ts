@@ -133,19 +133,19 @@ export interface LlmTrace {
 const OVERHEAD_TOKENS = 1000;
 
 /**
- * The most this request can cost: one token per 3 UTF-8 bytes (English runs 3.5–4 characters a token;
- * a multi-byte character is 3–4 bytes and at most about one token) plus the overhead, every input
+ * The most this request can cost: one token per 2 UTF-8 bytes (a multi-byte character is 3–4 bytes
+ * and at most about one token) plus the overhead, every input
  * token at the cache-write price (the dearest), plus MAX_TOKENS of output.
  */
 export function worstCaseUsd(params: Anthropic.MessageStreamParams, model: ModelId): number {
   const p = PRICES[model];
-  // The output schema is part of the prompt the API builds. Structured-output requests carry large
-  // JSON (schema, example campaign), which tokenizes denser than prose: 2.5 bytes a token there.
+  // The output schema is part of the prompt the API builds. The 5.5 tokenizer is dense: count_tokens
+  // measured 2.5 bytes a token for prompt prose and 2.2 for the example campaign's JSON (B19).
   const format = params.output_config?.format;
   const bytes = Buffer.byteLength(
     JSON.stringify([params.tools, params.system, params.messages, format]),
   );
-  const input = Math.ceil(bytes / (format ? 2.5 : 3)) + OVERHEAD_TOKENS;
+  const input = Math.ceil(bytes / 2) + OVERHEAD_TOKENS;
   return (input * Math.max(p.input, p.cacheWrite5m) + params.max_tokens * p.output) / 1_000_000;
 }
 

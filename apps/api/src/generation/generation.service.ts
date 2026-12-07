@@ -31,7 +31,6 @@ import { codeCheck } from '../guardrails/code-layer.js';
 import { parseVerdict } from '../guardrails/input-guard.js';
 import { LlmService, type LlmRequest, type LlmResult } from '../llm/llm.service.js';
 import {
-  CAMPAIGN_FORMAT,
   EXPANSION_MAX_TOKENS,
   expansionMessage,
   fixMeta,
@@ -200,7 +199,8 @@ export class GenerationService {
       model: MODELS.opus,
       system: systemBlocks(inputs, 'expansion'),
       messages: [{ role: 'user', content: expansionMessage(inputs, outline.data) }],
-      format: CAMPAIGN_FORMAT,
+      // SPEC-QUESTION: §7.7 says structured output or forced tool; Opus 5.5 refuses a forced tool and
+      // the Campaign schema's grammar is over the API's size limit (B19), so it is JSON text L4 checks.
       maxTokens: EXPANSION_MAX_TOKENS,
       promptHash: generation.hash,
       scenario: 'generation-expand',
@@ -761,13 +761,14 @@ class Run {
 }
 
 /** Structured output is JSON text; a refusal or a cut-off reply may not be. */
-function json(
-  r: Extract<LlmResult, { ok: true }>,
+export function json(
+  r: Pick<Extract<LlmResult, { ok: true }>, 'text' | 'stopReason'>,
 ): { ok: true; value: unknown } | { ok: false; error: string; value?: undefined } {
   if (r.stopReason === 'refusal') return { ok: false, error: 'refusal' };
   if (r.stopReason === 'max_tokens') return { ok: false, error: 'max_tokens' };
   try {
-    return { ok: true, value: JSON.parse(r.text) };
+    // The expansion's reply is text, not structured output (B19): skip a code fence or a line around it.
+    return { ok: true, value: JSON.parse(r.text.slice(r.text.indexOf('{'), r.text.lastIndexOf('}') + 1)) }; // prettier-ignore
   } catch {
     return { ok: false, error: 'unparsed' };
   }
