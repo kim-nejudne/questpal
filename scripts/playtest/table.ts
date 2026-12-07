@@ -107,6 +107,11 @@ export function fakeApi() {
       push(row({ type: 'seat_removed', seatNo: Number(r.request().url().split('/').pop()) }));
       return r.fulfill({ status: 204 });
     });
+    await page.route(`**/api/family/tables/${TABLE.id}/end`, (r) => {
+      record(r);
+      push(row({ type: 'table_ended' }));
+      return r.fulfill({ status: 204 });
+    });
     await page.route(`**/api/family/tables/${TABLE.id}/stream`, stream);
   }
   return { install, push, row, sent };
@@ -231,11 +236,16 @@ export default async function table(h: Harness): Promise<void> {
   await dialog.getByRole('button', { name: 'Remove Seat 1: Wren' }).click();
   await dialog.getByRole('button', { name: 'Remove Seat 1: Wren' }).waitFor({ state: 'detached' });
   assert.equal(api.sent.at(-1)?.path, `/api/family/tables/${TABLE.id}/seats/1`);
-  await dialog.getByRole('button', { name: 'Done' }).click();
 
-  // The session ends.
-  api.push(api.row({ type: 'table_ended' }));
+  // The parent ends the session from Settings (B18): the dialog closes and the stream's
+  // table_ended shows the session as over; Settings then offers no End session.
+  await dialog.getByRole('button', { name: 'End session' }).click();
+  await dialog.waitFor({ state: 'hidden' });
+  assert.deepEqual(api.sent.at(-1), { method: 'POST', path: `/api/family/tables/${TABLE.id}/end`, body: {} }); // prettier-ignore
   await story.getByText('This session is over.', { exact: false }).waitFor();
+  await tv.getByRole('button', { name: 'Settings' }).click();
+  assert.equal(await dialog.getByRole('button', { name: 'End session' }).count(), 0);
+  await dialog.getByRole('button', { name: 'Done' }).click();
   await fitsScreen(tv, 'ended');
 
   // A laptop and a phone still work; the phone is one scrolling column.

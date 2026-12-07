@@ -342,6 +342,7 @@ function TvScreen({ table }: { table: TableView }) {
         ref={settings}
         table={table}
         seats={tv.seats}
+        ended={tv.ended}
         onRemoved={(seatNo) =>
           dispatch({ type: 'tool_event', event: { type: 'seat_removed', seatNo } })
         }
@@ -593,13 +594,26 @@ type SettingsProps = {
   ref: React.Ref<HTMLDialogElement>;
   table: TableView;
   seats: SeatView[];
+  ended: boolean;
   onRemoved: (seatNo: number) => void;
 };
 
-/** The table's settings (§4.8): text size, and the parent's seat removal (F57). */
-function Settings({ ref, table, seats, onRemoved }: SettingsProps) {
+/** The table's settings (§4.8): text size, the parent's seat removal (F57) and End session (§4.7). */
+function Settings({ ref, table, seats, ended, onRemoved }: SettingsProps) {
   const [removing, setRemoving] = useState<number | null>(null);
+  const [ending, setEnding] = useState(false);
   const [failed, setFailed] = useState('');
+
+  /** The players stop (§4.7 step 1): the stream's `table_ended` then shows the session as over. */
+  async function end() {
+    setFailed('');
+    setEnding(true);
+    const r = await familyApi(`/tables/${table.id}/end`, {}).catch(() => null);
+    setEnding(false);
+    // 404: already ended (from another screen, the time limit or idle).
+    if (r?.status !== 204 && r?.status !== 404) return setFailed('Couldn’t end the session. Try again.'); // prettier-ignore
+    if (ref && typeof ref === 'object') ref.current?.close();
+  }
 
   async function remove(seatNo: number) {
     setFailed('');
@@ -639,6 +653,17 @@ function Settings({ ref, table, seats, onRemoved }: SettingsProps) {
         </ul>
       ) : (
         <p className="tv-muted">Nobody has joined yet.</p>
+      )}
+      {!ended && (
+        <>
+          <h3>Session</h3>
+          <p className="tv-muted">
+            Ends today’s session for every device. The adventure is saved: Continue picks it up.
+          </p>
+          <Button icon="stopwatch" onClick={() => void end()} loading={ending} disabled={ending}>
+            End session
+          </Button>
+        </>
       )}
       {failed && (
         <p className="account-error" role="alert">

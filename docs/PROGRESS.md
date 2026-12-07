@@ -156,6 +156,16 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 
 <!-- entries below, newest first -->
 
+## B18 — Can't delete a campaign: "A session is still open at the table" and no way to end it (2026-12-07)
+**What changed:**
+- The table's Settings dialog (`apps/web/src/app/table/[id]/table-screen.tsx`) gained a Session section with an End session button. It calls the existing `POST /api/family/tables/:id/end` (no PIN, as the route and seat removal), closes the dialog on 204 or 404 (already ended), and shows "Couldn’t end the session. Try again." otherwise. The stream's `table_ended` then shows the session as over. The section is hidden once the session has ended.
+- Before this, nothing in the web called that route. The idle and time-limit ends only run when a round opens, so a table nobody touched stayed open, and deleting its campaign, playthrough or kid answered 409 `table_open` with no way to act on it. Not changed: the delete check still counts a table past its 12 hours as open until it is reopened (Continue ends it then), so the way out is Continue, then End session.
+
+**Tests:**
+- Playtest `table`: after removing a seat, End session in Settings POSTs `/api/family/tables/<id>/end`, the dialog closes, "This session is over." shows, and Settings no longer offers End session. It passed on `next start` with the dev API.
+
+**Decisions:** none. No new dependencies.
+
 ## B17 — /admin says "Couldn't load the admin numbers" on the droplet (2026-12-07)
 **What changed:**
 - `AdminService.cacheRate` (`apps/api/src/admin/admin.module.ts`) bound the one-hour cutoff as a raw `Date` inside a `sql` template. postgres-js rejects that with `ERR_INVALID_ARG_TYPE`, so `GET /api/admin/overview` failed in production. PGlite accepts a `Date`, so tests passed. The filter is now `gte(llmCalls.createdAt, hour)`, which the column maps to a string. `SpendService` was the only other raw template with a time, and it already uses `toISOString()`.

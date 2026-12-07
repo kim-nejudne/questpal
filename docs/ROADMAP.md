@@ -241,6 +241,7 @@ The approved redesign of `/` (design pass 2026-12-07, Kim): `docs/design/DESIGN.
 - [x] B15 Live eval results don't record what the DM did
 - [x] B16 DM narrates its plan instead of the opening scene
 - [x] B17 /admin says "Couldn't load the admin numbers" on the droplet
+- [x] B18 Can't delete a campaign: "A session is still open at the table" and no way to end it
 
 ## Backlog
 
