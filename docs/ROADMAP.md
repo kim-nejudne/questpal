@@ -218,14 +218,7 @@ The approved redesign of `/` (design pass 2026-12-07, Kim): `docs/design/DESIGN.
 
 - [x] F83 Landing v2: clip with its trace, steps and art interlude
 
-- [ ] F84 Landing v2: under-the-hood diagram and callouts
-  - Spec: 4. Screens and main user flows (4.1 Screen list, 4.8 Look and accessibility)
-  - Depends: F82
-  - Done when:
-    - ④ matches `landing-v2-desktop-1440` at ≥1024 px: six equal nodes with fixed line breaks (no token wraps), solid state arrows, the drawn reject loop 04 → 02 with its pill, the dashed narration lane through the Output check node into 06, the legend, and the three callouts with their links; HTML text with inline SVG arrows (`aria-hidden`), the diagram's order readable as a list by a screen reader
-    - Below 1024 px the vertical layout of `landing-v2-tablet-820` and `landing-v2-phone-390`, callouts under their node
-    - v1's "How it's built" block and its `money-wings`/`abacus` card markup are removed; the cap figures come from `CAPS` (moved from `apps/api/src/spend/caps.ts` to `packages/shared`, re-exported by the API with no behavior change)
-  - Tests: unit test that the caps callout prints the `CAPS` values; the API's existing spend tests pass unchanged after the move; playtest `landing`: at 1440×900 the six nodes sit on one row, at 390×844 they stack, no horizontal scroll at 820×1180
+- [x] F84 Landing v2: under-the-hood diagram and callouts
 
 - [ ] F85 Landing v2: live numbers from GET /api/lab
   - Spec: 4. Screens and main user flows (4.1 Screen list); 8. Measurement plan (D23/M3); 13. Tech stack, hosting and deployment

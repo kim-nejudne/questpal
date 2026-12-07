@@ -17,3 +17,4 @@ export * from './generation.js';
 export * from './family.js';
 export * from './library.js';
 export * from './tables.js';
+export * from './caps.js';

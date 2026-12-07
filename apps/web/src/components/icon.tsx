@@ -39,8 +39,6 @@ export const ICON_NAMES = [
   'bow',
   'crystal-ball',
   'telescope',
-  'abacus',
-  'money-wings',
   'family',
   'point-up',
   'mobile-phone',

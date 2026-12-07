@@ -43,8 +43,6 @@ the last commit whose repository license is Apache-2.0. Renamed to the names `<I
 | bow           | 🏹    | 1f3f9     |
 | crystal-ball  | 🔮    | 1f52e     |
 | telescope     | 🔭    | 1f52d     |
-| abacus        | 🧮    | 1f9ee     |
-| money-wings   | 💸    | 1f4b8     |
 | family        | 👪    | 1f46a     |
 | point-up      | 👆    | 1f446     |
 | mobile-phone  | 📱    | 1f4f1     |

@@ -1,17 +1,8 @@
 import type { SpendCategory } from '../db/schema.js';
+import { CAPS as SHARED_CAPS, type SpendCap } from '@questpal/shared';
 
-// Hard caps in USD (spec §9.3, §12.3).
-// SPEC-QUESTION: DECISIONS 37 (UTC calendar days and months; the reserve split; the Opus limit covers the family DM only).
-export const CAPS: Record<
-  SpendCategory,
-  { lifetime: number; monthly?: number; daily?: number; perSession?: number }
-> = {
-  demo: { lifetime: 45, monthly: 7.5, daily: 1.5, perSession: 0.3 },
-  family: { lifetime: 25 },
-  testing: { lifetime: 19 },
-  // The reserve's $3 offline-generation sub-cap; its other $7 moves only by manual admin transfer.
-  reserve: { lifetime: 3 },
-};
+/** Hard caps in USD, from packages/shared (the landing prints them); typed so every category has one. */
+export const CAPS: Record<SpendCategory, SpendCap> = SHARED_CAPS;
 
 /** The family DM runs on Opus until family spend reaches this, then on Sonnet (§7.1). */
 export const FAMILY_OPUS_LIMIT = 20;

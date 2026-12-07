@@ -151,8 +151,38 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 - [ ] B16: after pushing (a dm-core change runs `evals.yml`'s live `dm-smoke` on Sonnet), download the run's `evals-dm-smoke-sonnet` artifact · `opening-pays-gold` has no `failures` (so no `turns`), `tool-accuracy` reads `pass`, and no scenario's `turns[].reply` talks about the DM's plan or tools ("I'll introduce…") instead of the story. This also settles B14's check, which run 47648541270 failed
 - [ ] F82: after the autopilot's deploy, open https://questpal.kimnejudne.dev on a laptop (1440 or 1280 wide), an iPad-sized window (820) and your phone; compare the hero with `docs/design/mocks/landing-v2-desktop-1440.jpg`, `-hero-1280x800`, `-tablet-820`, `-phone-390`; pick Pirates and Sci-fi (compare `-hero-pirates-1440`, `-hero-scifi-1440`), then More worlds → Haunted house; set 📖 text size 150% in the demo and come back (`-hero-text-150`) · the art sits like the mocks, the swap crossfades, embers/spray/stars drift, the 7 theme skins show their colors over a blurred plate, nothing overlaps or scrolls sideways; with the OS's reduce-motion setting on, nothing moves
 - [ ] F83: after the autopilot's deploy, open https://questpal.kimnejudne.dev at 1440 wide, 820 and on your phone; scroll past the hero and compare ②, ③ and the band with `docs/design/mocks/landing-v2-desktop-1440.jpg` and `-phone-390.jpg`; watch the clip loop once, press Pause, then Play; on the phone tap "🔧 Show this turn's trace"; pick Pirates, Sci-fi and More worlds → Haunted house and look at the band under the steps · the trace card sits beside the clip at the same height, the Gold +5 chip gets a blue ring and its change_gold row a blue tint, Pause shows only the opening line with "Paused · first frame" (VoiceOver/TalkBack says "pressed"), the phone disclosure shows one turn card, the band shows each skin's painting (blurred for Haunted house) with "Same state, same command…" readable on every one and drifts slower than the page in Chrome/Safari; with reduce-motion on, the clip starts paused and the band doesn't move
+- [ ] F84: after the autopilot's deploy, open https://questpal.kimnejudne.dev at 1440 wide, at 1024 (a narrow browser window), on an iPad (820) and on your phone; click "How it works" and compare ④ with `docs/design/mocks/landing-v2-desktop-1440.jpg`, `-tablet-820.jpg` and `-phone-390.jpg`; with VoiceOver, swipe through ④ · six equal boxes on one row with blue arrows, the orange loop from 04 up to the pill and down into 02, the dashed green lane from 02 through "Output check" up into 06, the legend and three callouts (caps line reads "demo: $0.30/session · $1.50/day · $45 lifetime"); no word in a box breaks or spills at 1024; on the iPad and phone the boxes stack with ↓ arrows and the callouts sit under 02, 04 and 06; VoiceOver reads "list, 6 items" in order, then the rejected pill, then Output check, and never reads the arrows or a callout twice
 
 <!-- entries below, newest first -->
+
+## F84 — Landing v2: under-the-hood diagram and callouts (2026-12-07)
+**What changed:**
+- ④ "Under the hood" (`apps/web/src/app/engine-diagram.tsx`, a server component), the inspector block: label, h2 "The LLM narrates. Code enforces.", DESIGN.md's lede.
+- The diagram at ≥1024 px: six equal nodes (01 Player action … 06 TV + phones) as an `<ol role="list">` on a 6-column grid, with fixed line breaks (≤14 characters, node text capped at `11.5cqi` so nothing spills at 1024). Solid blue state arrows (inline SVG, `aria-hidden`). The orange reject loop from 04 up to the pill "✋ rejected: reason goes back to Claude, state unchanged" and down into 02. The dashed green narration lane from 02 under the row to "Output check · pass → shown + spoken", then up into 06. The legend. Three callouts with 4 px colored edges and their links (caps → `apps/api/src/spend` on GitHub, rules → `/demo`, evals → `/lab`).
+- Below 1024 px: the nodes stack with ↓ arrows, their lines joined by " · "; the callouts sit under their node (caps and "Narration takes the other lane" under 02, "🔁 Back to 02" under 04, evals after 06). The callouts render twice and CSS shows one set.
+- The caps figures come from `CAPS` (`capsLine`). `CAPS` moved to `packages/shared/src/caps.ts` (new `SpendCap` type); `apps/api/src/spend/caps.ts` re-exports it typed by `SpendCategory`. Values unchanged.
+- Removed: v1's "How it's built" block (`BUILT`, `.landing-built` CSS) and the now-unused `abacus` and `money-wings` icons (names, SVGs, README rows). The v1 invite note and footer stay until F85, now `--section-gap` below ④.
+
+**Tests:** `apps/web/src/app/engine-diagram.test.tsx` checks:
+- the caps line is built from `CAPS.demo` ("demo: $0.30/session · $1.50/day · $45 lifetime") and is on the page;
+- the six steps render in order in one list, every arrow SVG `aria-hidden`;
+- every node line is ≤14 characters;
+- the three callouts appear in both layouts with their links, plus the narration note; no v1 block or its icons.
+
+The API's spend, lab, demo and evals tests pass unchanged after the move.
+
+Playtest `landing` (pass, on `next start`) gained `diagram()`:
+- at 1440×900, 1280×800 and 1024×768, six equal nodes on one row, the lane and pill drawn, the three callouts;
+- at 820×1180 and 390×844, nodes stacked with the four stacked callouts and no lanes;
+- no node text wider than its node and no horizontal scroll at every size, including 1440 and 360 at 150% text.
+
+Found and fixed by it: the hidden ↓ arrows stretching the desktop row, the rules link breaking into flex columns at 1024, and the lane label sitting on its line at 150%. `demo-panel` passes. Verify: format, lint, typecheck, tests (1215), build.
+
+**Decisions:** 115 (markup and screen-reader order, callouts rendered twice, node line cap and `cqi` sizing, the stacked joins, `CAPS` in shared, three of the four demo caps).
+
+**New dependencies:** none
+
+**How to try it:** `pnpm build && pnpm start`, open http://localhost:3000 at 1440, 1024, 820 and 390 wide and click "How it works"; Kim checks (F84). Note: `pnpm dev` currently answers 500 on every page here (Turbopack can't resolve `packages/shared`'s `./admin.js`); `next start` works. Not changed here.
 
 ## F83 — Landing v2: clip with its trace, steps and art interlude (2026-12-07)
 **What changed:**

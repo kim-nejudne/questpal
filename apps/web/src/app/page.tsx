@@ -1,11 +1,11 @@
 // `/` Landing (DESIGN.md "/ Landing (v2)", spec §4.1). ① hero (F82), ② clip + trace and ③ steps with the
-// art interlude (F83) are v2; the sections below them are v1's until F84–F85 replace them.
-import type { ReactNode } from 'react';
-import { Icon, type IconName } from '../components/icon';
+// art interlude (F83), ④ under the hood (F84) are v2; the invite note and footer are v1's until F85.
+import { Icon } from '../components/icon';
 import { Ornament, Panel } from '../components/panel';
 import { clipOf, parseReplay } from '../lib/replay';
 import demo from '../../public/replays/demo.json';
 import { SeeItPlay } from './clip';
+import { EngineDiagram } from './engine-diagram';
 import { Hero } from './hero';
 import './landing.css';
 
@@ -38,34 +38,6 @@ const STEPS = [
 ] as const;
 // The spots' sizes, so they reserve their space before they load.
 const SPOT = { tv: [560, 585], phones: [560, 523], engine: [560, 717] } as const;
-
-const BUILT: { icon: IconName; title: string; text: string; href: string; link: ReactNode }[] = [
-  {
-    icon: 'abacus',
-    title: 'Rules in code, not in the prompt',
-    text: 'Claude changes HP, gold and items only through typed tools that a rules engine checks. Ask for 1000 gold and watch it get rejected.',
-    href: '/demo',
-    link: (
-      <>
-        open the <Icon name="wrench" label="wrench" /> panel in the demo →
-      </>
-    ),
-  },
-  {
-    icon: 'test-tube',
-    title: 'Evals on every prompt change',
-    text: 'Reading level, safety, spoilers and rules accuracy are scored in CI before a prompt ships.',
-    href: '/lab',
-    link: '/lab results →',
-  },
-  {
-    icon: 'money-wings',
-    title: 'Hard cost caps',
-    text: 'Per-visitor limits, a daily budget and a kill switch keep each play to a few cents.',
-    href: `${GITHUB}/tree/main/apps/api/src/spend`,
-    link: 'code on GitHub →',
-  },
-];
 
 export default function Home() {
   return (
@@ -113,22 +85,8 @@ export default function Home() {
         <p className="interlude-line">Behind every roll, one pure function.</p>
         <p className="interlude-sub">Same state, same command, same seed: same result.</p>
       </div>
+      <EngineDiagram />
       <div className="landing">
-        <section id="under-the-hood" className="insp landing-built" aria-labelledby="built">
-          <span className="label">How it’s built</span>
-          <h2 id="built">The LLM tells the story. Code keeps score.</h2>
-          {BUILT.map((c) => (
-            <div key={c.title} className="card">
-              <h3>
-                <Icon name={c.icon} /> {c.title}
-              </h3>
-              <p>{c.text}</p>
-              <a href={c.href}>
-                <span>{c.link}</span>
-              </a>
-            </div>
-          ))}
-        </section>
         <Panel className="landing-invite">
           <Icon name="family" /> Family accounts are invite-only. The demo is open to everyone.
         </Panel>

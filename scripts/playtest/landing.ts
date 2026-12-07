@@ -1,9 +1,11 @@
-// F25, F82, F83: the landing page at 360×640, 390×844, 820×1180, 1280×800 and 1440×900: no console
+// F25, F82, F83, F84: the landing page at 360×640, 390×844, 820×1180, 1280×800 and 1440×900: no console
 // errors, no horizontal scroll, Play the demo inside the first viewport (and the world picker at 390×844
 // and 1280×800), the links, 48 px targets, the world picker (click, keys, More worlds, data-skin, art),
 // the clip plays and pauses (aria-pressed, back to its first frame), the trace card beside it on
 // desktop (its tool row follows the clip's chip) and the disclosure on phones, the steps' h2 on one
-// line at ≥1024, the interlude's plate follows the skin, and with reduced motion nothing animates.
+// line at ≥1024, the interlude's plate follows the skin, ④'s six nodes on one row at ≥1024 (equal,
+// no node text overflowing, even at 150%) and stacked below with their callouts, and with reduced
+// motion nothing animates.
 import assert from 'node:assert/strict';
 import type { Page } from 'playwright';
 import type { DeviceName, Harness } from './harness.ts';
@@ -64,6 +66,34 @@ const imagesLoaded = (page: Page, lazy = false) =>
     lazy,
   );
 
+/** ④ The diagram: on one row at ≥1024 px (equal nodes, the lanes, the three callouts), stacked
+ * below with the callouts under their nodes; never a node line wider than its node. */
+async function diagram(page: Page, row: boolean, shot: string) {
+  const block = page.locator('#under-the-hood');
+  await block.scrollIntoViewIfNeeded();
+  const g = await page.evaluate(() => ({
+    nodes: [...document.querySelectorAll('.flow-node')].map((n) => n.getBoundingClientRect().toJSON() as DOMRect), // prettier-ignore
+    overflow: [...document.querySelectorAll('.flow-node > span, .flow-node > strong')].filter((e) => e.scrollWidth > e.clientWidth + 0.5).map((e) => e.textContent), // prettier-ignore
+    callouts: [...document.querySelectorAll('.callout')].filter((c) => c.checkVisibility()).map((c) => c.querySelector('h3')!.textContent), // prettier-ignore
+    lane: document.querySelector('.flow-lane')!.checkVisibility(),
+    pill: document.querySelector('.flow-pill')!.checkVisibility(),
+  }));
+  assert.equal(g.nodes.length, 6);
+  assert.deepEqual(g.overflow, [], `no node text wider than its node (${shot})`);
+  const [first] = g.nodes as [DOMRect];
+  if (row) {
+    assert.ok(g.nodes.every((n) => Math.abs(n.y - first.y) <= 1 && Math.abs(n.width - first.width) <= 1 && Math.abs(n.height - first.height) <= 1), `six equal nodes on one row (${shot})`); // prettier-ignore
+    assert.ok(g.lane && g.pill, 'the narration lane and the reject pill are drawn');
+    assert.deepEqual(g.callouts, ['Hard cost caps', 'Rules in code, not in the prompt', 'Evals on every prompt change']); // prettier-ignore
+  } else {
+    assert.ok(g.nodes.every((n, i) => Math.abs(n.x - first.x) <= 1 && (i === 0 || n.y > g.nodes[i - 1]!.y + g.nodes[i - 1]!.height)), `nodes stacked (${shot})`); // prettier-ignore
+    assert.ok(!g.lane && !g.pill, 'no lanes when stacked');
+    assert.deepEqual(g.callouts, ['Hard cost caps', 'Narration takes the other lane', 'Rules in code, not in the prompt', 'Evals on every prompt change']); // prettier-ignore
+  }
+  assert.ok((await look(page)).scrollWidth <= page.viewportSize()!.width, `no horizontal scroll (${shot})`); // prettier-ignore
+  await block.screenshot({ path: `.playtest/landing/${shot}-under-the-hood.png` });
+}
+
 /** ③ The step spots load once scrolled to. */
 async function steps(page: Page) {
   await page.locator('.steps').scrollIntoViewIfNeeded();
@@ -92,7 +122,7 @@ async function common(page: Page, width: number, height: number) {
   await page.getByRole('heading', { name: 'One TV, a phone per kid, one referee.' }).waitFor();
   await page.getByText('Behind every roll, one pure function.').waitFor();
   await page.getByText('Demo replay · 12 s loop, muted').or(page.getByText('Paused · first frame')).waitFor(); // prettier-ignore
-  await page.getByRole('heading', { name: 'The LLM tells the story. Code keeps score.' }).waitFor();
+  await page.getByRole('heading', { name: 'The LLM narrates. Code enforces.' }).waitFor();
   await page.getByText('Family accounts are invite-only.').waitFor();
   const l = await look(page);
   assert.equal(l.skin, 'fantasy');
@@ -243,6 +273,7 @@ export default async function landing(h: Harness): Promise<void> {
   await phone.page.keyboard.press('Escape');
   await pickPirates(phone.page);
   await phone.page.screenshot({ path: '.playtest/landing/phone-pirates.png' });
+  await diagram(phone.page, false, 'phone');
   assert.deepEqual(phone.errors, [], 'phone: no console errors');
 
   const desktop = await size(h, 'desktop', 1280, 800, true);
@@ -266,6 +297,10 @@ export default async function landing(h: Harness): Promise<void> {
   await desktop.page.locator('.see').screenshot({ path: '.playtest/landing/desktop-see.png' });
   await steps(desktop.page);
   await desktop.page.locator('.steps').screenshot({ path: '.playtest/landing/desktop-steps.png' });
+  await diagram(desktop.page, true, 'desktop');
+  await desktop.page.setViewportSize({ width: 1024, height: 768 });
+  await diagram(desktop.page, true, 'desktop-1024');
+  await desktop.page.setViewportSize({ width: 1280, height: 800 });
   await keyboard(desktop.page);
   await desktop.page.screenshot({ path: '.playtest/landing/desktop-underwater.png' });
   assert.match((await look(desktop.page)).interlude, /\/landing\/plate-blur\.webp/, 'skins without art: blurred plate in the interlude'); // prettier-ignore
@@ -277,6 +312,7 @@ export default async function landing(h: Harness): Promise<void> {
   assert.match((await look(wide.page)).interlude, /\/landing\/pirates\/plate\.webp/, 'the interlude follows the skin'); // prettier-ignore
   await wide.page.locator('.interlude').screenshot({ path: '.playtest/landing/wide-interlude-pirates.png' }); // prettier-ignore
   await steps(wide.page);
+  await diagram(wide.page, true, 'wide');
   await wide.page.screenshot({ path: '.playtest/landing/wide-full.png', fullPage: true });
   await wide.page.getByRole('radio', { name: 'Sci-fi' }).click();
   await wide.page.waitForFunction(() => !document.querySelector('img[src*="/landing/pirates/"]'));
@@ -287,6 +323,7 @@ export default async function landing(h: Harness): Promise<void> {
   const tablet = await size(h, 'tablet', 820, 1180, true);
   assert.ok(await tablet.page.getByRole('button', { name: /Show this turn’s trace/ }).isVisible(), 'tablet: the trace disclosure'); // prettier-ignore
   await steps(tablet.page);
+  await diagram(tablet.page, false, 'tablet');
   await tablet.page.screenshot({ path: '.playtest/landing/tablet-full.png', fullPage: true });
   assert.deepEqual(tablet.errors, [], 'tablet: no console errors');
 
@@ -305,6 +342,7 @@ export default async function landing(h: Harness): Promise<void> {
     const l = await common(big.page, width, Infinity);
     assert.ok(l.h1 <= 88, `h1 caps at 88 px (${l.h1})`);
     if (device === 'wide') assert.ok(l.heroHeight >= 900, `hero grows (${l.heroHeight})`);
+    await diagram(big.page, device === 'wide', `${device}-text-150`);
     await big.page.screenshot({ path: `.playtest/landing/${device}-text-150.png` });
     assert.deepEqual(big.errors, [], `${device} at 150%: no console errors`);
   }
