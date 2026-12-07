@@ -1,5 +1,5 @@
-/* `/` Landing. ① hero, ② clip + trace, ③ steps and the art interlude are v2 (DESIGN.md "/ Landing
-   (v2)"); ④ under the hood is v2 (F84); below it, v1 (mocks-src/landing.html) until F85. Tokens only; px literals are the
+/* `/` Landing v2 (DESIGN.md "/ Landing (v2)"): ① hero, ② clip + trace, ③ steps and the art interlude,
+   ④ under the hood, ⑤ live numbers, ⑥ invite note and footer. Tokens only; px literals are the
    mocks'. Landing-only layout literals: --gutter (64 px; 48 tablet, 16 phone; at 1440 --landing-max
    leaves 96) and --section-gap (120 px apart on desktop, 64 on phones). */
 .landing-page {
@@ -17,14 +17,6 @@
     --section-gap: 64px;
   }
 }
-.landing {
-  max-width: 640px;
-  margin-inline: auto;
-  padding: var(--section-gap) var(--space-4) var(--space-8);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-6);
-}
 .landing-page a:not(.btn):focus-visible,
 .clip-toggle:focus-visible,
 .trace-toggle:focus-visible {
@@ -38,30 +30,6 @@
   font-size: calc(28px * var(--font-display-scale));
   line-height: var(--leading-tight);
 }
-.landing-footer a {
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
-  min-height: var(--tap-min);
-  min-width: var(--tap-min);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.landing-footer a {
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-
-.landing-invite {
-  font-size: var(--text-base);
-}
-.landing-footer {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--space-1) var(--space-4);
-}
-
 /* ── ① Hero (v2) ──
    Landing-only layout literals: the nav block (20 px + 64), and the art positions, as % of the 1440×900 mock box on desktop
    (anchored right), of 820 × 840 px on tablet and of 390 × 440 px on phones. */
@@ -823,10 +791,13 @@
 /* The art interlude: the active skin's plate, cropped to its lower middle, under a scrim. Parallax
    0.3×: the plate is taller than the band by --travel each way, and slides across it as the band
    crosses the viewport (0.3 × (100vh + band) in all). */
+.interlude,
+.invite-band {
+  --plate: url('/landing/plate-blur.webp');
+}
 .interlude {
   --band: 360px;
   --travel: calc(15vh + 0.15 * var(--band));
-  --plate: url('/landing/plate-blur.webp');
   position: relative;
   overflow: clip;
   height: var(--band);
@@ -838,13 +809,13 @@
   padding-inline: var(--gutter);
   text-align: center;
 }
-html[data-skin='fantasy'] .interlude {
+html[data-skin='fantasy'] :is(.interlude, .invite-band) {
   --plate: url('/landing/fantasy/plate.webp');
 }
-html[data-skin='pirates'] .interlude {
+html[data-skin='pirates'] :is(.interlude, .invite-band) {
   --plate: url('/landing/pirates/plate.webp');
 }
-html[data-skin='scifi'] .interlude {
+html[data-skin='scifi'] :is(.interlude, .invite-band) {
   --plate: url('/landing/scifi/plate.webp');
 }
 .interlude-plate {
@@ -1369,5 +1340,344 @@ html[data-skin='scifi'] .interlude {
   }
   .flow-nodes .callout {
     margin-left: var(--space-3);
+  }
+}
+
+/* ── ⑤ Live numbers (v2): storybook header, inspector tiles (DESIGN.md "Stat tiles (landing live
+   numbers)"). Desktop: the eval tile left, the caps tile over two small tiles right, bottoms aligned.
+   Below 1024 px the tiles stack; the two small tiles share a row. ── */
+.live-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-6);
+}
+.live-path {
+  text-transform: none;
+}
+.live-side {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.live-updated {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+.live-all {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  color: var(--color-accent);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  text-underline-offset: 4px;
+  text-decoration: underline;
+}
+.live-all-narrow {
+  display: none;
+}
+.live-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 13fr) repeat(2, minmax(0, 6fr));
+  grid-template-areas: 'evals caps caps' 'evals a b';
+  grid-template-rows: auto 1fr;
+  gap: var(--space-6);
+  margin-top: var(--space-12);
+}
+.live-evals {
+  grid-area: evals;
+}
+.live-caps {
+  grid-area: caps;
+}
+.live-tile {
+  min-width: 0;
+  padding: var(--space-6);
+  background: var(--insp-surface);
+  border: 1px solid var(--insp-border);
+  border-radius: 16px;
+}
+.live-tile .label {
+  margin: 0;
+  font-size: calc(13px * var(--text-scale));
+  font-weight: var(--weight-regular);
+  letter-spacing: 0.1em;
+}
+.live-meta {
+  margin: var(--space-3) 0 0;
+  color: var(--insp-muted);
+}
+.live-rows {
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.live-evals .live-rows > li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3) var(--space-6);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--insp-border);
+}
+.live-status {
+  font-weight: var(--weight-bold);
+  color: var(--insp-ok);
+  white-space: nowrap;
+}
+[data-ok='false'] > .live-status {
+  color: var(--insp-reject);
+}
+.live-name {
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  color: var(--insp-text);
+}
+.live-tile small {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: calc(12px * var(--text-scale));
+  color: var(--insp-muted);
+}
+.live-frac {
+  font-size: calc(18px * var(--text-scale));
+  font-weight: var(--weight-bold);
+}
+.live-note {
+  margin: var(--space-3) 0 0;
+  font-family: var(--font-body);
+  font-size: calc(14px * var(--text-scale));
+  line-height: var(--leading-body);
+  color: var(--insp-muted);
+}
+.live-caps .live-rows > li {
+  padding: var(--space-3) 0 0;
+}
+.live-cap {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.live-cap > span {
+  min-width: 0;
+  text-align: right;
+}
+.live-bar {
+  display: block;
+  height: 4px;
+  margin: var(--space-2) 0;
+  background: var(--insp-border);
+  border-radius: 2px;
+}
+.live-bar > span {
+  display: block;
+  height: 100%;
+  min-width: 0;
+  background: var(--insp-accent);
+  border-radius: inherit;
+}
+.live-big,
+.live-empty {
+  margin: var(--space-3) 0 0;
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-tight);
+}
+.live-big {
+  font-size: calc(36px * var(--text-scale));
+}
+.live-empty {
+  font-size: calc(22px * var(--text-scale));
+  color: var(--insp-muted);
+}
+
+/* The fallback (mock `landing-v2-states` A): one inspector panel with the caps from CAPS. */
+.live-offline {
+  margin-top: var(--space-12);
+  padding: var(--space-8);
+  border: 1px solid var(--insp-border);
+  border-radius: var(--radius-sheet);
+}
+.live-offline .label {
+  margin: 0;
+}
+.live-offline-title {
+  margin: var(--space-3) 0 0;
+  font-family: var(--font-body);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+}
+.live-offline-sub {
+  margin: var(--space-3) 0 0;
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  color: var(--insp-muted);
+}
+.live-offline-caps {
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+  line-height: var(--leading-body);
+}
+.live-offline-caps b {
+  font-weight: var(--weight-regular);
+  color: var(--insp-muted);
+}
+.live-offline-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-6);
+  margin: var(--space-4) 0 0;
+  font-family: var(--font-body);
+}
+.live-offline-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  color: var(--insp-accent);
+  font-weight: var(--weight-bold);
+  text-underline-offset: 4px;
+  text-decoration: underline;
+}
+.live-offline a:focus-visible {
+  outline-color: var(--insp-accent);
+}
+
+/* ── ⑥ The invite note over the active skin's plate at 60%, then the footer. ── */
+.invite-band {
+  position: relative;
+  margin-top: var(--section-gap);
+  padding: 160px var(--gutter) var(--space-8);
+  overflow: clip;
+}
+.invite-plate {
+  position: absolute;
+  inset: 0;
+  background: var(--plate) center 75% / cover no-repeat;
+  opacity: 0.6;
+  mask-image: linear-gradient(180deg, transparent, black 45%); /* alpha only, not a color */
+}
+/* Under the footer, so its links keep their contrast on bright plates (pirates' foam). */
+.invite-band::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    transparent 50%,
+    color-mix(in srgb, var(--color-bg) 85%, transparent)
+  );
+}
+.invite-band > :not(.invite-plate) {
+  position: relative;
+  z-index: 1;
+  max-width: var(--landing-max);
+  margin-inline: auto;
+}
+.landing-page .invite {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-6);
+  max-width: 886px;
+  padding: var(--space-4) var(--space-4) var(--space-4) var(--space-8);
+}
+.invite p {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+.invite .btn {
+  flex: none;
+  padding-inline: var(--space-8);
+  text-decoration: none;
+}
+.invite .btn svg {
+  fill: currentColor;
+}
+.landing-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-8);
+  margin-top: 96px;
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border-strong);
+}
+.landing-footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-8);
+}
+/* --color-text, not muted: the links sit on the plate (a muted link over art measured 2.8–4.0:1, F82). */
+.landing-footer a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap-min);
+  min-width: var(--tap-min);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+@media (max-width: 1023px) {
+  .live-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: 'evals evals' 'caps caps' 'a b';
+    grid-template-rows: none;
+    margin-top: var(--space-8);
+  }
+}
+@media (max-width: 699px) {
+  .live-head {
+    display: block;
+  }
+  .live-side {
+    align-items: flex-start;
+    margin-top: var(--space-2);
+  }
+  .live-all-wide,
+  .live-wide {
+    display: none;
+  }
+  .live-all-narrow {
+    display: inline-flex;
+    margin-top: var(--space-6);
+  }
+  .live-grid {
+    gap: var(--space-4);
+    margin-top: var(--space-6);
+  }
+  .live-tile {
+    padding: var(--space-5) var(--space-6);
+  }
+  .live-small {
+    padding: var(--space-4);
+  }
+  .live-offline {
+    padding: var(--space-5);
+  }
+  .invite-band {
+    padding-top: var(--space-12);
+  }
+  .landing-page .invite {
+    flex-direction: column;
+    align-items: stretch;
+    padding: var(--space-4);
+  }
+  .invite .btn {
+    justify-content: center;
+  }
+  .landing-footer {
+    display: block;
+    margin-top: var(--space-6);
+  }
+  .landing-footer nav {
+    gap: 0 var(--space-6);
   }
 }

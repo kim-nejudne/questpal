@@ -5,6 +5,7 @@
 import { CAPS, type SpendCap } from '@questpal/shared';
 import type { ReactNode } from 'react';
 import { Icon } from '../components/icon';
+import { money } from '../lib/live-numbers';
 
 const GITHUB = 'https://github.com/kim-nejudne/questpal';
 
@@ -21,7 +22,6 @@ export const NODES = [
   { title: 'TV + phones', lines: ['SSE', 'renders engine', 'state only'] },
 ] as const;
 
-const money = (n: number) => `$${Number.isInteger(n) ? n : n.toFixed(2)}`;
 /** "demo: $0.30/session · $1.50/day · $45 lifetime", from the caps the API enforces. */
 export function capsLine(cap: SpendCap = CAPS.demo): string {
   const parts = [

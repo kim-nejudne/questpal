@@ -220,14 +220,7 @@ The approved redesign of `/` (design pass 2026-12-07, Kim): `docs/design/DESIGN.
 
 - [x] F84 Landing v2: under-the-hood diagram and callouts
 
-- [ ] F85 Landing v2: live numbers from GET /api/lab
-  - Spec: 4. Screens and main user flows (4.1 Screen list); 8. Measurement plan (D23/M3); 13. Tech stack, hosting and deployment
-  - Depends: F84, F44
-  - Done when:
-    - `/` fetches `GET /api/lab` on the server from `NEXT_PUBLIC_API_ORIGIN` with `revalidate: 60` and a 2 s timeout (the one server-side fetch the spec allows; no cookie, no key), and renders ⑤ per DESIGN.md: the eval tile from the `dm-smoke` suite's newest version as `k/n` rows with gate labels, hard gates first, misses shown; the caps tile; testing budget used; cost per demo play or its "Not measured yet" state; "updated HH:MM UTC · cached 60 s"
-    - A failed, slow or unreachable fetch (including at build time) renders the offline panel from `CAPS` (`landing-v2-states` A) and never fails the build or the page
-    - ⑥ invite note and footer per DESIGN.md (band at 60%); sections spaced per DESIGN.md; the whole page matches `landing-v2-desktop-1440` and `landing-v2-phone-390`
-  - Tests: unit tests for the mapping from `LabData` (k = round(value × n), only present metrics, gate order, missing caching measurement → empty state) and for the fallback on a rejected or timed-out fetch; playtest `landing` with the fake API: the eval rows and caps render, and with the API stopped the offline panel shows with no console errors
+- [x] F85 Landing v2: live numbers from GET /api/lab
 
 ## Bugs
 
@@ -250,6 +243,7 @@ The approved redesign of `/` (design pass 2026-12-07, Kim): `docs/design/DESIGN.
 
 ## Backlog
 
+- Landing ⑤ in CI (F85 UI review): CI builds the web app before the API runs, so `playtest landing` sees the offline panel (or the live tiles if it outlasts the 60 s ISR window) and passes either way; add a pinned pass (start the fake API, seed a `dm-smoke` run, build, `PLAYTEST_LAB=live`) so a live-tile regression fails CI.
 - Landing picker on phones (F82 UI review): "More worlds" sits past the right edge of the chip row's sideways scroll (as the mock has it); a right-edge fade would hint that the row scrolls. Tablet: the ornament sits over bright art above where the bottom scrim starts; it's decorative, but re-measure if the art changes.
 - `/lab` Before and after (F79a UI review): show the change ("−92%", "no change") next to each pair, so a reader needn't compare two numbers; the meta line could split onto two lines on phones
 - F78: `llm_calls` has no index on `created_at` alone (only `(category, created_at)`), so `/admin`'s cache rate and an unfiltered trace search scan the table once it grows; add `llm_calls_created_idx` (additive) when it does.

@@ -152,8 +152,44 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 - [ ] F82: after the autopilot's deploy, open https://questpal.kimnejudne.dev on a laptop (1440 or 1280 wide), an iPad-sized window (820) and your phone; compare the hero with `docs/design/mocks/landing-v2-desktop-1440.jpg`, `-hero-1280x800`, `-tablet-820`, `-phone-390`; pick Pirates and Sci-fi (compare `-hero-pirates-1440`, `-hero-scifi-1440`), then More worlds → Haunted house; set 📖 text size 150% in the demo and come back (`-hero-text-150`) · the art sits like the mocks, the swap crossfades, embers/spray/stars drift, the 7 theme skins show their colors over a blurred plate, nothing overlaps or scrolls sideways; with the OS's reduce-motion setting on, nothing moves
 - [ ] F83: after the autopilot's deploy, open https://questpal.kimnejudne.dev at 1440 wide, 820 and on your phone; scroll past the hero and compare ②, ③ and the band with `docs/design/mocks/landing-v2-desktop-1440.jpg` and `-phone-390.jpg`; watch the clip loop once, press Pause, then Play; on the phone tap "🔧 Show this turn's trace"; pick Pirates, Sci-fi and More worlds → Haunted house and look at the band under the steps · the trace card sits beside the clip at the same height, the Gold +5 chip gets a blue ring and its change_gold row a blue tint, Pause shows only the opening line with "Paused · first frame" (VoiceOver/TalkBack says "pressed"), the phone disclosure shows one turn card, the band shows each skin's painting (blurred for Haunted house) with "Same state, same command…" readable on every one and drifts slower than the page in Chrome/Safari; with reduce-motion on, the clip starts paused and the band doesn't move
 - [ ] F84: after the autopilot's deploy, open https://questpal.kimnejudne.dev at 1440 wide, at 1024 (a narrow browser window), on an iPad (820) and on your phone; click "How it works" and compare ④ with `docs/design/mocks/landing-v2-desktop-1440.jpg`, `-tablet-820.jpg` and `-phone-390.jpg`; with VoiceOver, swipe through ④ · six equal boxes on one row with blue arrows, the orange loop from 04 up to the pill and down into 02, the dashed green lane from 02 through "Output check" up into 06, the legend and three callouts (caps line reads "demo: $0.30/session · $1.50/day · $45 lifetime"); no word in a box breaks or spills at 1024; on the iPad and phone the boxes stack with ↓ arrows and the callouts sit under 02, 04 and 06; VoiceOver reads "list, 6 items" in order, then the rejected pill, then Output check, and never reads the arrows or a callout twice
+- [ ] F85: after the autopilot's deploy, open https://questpal.kimnejudne.dev at 1440 wide and on your phone, scroll to "Numbers, not adjectives." and on to the footer; compare with `docs/design/mocks/landing-v2-desktop-1440.jpg` and `-phone-390.jpg`; then open https://questpal.kimnejudne.dev/api/lab and compare · the tiles show the same numbers as `/api/lab` (the newest `dm-smoke` run as k/n rows with hard gates first, the four caps with "spent $x.xx", testing spent, "Not measured yet" until the caching measurement exists) and "updated HH:MM UTC" moves at most a minute or so behind the clock on reload; the invite panel sits over the faded painting with Play the demo, the footer links are readable on Fantasy and Pirates; if the deploy's Vercel build ran while the API was down, the page shows "Live numbers are offline" with the caps and turns live within a minute or two of reloads
 
 <!-- entries below, newest first -->
+
+## F85 — Landing v2: live numbers from GET /api/lab (2026-12-07)
+**What changed:**
+- ⑤ "Numbers, not adjectives." (`apps/web/src/app/live-numbers.tsx`, a server component), from `GET /api/lab` fetched on the server. `loadLab` (`apps/web/src/lib/live-numbers.ts`) calls `${NEXT_PUBLIC_API_ORIGIN}/api/lab` with `next: { revalidate: 60 }`, no cookie or headers, and a 2 s abort plus a race on the same timer. `page.tsx` exports `revalidate = 60`, so `/` is ISR (`1m` in the build table).
+- The tiles: "Latest DM eval run · smoke" (meta, ✓ pass / ✗ miss rows with gate labels and `k/n`, the caption); "Hard caps · checked before every call" (four rows, the 4 px bar, "spent $x.xx"); "Testing budget used"; "Cost per demo play" (or "Not measured yet"). The header carries "updated HH:MM UTC · cached 60 s" and "Every suite on /lab →". Desktop puts the eval tile on the left and the caps over the two small tiles on the right, all bottoms aligned. Below 1024 they stack, and the small tiles share a row. Phones use the mock's short labels.
+- The offline panel (`landing-v2-states` A) covers a failed, non-200, slow or malformed answer, including at build time. It shows every cap from `CAPS`, "Try /lab →" and "Eval suites on GitHub →". A drifted number in a 200 answer also falls back (`num()` in the mapping), so the render never throws.
+- ⑥: the invite panel ("Family accounts are invite-only…" plus primary xl Play the demo) sits over the active skin's plate at 60%, faded in from the top. Under it is the footer: logo, then GitHub, /lab, Campaign Workshop, Privacy (48 px targets, `--color-text` over a bottom scrim).
+- Removed: v1's `.landing` column, `.landing-invite` and the old footer rules. `money` moved from `engine-diagram.tsx` to `lib/live-numbers.ts`.
+
+**Tests:**
+- `apps/web/src/lib/live-numbers.test.ts`, the mapping:
+  - newest `dm-smoke` version, across models by `lastRunAt`;
+  - k = round(value × n);
+  - only present metrics, hard gates first, misses kept;
+  - no smoke run → null;
+  - gate labels;
+  - caps text from `CAPS` and `capUsd`, and the bar share;
+  - caching missing → empty, present → after/before/n.
+- `loadLab`: the URL with `revalidate: 60` and no headers; a rejected fetch, a synchronous throw and a 503 → null; a hung fetch → null at 2 s (fake timers) with the request aborted. `offlineCaps` is covered too.
+- `apps/web/src/app/live-numbers.test.tsx`: the tiles render with the render time, `k/n`, the caps, "Not measured yet" and the bar width. Null data, a malformed body and a drifted number all render the offline panel.
+- Playtest `landing` gained `numbers()`; `PLAYTEST_LAB=live|offline` pins the first load. Both runs passed on `next start`.
+  - **Live:** fake API with a seeded `dm-smoke` run (POSTed to the in-memory dev DB), web built with the API up. Seven rows, hard first, all `k/n`; four 4 px bars; "updated … UTC"; bottoms aligned at 1024 and 1440; small tiles share a row at 390 and 820.
+  - **Offline:** web built with the API down, then API and web started. The offline panel shows the four caps lines and both links, with no "updated".
+  - In both: invite ≤886 px with Play → `/demo`, no horizontal scroll at every size and at 150%, 48 px targets, no console errors.
+- Found and fixed along the way: the footer's "/lab" was under 48 px wide, the phone's demo caps wrapped under the label, and the pirates foam sat behind the footer links (fixed with the scrim).
+- Verify: format, lint, typecheck, tests (1228), build. With the API down the build still passes and bakes in the offline panel.
+
+**Decisions:** 116 (fetch mechanics and page `revalidate`, which smoke run, row order, missing data, phone short labels, the offline panel's contents, ⑥'s scrim and link color).
+
+**New dependencies:** none
+
+**How to try it:**
+- **Live:** start the API (`cd apps/api && pnpm start`), then `pnpm --filter ./apps/web build && pnpm --filter ./apps/web start`, and open http://localhost:3000 at 1440 and 390. The eval tile reads "No smoke run yet" until a `dm-smoke` run is ingested; the playtest POSTs one.
+- **Offline:** build with the API stopped and open the page within 60 s of starting.
+- Kim checks (F85).
 
 ## F84 — Landing v2: under-the-hood diagram and callouts (2026-12-07)
 **What changed:**

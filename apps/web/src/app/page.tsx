@@ -1,5 +1,5 @@
 // `/` Landing (DESIGN.md "/ Landing (v2)", spec §4.1). ① hero (F82), ② clip + trace and ③ steps with the
-// art interlude (F83), ④ under the hood (F84) are v2; the invite note and footer are v1's until F85.
+// art interlude (F83), ④ under the hood (F84), ⑤ live numbers and ⑥ the invite note and footer (F85).
 import { Icon } from '../components/icon';
 import { Ornament, Panel } from '../components/panel';
 import { clipOf, parseReplay } from '../lib/replay';
@@ -7,10 +7,14 @@ import demo from '../../public/replays/demo.json';
 import { SeeItPlay } from './clip';
 import { EngineDiagram } from './engine-diagram';
 import { Hero } from './hero';
+import { LiveNumbers } from './live-numbers';
 import './landing.css';
 
 // Plain links, not next/link: its prefetch of a route that doesn't exist yet logs a 404 (DECISIONS 48).
 const GITHUB = 'https://github.com/kim-nejudne/questpal';
+// ⑤ reads `GET /api/lab` on the server; the page is regenerated at most every 60 s (spec §13). Set here as
+// well as on the fetch, so a build that can't reach the API still revalidates instead of staying static.
+export const revalidate = 60;
 // Checked at build: the server renders the first frame, so a broken file fails `next build`.
 const file = parseReplay(demo);
 const replay = clipOf(file);
@@ -86,15 +90,28 @@ export default function Home() {
         <p className="interlude-sub">Same state, same command, same seed: same result.</p>
       </div>
       <EngineDiagram />
-      <div className="landing">
-        <Panel className="landing-invite">
-          <Icon name="family" /> Family accounts are invite-only. The demo is open to everyone.
+      <LiveNumbers />
+      <div className="invite-band">
+        <div className="invite-plate" aria-hidden="true" />
+        <Panel className="invite">
+          <p>
+            <Icon name="family" /> Family accounts are invite-only. The demo is open to everyone.
+          </p>
+          <a href="/demo" className="btn btn-primary btn-xl">
+            <svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true">
+              <path d="M4 2.5v13l11-6.5z" />
+            </svg>
+            Play the demo
+          </a>
         </Panel>
         <footer className="landing-footer">
-          <a href={GITHUB}>GitHub</a>
-          <a href="/lab">/lab</a>
-          <a href="/workshop">Campaign Workshop</a>
-          <a href="/privacy">Privacy</a>
+          <span className="landing-logo">QuestPal</span>
+          <nav aria-label="Footer">
+            <a href={GITHUB}>GitHub</a>
+            <a href="/lab">/lab</a>
+            <a href="/workshop">Campaign Workshop</a>
+            <a href="/privacy">Privacy</a>
+          </nav>
         </footer>
       </div>
     </main>

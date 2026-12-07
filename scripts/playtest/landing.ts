@@ -1,11 +1,14 @@
-// F25, F82, F83, F84: the landing page at 360×640, 390×844, 820×1180, 1280×800 and 1440×900: no console
+// F25, F82, F83, F84, F85: the landing page at 360×640, 390×844, 820×1180, 1280×800 and 1440×900: no console
 // errors, no horizontal scroll, Play the demo inside the first viewport (and the world picker at 390×844
 // and 1280×800), the links, 48 px targets, the world picker (click, keys, More worlds, data-skin, art),
 // the clip plays and pauses (aria-pressed, back to its first frame), the trace card beside it on
 // desktop (its tool row follows the clip's chip) and the disclosure on phones, the steps' h2 on one
 // line at ≥1024, the interlude's plate follows the skin, ④'s six nodes on one row at ≥1024 (equal,
 // no node text overflowing, even at 150%) and stacked below with their callouts, and with reduced
-// motion nothing animates.
+// motion nothing animates. ⑤ shows the tiles from GET /api/lab (rendered on the server, cached 60 s)
+// or, when the page was rendered without it, the offline panel; PLAYTEST_LAB=live|offline pins which one
+// the first page load must show (build with the API up for live; down for offline, then run within 60 s).
+// ⑥ the invite note with Play the demo, and the footer.
 import assert from 'node:assert/strict';
 import type { Page } from 'playwright';
 import type { DeviceName, Harness } from './harness.ts';
@@ -13,10 +16,8 @@ import type { DeviceName, Harness } from './harness.ts';
 const look = (page: Page) =>
   page.evaluate(() => {
     // No local functions in here: tsx's __name helper doesn't exist in the page.
-    const column = document.querySelector('.landing')!.getBoundingClientRect();
     return {
       scrollWidth: document.documentElement.scrollWidth,
-      column: { left: column.left, width: column.width },
       skin: document.documentElement.dataset.skin,
       play: document.querySelector('.hero-actions .btn-primary')!.getBoundingClientRect().bottom,
       picker: document.querySelector('.picker-row')!.getBoundingClientRect().bottom,
@@ -92,6 +93,61 @@ async function diagram(page: Page, row: boolean, shot: string) {
   }
   assert.ok((await look(page)).scrollWidth <= page.viewportSize()!.width, `no horizontal scroll (${shot})`); // prettier-ignore
   await block.screenshot({ path: `.playtest/landing/${shot}-under-the-hood.png` });
+}
+
+/** ⑤ Live numbers: the tiles (eval rows or "No smoke run yet", four caps rows with bars, the two small
+ * tiles, bottoms aligned on desktop, sharing a row on phones) or the offline panel; then ⑥. */
+async function numbers(page: Page, shot: string, want?: string) {
+  const section = page.locator('section.live');
+  await section.scrollIntoViewIfNeeded();
+  const offline = await section.getByText('Live numbers are offline').isVisible();
+  if (want) assert.equal(offline ? 'offline' : 'live', want, `⑤ renders ${want} (${shot})`);
+  const g = await page.evaluate(() => ({
+    updated: document.querySelector('.live-updated')?.textContent ?? null,
+    rows: [...document.querySelectorAll('.live-evals .live-rows > li')].map((li) => [li.querySelector('.live-status')!.textContent, li.querySelector('small')!.textContent, li.querySelector('.live-frac')!.textContent]), // prettier-ignore
+    noRun: !!document.querySelector('.live-evals')?.textContent?.includes('No smoke run yet'),
+    caps: [...document.querySelectorAll('.live-caps .live-rows > li')].map((li) => [li.querySelector('b')!.textContent, li.querySelector('.live-bar')!.getBoundingClientRect().height]), // prettier-ignore
+    tiles: [...document.querySelectorAll('.live-tile')].map((t) => t.getBoundingClientRect().toJSON() as DOMRect), // prettier-ignore
+    offlineCaps: [...document.querySelectorAll('.live-offline-caps li')].map(
+      (li) => li.textContent,
+    ),
+    offlineLinks: [...document.querySelectorAll('.live-offline-links a')].map((a) => [a.textContent, a.getAttribute('href')]), // prettier-ignore
+    invite: document.querySelector('.invite')!.getBoundingClientRect().width,
+    invitePlay: document.querySelector('.invite a.btn-primary')?.getAttribute('href'),
+  }));
+  if (offline) {
+    assert.deepEqual(g.offlineCaps, ['demo $0.30 / session · $1.50 / day · $7.50 / month · $45 lifetime', 'family $25 lifetime', 'testing $19 lifetime', 'reserve $3 lifetime']); // prettier-ignore
+    assert.deepEqual(g.offlineLinks, [['Try /lab →', '/lab'], ['Eval suites on GitHub →', 'https://github.com/kim-nejudne/questpal/tree/main/evals']]); // prettier-ignore
+    assert.equal(g.updated, null, 'offline: no render time');
+  } else {
+    assert.match(g.updated ?? '', /^updated \d\d:\d\d UTC · cached 60 s$/);
+    assert.ok(g.noRun || g.rows.length > 0, 'eval rows or the no-run note');
+    for (const [status, gate, frac] of g.rows) {
+      assert.match(status!, /^(✓ pass|✗ miss)$/);
+      assert.match(gate!, /gate ·|shown only/);
+      assert.match(frac!, /^\d+\/\d+$/, 'a fraction, never a percentage');
+    }
+    const order = g.rows.map(([, gate]) => (gate!.startsWith('hard') ? 0 : 1));
+    assert.deepEqual(order, [...order].sort(), 'hard gates first');
+    assert.deepEqual(g.caps, [
+      ['demo', 4],
+      ['family', 4],
+      ['testing', 4],
+      ['reserve', 4],
+    ]);
+    const [evals, caps, a, b] = g.tiles as [DOMRect, DOMRect, DOMRect, DOMRect];
+    if (page.viewportSize()!.width >= 1024) {
+      assert.ok(Math.abs(evals.bottom - a.bottom) <= 1 && Math.abs(a.bottom - b.bottom) <= 1, `bottoms aligned (${shot})`); // prettier-ignore
+      assert.ok(caps.left > evals.right && a.top > caps.bottom, `eval tile left, caps over the small tiles (${shot})`); // prettier-ignore
+    } else {
+      assert.ok(Math.abs(a.top - b.top) <= 1 && a.top > caps.bottom && caps.top > evals.bottom, `stacked, the small tiles share a row (${shot})`); // prettier-ignore
+    }
+  }
+  assert.ok(g.invite <= 886, `the invite panel is at most 886 px (${g.invite})`);
+  assert.equal(g.invitePlay, '/demo');
+  assert.ok((await look(page)).scrollWidth <= page.viewportSize()!.width, `no horizontal scroll (${shot})`); // prettier-ignore
+  await section.screenshot({ path: `.playtest/landing/${shot}-numbers.png` });
+  await page.locator('.invite-band').screenshot({ path: `.playtest/landing/${shot}-invite.png` });
 }
 
 /** ③ The step spots load once scrolled to. */
@@ -226,6 +282,9 @@ async function size(
 
 export default async function landing(h: Harness): Promise<void> {
   const phone = await size(h, 'phone', 390, 844, true);
+  // First, while the page is the one the run started with (ISR regenerates it after 60 s).
+  await numbers(phone.page, 'phone', process.env.PLAYTEST_LAB);
+  await phone.page.evaluate(() => window.scrollTo(0, 0));
   // The clip plays: the goblin line appears (at 5 s), then Pause stops it on its first frame.
   const pause = phone.page.getByRole('button', { name: 'Pause the clip' });
   assert.equal(await pause.getAttribute('aria-pressed'), 'false', 'playing: not pressed');
@@ -278,10 +337,6 @@ export default async function landing(h: Harness): Promise<void> {
 
   const desktop = await size(h, 'desktop', 1280, 800, true);
   const d = await look(desktop.page);
-  assert.ok(
-    d.column.width <= 640,
-    `v1 sections below the steps at most 640 px (${d.column.width})`,
-  );
   // Desktop: the trace card beside the clip, equal heights; no disclosure. Its tool row follows the
   // clip: once the gold chip shows, change_gold is tinted and the chip ringed.
   assert.ok(await desktop.page.locator('.trace-card').isVisible(), 'desktop: trace card visible');
@@ -300,6 +355,7 @@ export default async function landing(h: Harness): Promise<void> {
   await diagram(desktop.page, true, 'desktop');
   await desktop.page.setViewportSize({ width: 1024, height: 768 });
   await diagram(desktop.page, true, 'desktop-1024');
+  await numbers(desktop.page, 'desktop-1024');
   await desktop.page.setViewportSize({ width: 1280, height: 800 });
   await keyboard(desktop.page);
   await desktop.page.screenshot({ path: '.playtest/landing/desktop-underwater.png' });
@@ -313,6 +369,7 @@ export default async function landing(h: Harness): Promise<void> {
   await wide.page.locator('.interlude').screenshot({ path: '.playtest/landing/wide-interlude-pirates.png' }); // prettier-ignore
   await steps(wide.page);
   await diagram(wide.page, true, 'wide');
+  await numbers(wide.page, 'wide');
   await wide.page.screenshot({ path: '.playtest/landing/wide-full.png', fullPage: true });
   await wide.page.getByRole('radio', { name: 'Sci-fi' }).click();
   await wide.page.waitForFunction(() => !document.querySelector('img[src*="/landing/pirates/"]'));
@@ -324,6 +381,7 @@ export default async function landing(h: Harness): Promise<void> {
   assert.ok(await tablet.page.getByRole('button', { name: /Show this turn’s trace/ }).isVisible(), 'tablet: the trace disclosure'); // prettier-ignore
   await steps(tablet.page);
   await diagram(tablet.page, false, 'tablet');
+  await numbers(tablet.page, 'tablet');
   await tablet.page.screenshot({ path: '.playtest/landing/tablet-full.png', fullPage: true });
   assert.deepEqual(tablet.errors, [], 'tablet: no console errors');
 
@@ -343,6 +401,7 @@ export default async function landing(h: Harness): Promise<void> {
     assert.ok(l.h1 <= 88, `h1 caps at 88 px (${l.h1})`);
     if (device === 'wide') assert.ok(l.heroHeight >= 900, `hero grows (${l.heroHeight})`);
     await diagram(big.page, device === 'wide', `${device}-text-150`);
+    await numbers(big.page, `${device}-text-150`);
     await big.page.screenshot({ path: `.playtest/landing/${device}-text-150.png` });
     assert.deepEqual(big.errors, [], `${device} at 150%: no console errors`);
   }
