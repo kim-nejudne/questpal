@@ -5,6 +5,7 @@ import { chipText } from '../components/event-chip';
 import type { DemoExport, DemoTraceTurn } from '@questpal/shared';
 import {
   buildReplay,
+  clipLink,
   clipOf,
   CLIP_MS,
   firstStep,
@@ -41,6 +42,21 @@ describe('replay', () => {
     expect(clip.frames.some((f) => 'narration' in f)).toBe(true);
     expect(clip.frames.some((f) => 'choices' in f)).toBe(true);
     for (const f of clip.frames) if ('chip' in f) expect(chipText(f.chip)).not.toBe('');
+  });
+
+  it("the landing's chip-to-row link follows the clip: the newest shown chip that has a tool", () => {
+    const clip = clipOf(parseReplay(fixture));
+    const gold = clip.frames.findIndex((f) => 'chip' in f && f.chip.tool === 'change_gold');
+    // Nothing linked on the first frame (narration only), nor on the roll (a visitor's roll, no tool).
+    expect(clipLink(clip, firstStep(clip))).toBeNull();
+    expect(clipLink(clip, gold)).toBeNull();
+    // Once the gold chip shows, it stays linked to its turn's change_gold row until the loop restarts.
+    for (let shown = gold + 1; shown <= clip.frames.length; shown++)
+      expect(clipLink(clip, shown)).toEqual({
+        frame: gold,
+        turnId: 'fixture-1',
+        tool: 'change_gold',
+      });
   });
 
   it('refuses a broken file', () => {

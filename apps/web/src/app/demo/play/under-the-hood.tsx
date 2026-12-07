@@ -9,6 +9,7 @@ import { Button } from '../../../components/button';
 import { Icon } from '../../../components/icon';
 import { demoApi } from '../../../lib/demo-api';
 import type { ChipTarget } from './story';
+import './trace-cards.css';
 
 export type PanelSize = 'peek' | 'full';
 /** Where the panel scrolls once its data is in: a chip's call, or the Try turn's rejection. */
@@ -197,7 +198,7 @@ export function UnderTheHood({ size, onSize, onClose, version, names, target, re
   );
 }
 
-function Total({
+export function Total({
   label,
   value,
   tone,
@@ -214,17 +215,21 @@ function Total({
   );
 }
 
-function TurnCard({
+export function TurnCard({
   turn: t,
   no,
   open,
   names,
+  hit,
 }: {
   turn: DemoTraceTurn;
   no: number;
   open: boolean;
   names: Record<string, string>;
+  /** The landing: this tool's first accepted call is the one the clip's chip came from (tinted). */
+  hit?: string;
 }) {
+  const hitAt = hit ? t.tools.findIndex((c) => c.ok && c.name === hit) : -1;
   const all = inTokens(t);
   const cached = all ? Math.round((t.cacheReadTokens / all) * 100) : 0;
   const rej = rejections(t);
@@ -262,7 +267,7 @@ function TurnCard({
         <dt className="label">Tools</dt>
         <dd>
           {t.tools.length
-            ? t.tools.map((c, i) => <ToolRow key={i} call={c} names={names} />)
+            ? t.tools.map((c, i) => <ToolRow key={i} call={c} names={names} linked={i === hitAt} />)
             : 'none'}
         </dd>
         <dt className="label">Guard</dt>
@@ -314,10 +319,24 @@ function TurnCard({
   );
 }
 
-function ToolRow({ call: c, names }: { call: TraceToolCall; names: Record<string, string> }) {
+function ToolRow({
+  call: c,
+  names,
+  linked,
+}: {
+  call: TraceToolCall;
+  names: Record<string, string>;
+  linked?: boolean;
+}) {
   const json = JSON.stringify(c.ok ? { args: c.args, events: c.events ?? [] } : { args: c.args }, null, 2); // prettier-ignore
   return (
-    <div className="uth-tool" data-tool={c.name} data-ok={c.ok} tabIndex={-1}>
+    <div
+      className="uth-tool"
+      data-tool={c.name}
+      data-ok={c.ok}
+      data-linked={linked || undefined}
+      tabIndex={-1}
+    >
       <details>
         <summary>
           <span className={c.ok ? 'ok' : 'rej'}>

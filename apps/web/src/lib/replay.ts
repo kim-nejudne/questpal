@@ -177,3 +177,18 @@ export function buildReplay({ view, trace }: DemoExport): Replay {
     trace,
   };
 }
+
+/**
+ * The landing's chip-to-row link (DESIGN.md "Trace card"): with `shown` frames visible, the newest
+ * chip that came from a tool call, or null (none yet, or only a visitor's roll).
+ */
+export function clipLink(
+  r: Replay,
+  shown: number,
+): { frame: number; turnId: string; tool: string } | null {
+  for (let i = Math.min(shown, r.frames.length) - 1; i >= 0; i--) {
+    const f = r.frames[i]!;
+    if ('chip' in f && f.chip.tool && f.turnId) return { frame: i, turnId: f.turnId, tool: f.chip.tool }; // prettier-ignore
+  }
+  return null;
+}

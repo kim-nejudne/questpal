@@ -216,14 +216,7 @@ The approved redesign of `/` (design pass 2026-12-07, Kim): `docs/design/DESIGN.
 
 - [x] F82 Landing v2: hero art and world picker
 
-- [ ] F83 Landing v2: clip with its trace, steps and art interlude
-  - Spec: 4. Screens and main user flows (4.1 Screen list); 9. Public demo (9.2 Under-the-hood panel)
-  - Depends: F82, F38
-  - Done when:
-    - ② matches DESIGN.md: header copy, the clip without its backdrop, caption "Demo replay · 12 s loop, muted" (no "real"), one 48 px Pause/Play toggle (`aria-pressed`) inside the panel; paused and reduced-motion show the first frame only (`landing-v2-states` E)
-    - Beside the clip (desktop) the trace card renders the replay file's `trace` read-only with the 🔧 panel's existing card components (totals, first turn expanded, rest collapsed) and links to the demo's 🔧 panel; while the clip shows a chip, its tool row is tinted and the chip ringed; tablet and phone get the "🔧 Show this turn's trace" disclosure (`aria-expanded`)
-    - ③ the three steps with `public/landing/steps/*.webp`, the copy from DESIGN.md, the h2 on one line at ≥1024 px; the art interlude band between ③ and ④ in the active skin (blurred plate for skins without art), parallax off under reduced motion
-  - Tests: unit test that the trace card shows the fixture's turns, cost and tool names and that the chip-to-row link follows the clip's frame; playtest `landing` gains: the trace card is visible at 1280×800, the disclosure opens at 390×844, Pause toggles `aria-pressed`, no horizontal scroll
+- [x] F83 Landing v2: clip with its trace, steps and art interlude
 
 - [ ] F84 Landing v2: under-the-hood diagram and callouts
   - Spec: 4. Screens and main user flows (4.1 Screen list, 4.8 Look and accessibility)

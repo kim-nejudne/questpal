@@ -150,8 +150,43 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 - [ ] B15: next live run with a failure (or dispatch `evals.yml` `dm-smoke` on Sonnet): download the run's `evals-dm-smoke-sonnet` artifact and open its `*.json` · each scenario with `failures` has `turns`, one per scripted turn, with `reply`, `choices`, `tools` and, where the output check failed, `outputCheck` (or `blocked` for a turn the input guard stopped); passing scenarios have no `turns`; the run's log lines are still ids and codes only
 - [ ] B16: after pushing (a dm-core change runs `evals.yml`'s live `dm-smoke` on Sonnet), download the run's `evals-dm-smoke-sonnet` artifact · `opening-pays-gold` has no `failures` (so no `turns`), `tool-accuracy` reads `pass`, and no scenario's `turns[].reply` talks about the DM's plan or tools ("I'll introduce…") instead of the story. This also settles B14's check, which run 47648541270 failed
 - [ ] F82: after the autopilot's deploy, open https://questpal.kimnejudne.dev on a laptop (1440 or 1280 wide), an iPad-sized window (820) and your phone; compare the hero with `docs/design/mocks/landing-v2-desktop-1440.jpg`, `-hero-1280x800`, `-tablet-820`, `-phone-390`; pick Pirates and Sci-fi (compare `-hero-pirates-1440`, `-hero-scifi-1440`), then More worlds → Haunted house; set 📖 text size 150% in the demo and come back (`-hero-text-150`) · the art sits like the mocks, the swap crossfades, embers/spray/stars drift, the 7 theme skins show their colors over a blurred plate, nothing overlaps or scrolls sideways; with the OS's reduce-motion setting on, nothing moves
+- [ ] F83: after the autopilot's deploy, open https://questpal.kimnejudne.dev at 1440 wide, 820 and on your phone; scroll past the hero and compare ②, ③ and the band with `docs/design/mocks/landing-v2-desktop-1440.jpg` and `-phone-390.jpg`; watch the clip loop once, press Pause, then Play; on the phone tap "🔧 Show this turn's trace"; pick Pirates, Sci-fi and More worlds → Haunted house and look at the band under the steps · the trace card sits beside the clip at the same height, the Gold +5 chip gets a blue ring and its change_gold row a blue tint, Pause shows only the opening line with "Paused · first frame" (VoiceOver/TalkBack says "pressed"), the phone disclosure shows one turn card, the band shows each skin's painting (blurred for Haunted house) with "Same state, same command…" readable on every one and drifts slower than the page in Chrome/Safari; with reduce-motion on, the clip starts paused and the band doesn't move
 
 <!-- entries below, newest first -->
+
+## F83 — Landing v2: clip with its trace, steps and art interlude (2026-12-07)
+**What changed:**
+- ② "See it play" (`apps/web/src/app/clip.tsx`, now `SeeItPlay`): eyebrow, h2, lede; the clip panel without v1's backdrop, with the adventure's title, a "Replay · demo" pill and the ornament. Caption "Demo replay · 12 s loop, muted" (from the file's duration; never "real"). One 48 px toggle "Pause the clip" with `aria-pressed` (pressed = paused). Pausing returns to the first frame ("Paused · first frame · press Play to replay"); reduced motion starts there.
+- Trace card (`apps/web/src/app/trace-card.tsx`): the replay file's `trace`, read-only, with the 🔧 panel's own `Total` (turns, cost, strikes) and `TurnCard` (T1 open, the rest collapsed, no copy buttons), and "Open the full 🔧 panel in the demo →" (`/demo`). Desktop: beside the 680 px clip at equal height. Under 1024 px: the "🔧 Show this turn's trace · n tools ▾" disclosure (`aria-expanded`) shows the clip's current turn card.
+- Chip-to-row link: `clipLink` (`apps/web/src/lib/replay.ts`) gives the newest shown chip that came from a tool call. That chip gets a 2 px `--insp-accent` ring and its call's row a 12% tint (`TurnCard`'s new `hit` prop → `data-linked`).
+- The panel's card CSS moved from `play.css` to `demo/play/trace-cards.css` (imported by `under-the-hood.tsx`, selectors `:is(.uth, .trace-card)`), so the landing doesn't load the play screen's styles. `demo-panel` and `demo-paused` playtests still pass.
+- ③ "How a session works" (`page.tsx`): an `<ol>` of three steps with `public/landing/steps/*.webp` (lazy, intrinsic sizes), gold number dots on a dotted gold path (desktop and tablet), the DESIGN.md copy. Phones get rows with a 120 px spot and "1 · …" titles. The h2 stays on one line at 1280 and 1440.
+- Art interlude band: the active skin's plate from CSS (`html[data-skin] .interlude`, blurred plate for the 7 theme skins), DESIGN.md's scrim, the ornament and both lines. Parallax 0.3× is a CSS scroll-driven animation under `prefers-reduced-motion: no-preference` only (a still plate where view timelines aren't supported).
+- `landing.css`: `--gutter` and `--section-gap` (120/64) moved to `.landing-page`. The v1 How it's built block, invite note and footer stay until F84–F85.
+
+**Tests:** `apps/web/src/app/trace-card.test.tsx` checks:
+- the fixture's turns, cost, strikes and every tool name render, with T1 open and T2 collapsed;
+- the tinted row follows the clip's frame: none on the first frame or the roll, `change_gold` once the gold chip shows;
+- the server renders the clip paused on its first frame with a pressed toggle, the disclosure closed and no "real".
+
+`replay.test.ts` covers `clipLink` across the fixture's frames.
+
+Playtest `landing` (pass, on `next start`) gained these checks:
+- At 1280×800 the trace card is visible beside the clip at equal height with no disclosure. Nothing is tinted at first; then `change_gold` is tinted and the gold chip ringed.
+- At 390×844, Pause sets `aria-pressed` true and shows 1 frame with the paused caption. The disclosure opens (`aria-expanded`) to one turn card with no horizontal scroll. Play sets `aria-pressed` false.
+- The tablet shows the disclosure. The steps' h2 is one line at ≥1024, and the 3 spots load when scrolled to.
+- The interlude plate is fantasy → pirates → plate-blur for Underwater.
+- Reduced motion starts paused (pressed) with 0 running animations.
+- 360 at 150%: the clip's pill wraps instead of scrolling sideways (found and fixed).
+
+`demo-panel` and `demo-paused` pass. Verify: format, lint, typecheck, tests (1211), build.
+
+**Decisions:** 114 (the link rule, Pause and its label, the card's contents and the disclosure's one turn, steps markup, the interlude's CSS plate and parallax, the band's scrim checked by eye).
+
+**New dependencies:** none
+
+**How to try it:** `pnpm build && pnpm start`, open http://localhost:3000 at 1440, 820 and 390 wide and scroll past the hero; watch the gold chip ring and its row tint; Pause/Play; on the phone open the trace disclosure; pick Pirates and Underwater and look at the band. Kim checks (F83). Not done here: a scrub of free text in a future /admin export before it replaces the fixture (DECISIONS 60 already limits exports to strike-free, projected sessions; Kim reviews the file at A10).
+
 
 ## F82 — Landing v2: hero art and world picker (2026-12-07)
 **What changed:**

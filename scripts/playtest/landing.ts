@@ -1,7 +1,9 @@
-// F25, F82: the landing page at 360×640, 390×844, 820×1180, 1280×800 and 1440×900: no console errors,
-// no horizontal scroll, Play the demo inside the first viewport (and the world picker at 390×844 and
-// 1280×800), the links, 48 px targets, the world picker (click, keys, More worlds, data-skin, art),
-// the clip plays and pauses, and with reduced motion nothing animates.
+// F25, F82, F83: the landing page at 360×640, 390×844, 820×1180, 1280×800 and 1440×900: no console
+// errors, no horizontal scroll, Play the demo inside the first viewport (and the world picker at 390×844
+// and 1280×800), the links, 48 px targets, the world picker (click, keys, More worlds, data-skin, art),
+// the clip plays and pauses (aria-pressed, back to its first frame), the trace card beside it on
+// desktop (its tool row follows the clip's chip) and the disclosure on phones, the steps' h2 on one
+// line at ≥1024, the interlude's plate follows the skin, and with reduced motion nothing animates.
 import assert from 'node:assert/strict';
 import type { Page } from 'playwright';
 import type { DeviceName, Harness } from './harness.ts';
@@ -27,9 +29,17 @@ const look = (page: Page) =>
       particles: document.querySelectorAll('.hero-particles span').length,
       shown: document.querySelectorAll('.clip-frame[data-shown="true"]').length,
       playing: document.querySelector('.clip')?.getAttribute('data-playing'),
+      pressed: document.querySelector('.clip-toggle')?.getAttribute('aria-pressed'),
+      trace: document.querySelector('.trace-card')!.getBoundingClientRect().height,
+      linked: [...document.querySelectorAll('.uth-tool[data-linked]')].filter((r) => r.getClientRects().length).map((r) => r.getAttribute('data-tool')), // prettier-ignore
+      ringed: document.querySelectorAll('.clip-frame[data-linked="true"][data-shown="true"] .chip')
+        .length,
+      stepsH2Lines: Math.round(document.querySelector('#steps-title')!.getBoundingClientRect().height / parseFloat(getComputedStyle(document.querySelector('#steps-title')!).lineHeight)), // prettier-ignore
+      interlude: getComputedStyle(document.querySelector('.interlude-plate')!).backgroundImage,
       clipHeight: document.querySelector('.clip')!.getBoundingClientRect().height,
+      // Lazy images (the step spots) load when scrolled near; `steps()` checks them.
       brokenImages: [...document.images]
-        .filter((img) => !img.complete || img.naturalWidth === 0)
+        .filter((img) => img.loading !== 'lazy' && (!img.complete || img.naturalWidth === 0))
         .map((img) => img.src),
       smallTargets: [...document.querySelectorAll('main a, main button')]
         .filter((a) => a.getClientRects().length > 0)
@@ -45,10 +55,20 @@ const look = (page: Page) =>
     };
   });
 
-const imagesLoaded = (page: Page) =>
-  page.waitForFunction(() =>
-    [...document.images].every((img) => img.complete && img.naturalWidth > 0),
+const imagesLoaded = (page: Page, lazy = false) =>
+  page.waitForFunction(
+    (lazy) =>
+      [...document.images]
+        .filter((img) => lazy || img.loading !== 'lazy')
+        .every((img) => img.complete && img.naturalWidth > 0),
+    lazy,
   );
+
+/** ③ The step spots load once scrolled to. */
+async function steps(page: Page) {
+  await page.locator('.steps').scrollIntoViewIfNeeded();
+  await imagesLoaded(page, true);
+}
 
 async function common(page: Page, width: number, height: number) {
   await page.getByRole('heading', { name: 'Claude is the Dungeon Master.' }).waitFor();
@@ -68,6 +88,10 @@ async function common(page: Page, width: number, height: number) {
   assert.equal(await login.getAttribute('href'), '/login');
   assert.equal(await nav.getByRole('link', { name: 'How it works' }).isVisible(), !phone, 'nav links: desktop and tablet only'); // prettier-ignore
   assert.equal(await page.getByRole('link', { name: 'How it works ↓' }).isVisible(), !phone, 'How it works ↓: desktop and tablet only'); // prettier-ignore
+  await page.getByRole('heading', { name: 'Watch a turn, then read its trace.' }).waitFor();
+  await page.getByRole('heading', { name: 'One TV, a phone per kid, one referee.' }).waitFor();
+  await page.getByText('Behind every roll, one pure function.').waitFor();
+  await page.getByText('Demo replay · 12 s loop, muted').or(page.getByText('Paused · first frame')).waitFor(); // prettier-ignore
   await page.getByRole('heading', { name: 'The LLM tells the story. Code keeps score.' }).waitFor();
   await page.getByText('Family accounts are invite-only.').waitFor();
   const l = await look(page);
@@ -78,7 +102,15 @@ async function common(page: Page, width: number, height: number) {
   assert.ok(l.play <= height, `Play the demo inside the first viewport at ${width}×${height} (${l.play})`); // prettier-ignore
   // Only the active skin's layers load.
   assert.deepEqual(l.art, ['/landing/fantasy/plate.webp', '/landing/fantasy/creature.webp', '/landing/fantasy/characters.webp']); // prettier-ignore
-  assert.ok(l.loadedArt.every((p) => p.startsWith('/landing/fantasy/')), `only fantasy art loads (${l.loadedArt})`); // prettier-ignore
+  assert.ok(l.loadedArt.every((p) => /^\/landing\/(fantasy|steps)\//.test(p)), `only fantasy art (and the step spots) loads (${l.loadedArt})`); // prettier-ignore
+  assert.match(
+    l.interlude,
+    /\/landing\/fantasy\/plate\.webp/,
+    'the interlude shows the fantasy plate',
+  );
+  // ③ steps
+  assert.equal(await page.locator('.steps-list > li').count(), 3);
+  if (width >= 1024) assert.equal(l.stepsH2Lines, 1, `steps h2 on one line at ${width}`);
   assert.ok(l.particles > 0 && l.particles <= 40, `≤40 particles (${l.particles})`);
   return l;
 }
@@ -164,8 +196,9 @@ async function size(
 
 export default async function landing(h: Harness): Promise<void> {
   const phone = await size(h, 'phone', 390, 844, true);
-  // The clip plays: the goblin line appears (at 5 s), then Pause stops it.
-  await phone.page.getByRole('button', { name: 'Pause the clip' }).waitFor();
+  // The clip plays: the goblin line appears (at 5 s), then Pause stops it on its first frame.
+  const pause = phone.page.getByRole('button', { name: 'Pause the clip' });
+  assert.equal(await pause.getAttribute('aria-pressed'), 'false', 'playing: not pressed');
   const startHeight = (await look(phone.page)).clipHeight;
   await phone.page.waitForFunction(
     () => document.querySelectorAll('.clip-frame[data-shown="true"]').length >= 4,
@@ -173,11 +206,35 @@ export default async function landing(h: Harness): Promise<void> {
     { timeout: 10_000 },
   );
   assert.equal((await look(phone.page)).clipHeight, startHeight, 'the clip keeps its height as frames appear'); // prettier-ignore
-  await phone.page.getByRole('button', { name: 'Pause the clip' }).click();
-  const paused = (await look(phone.page)).shown;
+  await pause.click();
+  assert.equal(await pause.getAttribute('aria-pressed'), 'true', 'Pause toggles aria-pressed');
+  const paused = await look(phone.page);
+  assert.equal(paused.shown, 1, 'paused: the first frame only');
+  assert.equal(paused.ringed, 0, 'paused: no chip ringed');
+  await phone.page.getByText('Paused · first frame · press Play to replay').waitFor();
   await phone.page.waitForTimeout(3000);
-  assert.equal((await look(phone.page)).shown, paused, 'paused clip stays put');
-  await phone.page.getByRole('button', { name: 'Play the clip' }).waitFor();
+  assert.equal((await look(phone.page)).shown, 1, 'paused clip stays put');
+  // Phone: the trace is a disclosure under the clip.
+  const disclose = phone.page.getByRole('button', { name: /Show this turn’s trace/ });
+  assert.equal(await disclose.getAttribute('aria-expanded'), 'false');
+  assert.equal(await phone.page.locator('.trace-card').isVisible(), false, 'phone: trace closed');
+  await disclose.click();
+  assert.equal(await disclose.getAttribute('aria-expanded'), 'true');
+  await phone.page.locator('.trace-turn[data-current] .uth-turn').waitFor();
+  assert.equal(
+    await phone.page.locator('.uth-turn:visible').count(),
+    1,
+    'phone: only this turn’s card',
+  );
+  assert.ok((await look(phone.page)).scrollWidth <= 390, 'phone: trace open, no horizontal scroll');
+  await phone.page.locator('.see').screenshot({ path: '.playtest/landing/phone-trace.png' });
+  await steps(phone.page);
+  await phone.page.locator('.steps').screenshot({ path: '.playtest/landing/phone-steps.png' });
+  await phone.page
+    .locator('.interlude')
+    .screenshot({ path: '.playtest/landing/phone-interlude.png' });
+  await pause.click();
+  assert.equal(await pause.getAttribute('aria-pressed'), 'false', 'Play toggles aria-pressed back');
   // Phone: More worlds is a bottom sheet.
   await phone.page.getByRole('button', { name: 'More worlds' }).click();
   const sheet = await phone.page.getByRole('listbox').boundingBox();
@@ -190,14 +247,37 @@ export default async function landing(h: Harness): Promise<void> {
 
   const desktop = await size(h, 'desktop', 1280, 800, true);
   const d = await look(desktop.page);
-  assert.ok(d.column.width <= 640, `sections below the hero at most 640 px (${d.column.width})`);
+  assert.ok(
+    d.column.width <= 640,
+    `v1 sections below the steps at most 640 px (${d.column.width})`,
+  );
+  // Desktop: the trace card beside the clip, equal heights; no disclosure. Its tool row follows the
+  // clip: once the gold chip shows, change_gold is tinted and the chip ringed.
+  assert.ok(await desktop.page.locator('.trace-card').isVisible(), 'desktop: trace card visible');
+  assert.equal(await desktop.page.getByRole('button', { name: /Show this turn’s trace/ }).isVisible(), false); // prettier-ignore
+  const clipBox = (await desktop.page.locator('.clip').boundingBox())!;
+  const traceBox = (await desktop.page.locator('.trace-card').boundingBox())!;
+  assert.ok(Math.abs(clipBox.height - traceBox.height) <= 1 && Math.abs(clipBox.y - traceBox.y) <= 1, 'clip and trace: side by side, equal heights'); // prettier-ignore
+  assert.deepEqual(d.linked, [], 'nothing tinted on the first frame');
+  await desktop.page.waitForFunction(() => document.querySelector('.uth-tool[data-linked]'), undefined, { timeout: 10_000 }); // prettier-ignore
+  const dl = await look(desktop.page);
+  assert.deepEqual(dl.linked, ['change_gold'], 'the gold chip’s change_gold row is tinted');
+  assert.equal(dl.ringed, 1, 'the gold chip is ringed');
+  await desktop.page.locator('.see').screenshot({ path: '.playtest/landing/desktop-see.png' });
+  await steps(desktop.page);
+  await desktop.page.locator('.steps').screenshot({ path: '.playtest/landing/desktop-steps.png' });
   await keyboard(desktop.page);
   await desktop.page.screenshot({ path: '.playtest/landing/desktop-underwater.png' });
+  assert.match((await look(desktop.page)).interlude, /\/landing\/plate-blur\.webp/, 'skins without art: blurred plate in the interlude'); // prettier-ignore
   assert.deepEqual(desktop.errors, [], 'desktop: no console errors');
 
   const wide = await size(h, 'wide', 1440, 900, false);
   await pickPirates(wide.page);
   await wide.page.screenshot({ path: '.playtest/landing/wide-pirates.png' });
+  assert.match((await look(wide.page)).interlude, /\/landing\/pirates\/plate\.webp/, 'the interlude follows the skin'); // prettier-ignore
+  await wide.page.locator('.interlude').screenshot({ path: '.playtest/landing/wide-interlude-pirates.png' }); // prettier-ignore
+  await steps(wide.page);
+  await wide.page.screenshot({ path: '.playtest/landing/wide-full.png', fullPage: true });
   await wide.page.getByRole('radio', { name: 'Sci-fi' }).click();
   await wide.page.waitForFunction(() => !document.querySelector('img[src*="/landing/pirates/"]'));
   await imagesLoaded(wide.page);
@@ -205,6 +285,9 @@ export default async function landing(h: Harness): Promise<void> {
   assert.deepEqual(wide.errors, [], 'wide: no console errors');
 
   const tablet = await size(h, 'tablet', 820, 1180, true);
+  assert.ok(await tablet.page.getByRole('button', { name: /Show this turn’s trace/ }).isVisible(), 'tablet: the trace disclosure'); // prettier-ignore
+  await steps(tablet.page);
+  await tablet.page.screenshot({ path: '.playtest/landing/tablet-full.png', fullPage: true });
   assert.deepEqual(tablet.errors, [], 'tablet: no console errors');
 
   const small = await size(h, 'small', 360, 640, false);
@@ -236,12 +319,13 @@ export default async function landing(h: Harness): Promise<void> {
   await calm.page.waitForTimeout(6000);
   const later = await look(calm.page);
   assert.equal(later.playing, 'false');
+  assert.equal(later.pressed, 'true', 'reduced motion: the toggle starts pressed (paused)');
   assert.equal(later.shown, first.shown, 'reduced motion: the clip stays on its first frame');
   assert.equal(first.shown, 1, 'the first frame is the opening narration');
   assert.equal(later.running, 0, 'reduced motion: no running animations');
   await calm.page.getByRole('radio', { name: 'Sci-fi' }).click();
   assert.equal(await calm.page.locator('img[src*="/landing/fantasy/"]').count(), 0, 'instant skin swap'); // prettier-ignore
   assert.equal((await look(calm.page)).running, 0, 'reduced motion: no crossfade');
-  await calm.page.getByRole('button', { name: 'Play the clip' }).waitFor();
+  await calm.page.getByText('Paused · first frame · press Play to replay').waitFor();
   assert.deepEqual(calm.errors, [], 'reduced motion: no console errors');
 }
