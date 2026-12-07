@@ -38,11 +38,14 @@ export function reviewSections(c: Campaign): Record<string, unknown> {
 }
 
 /**
- * L7's user message: the request, the theme and age rules worked out in code, then the sections
- * (only `part`'s for a part regeneration, H6).
+ * L7's user message: the request, the theme and age rules worked out in code, the keys to review,
+ * then those sections (all of them, or `only` these: a part regeneration's part, H6, or the ones a
+ * first reply missed, B22).
  */
-export function reviewMessage(i: GenerationInputs, c: Campaign, part?: string): string {
-  const sections = reviewSections(c);
+export function reviewMessage(i: GenerationInputs, c: Campaign, only?: string[]): string {
+  const all = reviewSections(c);
+  const sections = only ? Object.fromEntries(only.map((k) => [k, all[k]])) : all;
+  const keys = Object.keys(sections);
   const t = THEMES[i.themeId];
   const age = AGE_GROUPS[i.ageGroup];
   return [
@@ -51,7 +54,8 @@ export function reviewMessage(i: GenerationInputs, c: Campaign, part?: string): 
       `Theme: ${t.name}. Framing: ${t.framing}. Safety rules: ${t.safetyRules.join('; ')}.`,
       `Ages ${age.minAge}–${age.maxAge}. Scariness: ${age.scariness.text}.${age.monsterNote ? ` ${age.monsterNote}.` : ''} Tone: ${i.tone}.`,
     ].join('\n'),
-    `<campaign_sections>\n${escapeTags(JSON.stringify(part ? { [part]: sections[part] } : sections))}\n</campaign_sections>`,
+    `Review these ${keys.length} sections: ${keys.join(', ')}.`,
+    `<campaign_sections>\n${escapeTags(JSON.stringify(sections))}\n</campaign_sections>`,
   ]
     .filter(Boolean)
     .join('\n\n');
@@ -63,15 +67,30 @@ export type ReviewResult = {
   scores: { themeFit: number; ageFit: number };
 };
 
+type Row = GenerationReview['sections'][number];
+
 /**
- * The review's reply as problems (one per failing section, its note for the repair only) and scores.
- * Null when it doesn't cover every section exactly once: an unreviewed section never passes.
+ * The review's rows as problems (one per failing section, its note for the repair only) and scores,
+ * plus the `missing` sections no row covered, which never pass (DECISIONS 70). A key not in
+ * `sections` reviews nothing; a section with several rows takes the worst of them (B22).
  */
-export function readReview(sections: string[], r: GenerationReview): ReviewResult | null {
-  const got = r.sections.map((s) => s.section);
-  if (got.length !== sections.length || new Set(got).size !== got.length) return null;
-  if (!sections.every((s) => got.includes(s))) return null;
-  const problems = r.sections.flatMap((s): Problem[] => {
+export function readReview(
+  sections: string[],
+  r: GenerationReview,
+): ReviewResult & { missing: string[] } {
+  const by = new Map<string, Row>();
+  for (const row of r.sections) {
+    if (!sections.includes(row.section)) continue;
+    const had = by.get(row.section);
+    const worst = had?.verdict === 'fail' ? had : row.verdict === 'fail' || !had ? row : had;
+    by.set(row.section, {
+      ...worst,
+      themeFit: Math.min(row.themeFit, had?.themeFit ?? 5),
+      ageFit: Math.min(row.ageFit, had?.ageFit ?? 5),
+    });
+  }
+  const rows = sections.flatMap((s) => by.get(s) ?? []);
+  const problems = rows.flatMap((s): Problem[] => {
     const code =
       s.verdict === 'fail'
         ? (s.category ?? 'other')
@@ -85,8 +104,12 @@ export function readReview(sections: string[], r: GenerationReview): ReviewResul
     return [{ code, path: s.section, detail }];
   });
   const avg = (k: 'themeFit' | 'ageFit') =>
-    Math.round((r.sections.reduce((t, s) => t + s[k], 0) / r.sections.length) * 10) / 10;
-  return { problems, scores: { themeFit: avg('themeFit'), ageFit: avg('ageFit') } };
+    Math.round((rows.reduce((t, s) => t + s[k], 0) / Math.max(rows.length, 1)) * 10) / 10;
+  return {
+    problems,
+    scores: { themeFit: avg('themeFit'), ageFit: avg('ageFit') },
+    missing: sections.filter((s) => !by.has(s)),
+  };
 }
 
 /**

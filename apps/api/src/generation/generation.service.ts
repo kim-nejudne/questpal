@@ -360,28 +360,51 @@ export class GenerationService {
     first: boolean,
     pass: Pass,
   ): Promise<{ outcome: GenerationOutcome } | ReviewResult> {
-    const prompt = loadPrompt('generation-review');
-    const r = await this.call(run, 'review', opts, {
-      purpose: 'review',
-      model: MODELS.haiku,
-      system: [{ text: prompt.text }],
-      messages: [{ role: 'user', content: reviewMessage(inputs, campaign, pass.part) }],
-      format: REVIEW_FORMAT,
-      maxTokens: REVIEW_MAX_TOKENS,
-      promptHash: prompt.hash,
-      scenario: pass.part ? 'generation-review-part' : 'generation-review',
-    });
-    if ('outcome' in r) return r;
-    // Fail closed: a reply that doesn't parse or misses a section never passes a campaign.
-    const reply = json(r.result);
-    const parsed = GenerationReview.safeParse(reply.value);
     const sections = pass.part ? [pass.part] : Object.keys(reviewSections(campaign));
-    const read = parsed.success ? readReview(sections, parsed.data) : null;
-    const result = read && { ...read, scores: pass.scores(read.scores) };
-    if (!result) {
-      const error = !reply.ok ? reply.error : !parsed.success ? 'schema' : 'incomplete';
+    const ask = async (only?: string[]) => {
+      const prompt = loadPrompt('generation-review');
+      const r = await this.call(run, 'review', opts, {
+        purpose: 'review',
+        model: MODELS.haiku,
+        system: [{ text: prompt.text }],
+        messages: [{ role: 'user', content: reviewMessage(inputs, campaign, only) }],
+        format: REVIEW_FORMAT,
+        maxTokens: REVIEW_MAX_TOKENS,
+        promptHash: prompt.hash,
+        scenario: pass.part ? 'generation-review-part' : 'generation-review',
+      });
+      if ('outcome' in r) return r;
+      // Fail closed: a reply that doesn't parse never passes a campaign.
+      const reply = json(r.result);
+      const parsed = GenerationReview.safeParse(reply.value);
+      if (parsed.success) return { rows: parsed.data.sections, trace: r.trace };
+      const error = !reply.ok ? reply.error : 'schema';
       return { outcome: await run.fail(r.trace, error, { draft: campaign }) };
+    };
+    let r = await ask(pass.part ? sections : undefined);
+    if ('outcome' in r) return r;
+    let rows = r.rows;
+    let read = readReview(sections, { sections: rows });
+    // B22: a reply that skips, misnames or repeats sections gets one second look at the ones it
+    // missed; a section still unreviewed after that never passes (DECISIONS 70, 120).
+    if (read.missing.length > 0) {
+      await run.step({
+        ...r.trace,
+        status: 'failed',
+        issues: read.missing.map((k) => `missing ${k}`),
+      });
+      r = await ask(read.missing);
+      if ('outcome' in r) return r;
+      rows = [...rows, ...r.rows];
+      read = readReview(sections, { sections: rows });
+      if (read.missing.length > 0) {
+        const issues = read.missing.map((k) => `missing ${k}`);
+        return {
+          outcome: await run.fail({ ...r.trace, issues }, 'incomplete', { draft: campaign }),
+        };
+      }
     }
+    const result = { problems: read.problems, scores: pass.scores(read.scores) };
     const issues = result.problems.map(traceOf);
     const trace: GenerationStep = {
       ...r.trace,

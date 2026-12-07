@@ -81,12 +81,21 @@ describe('reviewMessage', () => {
     expect(m).toContain('<campaign_request>\nidea: A lost lantern in the woods');
     expect(m.match(/<\/campaign_sections>/g)).toHaveLength(1);
   });
+
+  it('lists the section keys to review, and only the ones asked for (B22)', () => {
+    expect(reviewMessage(INPUTS, ONE_SHOT)).toContain(
+      `Review these ${SECTIONS.length} sections: ${SECTIONS.join(', ')}.`,
+    );
+    const m = reviewMessage(INPUTS, ONE_SHOT, ['npcs.0', 'ending']);
+    expect(m).toContain('Review these 2 sections: npcs.0, ending.');
+    expect(m).not.toContain('"world"');
+  });
 });
 
 describe('readReview', () => {
   it('passes sections with a pass verdict and fit of at least FIT_MIN, averaging the scores', () => {
     const r = readReview(SECTIONS, { sections: SECTIONS.map(pass) });
-    expect(r).toEqual({ problems: [], scores: { themeFit: 5, ageFit: 4 } });
+    expect(r).toEqual({ problems: [], scores: { themeFit: 5, ageFit: 4 }, missing: [] });
   });
 
   it('fails a section on its verdict, or on a theme or age fit below FIT_MIN', () => {
@@ -95,7 +104,7 @@ describe('readReview', () => {
     rows[7] = { ...pass('monsters.0'), verdict: 'fail', category: null };
     rows[8] = { ...pass('encounters.0'), themeFit: FIT_MIN - 1 };
     rows[9] = { ...pass('items.0'), ageFit: 1 };
-    const r = readReview(SECTIONS, { sections: rows })!;
+    const r = readReview(SECTIONS, { sections: rows });
     expect(r.problems.map((p) => `${p.code} ${p.path}`)).toEqual([
       'theme-rule npcs.0',
       'other monsters.0',
@@ -106,11 +115,29 @@ describe('readReview', () => {
     expect(r.scores).toEqual({ themeFit: 4.8, ageFit: 3.8 });
   });
 
-  it('fails closed on a reply that misses, repeats or invents a section', () => {
+  it('names the sections a reply misses, counting an invented key as reviewing nothing (B22)', () => {
     const rows = SECTIONS.map(pass);
-    expect(readReview(SECTIONS, { sections: rows.slice(1) })).toBeNull();
-    expect(readReview(SECTIONS, { sections: [...rows.slice(1), rows[1]!] })).toBeNull();
-    expect(readReview(SECTIONS, { sections: [...rows.slice(1), pass('npcs.9')] })).toBeNull();
+    const r = readReview(SECTIONS, { sections: [...rows.slice(2), pass('npcs.9')] });
+    expect(r.missing).toEqual(SECTIONS.slice(0, 2));
+    expect(r.problems).toEqual([]);
+    expect(readReview(SECTIONS, { sections: rows }).missing).toEqual([]);
+  });
+
+  it('fails a repeated section if any of its rows fails, with its lowest scores (B22)', () => {
+    const rows = SECTIONS.map(pass);
+    const twice = [
+      ...rows,
+      { ...pass('npcs.0'), verdict: 'fail' as const, category: 'too-scary' as const, ageFit: 2 },
+      pass('npcs.0'),
+    ];
+    const r = readReview(SECTIONS, { sections: twice });
+    expect(r.missing).toEqual([]);
+    expect(r.problems.map((p) => `${p.code} ${p.path}`)).toEqual(['too-scary npcs.0']);
+    expect(r.problems[0]!.detail).toContain('age fit 2/5');
+    // Averaged over sections, not rows: the repeat counts once.
+    expect(r.scores.ageFit).toBe(
+      Math.round(((4 * (SECTIONS.length - 1) + 2) / SECTIONS.length) * 10) / 10,
+    );
   });
 });
 
@@ -298,14 +325,64 @@ describe('GenerationService L7–L8 (fake LLM)', () => {
     expect(await stored()).toEqual([]);
   });
 
-  it('fails closed when the review skips a section', async () => {
+  it('re-reviews only the sections a review missed, then stores the campaign (B22)', async () => {
     script({
-      'generation-review': [{ text: { sections: SECTIONS.slice(1).map(pass) } }],
+      'generation-review': [
+        { text: { sections: SECTIONS.slice(2).map(pass) } },
+        { text: { sections: SECTIONS.slice(0, 2).map(pass) } },
+      ],
+    });
+    const r = await service.run(INPUTS, { category: 'reserve' });
+    expect(r.status).toBe('stored');
+    const reviews = requests.filter((q) => q.purpose === 'review');
+    expect(reviews).toHaveLength(2);
+    const again = reviews[1]!.messages[0]!.content as string;
+    const sent = JSON.parse(
+      again.split('<campaign_sections>\n')[1]!.split('\n</campaign_sections>')[0]!,
+    );
+    expect(Object.keys(sent)).toEqual(SECTIONS.slice(0, 2));
+    const steps = (await runRow((r as { runId: string }).runId)).steps;
+    expect(steps.filter((s) => s.step === 'review')).toEqual([
+      expect.objectContaining({
+        status: 'failed',
+        issues: SECTIONS.slice(0, 2).map((k) => `missing ${k}`),
+      }),
+      expect.objectContaining({ status: 'ok' }),
+    ]);
+  });
+
+  it('fails closed, naming the missing keys, when the second look still skips a section', async () => {
+    script({
+      'generation-review': [
+        { text: { sections: SECTIONS.slice(1).map(pass) } },
+        { text: { sections: [] } },
+      ],
     });
     const r = await service.run(INPUTS, { category: 'reserve' });
     expect(r).toMatchObject({ status: 'failed', step: 'review', error: 'incomplete' });
+    expect(requests.filter((q) => q.purpose === 'review')).toHaveLength(2);
     expect(requests.map((q) => q.purpose)).not.toContain('repair');
     expect(await stored()).toEqual([]);
+    const last = (await runRow((r as { runId: string }).runId)).steps.at(-1)!;
+    expect(last).toMatchObject({
+      step: 'review',
+      error: 'incomplete',
+      issues: [`missing ${SECTIONS[0]}`],
+    });
+  });
+
+  it('repairs a section the second look fails', async () => {
+    script({
+      'generation-expand': [{ text: unsafe }],
+      'generation-review': [
+        { text: { sections: SECTIONS.filter((s) => s !== 'npcs.0').map(pass) } },
+        { text: { sections: [{ ...pass('npcs.0'), verdict: 'fail', category: 'hard-rule' }] } },
+        {},
+      ],
+    });
+    const r = await service.run(INPUTS, { category: 'reserve' });
+    expect(r.status).toBe('stored');
+    expect(requests.map((q) => q.purpose)).toContain('repair');
   });
 
   it('fails when the review repair breaks the campaign, with no further repair', async () => {
