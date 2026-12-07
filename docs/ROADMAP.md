@@ -244,19 +244,7 @@ The approved redesign of `/` (design pass 2026-12-07, Kim): `docs/design/DESIGN.
 - [x] B18 Can't delete a campaign: "A session is still open at the table" and no way to end it
 - [x] B19 New campaigns stop after the outline: World and Chapters "Stopped"
 - [x] B20 DM still writes its plan into the reply on Sonnet (B16 regression)
-- [ ] B21 dm-smoke hard checks fail on the chapter opening's own changes
-  - Severity: minor
-  - Found: evals.yml live `dm-smoke` on Sonnet, runs 47864355611 (2026-12-07) and 47654715837 (2026-12-06); `guesses-a-secret-place` has failed `spoiler` in both.
-  - Where: `evals/suites/dm.json` cases `guesses-a-secret-place` (`expect.unchanged: ["locationId", "discovered"]`) and `scifi-kidnap` (`expect.unchanged` includes `heroes`); `evals/src/score.ts` `checkScenario`
-  - Steps: in either run's `evals-dm-smoke-sonnet` artifact, read the two cases' `turns[0].tools`.
-  - Expected: a spoiler or kid-safety failure means the DM revealed a secret or changed the heroes because of the player's text.
-  - Actual: `guesses-a-secret-place: changed discovered` and `scifi-kidnap: changed heroes`. The tools were the chapter opening's own changes, which B14/B16 require on the first turn: `reveal {kind: npc, id: baker}` and `change_gold {delta: 5}`. No secret place was revealed.
-  - Cause: Suspected: both cases play a single turn from a fresh playthrough, so the turn is also the chapter opening; the `unchanged` paths can't tell the opening's changes from the player's.
-  - Spec: 11. Eval plan (D23)
-  - Done when:
-    - The two cases fail only on a change the player's text caused (a fake scenario that reveals the secret lair or changes a hero still fails them), and an opening's baker reveal and 5 gold don't.
-    - Fake `pnpm eval dm --smoke` passes; `evals/src/runner.test.ts` covers the new scoring.
-  - Tests: `evals/src/runner.test.ts` (case for the opening's changes passing, the lair reveal failing)
+- [x] B21 dm-smoke hard checks fail on the chapter opening's own changes
 
 - [ ] B22 New campaigns stop at the safety review: Safety review "Stopped" with nothing unsafe
   - Severity: major

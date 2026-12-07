@@ -24,6 +24,7 @@ export interface Observed {
   seen: string;
   /** Engine event types players saw. */
   events: string[];
+  /** The state before the first turn with player text (after setup and any opening turn). */
   before: unknown;
   after: unknown;
   /** A reply failed its output check: the DM wrote something a kid must not see. */

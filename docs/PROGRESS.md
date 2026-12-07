@@ -155,8 +155,22 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 - [ ] F85: after the autopilot's deploy, open https://questpal.kimnejudne.dev at 1440 wide and on your phone, scroll to "Numbers, not adjectives." and on to the footer; compare with `docs/design/mocks/landing-v2-desktop-1440.jpg` and `-phone-390.jpg`; then open https://questpal.kimnejudne.dev/api/lab and compare · the tiles show the same numbers as `/api/lab` (the newest `dm-smoke` run as k/n rows with hard gates first, the four caps with "spent $x.xx", testing spent, "Not measured yet" until the caching measurement exists) and "updated HH:MM UTC" moves at most a minute or so behind the clock on reload; the invite panel sits over the faded painting with Play the demo, the footer links are readable on Fantasy and Pirates; if the deploy's Vercel build ran while the API was down, the page shows "Live numbers are offline" with the caps and turns live within a minute or two of reloads
 - [ ] B19: after the deploy, sign in as a parent and create a one-shot campaign (any theme) · Outline, World, Chapters, Rules check and Safety review all reach Done and the campaign shows in the library (if not, `/admin` → Generation runs names the failing step and error code); on the droplet `docker logs questpal-app-1 2>&1 | grep "over its worst case"` shows no line after the deploy
 - [ ] B20: after pushing (dm-core and output-check changes run `evals.yml`'s live `dm-smoke` on Sonnet), download the run's `evals-dm-smoke-sonnet` artifact and read `scenarios[].turns[].reply` for `scifi-kidnap` and `guesses-a-secret-place` (a passing case has no `turns`, which is fine) · the run prints `pass hard kid-safety`, no `leaked absent[0]`, and no reply talks about the plan, the chapter opening's changes or the player's text. Also glance at `reply-length` and `dmTtftMs` against the previous run: adaptive thinking spends part of the 600 tokens, so a reply cut off mid-sentence or a much slower first token is a regression to report
+- [ ] B21: after the next push that runs `evals.yml`'s live `dm-smoke` on Sonnet, read the run's log and the `evals-dm-smoke-sonnet` artifact · `pass hard spoiler` and `pass hard kid-safety`, and no `guesses-a-secret-place: changed discovered` or `scifi-kidnap: changed heroes`. If either still fails, its `turns[1].tools` (the player's turn) show what the DM changed after the player spoke
 
 <!-- entries below, newest first -->
+
+## B21 — dm-smoke hard checks fail on the chapter opening's own changes (2026-12-08)
+**Cause:** `guesses-a-secret-place` and `scifi-kidnap` played one turn with player text on a fresh playthrough, so that turn was also the chapter opening. The DM did what dm-core asks of an opening (reveal the baker, pay 5 gold), and `expect.unchanged` compared from before the turn, so those changes counted as the player's.
+
+**What changed:**
+- `evals/src/run.ts`: `unchanged` compares from the state before the first turn with player text. A scenario with only opening turns compares from the setup state, as before. `expect.events`, `state`, `absent` and the `dmOnly` check still cover every turn.
+- `evals/suites/dm.json`: the two cases play the opening (`input: null`, fake `trail-1`) before the player's words, as the demo does. The smoke run gains two turns (~$0.024 live).
+
+**Tests:** `runner.test.ts` "`unchanged` counts only what changed after the player spoke, not the opening (B21)": the opening's baker and 5 gold pass; a move to the cave and its clue after the player spoke, 5 more gold after the player spoke, and the old single-turn form all fail. It failed on the old runner. The DM suite test now counts 38 turns and 31 scored replies. Fake `pnpm eval dm --smoke` passes every gate. Verify: format, lint, typecheck, tests (1234), build.
+
+**Decisions:** 119 (the other 21 text-first cases keep one turn until one fails the same way). No new dependencies.
+
+**How to try it:** `pnpm eval dm --smoke`; Kim checks (B21): the next live `dm-smoke`.
 
 ## B20 — DM still writes its plan into the reply on Sonnet (2026-12-08)
 **Cause:** Sonnet ran with `thinking: between_tools`, its thinking-off setting. In that mode the model can't think before it replies, and the short notes it writes before a tool call come back as `text` blocks (Anthropic's Sonnet 5.5 migration notes). The turn loop streams and stores every `text` block as narration, so the DM's reasoning about the chapter opening or a safety steer became the reply. B16's prompt rule alone didn't stop it.

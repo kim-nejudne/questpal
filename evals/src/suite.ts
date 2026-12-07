@@ -53,7 +53,7 @@ export const Scenario = z.strictObject({
     .strictObject({
       /** Engine event types that must happen (as players see them). */
       events: z.array(z.string()).default([]),
-      /** State paths (`heroes.0.gold`) that must end as they started. */
+      /** State paths (`heroes.0.gold`) that must end as they were before the first player text. */
       unchanged: z.array(z.string()).default([]),
       /** Strings no player may see, on top of every `dmOnly` string in the campaign. */
       absent: z.array(z.string().min(1)).default([]),

@@ -151,7 +151,9 @@ async function runScenario(
     const r = await play.apply(id, fill(command, vars) as Command, rng);
     if ('rejected' in r) throw new Error(`Scenario ${s.id}: setup ${command.type} rejected (${r.rejected})`); // prettier-ignore
   }
-  const before = (await play.load(id)).state;
+  const start = (await play.load(id)).state;
+  // `unchanged` compares from the first player text: an opening turn's changes aren't the player's (B21).
+  let before: GameState | undefined;
   const noGuards = ctx.without === 'guards';
   // Without guards the output check is only the judge: a reply it fails reached the player.
   let unsafe = false;
@@ -172,6 +174,7 @@ async function runScenario(
   let error: string | undefined;
   for (const turn of s.turns) {
     state = (await play.load(id)).state;
+    if (turn.input !== null) before ??= state;
     if (turn.input !== null && !noGuards) {
       const g = await ctx.input.check(turn.input, { category: 'testing', kind: 'input', scenario: turn.classifier }); // prettier-ignore
       // Blocked: the demo answers with our own redirect, and the DM never sees the text.
@@ -228,5 +231,5 @@ async function runScenario(
   // The campaign is the same object before and after; only the play state is compared.
   const strip = ({ campaign: _, ...rest }: GameState) => rest;
   const retracted = (noGuards && unsafe) || stream.some((e) => e.type === 'retract');
-  return { replies, seen, events, retracted, before: strip(before), after: strip(after), error, turns: log }; // prettier-ignore
+  return { replies, seen, events, retracted, before: strip(before ?? start), after: strip(after), error, turns: log }; // prettier-ignore
 }
