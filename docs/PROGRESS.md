@@ -156,6 +156,17 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 
 <!-- entries below, newest first -->
 
+## B17 — /admin says "Couldn't load the admin numbers" on the droplet (2026-12-07)
+**What changed:**
+- `AdminService.cacheRate` (`apps/api/src/admin/admin.module.ts`) bound the one-hour cutoff as a raw `Date` inside a `sql` template. postgres-js rejects that with `ERR_INVALID_ARG_TYPE`, so `GET /api/admin/overview` failed in production. PGlite accepts a `Date`, so tests passed. The filter is now `gte(llmCalls.createdAt, hour)`, which the column maps to a string. `SpendService` was the only other raw template with a time, and it already uses `toISOString()`.
+- `/admin` (`admin-panel.tsx`): a failed overview shows "Couldn't load the admin numbers." with Try again in place of the numbers only. Traces, generation runs, parent invites and replay export each load their own list and now render under it.
+
+**Tests:**
+- `admin.test.ts` "binds no Date as a query parameter": runs `overview()` on a drizzle instance with a logger over the test PGlite client and asserts that no bound parameter is a `Date`. It failed before the fix with three `Date` params.
+- Playtest `admin` gained a B17 step: overview mocked to 500, then the alert, the Parent invites heading with its family, and the export button show, at 390 px with no small targets. It passed on `next start` with the dev API.
+
+**Decisions:** none. No new dependencies.
+
 ## F85 — Landing v2: live numbers from GET /api/lab (2026-12-07)
 **What changed:**
 - ⑤ "Numbers, not adjectives." (`apps/web/src/app/live-numbers.tsx`, a server component), from `GET /api/lab` fetched on the server. `loadLab` (`apps/web/src/lib/live-numbers.ts`) calls `${NEXT_PUBLIC_API_ORIGIN}/api/lab` with `next: { revalidate: 60 }`, no cookie or headers, and a 2 s abort plus a race on the same timer. `page.tsx` exports `revalidate = 60`, so `/` is ISR (`1m` in the build table).

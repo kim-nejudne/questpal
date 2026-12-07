@@ -111,7 +111,7 @@ export class AdminService {
   private async cacheRate(now: Date): Promise<AdminOverview['cache']> {
     const hour = new Date(now.getTime() - HOUR_MS);
     const allIn = sql`${llmCalls.inputTokens} + ${llmCalls.cacheWriteTokens} + ${llmCalls.cacheReadTokens}`;
-    const recent = sql`${llmCalls.createdAt} >= ${hour}`;
+    const recent = gte(llmCalls.createdAt, hour); // column-mapped: postgres-js rejects a raw Date (B17)
     const [r] = await this.db
       .select({
         dayCalls: count(),

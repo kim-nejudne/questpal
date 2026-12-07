@@ -1,12 +1,15 @@
+import type { PGlite } from '@electric-sql/pglite';
 import { MODELS } from '@questpal/shared';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { eq } from 'drizzle-orm';
+import { drizzle } from 'drizzle-orm/pglite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AlertService } from '../alerts/alert.service.js';
 import type { AuthConfig } from '../auth/auth.js';
 import { createAdminLink } from '../auth/setup-link.js';
 import { createApp } from '../create-app.js';
 import type { Database } from '../db/database.js';
+import * as schema from '../db/schema.js';
 import { flags, guestSessions, safetyFlags, spendLedger, user } from '../db/schema.js';
 import { testDatabase } from '../db/test-db.js';
 import { FLAG_CACHE_MS, FlagsService } from '../flags/flags.service.js';
@@ -86,6 +89,24 @@ describe('admin overview', () => {
       family_enabled: true,
       generation_enabled: false,
     });
+  });
+
+  // B17: postgres-js throws ERR_INVALID_ARG_TYPE on a Date bound in a raw sql template; PGlite
+  // accepts it, so check what the overview's queries bind instead of whether they run here.
+  it('binds no Date as a query parameter', async () => {
+    const params: unknown[] = [];
+    const client = (database.db as unknown as { $client: PGlite }).$client; // the test db is PGlite
+    const db = drizzle(client, {
+      schema,
+      logger: { logQuery: (_query, p) => void params.push(...p) },
+    });
+    const now = () => clock;
+    const alerts = new AlertService({}, db, now);
+    const service = new AdminService(db, now, new SpendService(db, now, alerts), new FlagsService(db, now, alerts)); // prettier-ignore
+    const o = await service.overview();
+    expect(o.cache.map((c) => c.window)).toEqual(['1h', '24h']);
+    expect(params.length).toBeGreaterThan(0);
+    expect(params.filter((p) => p instanceof Date)).toEqual([]);
   });
 });
 

@@ -1,4 +1,4 @@
-// F37: /admin at 390×844 (F78: trace search, generation runs, sent invites and revoke, cache rate). Signed out against the real dev API (401). The admin states are
+// F37: /admin at 390×844 (F78: trace search, generation runs, sent invites and revoke, cache rate; B17: overview down). Signed out against the real dev API (401). The admin states are
 // route-mocked: the dev API's in-memory database has no account (admin.test.ts covers the API, and
 // that a switch pauses the demo at once). /api/health/db is the real dev API's.
 import assert from 'node:assert/strict';
@@ -231,6 +231,15 @@ export default async function admin(h: Harness): Promise<void> {
   await page.getByRole('status').filter({ hasText: 'Saved demo.json.' }).waitFor();
   await layout(page, '/admin with replays');
   await h.screenshot('admin-replays');
+
+  // B17: a failed overview says so, and the cards that load their own lists still show.
+  await page.route('**/api/admin/overview', (r) => r.fulfill({ status: 500, json: {} }));
+  await page.reload();
+  await page.getByRole('alert').filter({ hasText: 'Couldn’t load the admin numbers.' }).waitFor();
+  await page.getByRole('heading', { name: 'Parent invites' }).waitFor();
+  await page.getByText('ann@example.test').first().waitFor();
+  await exportButton.waitFor();
+  await layout(page, '/admin with the overview down');
 
   // Expected refusals only: the real 401, the mocked 400, 403 and 500.
   const unexpected = phone.errors.filter((e) => !/status of (400|401|403|500)/.test(e));

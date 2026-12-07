@@ -240,6 +240,7 @@ The approved redesign of `/` (design pass 2026-12-07, Kim): `docs/design/DESIGN.
 - [x] B14 DM never pays the opening gold in opening-pays-gold
 - [x] B15 Live eval results don't record what the DM did
 - [x] B16 DM narrates its plan instead of the opening scene
+- [x] B17 /admin says "Couldn't load the admin numbers" on the droplet
 
 ## Backlog
 

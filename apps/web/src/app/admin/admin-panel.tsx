@@ -105,26 +105,26 @@ export function AdminPanel() {
         </Link>
       </Panel>
     );
-  if (load.state === 'error')
-    return (
-      <Panel className="account-done">
-        <p role="alert">Couldn’t load the admin numbers.</p>
-        <Button onClick={reload} loading={busy === 'refresh'}>
-          Try again
-        </Button>
-      </Panel>
-    );
-
   return (
     <>
-      <AdminBody
-        overview={load.overview}
-        db={load.db}
-        busy={busy}
-        message={message}
-        onToggle={toggle}
-        onRefresh={reload}
-      />
+      {load.state === 'error' ? (
+        <Panel className="account-done">
+          <p role="alert">Couldn’t load the admin numbers.</p>
+          <Button onClick={reload} loading={busy === 'refresh'}>
+            Try again
+          </Button>
+        </Panel>
+      ) : (
+        <AdminBody
+          overview={load.overview}
+          db={load.db}
+          busy={busy}
+          message={message}
+          onToggle={toggle}
+          onRefresh={reload}
+        />
+      )}
+      {/* Each card loads its own list, so a failed overview doesn't hide them (B17). */}
       <Traces />
       <GenerationRuns />
       <Invites />
