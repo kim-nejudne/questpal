@@ -56,6 +56,8 @@ export interface LlmRequest {
   cacheThrough?: number;
   tools?: Anthropic.Tool[];
   toolChoice?: Anthropic.ToolChoice;
+  /** B28: thinking off, so any words are visible text; a model that can't (Opus 5.5) ignores it. */
+  noThinking?: boolean;
   /** Defaults to MAX_TOKENS (a DM turn); generation asks for more (§7.7). */
   maxTokens?: number;
   /** Structured output (`output_config.format`): Opus 5.5 refuses a forced tool (DECISIONS 68). */
@@ -185,6 +187,7 @@ export function buildParams(req: LlmRequest, model: ModelId): Anthropic.MessageS
     ...(req.tools && { tools: req.tools }),
     ...(req.toolChoice && { tool_choice: req.toolChoice }),
     ...THINKING[model],
+    ...(req.noThinking && THINKING[model].thinking && { thinking: { type: 'disabled' as const } }),
     ...(req.format && { output_config: { ...THINKING[model].output_config, format: req.format } }),
   };
 }

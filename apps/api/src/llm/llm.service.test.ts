@@ -447,6 +447,14 @@ describe('thinking', () => {
     });
     expect(buildParams(demoDm(), MODELS.haiku).thinking).toEqual({ type: 'disabled' });
   });
+
+  it('noThinking turns Sonnet thinking off; Opus, which cannot, is unchanged (B28)', () => {
+    expect(buildParams({ ...demoDm(), noThinking: true }, MODELS.sonnet)).toMatchObject({
+      thinking: { type: 'disabled' },
+      output_config: { effort: 'low' },
+    });
+    expect(buildParams({ ...demoDm(), noThinking: true }, MODELS.opus).thinking).toBeUndefined();
+  });
 });
 
 describe('worst case', () => {

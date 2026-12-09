@@ -15,7 +15,7 @@ import { PlayRepository } from '../play/play.repository.js';
 import { TableHub } from '../play/table-hub.js';
 import { seedTestOneShot } from '../play/seed.js';
 import { SpendService } from '../spend/spend.service.js';
-import { FAMILY_FALLBACK, RETRACT_TEXT } from '../guardrails/redirects.js';
+import { openingFallback } from '../guardrails/redirects.js';
 import { MAX_CALLS, stripEmoji, TurnService } from './turn.service.js';
 import { fakeMemory } from '../memory/test-memory.js';
 
@@ -354,6 +354,9 @@ describe('TurnService', () => {
         expect(row.narration).toBe(result.narration);
         // The follow-up may only end the turn: the opening's changes happened once.
         expect(dm[1]!.tools!.map((t) => t.name)).toEqual(['end_turn']);
+        // B28: thinking off for the follow-up, so the scene can't stay in Sonnet's thinking.
+        expect(dm[0]!.noThinking).toBe(false);
+        expect(dm[1]!.noThinking).toBe(true);
         expect(JSON.stringify(dm[1]!.messages.at(-1))).toContain('Write the scene');
         expect(hero(after).gold).toBe(10);
         expect(after.discovered.npc).toEqual(['baker']);
@@ -362,12 +365,20 @@ describe('TurnService', () => {
       });
 
     it('ends with our line, never an empty reply, when the DM still writes nothing', async () => {
+      // B28: an opening that fails sets the scene from the campaign's public text, not a mid-game line.
       const demo = await run('demo', 'opening-no-text-twice');
-      expect(demo.result).toMatchObject({ ok: true, narration: RETRACT_TEXT });
-      expect(demo.stream).toContainEqual({ type: 'retract', message: RETRACT_TEXT });
+      const chapter = demo.after.campaign.chapters[0]!;
+      const demoLine = openingFallback(demo.after, 'demo');
+      expect(demoLine).toContain(chapter.title);
+      expect(demoLine).toContain(chapter.public.goalHint);
+      expect(demoLine).toMatch(/What does your hero do first\?$/);
+      expect(demo.result).toMatchObject({ ok: true, narration: demoLine });
+      expect(demo.stream).toContainEqual({ type: 'retract', message: demoLine });
       const family = await run('family', 'opening-no-text-twice');
-      expect(family.result).toMatchObject({ ok: true, narration: FAMILY_FALLBACK });
-      expect(family.row.narration).toBe(FAMILY_FALLBACK);
+      const familyLine = openingFallback(family.after, 'family');
+      expect(familyLine).toMatch(/What do your heroes do first\?$/);
+      expect(family.result).toMatchObject({ ok: true, narration: familyLine });
+      expect(family.row.narration).toBe(familyLine);
       expect(hero(family.after).gold).toBe(10);
       // Nothing to check: no output-check call is spent on an empty reply.
       const rows = await database.db.select().from(llmCalls).where(eq(llmCalls.turnId, family.row.id)); // prettier-ignore

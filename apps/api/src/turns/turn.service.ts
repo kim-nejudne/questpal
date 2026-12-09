@@ -25,7 +25,7 @@ import { DM_TOOLS, parseToolCall, type EndTurnInput } from '../dm/tools.js';
 import type { SpendCategory } from '../db/schema.js';
 import { FlagsService } from '../flags/flags.service.js';
 import { OutputGuard } from '../guardrails/output-guard.js';
-import { CLOSING_SCENE, FAMILY_FALLBACK, RETRACT_CHOICES, RETRACT_TEXT } from '../guardrails/redirects.js'; // prettier-ignore
+import { CLOSING_SCENE, FAMILY_FALLBACK, openingFallback, RETRACT_CHOICES, RETRACT_TEXT } from '../guardrails/redirects.js'; // prettier-ignore
 import { LlmService, type LlmTrace, type ToolCall } from '../llm/llm.service.js';
 import { memoryQuery, MemoryService } from '../memory/memory.service.js';
 import { PlayRepository } from '../play/play.repository.js';
@@ -189,7 +189,7 @@ export class TurnService {
       return { ok: true, events: r.events };
     };
 
-    const dmCall = (msgs: Anthropic.MessageParam[], tools: typeof ctx.tools) =>
+    const dmCall = (msgs: Anthropic.MessageParam[], tools: typeof ctx.tools, noThinking = false) =>
       this.llm.call({
         category,
         purpose: 'dm',
@@ -198,6 +198,7 @@ export class TurnService {
         messages: msgs,
         cacheThrough: ctx.cacheThrough,
         tools,
+        noThinking,
         promptHash: ctx.promptHash,
         sessionId: opts.sessionId,
         turnId,
@@ -220,7 +221,9 @@ export class TurnService {
     const maxCalls = opts.closing ? 1 : MAX_CALLS;
     for (let n = 1; n <= maxCalls; n++) {
       const last = n === maxCalls || !!silentEnd;
-      const res = await dmCall(messages, last ? [END_TURN_TOOL] : ctx.tools);
+      // B28: Sonnet can write the asked-for scene in its thinking and end silently again, so the
+      // follow-up runs with thinking off.
+      const res = await dmCall(messages, last ? [END_TURN_TOOL] : ctx.tools, !!silentEnd);
       if (!res.ok) {
         // Refused or failed before anything was applied: the turn never happened.
         if (n === 1) return res.reason === 'capped' ? { ok: false, reason: 'capped', cap: res.cap } : { ok: false, reason: res.reason }; // prettier-ignore
@@ -327,7 +330,11 @@ export class TurnService {
     const verdict = text ? await this.output.check(state, text, choices, scope) : null;
     let retracted = !verdict?.pass;
     if (retracted && demo) {
-      text = opts.closing ? CLOSING_SCENE : RETRACT_TEXT;
+      text = opts.closing
+        ? CLOSING_SCENE
+        : actions.length
+          ? RETRACT_TEXT
+          : openingFallback(state, 'demo');
       choices = opts.closing ? [] : RETRACT_CHOICES;
       emit({ type: 'retract', message: text });
     } else if (retracted) {
@@ -346,7 +353,11 @@ export class TurnService {
         }
       }
       if (retracted) {
-        text = opts.closing ? CLOSING_SCENE : FAMILY_FALLBACK;
+        text = opts.closing
+          ? CLOSING_SCENE
+          : actions.length
+            ? FAMILY_FALLBACK
+            : openingFallback(state, 'family');
         choices = opts.closing ? [] : RETRACT_CHOICES;
       }
     }

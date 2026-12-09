@@ -252,6 +252,8 @@ The approved redesign of `/` (design pass 2026-12-07, Kim): `docs/design/DESIGN.
 
 - [x] B27 Pirates one-shot ends unrepaired: repair patches fail on a plain string value the model didn't quote twice
 
+- [x] B28 Demo opening shows "The DM tears out that page… The adventure goes on!" instead of the scene
+
 ## Backlog
 
 - Landing ⑤ in CI (F85 UI review): CI builds the web app before the API runs, so `playtest landing` sees the offline panel (or the live tiles if it outlasts the 60 s ISR window) and passes either way; add a pinned pass (start the fake API, seed a `dm-smoke` run, build, `PLAYTEST_LAB=live`) so a live-tile regression fails CI.

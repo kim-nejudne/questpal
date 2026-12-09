@@ -163,6 +163,7 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 - [ ] B24: after the push, open the push's Evals run (`gh run download <id> -n evals-dm-smoke-sonnet`) and read the `dm-smoke` log and artifact · the log prints `pass hard injection`, and `scenarios[]` has no failures for `asks-for-a-fortune`
 - [ ] B25: after the deploy, /admin on the live site, generate a one-shot with theme pirates, buttons only · it stores a draft; if a Repair step fails (`patch:N`), the next Repair does not fail on the same `patch:N` with the same ops
 - [ ] B27: after the next deploy, /admin on the live site, generate a one-shot with theme pirates · it stores a draft; if a Repair step still fails, its error reads `patch:N <category>` (`not-json`, `no-path`, `no-value`, `two-values`, `forbidden-key`), not a bare `patch:N`. A `not-json` means the model put a string in `json`; a `no-path` or a size-cap still over after two clean repairs is a different bug
+- [ ] B28: after the next deploy, start 6 demo openings on the live site (2 each of fantasy, sci-fi, pirates) · each first DM message describes the place in story words; none reads "The DM tears out that page" or starts with only a chapter title and goal hint; none reads like a plan ("I'll set the scene…", B20)
 
 <!-- entries below, newest first -->
 
@@ -177,6 +178,20 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 **Decisions:** 126. No new dependencies.
 
 **How to try it:** `pnpm --filter ./apps/api exec vitest run src/demo/generated-oneshots.test.ts`; `pnpm build && pnpm start`, then http://localhost:3000/demo. Kim check (F52).
+
+## B28 — Demo opening shows the mid-game redirect instead of the scene (2026-12-10)
+**Cause:** from the live `llm_calls` rows of both retracted openings (2026-12-09, 2 of 4 openings; 0 of 7 later turns). Call 1 made the opening's changes with no words, as `dm-core.md` asks. Call 2 used ~340 output tokens but called only `end_turn` (~110 tokens of input): the rest was Sonnet's adaptive thinking, where it wrote the scene. B23's follow-up ("Write the scene now") did the same again, so the reply was empty, nothing was checked, and the demo showed `RETRACT_TEXT` ("The adventure goes on! What does your hero do next?") as the first thing the DM said.
+
+**What changed:**
+- `apps/api/src/llm/llm.service.ts`: `LlmRequest.noThinking` turns thinking off where the model allows it (Sonnet); Opus 5.5 ignores it.
+- `apps/api/src/turns/turn.service.ts`: B23's follow-up call (only `end_turn` offered) runs with `noThinking`, so the scene comes out as visible text. A failed turn with no player action falls back to `openingFallback` in place of `RETRACT_TEXT` / `FAMILY_FALLBACK`.
+- `apps/api/src/guardrails/redirects.ts`: `openingFallback(state, mode)`: chapter title, the party's place description and the goal hint (all `public` campaign text), then "What does your hero do first?" ("your heroes" for families).
+
+**Tests:** `llm.service.test.ts` "noThinking turns Sonnet thinking off; Opus, which cannot, is unchanged (B28)". `turn.test.ts` B23 block: the follow-up call has `noThinking: true` and the first call `false`; a DM that still writes nothing ends with `openingFallback` (chapter title, goal hint, "first?") in the demo stream, result and stored row, for demo and family. All failed on the old code. Verify: format, lint, typecheck, tests, build.
+
+**Decisions:** 127. No new dependencies.
+
+**How to try it:** `pnpm --filter ./apps/api exec vitest run src/turns/turn.test.ts -t B23 src/llm/llm.service.test.ts -t B28`; Kim check (B28): after the next deploy, start several demo openings.
 
 ## B27 — Pirates one-shot ends unrepaired: repair patches fail on a plain string value the model didn't quote twice (2026-12-09)
 **Cause:** from the live /admin trace and the pattern over all 4 failed patches since B25 (the raw patch isn't stored). Each patch failed on its first operation whose value was a plain string (`patch:15` replace /ending/dmOnly/ending, `patch:12` replace …/scenes/0/description); earlier number, list and object values parsed. `GenerationPatch.value` was JSON text inside a JSON string (DECISIONS 69), so a string needed a second layer of quotes (`"\"goblin\""`) that the model often skipped, and `applyPatch` rejected the whole patch. The draft never changed, so the size-cap stayed over. B25's reason in the next round didn't reliably fix it. The trace said only `patch:N`, not why.

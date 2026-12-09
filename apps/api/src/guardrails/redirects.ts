@@ -1,5 +1,6 @@
 // In-character redirects for blocked demo input (spec §7.10, §9.4). Our text, never the model's,
 // so it needs no output check. The words never repeat what the player typed.
+import type { GameState } from '@questpal/rules';
 import { KID_NOTES, type TurnChoice } from '@questpal/shared';
 import type { Verdict } from './code-layer.js';
 
@@ -65,3 +66,22 @@ export const RETRACT_CHOICES: TurnChoice[] = [
  */
 export const FAMILY_FALLBACK =
   'The DM’s quill wobbles and the page goes blank for a moment. The adventure goes on! What do your heroes do next?';
+
+// SPEC-QUESTION: §7.10 names no redirect for a failed scene-setting turn; DECISIONS 127.
+/**
+ * B28: what replaces a failed reply to a turn with no player action (the chapter's opening), where
+ * "goes on" and "next" make no sense. Only the campaign's public, approved text: the chapter's
+ * title, the party's place and the goal hint, so it needs no output check either.
+ */
+export function openingFallback(state: GameState, mode: 'demo' | 'family'): string {
+  const chapter = state.campaign.chapters.find((c) => c.id === state.chapterId);
+  const place = state.campaign.locations.find((l) => l.id === state.locationId);
+  return [
+    chapter && `${chapter.title}.`,
+    place?.public.description,
+    chapter?.public.goalHint,
+    mode === 'demo' ? 'What does your hero do first?' : 'What do your heroes do first?',
+  ]
+    .filter(Boolean)
+    .join(' ');
+}
