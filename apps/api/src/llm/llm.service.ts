@@ -56,8 +56,6 @@ export interface LlmRequest {
   cacheThrough?: number;
   tools?: Anthropic.Tool[];
   toolChoice?: Anthropic.ToolChoice;
-  /** B28: thinking off, so any words are visible text; a model that can't (Opus 5.5) ignores it. */
-  noThinking?: boolean;
   /** Defaults to MAX_TOKENS (a DM turn); generation asks for more (§7.7). */
   maxTokens?: number;
   /** Structured output (`output_config.format`): Opus 5.5 refuses a forced tool (DECISIONS 68). */
@@ -73,6 +71,8 @@ export interface LlmRequest {
   scenario?: string;
   /** Fake mode: values for `{{name}}` placeholders in the scenario's tool inputs. */
   fakeVars?: Record<string, string>;
+  /** Fake mode: the scenario call to play, for a request that starts a new thread mid-turn (B29). */
+  fakeStep?: number;
   /** Streamed narration, as it arrives, before any output check: the caller decides who sees it. */
   onText?: (chunk: string) => void;
 }
@@ -187,7 +187,6 @@ export function buildParams(req: LlmRequest, model: ModelId): Anthropic.MessageS
     ...(req.tools && { tools: req.tools }),
     ...(req.toolChoice && { tool_choice: req.toolChoice }),
     ...THINKING[model],
-    ...(req.noThinking && THINKING[model].thinking && { thinking: { type: 'disabled' as const } }),
     ...(req.format && { output_config: { ...THINKING[model].output_config, format: req.format } }),
   };
 }
@@ -236,7 +235,7 @@ export class LlmService {
     let params = buildParams(req, model);
     const scenario = req.scenario ?? req.purpose;
     // A missing fake scenario throws before any reservation.
-    this.fake?.scriptedCall(scenario, req.messages);
+    this.fake?.scriptedCall(scenario, req.messages, req.fakeStep);
     const scope = { purpose: req.purpose, sessionId: req.sessionId };
     let reservation = await this.spend.reserve(req.category, worstCaseUsd(params, model), {
       ...scope,
@@ -269,7 +268,11 @@ export class LlmService {
     for (let attempt = 0; ; attempt++) {
       try {
         reply = this.fake
-          ? this.replay(this.fake.reply(scenario, params, req.fakeVars), req.onText, started)
+          ? this.replay(
+              this.fake.reply(scenario, params, req.fakeVars, req.fakeStep),
+              req.onText,
+              started,
+            )
           : await this.stream(req.category, params, req.onText, started);
         break;
       } catch (err) {

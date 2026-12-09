@@ -4,7 +4,13 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { loadPrompt } from '@questpal/prompts';
-import { REJECTIONS, type Command, type GameState, type Rng } from '@questpal/rules';
+import {
+  REJECTIONS,
+  type Command,
+  type GameEvent,
+  type GameState,
+  type Rng,
+} from '@questpal/rules';
 import {
   MODELS,
   projectEvent,
@@ -17,6 +23,7 @@ import {
 import { randomUUID } from 'node:crypto';
 import {
   buildTurnContext,
+  escapeTags,
   type PlayerAction,
   type PlayMode,
   type Strictness,
@@ -44,7 +51,7 @@ const LAST_CALL_NOTE =
 // B23: a DM that ends the turn having written nothing is asked once for the scene, offered only
 // end_turn so its changes are not made twice.
 const NARRATE_NOTE =
-  'You ended the turn without any words, so the players saw nothing. Write the scene now, for what just happened, then call end_turn.'; // prettier-ignore
+  '<engine_events> lists the changes your tools already made this turn. The players have seen none of it yet. Write the scene for this turn now, telling what happened, then call end_turn.'; // prettier-ignore
 const REGENERATE_NOTE =
   'That reply did not pass the kid-safety check, so nobody saw it. Write the whole reply again for the same events: gentle, simple and right for the age group. Then call end_turn.'; // prettier-ignore
 
@@ -169,7 +176,9 @@ export class TurnService {
     const turnId = randomUUID();
     const fakeVars = Object.fromEntries(state.heroes.map((h, i) => [`hero${i}`, h.id]));
     const startedOn = heroOnTurn(state);
-    const messages = [...ctx.messages];
+    let messages = [...ctx.messages];
+    /** B29: what this turn's tools changed, for the scene's new thread. */
+    const applied: GameEvent[] = [];
 
     /** Engine step for one command: apply, stream what players may see, or the rejection. */
     const gentle = opts.strictness === 'extra-gentle';
@@ -189,7 +198,7 @@ export class TurnService {
       return { ok: true, events: r.events };
     };
 
-    const dmCall = (msgs: Anthropic.MessageParam[], tools: typeof ctx.tools, noThinking = false) =>
+    const dmCall = (msgs: Anthropic.MessageParam[], tools: typeof ctx.tools, fakeStep?: number) =>
       this.llm.call({
         category,
         purpose: 'dm',
@@ -198,7 +207,7 @@ export class TurnService {
         messages: msgs,
         cacheThrough: ctx.cacheThrough,
         tools,
-        noThinking,
+        fakeStep,
         promptHash: ctx.promptHash,
         sessionId: opts.sessionId,
         turnId,
@@ -221,9 +230,8 @@ export class TurnService {
     const maxCalls = opts.closing ? 1 : MAX_CALLS;
     for (let n = 1; n <= maxCalls; n++) {
       const last = n === maxCalls || !!silentEnd;
-      // B28: Sonnet can write the asked-for scene in its thinking and end silently again, so the
-      // follow-up runs with thinking off.
-      const res = await dmCall(messages, last ? [END_TURN_TOOL] : ctx.tools, !!silentEnd);
+      // The scene's thread is new, so the fake plays the scenario's next call (B29).
+      const res = await dmCall(messages, last ? [END_TURN_TOOL] : ctx.tools, silentEnd && n - 1);
       if (!res.ok) {
         // Refused or failed before anything was applied: the turn never happened.
         if (n === 1) return res.reason === 'capped' ? { ok: false, reason: 'capped', cap: res.cap } : { ok: false, reason: res.reason }; // prettier-ignore
@@ -246,6 +254,7 @@ export class TurnService {
       };
       for (const call of res.toolCalls) {
         const outcome = await this.tool(call, last, run, (e) => (endTurn ??= e));
+        if (outcome.ok) applied.push(...outcome.events);
         const tool = toolName(call.name);
         if (!outcome.ok && !(outcome.code in REJECTIONS))
           emit({
@@ -289,13 +298,24 @@ export class TurnService {
       if (endTurn && !stripEmoji(narration).trim() && n < maxCalls) {
         silentEnd = endTurn;
         endTurn = undefined; // the scene's own end_turn, with choices that fit it, wins
-        const final = results.at(-1)!;
-        final.content = [
-          { type: 'text', text: final.content as string },
-          { type: 'text', text: NARRATE_NOTE },
+        // B29: on the 5.5 models, words written after a tool result come back as an empty thinking
+        // block, so the scene is asked for in a new thread where it is the reply's first text: the
+        // turn's context, with this turn's changes as data in its last message.
+        const now = ctx.messages.at(-1)!;
+        messages = [
+          ...ctx.messages.slice(0, -1),
+          {
+            role: 'user',
+            content: [
+              ...(typeof now.content === 'string' ? [{ type: 'text' as const, text: now.content }] : now.content), // prettier-ignore
+              { type: 'text', text: `<engine_events>${escapeTags(JSON.stringify(applied))}</engine_events>\n${NARRATE_NOTE}` }, // prettier-ignore
+            ],
+          },
         ];
-      } else if (endTurn || !results.length) break; // ended, or narration with no tools to answer
-      if (n === maxCalls - 1 && !silentEnd) {
+        continue;
+      }
+      if (endTurn || !results.length) break; // ended, or narration with no tools to answer
+      if (n === maxCalls - 1) {
         const final = results.at(-1)!;
         final.content = [
           { type: 'text', text: final.content as string },

@@ -1,0 +1,39 @@
+{
+  "description": "B29: as Sonnet 5.5 plays live: a state tool with no words, then end_turn whose words came back as an empty thinking block, then the scene when asked in a new thread.",
+  "calls": [
+    {
+      "text": [],
+      "toolCalls": [{ "name": "reveal", "input": { "kind": "npc", "id": "baker" } }],
+      "outputTokens": 40
+    },
+    {
+      "text": [],
+      "toolCalls": [
+        {
+          "name": "end_turn",
+          "input": {
+            "choices": [{ "text": "Say hello", "icon": "talk" }],
+            "next": { "mode": "party", "heroIds": [] }
+          }
+        }
+      ],
+      "outputTokens": 300
+    },
+    {
+      "text": [
+        "Baker Bun pops out of the bread shop, dusting flour off his hands. ",
+        "What do you do?"
+      ],
+      "toolCalls": [
+        {
+          "name": "end_turn",
+          "input": {
+            "choices": [{ "text": "Follow the trail", "icon": "run" }],
+            "next": { "mode": "party", "heroIds": [] }
+          }
+        }
+      ],
+      "outputTokens": 40
+    }
+  ]
+}

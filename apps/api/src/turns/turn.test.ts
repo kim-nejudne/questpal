@@ -354,15 +354,33 @@ describe('TurnService', () => {
         expect(row.narration).toBe(result.narration);
         // The follow-up may only end the turn: the opening's changes happened once.
         expect(dm[1]!.tools!.map((t) => t.name)).toEqual(['end_turn']);
-        // B28: thinking off for the follow-up, so the scene can't stay in Sonnet's thinking.
-        expect(dm[0]!.noThinking).toBe(false);
-        expect(dm[1]!.noThinking).toBe(true);
-        expect(JSON.stringify(dm[1]!.messages.at(-1))).toContain('Write the scene');
+        // B29: the scene is asked for in a new thread, not after a tool result, where the 5.5
+        // models return the words as an empty thinking block. The changes ride along as data.
+        expect(dm[1]!.messages).toHaveLength(dm[0]!.messages.length);
+        expect(dm[1]!.messages.slice(0, -1)).toEqual(dm[0]!.messages.slice(0, -1));
+        const ask = JSON.stringify(dm[1]!.messages.at(-1));
+        expect(ask).not.toContain('tool_result');
+        expect(ask).toContain('Write the scene');
+        expect(ask).toMatch(/<engine_events>.*gold_changed.*<\/engine_events>/);
         expect(hero(after).gold).toBe(10);
         expect(after.discovered.npc).toEqual(['baker']);
         const gold = stream.filter((e) => e.type === 'tool_event' && 'event' in e && e.event.type === 'gold_changed'); // prettier-ignore
         expect(gold).toHaveLength(1);
       });
+
+    it('asks for the scene in a new thread when a silent end_turn follows a tool call (B29)', async () => {
+      const { result, dm, row } = await run('demo', 'tools-then-silent');
+      expect(result).toMatchObject({ ok: true, calls: 3, choices: [{ text: 'Follow the trail' }] });
+      if (!result.ok) return;
+      expect(result.narration).toContain('Baker Bun pops out');
+      expect(row.narration).toBe(result.narration);
+      expect(dm[2]!.tools!.map((t) => t.name)).toEqual(['end_turn']);
+      // Only the opening's context (one user message): none of the turn's earlier calls, so no
+      // tool_use is left without its result.
+      expect(dm[2]!.messages).toHaveLength(1);
+      expect(JSON.stringify(dm[2]!.messages)).not.toContain('tool_use');
+      expect(JSON.stringify(dm[2]!.messages.at(-1))).toMatch(/<engine_events>.*revealed.*baker/);
+    });
 
     it('ends with our line, never an empty reply, when the DM still writes nothing', async () => {
       // B28: an opening that fails sets the scene from the campaign's public text, not a mid-game line.

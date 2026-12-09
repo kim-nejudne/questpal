@@ -164,8 +164,24 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 - [ ] B25: after the deploy, /admin on the live site, generate a one-shot with theme pirates, buttons only · it stores a draft; if a Repair step fails (`patch:N`), the next Repair does not fail on the same `patch:N` with the same ops
 - [ ] B27: after the next deploy, /admin on the live site, generate a one-shot with theme pirates · it stores a draft; if a Repair step still fails, its error reads `patch:N <category>` (`not-json`, `no-path`, `no-value`, `two-values`, `forbidden-key`), not a bare `patch:N`. A `not-json` means the model put a string in `json`; a `no-path` or a size-cap still over after two clean repairs is a different bug
 - [ ] B28: after the next deploy, start 6 demo openings on the live site (2 each of fantasy, sci-fi, pirates) · each first DM message describes the place in story words; none reads "The DM tears out that page" or starts with only a chapter title and goal hint; none reads like a plan ("I'll set the scene…", B20)
+- [ ] B29: after the next deploy, play a demo for 5 turns, typing actions that make the DM reveal or give something ("I look around the square", "I talk to the baker") · no reply reads "The DM tears out that page"; each new friend is introduced in the reply that meets them. Then, on the droplet, `docker exec -w /app questpal-app-1 node -e` with a read-only query: `select error, count(*) from llm_calls where purpose='dm' and created_at > now() - interval '1 hour' group by 1` · no `api_400`
 
 <!-- entries below, newest first -->
+
+## B29 — Most demo turns that use a tool show the retract line, and the next reply names a friend nobody introduced (2026-12-10)
+**Cause:** from the live rows of Kim's run (2026-12-09). Every turn whose first call used a state tool (`reveal`, `give_item`, `award_token`) had a second call that only called `end_turn` (~340 output tokens), then B28's follow-up failed with `api_400`. All 12 output checks passed, so nothing was retracted for safety. On the 5.5 models, words written between tool calls come back as an empty progress-update `thinking` block, so the narration after a tool result was written but never shown. B28's follow-up sent `thinking: disabled`, which Sonnet 5.5 refuses outright. With no words, the turn fell back to `RETRACT_TEXT` (or `openingFallback` on the opening). The engine's changes stood, so the next reply saw Pip in the state with no scene that introduced him.
+
+**What changed:**
+- `apps/api/src/turns/turn.service.ts`: when a call ends the turn with no words, the follow-up is a new thread: the turn's context, with the turn's applied engine events (`<engine_events>`, escaped) and the reworded `NARRATE_NOTE` added to the newest user message, offered only `end_turn`. The scene is then the reply's first text. Thinking stays as the model's default.
+- `apps/api/src/llm/llm.service.ts`: `noThinking` removed (B28); `fakeStep` (fake mode only) names the scenario call for a request that starts a new thread mid-turn. `fake-llm.ts` honours it.
+- `apps/api/src/dm/context.ts`: a past round stored as `RETRACT_TEXT` or `FAMILY_FALLBACK` reaches the DM as a note that the reply was withdrawn and its changes were never narrated.
+- New fake scenario `tools-then-silent` (a `reveal` with no words, a silent `end_turn`, then the scene).
+
+**Tests:** `turn.test.ts` B23 block: the follow-up's messages are the turn's context with no `tool_result` or `tool_use`, and the last one carries `<engine_events>` (the gold change, the reveal) and the note; new "asks for the scene in a new thread when a silent end_turn follows a tool call (B29)" plays 3 calls and stores the scene. `context.test.ts` "a withdrawn past reply (B29)". All four failed on the old code. `llm.service.test.ts`'s B28 `noThinking` test went with the option it tested. Verify: format, lint, typecheck, tests, build.
+
+**Decisions:** 128 (amends 127). No new dependencies.
+
+**How to try it:** `pnpm --filter ./apps/api exec vitest run src/turns/turn.test.ts -t B23 src/dm/context.test.ts -t B29`; Kim check (B29) after the next deploy.
 
 ## F52 — Sci-fi and pirates demo one-shots (2026-12-09)
 **What changed:**

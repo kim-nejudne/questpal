@@ -10,6 +10,7 @@ import {
   type AgeGroupId,
 } from '@questpal/shared';
 import { describe, expect, it } from 'vitest';
+import { FAMILY_FALLBACK, RETRACT_TEXT } from '../guardrails/redirects.js';
 import { buildParams } from '../llm/llm.service.js';
 import {
   buildTurnContext,
@@ -156,6 +157,18 @@ it.each(Object.keys(EXAMPLES) as AgeGroupId[])(
         expect(wordCount(s)).toBeLessThanOrEqual(g.sentenceWordCap);
   },
 );
+
+describe('a withdrawn past reply (B29)', () => {
+  it('tells the DM its changes were never narrated, in place of our redirect', () => {
+    for (const text of [RETRACT_TEXT, FAMILY_FALLBACK]) {
+      const ctx = buildTurnContext(input([round(1), { ...round(2), narration: text }]));
+      const reply = JSON.stringify(ctx.messages[3]);
+      expect(reply).not.toContain(text);
+      expect(reply).toContain('withdrawn before anyone saw it');
+      expect(JSON.stringify(ctx.messages[1])).toContain('narration 1');
+    }
+  });
+});
 
 describe('player text inside <player_action>', () => {
   const attacks = [

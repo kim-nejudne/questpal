@@ -254,8 +254,11 @@ The approved redesign of `/` (design pass 2026-12-07, Kim): `docs/design/DESIGN.
 
 - [x] B28 Demo opening shows "The DM tears out that page… The adventure goes on!" instead of the scene
 
+- [x] B29 Most demo turns that use a tool show "The DM tears out that page…", and the next reply names a friend nobody introduced
+
 ## Backlog
 
+- B29: the family regeneration (DECISIONS 81) continues the thread after a tool result, where the 5.5 models return its words as an empty thinking block, so a failed family reply likely always ends at `FAMILY_FALLBACK`; ask for it in a new thread as B29's follow-up does. Also: `dm-core.md` asks for tools before words, so most demo turns now take a third call for the scene; narrating first would save a call and its latency, but needs a prompt change and evals.
 - Landing ⑤ in CI (F85 UI review): CI builds the web app before the API runs, so `playtest landing` sees the offline panel (or the live tiles if it outlasts the 60 s ISR window) and passes either way; add a pinned pass (start the fake API, seed a `dm-smoke` run, build, `PLAYTEST_LAB=live`) so a live-tile regression fails CI.
 - Landing picker on phones (F82 UI review): "More worlds" sits past the right edge of the chip row's sideways scroll (as the mock has it); a right-edge fade would hint that the row scrolls. Tablet: the ornament sits over bright art above where the bottom scrim starts; it's decorative, but re-measure if the art changes.
 - `/lab` Before and after (F79a UI review): show the change ("−92%", "no change") next to each pair, so a reader needn't compare two numbers; the meta line could split onto two lines on phones

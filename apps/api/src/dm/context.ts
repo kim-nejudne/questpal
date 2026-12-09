@@ -4,6 +4,7 @@
 import { loadPrompt } from '@questpal/prompts';
 import type { GameEvent, GameState } from '@questpal/rules';
 import { AGE_GROUPS, THEMES, type AgeGroupId, type ThemeId } from '@questpal/shared';
+import { FAMILY_FALLBACK, RETRACT_TEXT } from '../guardrails/redirects.js';
 import type { LlmRequest } from '../llm/llm.service.js';
 import { DM_TOOLS } from './tools.js';
 
@@ -60,6 +61,16 @@ export interface TurnContextInput {
 export type TurnContext = Pick<LlmRequest, 'system' | 'messages' | 'cacheThrough' | 'tools'> & {
   promptHash: string;
 };
+
+/** B29: the narration of a past round as the DM reads it again. */
+const WITHDRAWN = new Set([RETRACT_TEXT, FAMILY_FALLBACK]);
+function pastNarration(narration: string): string {
+  // A withdrawn reply's changes stand, but the players never heard them: without this, the DM
+  // treats a friend met in it as already introduced.
+  if (WITHDRAWN.has(narration))
+    return '(That reply was withdrawn before anyone saw it. Its changes stand, but the players have not heard about them: introduce any new friend, item or clue the next time it matters.)'; // prettier-ignore
+  return escapeTags(narration) || '(The DM waited.)';
+}
 
 const LT: Record<string, string> = { '<': '&lt;', '>': '&gt;', '&': '&amp;' };
 /**
@@ -217,7 +228,7 @@ export function buildTurnContext(input: TurnContextInput): TurnContext {
     messages: [
       ...rounds.flatMap((r) => [
         { role: 'user' as const, content: actionsText(r.actions) },
-        { role: 'assistant' as const, content: escapeTags(r.narration) || '(The DM waited.)' },
+        { role: 'assistant' as const, content: pastNarration(r.narration) },
       ]),
       { role: 'user' as const, content: now },
     ],

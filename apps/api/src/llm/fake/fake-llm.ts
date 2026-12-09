@@ -116,11 +116,11 @@ export class FakeLlm {
   ) {}
 
   /** Throws on an unknown key or a step past the scenario's end: a test or fixture bug. */
-  scriptedCall(key: string, messages: Anthropic.MessageParam[]) {
+  scriptedCall(key: string, messages: Anthropic.MessageParam[], at?: number) {
     key = seeded(key, messages, this.scenarios);
     const scenario = this.scenarios.get(key);
     if (!scenario) throw new Error(`No fake LLM scenario "${key}"`);
-    const step = scenarioStep(messages);
+    const step = at ?? scenarioStep(messages);
     const call = scenario.calls[step];
     if (!call) throw new Error(`Fake LLM scenario "${key}" has no call ${step + 1}`);
     return { call, step };
@@ -134,8 +134,9 @@ export class FakeLlm {
     key: string,
     params: Anthropic.MessageStreamParams,
     vars: Record<string, string> = {},
+    at?: number,
   ): FakeReply {
-    const { call, step } = this.scriptedCall(key, params.messages);
+    const { call, step } = this.scriptedCall(key, params.messages, at);
 
     const content: Anthropic.ContentBlock[] = [];
     if (call.text.length) content.push({ type: 'text', text: call.text.join(''), citations: null });
