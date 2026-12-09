@@ -7,7 +7,7 @@
           {
             "op": "replace",
             "path": "/npcs/0/public/short",
-            "value": "\"A floury baker with warm buns.\""
+            "text": "A floury baker with warm buns."
           }
         ]
       },

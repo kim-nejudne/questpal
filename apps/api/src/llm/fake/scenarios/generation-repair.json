@@ -3,9 +3,7 @@
   "calls": [
     {
       "json": {
-        "ops": [
-          { "op": "replace", "path": "/encounters/0/monsters/0/monsterId", "value": "\"goblin\"" }
-        ]
+        "ops": [{ "op": "replace", "path": "/encounters/0/monsters/0/monsterId", "text": "goblin" }]
       },
       "outputTokens": 120
     }

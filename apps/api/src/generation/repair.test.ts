@@ -50,12 +50,12 @@ describe('applyPatch', () => {
 
   it('adds, replaces and removes in objects and lists, with escaped keys and "-"', () => {
     const r = applyPatch(doc, [
-      { op: 'add', path: '/a/b/-', value: '4' },
-      { op: 'add', path: '/a/b/0', value: '0' },
+      { op: 'add', path: '/a/b/-', json: '4' },
+      { op: 'add', path: '/a/b/0', json: '0' },
       { op: 'remove', path: '/a/b/1' },
-      { op: 'replace', path: '/a/x~1y', value: '"new"' },
+      { op: 'replace', path: '/a/x~1y', text: 'new' },
       { op: 'remove', path: '/a/m~0n' },
-      { op: 'add', path: '/c', value: '{"d":[true]}' },
+      { op: 'add', path: '/c', json: '{"d":[true]}' },
     ]);
     expect(r).toEqual({
       ok: true,
@@ -66,34 +66,67 @@ describe('applyPatch', () => {
 
   it('applies all or nothing, naming only the failing operation', () => {
     const r = applyPatch(doc, [
-      { op: 'replace', path: '/a/b/0', value: '9' },
-      { op: 'replace', path: '/a/missing', value: '1' },
+      { op: 'replace', path: '/a/b/0', json: '9' },
+      { op: 'replace', path: '/a/missing', json: '1' },
     ]);
     expect(r).toEqual({
       ok: false,
-      error: 'patch:1',
+      error: 'patch:1 no-path',
       detail: 'operation 1 (replace /a/missing): its path does not exist in the draft',
     });
     expect(doc.a.b[0]).toBe(1);
   });
 
-  const NOT_THERE = 'its path does not exist in the draft';
+  const NOT_THERE = ['no-path', 'its path does not exist in the draft'] as const;
+  const FORBIDDEN = ['forbidden-key', 'its path uses a key that is not allowed'] as const;
   it.each([
-    ['a prototype key', { op: 'add', path: '/__proto__/polluted', value: 'true' }, 'its path uses a key that is not allowed'], // prettier-ignore
-    ['a constructor key', { op: 'replace', path: '/a/constructor', value: '1' }, 'its path uses a key that is not allowed'], // prettier-ignore
-    ['no value', { op: 'add', path: '/a/z' }, 'it has no value'],
-    ['a value that is not JSON', { op: 'add', path: '/a/z', value: 'goblin' }, 'its value is not JSON text: write a string quoted, with every " inside it escaped as \\"'], // prettier-ignore
-    ['an index past the end', { op: 'replace', path: '/a/b/3', value: '1' }, NOT_THERE],
-    ['an index that is not a number', { op: 'add', path: '/a/b/x', value: '1' }, NOT_THERE],
-    ['a path through a missing parent', { op: 'add', path: '/q/r', value: '1' }, NOT_THERE],
-    ['a path into a number', { op: 'add', path: '/a/b/0/x', value: '1' }, NOT_THERE],
-  ] as const)('rejects %s, saying why (B25)', (_, op, why) => {
+    ['a prototype key', { op: 'add', path: '/__proto__/polluted', json: 'true' }, ...FORBIDDEN],
+    ['a constructor key', { op: 'replace', path: '/a/constructor', json: '1' }, ...FORBIDDEN],
+    ['no value', { op: 'add', path: '/a/z' }, 'no-value', 'it has no value: give text for a string, json for anything else'], // prettier-ignore
+    ['a json value that is not JSON', { op: 'add', path: '/a/z', json: 'goblin' }, 'not-json', 'its json is not JSON text: put a string in text instead'], // prettier-ignore
+    ['an index past the end', { op: 'replace', path: '/a/b/3', json: '1' }, ...NOT_THERE],
+    ['an index that is not a number', { op: 'add', path: '/a/b/x', json: '1' }, ...NOT_THERE],
+    ['a path through a missing parent', { op: 'add', path: '/q/r', json: '1' }, ...NOT_THERE],
+    ['a path into a number', { op: 'add', path: '/a/b/0/x', json: '1' }, ...NOT_THERE],
+  ] as const)('rejects %s, saying why (B25)', (_, op, category, why) => {
     expect(applyPatch(doc, [op])).toEqual({
       ok: false,
-      error: 'patch:0',
+      error: `patch:0 ${category}`,
       detail: `operation 0 (${op.op} ${op.path}): ${why}`,
     });
     expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+  });
+});
+
+describe('applyPatch, text and json values (B27)', () => {
+  const doc = { a: { name: 'old', n: 1 } };
+
+  it('takes a text value as the string itself, quotes and all, and parses a json value', () => {
+    expect(
+      applyPatch(doc, [
+        { op: 'replace', path: '/a/name', text: 'He said "Arr!" twice' },
+        { op: 'add', path: '/a/plain', text: 'Goblin Pete' },
+        { op: 'add', path: '/a/digits', text: '42' },
+        { op: 'replace', path: '/a/n', json: '4' },
+      ]),
+    ).toEqual({
+      ok: true,
+      doc: { a: { name: 'He said "Arr!" twice', plain: 'Goblin Pete', digits: '42', n: 4 } },
+    });
+  });
+
+  it.each([
+    ['both values', { op: 'add', path: '/a/z', text: 'x', json: '1' }, 'two-values', 'it has both text and json: give one'], // prettier-ignore
+    ['no value', { op: 'add', path: '/a/z' }, 'no-value', 'it has no value: give text for a string, json for anything else'], // prettier-ignore
+    ['json that does not parse', { op: 'add', path: '/a/z', json: 'goblin' }, 'not-json', 'its json is not JSON text: put a string in text instead'], // prettier-ignore
+    ['a missing path', { op: 'replace', path: '/q', text: 'x' }, 'no-path', 'its path does not exist in the draft'], // prettier-ignore
+    ['a forbidden key', { op: 'add', path: '/__proto__/p', json: 'true' }, 'forbidden-key', 'its path uses a key that is not allowed'], // prettier-ignore
+  ] as const)("fails on %s with its category in code's words", (_, op, category, why) => {
+    expect(applyPatch(doc, [op])).toEqual({
+      ok: false,
+      error: `patch:0 ${category}`,
+      detail: `operation 0 (${op.op} ${op.path}): ${why}`,
+    });
   });
 });
 
@@ -105,7 +138,7 @@ describe('traceOp', () => {
     expect(traceOp({ op: 'add', path: '/locations/1/connections/-' })).toBe(
       'add /locations/1/connections/-',
     );
-    expect(traceOp({ op: 'add', path: '/npcs/0/my name is Sam Smith', value: '1' })).toBe(
+    expect(traceOp({ op: 'add', path: '/npcs/0/my name is Sam Smith', json: '1' })).toBe(
       'add /npcs/0/*',
     );
   });
@@ -253,18 +286,18 @@ describe('GenerationService L4–L6 (fake LLM)', () => {
       .filter((q) => q.purpose === 'repair')
       .map((q) => q.messages[0]!.content as string);
     const why =
-      'your last JSON Patch was not applied, so the draft above is unchanged: operation 1 (replace /monsters/0/name): its value is not JSON text';
+      'your last JSON Patch was not applied, so the draft above is unchanged: operation 1 (replace /monsters/0/name): its json is not JSON text';
     expect(first).not.toContain('your last JSON Patch');
     expect(second).toContain(why);
     expect(second).toContain('/encounters/0/monsters/0/monsterId: dangling-id');
 
-    // The trace keeps the failing operation's index only, never the model's words.
+    // The trace keeps the failing operation's index and code's category (B27), never the model's words.
     const row = await runRow((r as { runId: string }).runId);
     expect(row.steps.slice(3).map((s) => [s.step, s.status, s.error, s.issues])).toEqual([
       ['validate', 'failed', undefined, ['dangling-id encounters.0.monsters.0.monsterId']],
-      ['repair', 'failed', 'patch:1', undefined],
+      ['repair', 'failed', 'patch:1 not-json', undefined],
       ['validate', 'failed', undefined, ['dangling-id encounters.0.monsters.0.monsterId']],
-      ['repair', 'failed', 'patch:1', undefined],
+      ['repair', 'failed', 'patch:1 not-json', undefined],
       ['validate', 'failed', 'unrepaired', ['dangling-id encounters.0.monsters.0.monsterId']],
     ]);
     expect(JSON.stringify(row.steps)).not.toContain('Pete');
@@ -351,8 +384,8 @@ describe('GenerationService L4–L6 (fake LLM)', () => {
       'generation-repair': {
         text: {
           ops: [
-            { op: 'add', path: '/monsters/0/hp', value: '4' },
-            { op: 'replace', path: '/meta/source', value: '"library"' },
+            { op: 'add', path: '/monsters/0/hp', json: '4' },
+            { op: 'replace', path: '/meta/source', text: 'library' },
           ],
         },
       },
@@ -376,7 +409,7 @@ describe('GenerationService L4–L6 (fake LLM)', () => {
     script({
       'generation-expand': { text: untunable },
       'generation-repair': {
-        text: { ops: [{ op: 'replace', path: '/encounters/0/difficulty', value: '"normal"' }] },
+        text: { ops: [{ op: 'replace', path: '/encounters/0/difficulty', text: 'normal' }] },
       },
     });
     const r = await service.run(INPUTS, { category: 'reserve' });
@@ -398,15 +431,15 @@ describe('GenerationService L4–L6 (fake LLM)', () => {
     script({
       'generation-expand': { text: dangling },
       'generation-repair': {
-        text: { ops: [{ op: 'replace', path: '/encounters/9/id', value: '"x"' }] },
+        text: { ops: [{ op: 'replace', path: '/encounters/9/id', text: 'x' }] },
       },
     });
     const r = await service.run(INPUTS, { category: 'reserve' });
     expect(r).toMatchObject({ status: 'failed', error: 'unrepaired' });
     const steps = (await runRow((r as { runId: string }).runId)).steps;
     expect(steps.filter((s) => s.step === 'repair').map((s) => [s.status, s.error])).toEqual([
-      ['failed', 'patch:0'],
-      ['failed', 'patch:0'],
+      ['failed', 'patch:0 no-path'],
+      ['failed', 'patch:0 no-path'],
     ]);
   });
 });

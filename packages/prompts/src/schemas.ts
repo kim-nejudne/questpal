@@ -97,8 +97,10 @@ export const GenerationOutline = z.strictObject({
 export type GenerationOutline = z.infer<typeof GenerationOutline>;
 
 /**
- * Generation L6 (§7.7): a JSON Patch (RFC 6902) on the draft. `value` is JSON text, because structured
- * outputs allow no untyped values (DECISIONS 69); code parses it and applies the patch all or nothing.
+ * Generation L6 (§7.7): a JSON Patch (RFC 6902) on the draft. Structured outputs allow no untyped
+ * values (DECISIONS 69), so an operation's value is `text` (a string, used as is) or `json` (JSON text
+ * for anything else, which code parses): a string needs no second quoting (B27). Code applies the patch
+ * all or nothing.
  */
 export const GenerationPatch = z.strictObject({
   ops: z
@@ -109,7 +111,8 @@ export const GenerationPatch = z.strictObject({
           .string()
           .max(300)
           .regex(/^(\/[^/]*)+$/),
-        value: z.string().max(40_000).optional(),
+        text: z.string().max(40_000).optional(),
+        json: z.string().max(40_000).optional(),
       }),
     )
     .max(60),

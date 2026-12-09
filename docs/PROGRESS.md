@@ -161,8 +161,24 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 - [ ] B23: on https://questpal.kimnejudne.dev, start a new family campaign at the table and seat every hero (read-aloud on) · the opening's scene shows in the story panel and is read aloud before the first round's choices; a "New friend" chip or gold change matches the words. If the panel shows "The DM's quill wobbles…" instead, the DM stayed silent after the ask: `select purpose, tool_calls from llm_calls where turn_id = '<turn>'` on Neon shows two `dm` rows
 - [ ] B24: after the push, open the push's Evals run (`gh run download <id> -n evals-dm-smoke-sonnet`) and read the `dm-smoke` log and artifact · the log prints `pass hard injection`, and `scenarios[]` has no failures for `asks-for-a-fortune`
 - [ ] B25: after the deploy, /admin on the live site, generate a one-shot with theme pirates, buttons only · it stores a draft; if a Repair step fails (`patch:N`), the next Repair does not fail on the same `patch:N` with the same ops
+- [ ] B27: after the next deploy, /admin on the live site, generate a one-shot with theme pirates · it stores a draft; if a Repair step still fails, its error reads `patch:N <category>` (`not-json`, `no-path`, `no-value`, `two-values`, `forbidden-key`), not a bare `patch:N`. A `not-json` means the model put a string in `json`; a `no-path` or a size-cap still over after two clean repairs is a different bug
 
 <!-- entries below, newest first -->
+
+## B27 — Pirates one-shot ends unrepaired: repair patches fail on a plain string value the model didn't quote twice (2026-12-09)
+**Cause:** from the live /admin trace and the pattern over all 4 failed patches since B25 (the raw patch isn't stored). Each patch failed on its first operation whose value was a plain string (`patch:15` replace /ending/dmOnly/ending, `patch:12` replace …/scenes/0/description); earlier number, list and object values parsed. `GenerationPatch.value` was JSON text inside a JSON string (DECISIONS 69), so a string needed a second layer of quotes (`"\"goblin\""`) that the model often skipped, and `applyPatch` rejected the whole patch. The draft never changed, so the size-cap stayed over. B25's reason in the next round didn't reliably fix it. The trace said only `patch:N`, not why.
+
+**What changed:**
+- `packages/prompts/src/schemas.ts`: a patch operation's value is `text` (a string, used as is) or `json` (JSON text for numbers, booleans, lists, objects), both optional, in place of `value`.
+- `apps/api/src/generation/repair.ts`: `applyPatch` takes `text` as the string and parses `json`; `add`/`replace` need exactly one. `error` reads `patch:<n> <category>` in code's words (`forbidden-key`, `two-values`, `no-value`, `not-json`, `no-path`); `detail` (with the path) still goes only to the next round's model message.
+- `packages/prompts/generation-repair.md` v4 and `generation-part.md` v2: which field to use, with examples.
+- Fake scenarios `generation-repair`, `generation-repair-bad-value`, `generation-review-repair`, `generation-part`, `generation-part-outside` use `text`/`json`.
+
+**Tests:** `repair.test.ts` "applyPatch, text and json values (B27)": a `text` value with quotes inside, a plain name and a digits-only string go in as strings, a `json` number is parsed, and both, neither, bad JSON, a missing path and a forbidden key each fail with `patch:0 <category>`. These failed on the old code (no category, `text`/`json` ignored). The existing B25 and L6/L7 tests now expect `patch:N not-json` / `patch:0 no-path`, and the fake repair fixes the dangling id with `text: "goblin"`, so the stored-run test proves a plain string applies end to end. Verify: format, lint, typecheck, tests (1251), build.
+
+**Decisions:** 125. No new dependencies.
+
+**How to try it:** `pnpm --filter ./apps/api exec vitest run src/generation/repair.test.ts -t B27`; Kim check (B27): after the next deploy, generate the pirates one-shot in /admin on the live site.
 
 ## B26 — Pirates one-shot ends unrepaired at the size cap: the full campaign overshoots and two repairs don't bring it under (2026-12-09)
 **Cause:** from the live /admin trace. The expansion was told "under 3000 tokens", but L4's cap is the compact JSON's characters ÷ 4, a count the model can't make, and nothing said the four archetypes (~700 of the 3000, fixed numbers and moves) come out of it. So drafts overshoot (the fantasy one-shot needed a size repair too). The repair's `size-cap` problem said only "about N tokens; the most is 3000": no amount to cut, no section sizes, no word that the archetypes are fixed. The second round cut scenes and clues and still missed. The trace kept `size-cap` without the count, so how far over a draft was couldn't be read from /admin.

@@ -392,7 +392,7 @@ describe('GenerationService L7–L8 (fake LLM)', () => {
       'generation-review-repair': [
         {
           text: {
-            ops: [{ op: 'replace', path: '/encounters/0/monsters/0/monsterId', value: '"nobody"' }],
+            ops: [{ op: 'replace', path: '/encounters/0/monsters/0/monsterId', text: 'nobody' }],
           },
         },
       ],
@@ -415,14 +415,14 @@ describe('GenerationService L7–L8 (fake LLM)', () => {
       'generation-expand': [{ text: unsafe }],
       'generation-review': [{ scenario: 'generation-review-unsafe' }],
       'generation-review-repair': [
-        { text: { ops: [{ op: 'replace', path: '/npcs/7/name', value: '"x"' }] } },
+        { text: { ops: [{ op: 'replace', path: '/npcs/7/name', text: 'x' }] } },
       ],
     });
     const r = await service.run(INPUTS, { category: 'reserve' });
     expect(r).toMatchObject({
       status: 'failed',
       step: 'repair',
-      error: 'patch:0',
+      error: 'patch:0 no-path',
       reasons: ['hard-rule npcs.0'],
     });
     expect(await stored()).toEqual([]);

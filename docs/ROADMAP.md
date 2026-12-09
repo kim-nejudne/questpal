@@ -256,6 +256,8 @@ The approved redesign of `/` (design pass 2026-12-07, Kim): `docs/design/DESIGN.
 
 - [x] B26 Pirates one-shot ends unrepaired at the size cap: the full campaign overshoots and two repairs don't bring it under
 
+- [x] B27 Pirates one-shot ends unrepaired: repair patches fail on a plain string value the model didn't quote twice
+
 ## Backlog
 
 - Landing ⑤ in CI (F85 UI review): CI builds the web app before the API runs, so `playtest landing` sees the offline panel (or the live tiles if it outlasts the 60 s ISR window) and passes either way; add a pinned pass (start the fake API, seed a `dm-smoke` run, build, `PLAYTEST_LAB=live`) so a live-tile regression fails CI.

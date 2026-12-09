@@ -33,16 +33,16 @@ import { blendScores } from './review.js';
 
 describe('part regeneration, pure parts', () => {
   it('a part’s patch stays inside it: below the part, or replacing it whole', () => {
-    expect(inPart({ op: 'replace', path: '/npcs/0/public/short', value: '"x"' }, 'npcs.0')).toBe(true); // prettier-ignore
-    expect(inPart({ op: 'replace', path: '/npcs/0', value: '{}' }, 'npcs.0')).toBe(true);
-    expect(inPart({ op: 'add', path: '/chapters/1/dmOnly/scenes/-', value: '{}' }, 'chapters.1')).toBe(true); // prettier-ignore
+    expect(inPart({ op: 'replace', path: '/npcs/0/public/short', text: 'x' }, 'npcs.0')).toBe(true); // prettier-ignore
+    expect(inPart({ op: 'replace', path: '/npcs/0', json: '{}' }, 'npcs.0')).toBe(true);
+    expect(inPart({ op: 'add', path: '/chapters/1/dmOnly/scenes/-', json: '{}' }, 'chapters.1')).toBe(true); // prettier-ignore
     // Another part, a sibling with a longer index, and adding or removing the part itself.
-    expect(inPart({ op: 'replace', path: '/world/name', value: '"x"' }, 'npcs.0')).toBe(false);
-    expect(inPart({ op: 'replace', path: '/npcs/01/name', value: '"x"' }, 'npcs.0')).toBe(false);
-    expect(inPart({ op: 'replace', path: '/npcs/10/name', value: '"x"' }, 'npcs.1')).toBe(false);
+    expect(inPart({ op: 'replace', path: '/world/name', text: 'x' }, 'npcs.0')).toBe(false);
+    expect(inPart({ op: 'replace', path: '/npcs/01/name', text: 'x' }, 'npcs.0')).toBe(false);
+    expect(inPart({ op: 'replace', path: '/npcs/10/name', text: 'x' }, 'npcs.1')).toBe(false);
     expect(inPart({ op: 'remove', path: '/npcs/0' }, 'npcs.0')).toBe(false);
-    expect(inPart({ op: 'add', path: '/npcs/0', value: '{}' }, 'npcs.0')).toBe(false);
-    expect(inPart({ op: 'replace', path: '/meta/title', value: '"x"' }, 'meta')).toBe(true);
+    expect(inPart({ op: 'add', path: '/npcs/0', json: '{}' }, 'npcs.0')).toBe(false);
+    expect(inPart({ op: 'replace', path: '/meta/title', text: 'x' }, 'meta')).toBe(true);
   });
 
   it('the version’s scores fold the part’s review into the previous version’s', () => {

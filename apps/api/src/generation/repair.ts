@@ -195,8 +195,8 @@ const isRecord = (v: unknown): v is Record<string, unknown> =>
 
 /**
  * Applies a JSON Patch (RFC 6902 add, remove, replace) to a copy of `doc`, all or nothing.
- * `error` names the failing operation by index only: the patch is model text. `detail` says why,
- * for the next repair round only (B25): it quotes the operation's path.
+ * `error` names the failing operation by index and why in code's words (`patch:3 not-json`, B27): the
+ * patch is model text. `detail` says why, for the next repair round only (B25): it quotes the path.
  */
 export function applyPatch(
   doc: unknown,
@@ -204,26 +204,30 @@ export function applyPatch(
 ): { ok: true; doc: unknown } | { ok: false; error: string; detail: string } {
   const out = structuredClone(doc);
   for (const [n, o] of ops.entries()) {
-    const failWith = (why: string) => ({
+    const failWith = (category: string, why: string) => ({
       ok: false as const,
-      error: `patch:${n}`,
+      error: `patch:${n} ${category}`,
       detail: `operation ${n} (${o.op} ${o.path}): ${why}`,
     });
-    const fail = failWith('its path does not exist in the draft');
+    const fail = failWith('no-path', 'its path does not exist in the draft');
     const keys = o.path
       .split('/')
       .slice(1)
       .map((k) => k.replace(/~1/g, '/').replace(/~0/g, '~'));
     if (keys.some((k) => FORBIDDEN.has(k)))
-      return failWith('its path uses a key that is not allowed');
-    let value: unknown;
+      return failWith('forbidden-key', 'its path uses a key that is not allowed');
+    let value: unknown = o.text;
     if (o.op !== 'remove') {
-      if (o.value === undefined) return failWith('it has no value');
-      try {
-        value = JSON.parse(o.value);
-      } catch {
-        return failWith('its value is not JSON text: write a string quoted, with every " inside it escaped as \\"'); // prettier-ignore
-      }
+      if (o.text !== undefined && o.json !== undefined)
+        return failWith('two-values', 'it has both text and json: give one');
+      if (o.text === undefined && o.json === undefined)
+        return failWith('no-value', 'it has no value: give text for a string, json for anything else'); // prettier-ignore
+      if (o.json !== undefined)
+        try {
+          value = JSON.parse(o.json);
+        } catch {
+          return failWith('not-json', 'its json is not JSON text: put a string in text instead');
+        }
     }
     const last = keys.pop()!;
     let parent: unknown = out;
