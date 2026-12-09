@@ -164,6 +164,20 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 
 <!-- entries below, newest first -->
 
+## B26 — Pirates one-shot ends unrepaired at the size cap: the full campaign overshoots and two repairs don't bring it under (2026-12-09)
+**Cause:** from the live /admin trace. The expansion was told "under 3000 tokens", but L4's cap is the compact JSON's characters ÷ 4, a count the model can't make, and nothing said the four archetypes (~700 of the 3000, fixed numbers and moves) come out of it. So drafts overshoot (the fantasy one-shot needed a size repair too). The repair's `size-cap` problem said only "about N tokens; the most is 3000": no amount to cut, no section sizes, no word that the archetypes are fixed. The second round cut scenes and clues and still missed. The trace kept `size-cap` without the count, so how far over a draft was couldn't be read from /admin.
+
+**What changed:**
+- `apps/api/src/generation/request.ts`: `settings()` gives the cap as `estimateTokens` counts it, in tokens and characters, less the archetypes' share (Dragonfall's, rounded up to 700), with an aim 10% under the cap (one-shot: about 2000 tokens, 8000 characters, for everything else). `settings()` also heads the repair and part messages.
+- `apps/api/src/generation/repair.ts`: `issueProblem(issue, campaign)`: a `size-cap` problem says how much to cut, to 10% under the cap, and gives each top-level section's size, biggest first, archetypes marked fixed. `Problem.note` (code's numbers only) joins the trace: `size-cap 3412/3000`.
+- `packages/prompts/generation-repair.md` v3: cut at least the named amount, from the biggest sections, not the archetypes.
+
+**Tests:** `repair.test.ts` "tells a size-cap repair how much to cut and where, and the trace how far over it was (B26)": an oversized draft with a no-op repair fails unrepaired, the repair message names the cut and the sections with archetypes fixed, and the trace and reasons keep `size-cap <tokens>/3000`. It failed on the old code (reasons `size-cap`). `generation.test.ts` now asserts the new size line in place of "under 3000 tokens". Verify: format, lint, typecheck, tests (1245), build.
+
+**Decisions:** 124. No new dependencies.
+
+**How to try it:** `pnpm --filter ./apps/api exec vitest run src/generation/repair.test.ts -t B26`; Kim check (B26): after the next deploy, generate the pirates one-shot again in /admin on the live site. It should store, or a size-cap step should read `size-cap N/3000`. If drafts still land far over, the cap itself (`SIZE_CAPS`, §5.1) is your call.
+
 ## B25 — Pirates one-shot ends "Code checks: Failed (unrepaired)": a repair patch that doesn't apply is repeated (2026-12-09)
 **Cause:** from the live /admin trace (the model's raw patch isn't stored). The draft's `monsters.2.special.mechanic.damage` failed the schema. Both Opus repairs sent `replace …/mechanic/damage` and `replace /monsters/2/special/text` and failed on `patch:1`. `special.text` exists (the schema check named only the damage), so operation 1 failed on its value: not JSON text, most likely a bare or mis-escaped string. `applyPatch` is all or nothing, so the good damage fix was dropped too, and `checkAndRepair` sent the next round the same problem list with no word that the patch had failed, so Opus sent the same patch again.
 

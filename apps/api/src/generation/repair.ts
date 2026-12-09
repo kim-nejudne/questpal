@@ -19,10 +19,13 @@ export const REPAIR_ROUNDS = 2;
 // SPEC-QUESTION: §7.7 gives no output cap for a repair (DECISIONS 69). Room for reading-level rewrites.
 export const REPAIR_MAX_TOKENS = 8000;
 
-/** One thing the draft must fix. `detail` goes to the model only; the trace keeps `code` and `path`. */
-export type Problem = { code: string; path: string; detail: string };
+/**
+ * One thing the draft must fix. `detail` goes to the model only; the trace keeps `code`, `path` and
+ * `note`, which holds code's own numbers only (never the model's words).
+ */
+export type Problem = { code: string; path: string; detail: string; note?: string };
 
-export const traceOf = (p: Problem) => `${p.code} ${p.path}`.trim();
+export const traceOf = (p: Problem) => [p.code, p.path, p.note].filter(Boolean).join(' ');
 
 /**
  * Numeric issues fixed in code: a monster stat into its band, chapter gold down to its budget, and an
@@ -54,7 +57,31 @@ export function codeFix(c: Campaign): { campaign: Campaign; fixes: string[] } {
   return { campaign: next, fixes };
 }
 
-export function issueProblem(issue: CampaignIssue): Problem {
+/** A size-cap repair aims this far under the cap, so a cut that is a little short still lands. */
+const SIZE_TARGET = 0.9;
+
+/**
+ * Size-cap detail (B26): the cap's unit, how much to cut, and where the size is. The archetypes'
+ * numbers and moves are fixed, so the cut must come from the other sections.
+ */
+function sizeDetail(c: Campaign, tokens: number, max: number): string {
+  const target = Math.floor(max * SIZE_TARGET);
+  const cut = tokens - target;
+  const sections = Object.entries(c)
+    .map(([k, v]) => [k, Math.ceil(JSON.stringify(v).length / 4)] as const)
+    .sort((a, b) => b[1] - a[1])
+    .map(([k, n]) => (k === 'archetypes' ? `${k} ${n} (fixed stats, hp, defense and moves)` : `${k} ${n}`)); // prettier-ignore
+  return `about ${tokens} tokens (the compact JSON's characters ÷ 4); the most is ${max}. Cut at least ${cut} tokens (about ${cut * 4} characters), to ${target}, ${Math.round((1 - SIZE_TARGET) * 100)}% under the most. Size by section: ${sections.join(', ')}`;
+}
+
+export function issueProblem(issue: CampaignIssue, c: Campaign): Problem {
+  if (issue.kind === 'size-cap')
+    return {
+      code: issue.kind,
+      path: issue.path,
+      detail: sizeDetail(c, issue.tokens, issue.max),
+      note: `${issue.tokens}/${issue.max}`,
+    };
   const detail = ((): string => {
     switch (issue.kind) {
       case 'dangling-id':
@@ -71,8 +98,6 @@ export function issueProblem(issue: CampaignIssue): Problem {
         return `${issue.value} is over the budget of ${issue.max}`;
       case 'reading-level':
         return `public text reads at grade ${issue.grade}; the most is ${issue.max}`;
-      case 'size-cap':
-        return `about ${issue.tokens} tokens; the most is ${issue.max}`;
     }
   })();
   return { code: issue.kind, path: issue.path, detail };

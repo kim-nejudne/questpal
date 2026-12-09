@@ -109,7 +109,10 @@ describe('GenerationService (fake LLM)', () => {
     // Settings worked out in code, the family's words escaped inside the request tags.
     const message = expansion!.messages[0]!.content as string;
     expect(message).toContain('<campaign_request>\nidea: A lost lantern in the woods\n');
-    expect(message).toContain('under 3000 tokens');
+    // B26: the cap in a unit the model can judge, with the fixed archetypes' share taken out.
+    expect(message).toContain(
+      "Size: at most 3000 tokens, counted as the compact JSON's characters ÷ 4 (12000 characters). The four archetypes take about 700 of them, so aim for about 2000 tokens (8000 characters) for everything else.",
+    );
     expect(message).toContain('<outline>');
     expect(message).toMatch(/only the campaign as one JSON object/);
 

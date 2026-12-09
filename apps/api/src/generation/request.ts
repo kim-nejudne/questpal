@@ -47,6 +47,17 @@ function dragonfallJson(): string {
   return dragonfall;
 }
 
+/**
+ * The size cap in a unit the model can judge (B26): the cap counts compact JSON characters ÷ 4
+ * (`estimateTokens`), and the four archetypes, whose numbers and moves are fixed, take a share the
+ * model can't cut. Their share is Dragonfall's, rounded up; the aim leaves 10% under the cap.
+ */
+function sizeLine(cap: number): string {
+  const archetypes = Math.ceil(JSON.stringify(JSON.parse(dragonfallJson()).archetypes).length / 400) * 100; // prettier-ignore
+  const aim = Math.floor((cap * 0.9 - archetypes) / 100) * 100;
+  return `Size: at most ${cap} tokens, counted as the compact JSON's characters ÷ 4 (${cap * 4} characters). The four archetypes take about ${archetypes} of them, so aim for about ${aim} tokens (${aim * 4} characters) for everything else.`;
+}
+
 export const OUTLINE_FORMAT = outputFormat(GenerationOutline);
 export const PATCH_FORMAT = outputFormat(GenerationPatch);
 export const REVIEW_FORMAT = outputFormat(GenerationReview);
@@ -121,7 +132,7 @@ export function settings(i: GenerationInputs): string {
     ]),
   );
   return [
-    `Length: ${i.length}, ${chapters.min === chapters.max ? chapters.min : `${chapters.min}–${chapters.max}`} chapter(s), under ${SIZE_CAPS[i.length]} tokens.`,
+    `Length: ${i.length}, ${chapters.min === chapters.max ? chapters.min : `${chapters.min}–${chapters.max}`} chapter(s). ${sizeLine(SIZE_CAPS[i.length])}`,
     `Ages ${age.minAge}–${age.maxAge}: public text at or below reading grade ${age.fkGradeMax}${age.sentenceWordCap ? `, sentences of ${age.sentenceWordCap} words or fewer` : ''}. Scariness: ${age.scariness.text}.${age.monsterNote ? ` ${age.monsterNote}.` : ''} Fights last ${age.fightRounds.min}–${age.fightRounds.max} rounds.`,
     `Tone: ${i.tone}. Players: ${i.partySize} (encounters are written for 2 heroes; the engine scales them).`,
     `Loot per chapter: at most ${LOOT_PER_HERO.gold * 2} gold and ${LOOT_PER_HERO.items * 2} items, ${LOOT_PER_HERO.magicItems * 2} of them magic.`,

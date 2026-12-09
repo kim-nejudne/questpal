@@ -632,7 +632,11 @@ export class GenerationService {
     const { campaign, fixes } = codeFix(parsed.data);
     const issues = validateCampaign(campaign);
     if (issues.length > 0)
-      return { problems: issues.map(issueProblem), draft: campaign, trace: validated(fixes) };
+      return {
+        problems: issues.map((i) => issueProblem(i, campaign)),
+        draft: campaign,
+        trace: validated(fixes),
+      };
     await run.step(validated(fixes));
 
     // 1,000 fights per encounter (~0.15 s each, seconds with tuning): yield to the event loop after

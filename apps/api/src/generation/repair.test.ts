@@ -143,7 +143,7 @@ describe('codeFix (numeric issues, $0)', () => {
 
 describe('repairMessage', () => {
   it('lists each problem at its JSON Pointer after the draft, escaping both', () => {
-    const problems = validateCampaign(dangling).map(issueProblem);
+    const problems = validateCampaign(dangling).map((i) => issueProblem(i, dangling));
     const text = repairMessage(INPUTS, dangling, problems);
     expect(text).toContain(
       '- /encounters/0/monsters/0/monsterId: dangling-id: refers to id "goblin-king", which does not exist',
@@ -297,6 +297,32 @@ describe('GenerationService L4–L6 (fake LLM)', () => {
     expect(row.steps.at(-1)!.issues).toEqual(['dangling-id encounters.0.monsters.0.monsterId']);
     // The row keeps the draft that was last checked, for the admin to read.
     expect(row.draft).toMatchObject({ encounters: [{ monsters: [{ monsterId: 'goblin-king' }] }] });
+  });
+
+  it('tells a size-cap repair how much to cut and where, and the trace how far over it was (B26)', async () => {
+    const big = draftWith((c) => {
+      c.chapters[0]!.dmOnly.scenes[0]!.description = 'x'.repeat(9000); // dmOnly: no reading level
+    });
+    const tokens = Math.ceil(JSON.stringify(big).length / 4);
+    script({
+      'generation-expand': { text: big },
+      'generation-repair': { scenario: 'generation-repair-noop' },
+    });
+    const r = await service.run(INPUTS, { category: 'reserve' });
+    const over = `size-cap ${tokens}/3000`;
+    expect(r).toMatchObject({ status: 'failed', error: 'unrepaired', reasons: [over] });
+    const message = requests.find((q) => q.purpose === 'repair')!.messages[0]!.content as string;
+    const cut = tokens - 2700;
+    expect(message).toContain(
+      `(the whole campaign): size-cap: about ${tokens} tokens (the compact JSON's characters ÷ 4); the most is 3000. Cut at least ${cut} tokens (about ${cut * 4} characters), to 2700, 10% under the most.`,
+    );
+    // Biggest section first; the archetypes are named as fixed, so the cut goes elsewhere.
+    expect(message).toMatch(
+      /Size by section: chapters \d+, archetypes \d+ \(fixed[^)]*\), locations \d+/,
+    );
+    // The trace and the reasons keep the count, so /admin shows how far over the draft was.
+    const row = await runRow((r as { runId: string }).runId);
+    expect(row.steps.slice(3).map((s) => s.issues)).toEqual([[over], undefined, [over], undefined, [over]]); // prettier-ignore
   });
 
   it('fixes numeric issues in code with no model call', async () => {
