@@ -12,11 +12,11 @@ const config: NextConfig = {
     NEXT_PUBLIC_API_ORIGIN:
       process.env.NEXT_PUBLIC_API_ORIGIN ??
       (local ? 'http://localhost:3001' : 'https://api.questpal.kimnejudne.dev'),
-    // Locally Cloudflare's invisible always-pass test key; on Vercel a placeholder until Kim sets
-    // the real (public) site key here or in the project's env (DECISIONS 54, Kim check F32).
+    // Locally Cloudflare's invisible always-pass test key; on Vercel the real (public) site key of
+    // the `questpal` widget, paired with TURNSTILE_SECRET_KEY on the droplet (DECISIONS 54).
     NEXT_PUBLIC_TURNSTILE_SITE_KEY:
       process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ??
-      (local ? '1x00000000000000000000BB' : 'turnstile-site-key-placeholder'),
+      (local ? '1x00000000000000000000BB' : '0x4AAAAAAGgDj4ncaZoqsk8V'),
   },
   // On Vercel, vercel.json does the rewrite. Locally, `pnpm dev` and `pnpm start` do it here.
   async rewrites() {
