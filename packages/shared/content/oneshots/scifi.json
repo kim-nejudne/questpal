@@ -1,0 +1,652 @@
+{
+  "meta": {
+    "id": "scifi-oneshot",
+    "version": 1,
+    "title": "The Humming Moon Station",
+    "themeId": "scifi",
+    "ageRange": {
+      "min": 9,
+      "max": 10
+    },
+    "length": "one-shot",
+    "tone": "adventurous",
+    "partyBaseline": 2,
+    "source": "generated",
+    "approval": {
+      "approvedBy": "admin",
+      "approvedAt": "2026-12-09T05:27:00.000Z"
+    },
+    "rulesVariant": "core-v1",
+    "summary": {
+      "public": "A space station on the moon has gone dark. Now it hums a strange song. Fly up and find out why!"
+    }
+  },
+  "archetypes": [
+    {
+      "archetype": "protector",
+      "themedName": "Star Guard",
+      "public": {
+        "description": "A brave guard in a strong space suit who keeps the crew safe."
+      },
+      "stats": {
+        "strong": 3,
+        "quick": 1,
+        "clever": 0
+      },
+      "hp": 12,
+      "defense": 13,
+      "moves": [
+        {
+          "id": "power-punch",
+          "name": "Power Punch",
+          "usage": "per-rest",
+          "effect": {
+            "type": "extraDamageDice",
+            "dice": 1
+          },
+          "public": {
+            "description": "When you hit, roll two dice for harm, not one."
+          }
+        },
+        {
+          "id": "force-shield",
+          "name": "Force Shield",
+          "usage": "per-fight",
+          "effect": {
+            "type": "autoMiss"
+          },
+          "public": {
+            "description": "One hit that would get you is a miss."
+          }
+        }
+      ],
+      "startingGear": ["stun-staff", "force-shield-band", "space-suit", "potion"],
+      "startingGold": 5
+    },
+    {
+      "archetype": "sharpshooter",
+      "themedName": "Laser Scout",
+      "public": {
+        "description": "A quick scout with a beam blaster and a robot pet."
+      },
+      "stats": {
+        "strong": 0,
+        "quick": 3,
+        "clever": 1
+      },
+      "hp": 10,
+      "defense": 13,
+      "moves": [
+        {
+          "id": "beam-shot",
+          "name": "Beam Shot",
+          "usage": "any",
+          "effect": {
+            "type": "rangedAttack",
+            "stat": "quick"
+          },
+          "public": {
+            "description": "Zap from far off with your blaster. Use Quick."
+          }
+        },
+        {
+          "id": "robo-pup",
+          "name": "Robo-Pup",
+          "usage": "per-rest",
+          "effect": {
+            "type": "petAssist",
+            "options": ["advantage", "d6damage"]
+          },
+          "public": {
+            "description": "Your robot pup jumps in. It helps you or gives a zap."
+          }
+        }
+      ],
+      "startingGear": ["beam-blaster", "star-map", "potion"],
+      "startingGold": 5
+    },
+    {
+      "archetype": "trickster",
+      "themedName": "Stowaway",
+      "public": {
+        "description": "A sneaky kid who hid on a ship and knows every vent."
+      },
+      "stats": {
+        "strong": 0,
+        "quick": 2,
+        "clever": 2
+      },
+      "hp": 9,
+      "defense": 12,
+      "moves": [
+        {
+          "id": "vent-crawl",
+          "name": "Vent Crawl",
+          "usage": "any",
+          "effect": {
+            "type": "advantageOn",
+            "on": "sneak"
+          },
+          "public": {
+            "description": "Roll two dice and keep the best to hide, sneak or open locks."
+          }
+        },
+        {
+          "id": "sneak-zap",
+          "name": "Sneak Zap",
+          "usage": "per-rest",
+          "effect": {
+            "type": "extraDamageDice",
+            "dice": 1,
+            "when": "unseen"
+          },
+          "public": {
+            "description": "If the foe does not see you, add one more die."
+          }
+        }
+      ],
+      "startingGear": ["zap-glove", "door-hacker", "potion"],
+      "startingGold": 10
+    },
+    {
+      "archetype": "brain",
+      "themedName": "Astro-Scientist",
+      "public": {
+        "description": "A smart scientist with a gadget for every problem."
+      },
+      "stats": {
+        "strong": 0,
+        "quick": 1,
+        "clever": 3
+      },
+      "hp": 8,
+      "defense": 11,
+      "moves": [
+        {
+          "id": "gadget-ray",
+          "name": "Gadget Ray",
+          "usage": "any",
+          "effect": {
+            "type": "rangedAttack",
+            "stat": "clever",
+            "dice": "d6"
+          },
+          "public": {
+            "description": "Shoot a ray from far off. Use Clever."
+          }
+        },
+        {
+          "id": "static-burst",
+          "name": "Static Burst",
+          "usage": "per-rest",
+          "effect": {
+            "type": "aoeDamage",
+            "targets": 3,
+            "dice": "d6"
+          },
+          "public": {
+            "description": "A burst of sparks hits up to three foes."
+          }
+        },
+        {
+          "id": "neat-science",
+          "name": "Neat Science",
+          "usage": "any",
+          "effect": {
+            "type": "flavor",
+            "text": "Small harmless tricks: make light, fix a small machine, make bubbles float"
+          },
+          "public": {
+            "description": "Small tricks. Make light, fix a gadget, or make bubbles float."
+          }
+        }
+      ],
+      "startingGear": ["gadget-ray-tool", "data-pad", "potion"],
+      "startingGold": 5
+    }
+  ],
+  "world": {
+    "name": "Luna Dock Seven",
+    "public": {
+      "description": "A shiny space station on the moon. It has a docking bay, a robot garden and a big power core. Today it is dark, and it hums a strange song."
+    },
+    "dmOnly": {
+      "bigSecret": "A shy alien Glowmoth crept into the warm power core to hide from the cold. Its hum confuses the robots. It only wants a warm home."
+    }
+  },
+  "locations": [
+    {
+      "id": "docking-bay",
+      "name": "Docking Bay",
+      "chapterId": "ch1",
+      "connections": ["robot-garden"],
+      "public": {
+        "description": "A big room where ships land. The lights blink on and off."
+      },
+      "dmOnly": {
+        "notes": "The heroes land here. Bolt meets them. The cleaning bots roll in here."
+      }
+    },
+    {
+      "id": "robot-garden",
+      "name": "Robot Garden",
+      "chapterId": "ch1",
+      "connections": ["docking-bay", "power-core"],
+      "public": {
+        "description": "A glass greenhouse full of space plants. Garden robots dance in the dark."
+      },
+      "dmOnly": {
+        "notes": "The robots dance to the hum. Big Sprout guards the door to the core. Warm grow lamps here make the best nest for Glimmer."
+      }
+    },
+    {
+      "id": "power-core",
+      "name": "Power Core Room",
+      "chapterId": "ch1",
+      "connections": ["robot-garden"],
+      "public": {
+        "description": "A round room with a big glowing ball of power. It is warm in here."
+      },
+      "dmOnly": {
+        "notes": "Glimmer hides behind the core. The hum is loudest here."
+      }
+    }
+  ],
+  "chapters": [
+    {
+      "id": "ch1",
+      "number": 1,
+      "title": "Lights Out on Luna Dock",
+      "public": {
+        "goalHint": "Find out why the station went dark."
+      },
+      "lootBudget": {
+        "gold": 15,
+        "itemIds": ["potion", "moon-snack", "hum-tuner", "glow-scale"]
+      },
+      "dmOnly": {
+        "goal": "Find the cause of the hum and bring the power back.",
+        "opening": "Captain Pell calls on a crackly radio: \"Help! Luna Dock Seven went dark. And it... hums!\" The heroes fly up and land in the dim docking bay. Bolt the drone beeps hello.",
+        "scenes": [
+          {
+            "id": "ch1-cleaners",
+            "kind": "fight",
+            "description": "Two cleaning bots roll up and try to vacuum the heroes. They think the heroes are dust! A loud noise or a bright light makes them roll away.",
+            "solutions": ["Fight them", "Flash a light", "Shake off space dust so they chase it"],
+            "encounterId": "e-cleaning-bots"
+          },
+          {
+            "id": "ch1-blink",
+            "kind": "puzzle",
+            "description": "Spooky dark halls. The lights blink long, short, short, like the hum. They lead to the power core. A bot drops a Moon Snack and 5 gold.",
+            "solutions": ["Follow the blinking lights", "Ask Bolt for the map"],
+            "clueId": "blinking-lights",
+            "check": {
+              "stat": "clever",
+              "difficulty": "normal"
+            }
+          },
+          {
+            "id": "ch1-garden",
+            "kind": "social",
+            "description": "Garden robots dance to the hum. One gives a Hum Tuner and 5 gold to a hero who dances with it. Big Sprout blocks the core door: \"Guard!\"",
+            "solutions": ["Dance with the robots", "Play a different song", "Talk to Big Sprout"]
+          },
+          {
+            "id": "ch1-sprout",
+            "kind": "fight",
+            "description": "Big Sprout swings its watering arms. The Hum Tuner, a calm song, or fixing its ear sensor wakes it up from the song. Then it stops and says sorry.",
+            "solutions": [
+              "Fight until it sits down",
+              "Use the Hum Tuner",
+              "Fix its ear sensor",
+              "Sing a calm song"
+            ],
+            "encounterId": "e-big-sprout"
+          },
+          {
+            "id": "ch1-glimmer",
+            "kind": "reveal",
+            "description": "Behind the core hides Glimmer, a shy Glowmoth. It shivers and hums. It was cold. Kind words make it peek out.",
+            "solutions": ["Speak softly", "Offer the Moon Snack", "Share a warm blanket"]
+          }
+        ],
+        "chapterEnd": "The heroes build Glimmer a warm nest under the garden grow lamps. The hum stops and the lights come back."
+      }
+    }
+  ],
+  "npcs": [
+    {
+      "id": "captain-pell",
+      "name": "Captain Pell",
+      "friendly": true,
+      "public": {
+        "short": "The boss of the moon station."
+      },
+      "dmOnly": {
+        "role": "Calls for help and thanks the heroes at the end",
+        "personality": "Brave but worried",
+        "voice": "Crackly radio voice, says \"Over and out!\"",
+        "secrets": "None"
+      }
+    },
+    {
+      "id": "bolt",
+      "name": "Bolt",
+      "friendly": true,
+      "public": {
+        "short": "A tiny helper drone that beeps."
+      },
+      "dmOnly": {
+        "role": "Knows the station maps; guides the heroes",
+        "personality": "Cheerful and jumpy",
+        "voice": "Fast beeps, then words",
+        "secrets": "Is scared of the dark"
+      }
+    },
+    {
+      "id": "glimmer",
+      "name": "Glimmer the Glowmoth",
+      "friendly": true,
+      "public": {
+        "short": "A small alien with soft glowing wings."
+      },
+      "dmOnly": {
+        "role": "Hides in the power core",
+        "personality": "Shy, cold and curious",
+        "voice": "Soft humming, tiny words",
+        "secrets": "Its hum confuses robots. It only wants warmth."
+      }
+    }
+  ],
+  "monsters": [
+    {
+      "id": "cleaning-bot",
+      "name": "Cleaning bot",
+      "hp": 5,
+      "defense": 10,
+      "hit": 2,
+      "damage": 1,
+      "special": {
+        "text": "Rolls away from bright light",
+        "mechanic": {
+          "type": "fleeFrom",
+          "trigger": "light"
+        }
+      },
+      "behavior": {
+        "fleesAtHp": 1
+      },
+      "public": {
+        "description": "A round robot with a loud vacuum."
+      }
+    },
+    {
+      "id": "big-sprout",
+      "name": "Big Sprout",
+      "hp": 14,
+      "defense": 12,
+      "hit": 3,
+      "damage": 3,
+      "special": {
+        "text": "Stops fighting if the Hum Tuner is used on it",
+        "mechanic": {
+          "type": "pacifiedBy",
+          "item": "hum-tuner"
+        }
+      },
+      "behavior": {
+        "surrendersAtHp": 4
+      },
+      "public": {
+        "description": "A tall garden robot with long watering arms."
+      }
+    }
+  ],
+  "encounters": [
+    {
+      "id": "e-cleaning-bots",
+      "chapterId": "ch1",
+      "monsters": [
+        {
+          "monsterId": "cleaning-bot",
+          "count": 2
+        }
+      ],
+      "difficulty": "normal",
+      "alternativeSolutions": ["Flash a bright light", "Give them dust to chase"]
+    },
+    {
+      "id": "e-big-sprout",
+      "chapterId": "ch1",
+      "monsters": [
+        {
+          "monsterId": "big-sprout",
+          "count": 1
+        }
+      ],
+      "difficulty": "boss",
+      "alternativeSolutions": ["Use the Hum Tuner", "Fix its ear sensor", "Sing a calm song"]
+    }
+  ],
+  "items": [
+    {
+      "id": "potion",
+      "name": "Healing gel",
+      "kind": "potion",
+      "price": 5,
+      "effect": {
+        "type": "heal",
+        "amount": 6
+      },
+      "public": {
+        "description": "Drink it to heal 6 HP."
+      },
+      "dmOnly": {
+        "whereFound": "Shop; starting gear"
+      }
+    },
+    {
+      "id": "moon-snack",
+      "name": "Moon Snack",
+      "kind": "gear",
+      "price": 1,
+      "effect": {
+        "type": "flavor",
+        "text": "Tasty food; aliens love it"
+      },
+      "public": {
+        "description": "A crunchy snack. Yum!"
+      },
+      "dmOnly": {
+        "whereFound": "Shop; cleaning bot"
+      }
+    },
+    {
+      "id": "stun-staff",
+      "name": "Stun staff",
+      "kind": "weapon",
+      "effect": {
+        "type": "flavor",
+        "text": "Attack with Strong"
+      },
+      "public": {
+        "description": "A staff that tickles foes. Use Strong."
+      },
+      "dmOnly": {
+        "whereFound": "Star Guard's starting gear"
+      }
+    },
+    {
+      "id": "force-shield-band",
+      "name": "Shield band",
+      "kind": "gear",
+      "effect": {
+        "type": "flavor",
+        "text": "Used for Force Shield"
+      },
+      "public": {
+        "description": "A wrist band that makes a shield."
+      },
+      "dmOnly": {
+        "whereFound": "Star Guard's starting gear"
+      }
+    },
+    {
+      "id": "space-suit",
+      "name": "Space suit",
+      "kind": "gear",
+      "effect": {
+        "type": "flavor",
+        "text": "Part of the Star Guard's Defense"
+      },
+      "public": {
+        "description": "A strong, shiny suit."
+      },
+      "dmOnly": {
+        "whereFound": "Star Guard's starting gear"
+      }
+    },
+    {
+      "id": "beam-blaster",
+      "name": "Beam blaster",
+      "kind": "weapon",
+      "effect": {
+        "type": "flavor",
+        "text": "Attack from far with Quick"
+      },
+      "public": {
+        "description": "Shoots a bouncy beam from far off."
+      },
+      "dmOnly": {
+        "whereFound": "Laser Scout's starting gear"
+      }
+    },
+    {
+      "id": "star-map",
+      "name": "Star map",
+      "kind": "gear",
+      "effect": {
+        "type": "flavor",
+        "text": "Shows the way"
+      },
+      "public": {
+        "description": "A map of the stars."
+      },
+      "dmOnly": {
+        "whereFound": "Laser Scout's starting gear"
+      }
+    },
+    {
+      "id": "zap-glove",
+      "name": "Zap glove",
+      "kind": "weapon",
+      "effect": {
+        "type": "flavor",
+        "text": "A small tickly zap"
+      },
+      "public": {
+        "description": "A glove with a tickly zap."
+      },
+      "dmOnly": {
+        "whereFound": "Stowaway's starting gear"
+      }
+    },
+    {
+      "id": "door-hacker",
+      "name": "Door hacker",
+      "kind": "gear",
+      "effect": {
+        "type": "flavor",
+        "text": "Opens locked doors"
+      },
+      "public": {
+        "description": "A gadget that opens doors."
+      },
+      "dmOnly": {
+        "whereFound": "Stowaway's starting gear"
+      }
+    },
+    {
+      "id": "gadget-ray-tool",
+      "name": "Gadget ray",
+      "kind": "weapon",
+      "effect": {
+        "type": "flavor",
+        "text": "Shoots science rays"
+      },
+      "public": {
+        "description": "A tool that shoots rays."
+      },
+      "dmOnly": {
+        "whereFound": "Astro-Scientist's starting gear"
+      }
+    },
+    {
+      "id": "data-pad",
+      "name": "Data pad",
+      "kind": "gear",
+      "effect": {
+        "type": "flavor",
+        "text": "Full of facts"
+      },
+      "public": {
+        "description": "A screen full of facts."
+      },
+      "dmOnly": {
+        "whereFound": "Astro-Scientist's starting gear"
+      }
+    },
+    {
+      "id": "hum-tuner",
+      "name": "Hum Tuner",
+      "kind": "magic",
+      "effect": {
+        "type": "flavor",
+        "text": "Plays a calm tune that wakes robots from the hum"
+      },
+      "public": {
+        "description": "It plays a calm tune. Robots love it."
+      },
+      "dmOnly": {
+        "whereFound": "Dancing robot (Ch. 1)"
+      }
+    },
+    {
+      "id": "glow-scale",
+      "name": "Glow Scale",
+      "kind": "magic",
+      "effect": {
+        "type": "reroll",
+        "per": "session"
+      },
+      "public": {
+        "description": "Roll one roll again, once each game."
+      },
+      "dmOnly": {
+        "whereFound": "Glimmer's thank-you gift (ending)"
+      }
+    }
+  ],
+  "shop": {
+    "itemIds": ["potion", "moon-snack"]
+  },
+  "clues": [
+    {
+      "id": "blinking-lights",
+      "chapterId": "ch1",
+      "public": {
+        "text": "The lights blink: long, short, short. Just like the hum."
+      },
+      "dmOnly": {
+        "meaning": "The blinks run along the wires to the power core, where the hum starts."
+      }
+    }
+  ],
+  "ending": {
+    "dmOnly": {
+      "ending": "Under the grow lamps, Glimmer stops humming. The robots wake and the lights come on. Glimmer gives the heroes a Glow Scale, and Captain Pell gives 5 gold.",
+      "sequelHooks": ["More Glowmoths arrive looking for homes"]
+    }
+  }
+}

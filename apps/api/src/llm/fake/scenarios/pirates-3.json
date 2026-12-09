@@ -1,0 +1,60 @@
+{
+  "description": "Pirates one-shot (F52), turn 3: Past the crabs to the wreck of the Salty Sock; Pickles and two parrots dive at shiny things.",
+  "calls": [
+    {
+      "text": [],
+      "toolCalls": [
+        {
+          "name": "award_token",
+          "input": {
+            "heroId": "{{hero1}}",
+            "reason": "clever"
+          }
+        },
+        {
+          "name": "move_party",
+          "input": {
+            "locationId": "salty-sock"
+          }
+        },
+        {
+          "name": "give_item",
+          "input": {
+            "heroId": "{{hero0}}",
+            "itemId": "crackers"
+          }
+        }
+      ],
+      "outputTokens": 60
+    },
+    {
+      "text": [
+        "You slip past the crabs without a splash. ",
+        "An old wreck creaks in the wind, and a box of crackers floats by. ",
+        "Then a cheeky parrot and two loud friends dive at your shiny buttons!"
+      ],
+      "toolCalls": [
+        {
+          "name": "end_turn",
+          "input": {
+            "choices": [
+              {
+                "text": "Offer crackers",
+                "icon": "talk"
+              },
+              {
+                "text": "Fight them off",
+                "icon": "fight"
+              }
+            ],
+            "next": {
+              "mode": "party",
+              "heroIds": []
+            }
+          }
+        }
+      ],
+      "outputTokens": 120
+    }
+  ]
+}

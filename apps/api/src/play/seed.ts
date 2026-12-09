@@ -56,12 +56,18 @@ export const seedTestOneShot = (db: Db): Promise<string> =>
 
 const require = createRequire(import.meta.url);
 
-/** Hand-written library content, as `@questpal/shared` exports; the fantasy one-shot first. */
-const LIBRARY_CONTENT = ['content/oneshots/fantasy.json', 'fixtures/dragonfall-keep.json'];
+/** Library content, as `@questpal/shared` exports; the fantasy one-shot first. */
+const LIBRARY_CONTENT = [
+  'content/oneshots/fantasy.json',
+  'fixtures/dragonfall-keep.json',
+  'content/oneshots/scifi.json',
+  'content/oneshots/pirates.json',
+];
 
 /**
  * The library content every database gets at start-up (Postgres and PGlite alike): the fantasy
- * demo one-shot (F31, DECISIONS 109) and Dragonfall Keep (F56). Idempotent, so every start runs
+ * demo one-shot (F31, DECISIONS 109), Dragonfall Keep (F56) and the generated sci-fi and pirates
+ * demo one-shots Kim approved and exported (F52, DECISIONS 126). Idempotent, so every start runs
  * it; a new `meta.version` adds a version. Returns the version ids in `LIBRARY_CONTENT` order.
  */
 export async function seedLibraryContent(db: Db): Promise<string[]> {

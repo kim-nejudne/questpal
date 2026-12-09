@@ -1,0 +1,71 @@
+{
+  "description": "Sci-fi one-shot (F52), turn 4: The Hum Tuner wakes Big Sprout, who stops fighting; in the Power Core Room, Glimmer the Glowmoth peeks out.",
+  "calls": [
+    {
+      "text": [],
+      "toolCalls": [
+        {
+          "name": "start_combat",
+          "input": {
+            "encounterId": "e-big-sprout"
+          }
+        },
+        {
+          "name": "trigger_mechanic",
+          "input": {
+            "monsterId": "big-sprout-1"
+          }
+        },
+        {
+          "name": "end_combat",
+          "input": {
+            "outcome": "befriended"
+          }
+        },
+        {
+          "name": "move_party",
+          "input": {
+            "locationId": "power-core"
+          }
+        },
+        {
+          "name": "reveal",
+          "input": {
+            "kind": "npc",
+            "id": "glimmer"
+          }
+        }
+      ],
+      "outputTokens": 60
+    },
+    {
+      "text": [
+        "Big Sprout lifts its watering arms, but the calm tune plays. ",
+        "It blinks and says, \"Oops. Sorry!\" and lets you pass. ",
+        "Behind the glowing core, a small alien with soft wings shivers and hums."
+      ],
+      "toolCalls": [
+        {
+          "name": "end_turn",
+          "input": {
+            "choices": [
+              {
+                "text": "Make Glimmer a warm nest",
+                "icon": "help"
+              },
+              {
+                "text": "Speak softly",
+                "icon": "talk"
+              }
+            ],
+            "next": {
+              "mode": "party",
+              "heroIds": []
+            }
+          }
+        }
+      ],
+      "outputTokens": 120
+    }
+  ]
+}

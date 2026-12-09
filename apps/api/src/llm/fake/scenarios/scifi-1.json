@@ -1,0 +1,47 @@
+{
+  "description": "Sci-fi one-shot (F52), turn 1: Opening: the dark docking bay, Bolt beeps hello, cleaning bots roll in.",
+  "calls": [
+    {
+      "text": [],
+      "toolCalls": [
+        {
+          "name": "reveal",
+          "input": {
+            "kind": "npc",
+            "id": "bolt"
+          }
+        }
+      ],
+      "outputTokens": 60
+    },
+    {
+      "text": [
+        "Your ship lands in the dark docking bay. The lights blink on and off. ",
+        "A tiny drone named Bolt beeps hello. ",
+        "Then two cleaning bots roll up with loud vacuums! What do you do?"
+      ],
+      "toolCalls": [
+        {
+          "name": "end_turn",
+          "input": {
+            "choices": [
+              {
+                "text": "Flash a bright light",
+                "icon": "other"
+              },
+              {
+                "text": "Fight the bots",
+                "icon": "fight"
+              }
+            ],
+            "next": {
+              "mode": "party",
+              "heroIds": []
+            }
+          }
+        }
+      ],
+      "outputTokens": 120
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "description": "Pirates one-shot (F52), turn 1: Opening: fog, Old Tamsin's torn map and a potion for the trip.",
+  "calls": [
+    {
+      "text": [],
+      "toolCalls": [
+        {
+          "name": "reveal",
+          "input": {
+            "kind": "npc",
+            "id": "old-tamsin"
+          }
+        },
+        {
+          "name": "give_item",
+          "input": {
+            "heroId": "{{hero0}}",
+            "itemId": "potion"
+          }
+        }
+      ],
+      "outputTokens": 60
+    },
+    {
+      "text": [
+        "Fog rolls over Fogbell Cove. Old Tamsin waves you over to her boat. ",
+        "\"Ships keep getting lost,\" she says. She gives you a torn map and a potion. ",
+        "Far out in the fog, a green light glows. What do you do?"
+      ],
+      "toolCalls": [
+        {
+          "name": "end_turn",
+          "input": {
+            "choices": [
+              {
+                "text": "Sail out",
+                "icon": "run"
+              },
+              {
+                "text": "Ask Tamsin more",
+                "icon": "talk"
+              }
+            ],
+            "next": {
+              "mode": "party",
+              "heroIds": []
+            }
+          }
+        }
+      ],
+      "outputTokens": 120
+    }
+  ]
+}

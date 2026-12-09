@@ -1,0 +1,51 @@
+{
+  "description": "Pirates one-shot (F52), turn 2: At Crab Rock, two giant crabs snap at the boat, so the Sea Witch rolls Quick to sneak past.",
+  "calls": [
+    {
+      "text": [],
+      "toolCalls": [
+        {
+          "name": "move_party",
+          "input": {
+            "locationId": "crab-rock"
+          }
+        },
+        {
+          "name": "request_check",
+          "input": {
+            "heroIds": ["{{hero1}}"],
+            "stat": "quick",
+            "difficulty": "normal",
+            "reason": "Row quietly past the crabs"
+          }
+        }
+      ],
+      "outputTokens": 60
+    },
+    {
+      "text": [
+        "You row out to a big black rock. ",
+        "Two giant crabs clack their claws at your boat! ",
+        "Roll to row past them quietly."
+      ],
+      "toolCalls": [
+        {
+          "name": "end_turn",
+          "input": {
+            "choices": [
+              {
+                "text": "Roll the dice",
+                "icon": "other"
+              }
+            ],
+            "next": {
+              "mode": "spotlight",
+              "heroIds": ["{{hero1}}"]
+            }
+          }
+        }
+      ],
+      "outputTokens": 120
+    }
+  ]
+}

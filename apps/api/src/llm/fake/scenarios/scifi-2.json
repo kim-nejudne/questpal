@@ -1,0 +1,87 @@
+{
+  "description": "Sci-fi one-shot (F52), turn 2: A bright light scares both cleaning bots off; one drops a Moon Snack and gold; the blinking lights lead to the Robot Garden.",
+  "calls": [
+    {
+      "text": [],
+      "toolCalls": [
+        {
+          "name": "start_combat",
+          "input": {
+            "encounterId": "e-cleaning-bots"
+          }
+        },
+        {
+          "name": "trigger_mechanic",
+          "input": {
+            "monsterId": "cleaning-bot-1",
+            "trigger": "light"
+          }
+        },
+        {
+          "name": "end_combat",
+          "input": {
+            "outcome": "fled"
+          }
+        },
+        {
+          "name": "give_item",
+          "input": {
+            "heroId": "{{hero0}}",
+            "itemId": "moon-snack"
+          }
+        },
+        {
+          "name": "change_gold",
+          "input": {
+            "heroId": "{{hero0}}",
+            "delta": 5,
+            "reason": "dropped by a cleaning bot"
+          }
+        },
+        {
+          "name": "reveal",
+          "input": {
+            "kind": "clue",
+            "id": "blinking-lights"
+          }
+        },
+        {
+          "name": "move_party",
+          "input": {
+            "locationId": "robot-garden"
+          }
+        }
+      ],
+      "outputTokens": 60
+    },
+    {
+      "text": [
+        "Flash! The cleaning bots spin around and roll away fast. ",
+        "One drops a Moon Snack and some coins. ",
+        "The lights blink long, short, short, and lead you to a garden of dancing robots."
+      ],
+      "toolCalls": [
+        {
+          "name": "end_turn",
+          "input": {
+            "choices": [
+              {
+                "text": "Dance with the robots",
+                "icon": "other"
+              },
+              {
+                "text": "Look around",
+                "icon": "look"
+              }
+            ],
+            "next": {
+              "mode": "party",
+              "heroIds": []
+            }
+          }
+        }
+      ],
+      "outputTokens": 120
+    }
+  ]
+}

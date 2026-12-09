@@ -1,0 +1,52 @@
+{
+  "description": "Sci-fi one-shot (F52), turn 5: A warm nest under the grow lamps: the hum stops, Glimmer gives a Glow Scale, and the one-shot ends.",
+  "calls": [
+    {
+      "text": [],
+      "toolCalls": [
+        {
+          "name": "give_item",
+          "input": {
+            "heroId": "{{hero1}}",
+            "itemId": "glow-scale"
+          }
+        },
+        {
+          "name": "change_gold",
+          "input": {
+            "heroId": "{{hero0}}",
+            "delta": 5,
+            "reason": "Captain Pell's thank-you"
+          }
+        },
+        {
+          "name": "complete_chapter",
+          "input": {
+            "chapterId": "ch1"
+          }
+        }
+      ],
+      "outputTokens": 60
+    },
+    {
+      "text": [
+        "You build Glimmer a cozy nest under the warm grow lamps. ",
+        "The hum stops, the robots wake up, and the lights come back on! ",
+        "Glimmer gives you a Glow Scale, and Captain Pell cheers on the radio. The end!"
+      ],
+      "toolCalls": [
+        {
+          "name": "end_turn",
+          "input": {
+            "choices": [],
+            "next": {
+              "mode": "party",
+              "heroIds": []
+            }
+          }
+        }
+      ],
+      "outputTokens": 120
+    }
+  ]
+}

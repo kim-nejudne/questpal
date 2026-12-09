@@ -1,0 +1,83 @@
+{
+  "description": "Pirates one-shot (F52), turn 4: Crackers win Pickles over and the parrots fly off; her nest holds Marlow's bell, the Fog Compass and gold.",
+  "calls": [
+    {
+      "text": [],
+      "toolCalls": [
+        {
+          "name": "start_combat",
+          "input": {
+            "encounterId": "e-parrots"
+          }
+        },
+        {
+          "name": "remove_item",
+          "input": {
+            "heroId": "{{hero0}}",
+            "itemId": "crackers"
+          }
+        },
+        {
+          "name": "trigger_mechanic",
+          "input": {
+            "monsterId": "pickles-1"
+          }
+        },
+        {
+          "name": "end_combat",
+          "input": {
+            "outcome": "befriended"
+          }
+        },
+        {
+          "name": "reveal",
+          "input": {
+            "kind": "clue",
+            "id": "bell-in-nest"
+          }
+        },
+        {
+          "name": "give_item",
+          "input": {
+            "heroId": "{{hero1}}",
+            "itemId": "fog-compass"
+          }
+        },
+        {
+          "name": "change_gold",
+          "input": {
+            "heroId": "{{hero0}}",
+            "delta": 10,
+            "reason": "gold in the nest"
+          }
+        }
+      ],
+      "outputTokens": 60
+    },
+    {
+      "text": [
+        "Pickles grabs a cracker and crunches it happily. Her friends flap away. ",
+        "In her nest you find a shiny bell with a name on it: MARLOW. ",
+        "There is a Fog Compass and some gold too. The compass points to a green light."
+      ],
+      "toolCalls": [
+        {
+          "name": "end_turn",
+          "input": {
+            "choices": [
+              {
+                "text": "Follow the compass",
+                "icon": "run"
+              }
+            ],
+            "next": {
+              "mode": "party",
+              "heroIds": []
+            }
+          }
+        }
+      ],
+      "outputTokens": 120
+    }
+  ]
+}

@@ -1,0 +1,694 @@
+{
+  "meta": {
+    "id": "pirates-oneshot",
+    "version": 1,
+    "title": "The Lantern of Fogbell Cove",
+    "themeId": "pirates",
+    "ageRange": {
+      "min": 9,
+      "max": 10
+    },
+    "length": "one-shot",
+    "tone": "adventurous",
+    "partyBaseline": 2,
+    "source": "generated",
+    "approval": {
+      "approvedBy": "admin",
+      "approvedAt": "2026-12-09T05:27:00.000Z"
+    },
+    "rulesVariant": "core-v1",
+    "summary": {
+      "public": "Every night a strange green light glows in the fog over Fogbell Cove. Ships keep getting lost. Can you sail out, follow the map, and find out who is behind the spooky light?"
+    }
+  },
+  "archetypes": [
+    {
+      "archetype": "protector",
+      "themedName": "Swashbuckler",
+      "public": {
+        "description": "A bold pirate with a cutlass who keeps the crew safe."
+      },
+      "stats": {
+        "strong": 3,
+        "quick": 1,
+        "clever": 0
+      },
+      "hp": 12,
+      "defense": 13,
+      "moves": [
+        {
+          "id": "big-swash",
+          "name": "Big Swash",
+          "usage": "per-rest",
+          "effect": {
+            "type": "extraDamageDice",
+            "dice": 1
+          },
+          "public": {
+            "description": "When you hit, roll two dice for harm, not one."
+          }
+        },
+        {
+          "id": "barrel-block",
+          "name": "Barrel Block",
+          "usage": "per-fight",
+          "effect": {
+            "type": "autoMiss"
+          },
+          "public": {
+            "description": "One hit that would get you is a miss."
+          }
+        }
+      ],
+      "startingGear": ["cutlass", "rope", "potion"],
+      "startingGold": 5
+    },
+    {
+      "archetype": "sharpshooter",
+      "themedName": "Lookout",
+      "public": {
+        "description": "A sharp-eyed sailor with a spyglass, a slingshot and a pet monkey."
+      },
+      "stats": {
+        "strong": 0,
+        "quick": 3,
+        "clever": 1
+      },
+      "hp": 10,
+      "defense": 13,
+      "moves": [
+        {
+          "id": "crows-nest-shot",
+          "name": "Crow's Nest Shot",
+          "usage": "any",
+          "effect": {
+            "type": "rangedAttack",
+            "stat": "quick"
+          },
+          "public": {
+            "description": "Fire your slingshot from far off. Use Quick."
+          }
+        },
+        {
+          "id": "monkey-mate",
+          "name": "Monkey Mate",
+          "usage": "per-rest",
+          "effect": {
+            "type": "petAssist",
+            "options": ["advantage", "d6damage"]
+          },
+          "public": {
+            "description": "Your monkey jumps in. It helps you, or it bonks a foe."
+          }
+        }
+      ],
+      "startingGear": ["slingshot", "potion"],
+      "startingGold": 5
+    },
+    {
+      "archetype": "trickster",
+      "themedName": "Scallywag",
+      "public": {
+        "description": "A sneaky deck rat who is great with knots and locks."
+      },
+      "stats": {
+        "strong": 0,
+        "quick": 2,
+        "clever": 2
+      },
+      "hp": 9,
+      "defense": 12,
+      "moves": [
+        {
+          "id": "shadow-step",
+          "name": "Shadow Step",
+          "usage": "any",
+          "effect": {
+            "type": "advantageOn",
+            "on": "sneak"
+          },
+          "public": {
+            "description": "Roll two dice and keep the best to hide, sneak or pick locks."
+          }
+        },
+        {
+          "id": "sneak-bonk",
+          "name": "Sneak Bonk",
+          "usage": "per-rest",
+          "effect": {
+            "type": "extraDamageDice",
+            "dice": 1,
+            "when": "unseen"
+          },
+          "public": {
+            "description": "If the foe does not see you, add one more die."
+          }
+        }
+      ],
+      "startingGear": ["belaying-pin", "rope", "potion"],
+      "startingGold": 10
+    },
+    {
+      "archetype": "brain",
+      "themedName": "Sea Witch",
+      "public": {
+        "description": "A clever sailor who knows sea magic and talks to the waves."
+      },
+      "stats": {
+        "strong": 0,
+        "quick": 1,
+        "clever": 3
+      },
+      "hp": 8,
+      "defense": 11,
+      "moves": [
+        {
+          "id": "spray-bolt",
+          "name": "Spray Bolt",
+          "usage": "any",
+          "effect": {
+            "type": "rangedAttack",
+            "stat": "clever",
+            "dice": "d6"
+          },
+          "public": {
+            "description": "Shoot a blast of sea spray from far off. Use Clever."
+          }
+        },
+        {
+          "id": "big-wave",
+          "name": "Big Wave",
+          "usage": "per-rest",
+          "effect": {
+            "type": "aoeDamage",
+            "targets": 3,
+            "dice": "d6"
+          },
+          "public": {
+            "description": "A wave splashes up to three foes at once."
+          }
+        },
+        {
+          "id": "sea-tricks",
+          "name": "Sea Tricks",
+          "usage": "any",
+          "effect": {
+            "type": "flavor",
+            "text": "Small tricks: make bubbles, call a breeze, make a shell glow"
+          },
+          "public": {
+            "description": "Small tricks. Bubbles, a breeze, or a glowing shell."
+          }
+        }
+      ],
+      "startingGear": ["shell-wand", "potion"],
+      "startingGold": 5
+    }
+  ],
+  "world": {
+    "name": "Fogbell Cove",
+    "public": {
+      "description": "A small harbor town by a foggy sea. Each night a green light glows out in the fog. Ships follow it and get lost."
+    },
+    "dmOnly": {
+      "bigSecret": "Captain Brinny Marlow lost her old ship's bell. She uses a magic green lantern to lure ships close so she can search them for it. Pickles the parrot really stole the bell and hid it in her nest in the wreck of the Salty Sock."
+    }
+  },
+  "locations": [
+    {
+      "id": "fogbell-docks",
+      "name": "Fogbell Docks",
+      "chapterId": "ch1",
+      "connections": ["crab-rock"],
+      "public": {
+        "description": "Wet wooden docks, bobbing boats and a harbor hut with a lamp."
+      },
+      "dmOnly": {
+        "notes": "Tamsin and the shop."
+      }
+    },
+    {
+      "id": "crab-rock",
+      "name": "Crab Rock",
+      "chapterId": "ch1",
+      "connections": ["salty-sock"],
+      "public": {
+        "description": "A rocky reef. Big claws click in the fog."
+      },
+      "dmOnly": {
+        "notes": "Two giant crabs guard the safe channel."
+      }
+    },
+    {
+      "id": "salty-sock",
+      "name": "Wreck of the Salty Sock",
+      "chapterId": "ch1",
+      "connections": ["marlow-ship"],
+      "public": {
+        "description": "An old ship stuck on the rocks. It creaks and groans."
+      },
+      "dmOnly": {
+        "notes": "Pickles' nest holds the bell."
+      }
+    },
+    {
+      "id": "marlow-ship",
+      "name": "The Green Gull",
+      "chapterId": "ch1",
+      "connections": [],
+      "public": {
+        "description": "A dark ship hiding in the fog. A green lantern glows on top."
+      },
+      "dmOnly": {
+        "notes": "Marlow and Gus. A plank over calm, shallow water: falling off is just a harmless splash."
+      }
+    }
+  ],
+  "chapters": [
+    {
+      "id": "ch1",
+      "number": 1,
+      "title": "Lights in the Fog",
+      "public": {
+        "goalHint": "Follow the map to the green light."
+      },
+      "lootBudget": {
+        "gold": 20,
+        "itemIds": ["potion", "crackers", "fog-compass", "splash-hat"]
+      },
+      "dmOnly": {
+        "goal": "Find the green light and stop ships getting lost.",
+        "opening": "Fog rolls in. Old Tamsin begs the heroes to sail out. She gives a torn map, a boat and a potion.",
+        "scenes": [
+          {
+            "id": "ch1-crabs",
+            "kind": "fight",
+            "description": "Two grumpy giant crabs snap at the boat. A flipped crab gives up.",
+            "solutions": ["Fight them", "Sneak past (Quick)", "Toss them snacks to distract them"],
+            "encounterId": "e-crab-rock"
+          },
+          {
+            "id": "ch1-wreck",
+            "kind": "fight",
+            "description": "Spooky creaks are just wind. Pickles and two parrots dive at shiny things. Crackers win her over. Her nest holds the bell, the Fog Compass and 10 gold.",
+            "solutions": ["Offer crackers", "Win a riddle contest with Pickles", "Fight them off"],
+            "encounterId": "e-parrots",
+            "clueId": "bell-in-nest"
+          },
+          {
+            "id": "ch1-marlow",
+            "kind": "fight",
+            "description": "The compass leads to the Green Gull. Marlow and Gus attack. A hero at 0 HP gets a big, silly splash off the plank into the calm, shallow water. They are safe and unhurt, and Gus tosses a rope so they climb right back aboard. Showing the bell ends the fight. Splash Hat and 10 gold on deck.",
+            "solutions": [
+              "Give back the bell",
+              "Trick her about where it is",
+              "Fight until she gives up"
+            ],
+            "encounterId": "e-marlow"
+          }
+        ],
+        "chapterEnd": "The adventure ends."
+      }
+    }
+  ],
+  "npcs": [
+    {
+      "id": "old-tamsin",
+      "name": "Old Tamsin",
+      "friendly": true,
+      "public": {
+        "short": "The kind harbor keeper."
+      },
+      "dmOnly": {
+        "role": "Gives map, boat, potion",
+        "personality": "Worried, brave",
+        "voice": "Creaky",
+        "secrets": "None"
+      }
+    },
+    {
+      "id": "pickles",
+      "name": "Pickles the Parrot",
+      "friendly": false,
+      "public": {
+        "short": "A cheeky green parrot."
+      },
+      "dmOnly": {
+        "role": "Stole the bell",
+        "personality": "Cheeky, loves crackers",
+        "voice": "Squawks",
+        "secrets": "Bell is in her nest"
+      }
+    },
+    {
+      "id": "brinny-marlow",
+      "name": "Captain Brinny Marlow",
+      "friendly": false,
+      "public": {
+        "short": "A loud rival captain."
+      },
+      "dmOnly": {
+        "role": "Lures ships to search them",
+        "personality": "Blustery but sad",
+        "voice": "Booming",
+        "secrets": "The bell was her grandpa's"
+      }
+    },
+    {
+      "id": "gus",
+      "name": "Gus",
+      "friendly": false,
+      "public": {
+        "short": "A jumpy deckhand."
+      },
+      "dmOnly": {
+        "role": "Marlow's helper",
+        "personality": "Jumpy, kind",
+        "voice": "Stammers",
+        "secrets": "Dislikes the plan"
+      }
+    }
+  ],
+  "monsters": [
+    {
+      "id": "giant-crab",
+      "name": "Giant crab",
+      "hp": 6,
+      "defense": 12,
+      "hit": 2,
+      "damage": 2,
+      "special": {
+        "text": "Gives up when flipped or hurt"
+      },
+      "behavior": {
+        "fleesAtHp": 2
+      },
+      "public": {
+        "description": "A huge crab with clacking claws."
+      }
+    },
+    {
+      "id": "pickles",
+      "name": "Pickles",
+      "hp": 5,
+      "defense": 12,
+      "hit": 2,
+      "damage": 1,
+      "special": {
+        "text": "Stops fighting if offered crackers",
+        "mechanic": {
+          "type": "pacifiedBy",
+          "item": "crackers"
+        }
+      },
+      "behavior": {
+        "surrendersAtHp": 2
+      },
+      "public": {
+        "description": "A cheeky parrot who loves shiny things."
+      }
+    },
+    {
+      "id": "squawker",
+      "name": "Squawking parrot",
+      "hp": 2,
+      "defense": 11,
+      "hit": 1,
+      "damage": 1,
+      "special": {
+        "text": "Flies off when it's the last one",
+        "mechanic": {
+          "type": "fleeWhenLast"
+        }
+      },
+      "behavior": {},
+      "public": {
+        "description": "A loud, flapping parrot."
+      }
+    },
+    {
+      "id": "brinny-marlow",
+      "name": "Captain Brinny Marlow",
+      "hp": 14,
+      "defense": 13,
+      "hit": 3,
+      "damage": 3,
+      "special": {
+        "text": "Stops at once if shown her bell",
+        "mechanic": {
+          "type": "pacifiedBy",
+          "item": "marlow-bell"
+        }
+      },
+      "behavior": {
+        "surrendersAtHp": 4
+      },
+      "public": {
+        "description": "A loud captain with a big hat and a wooden cutlass."
+      }
+    },
+    {
+      "id": "gus",
+      "name": "Gus the Deckhand",
+      "hp": 5,
+      "defense": 10,
+      "hit": 1,
+      "damage": 1,
+      "special": {
+        "text": "Gives up when Marlow does"
+      },
+      "behavior": {
+        "surrendersAtHp": 3
+      },
+      "public": {
+        "description": "A jumpy sailor with a wet mop."
+      }
+    }
+  ],
+  "encounters": [
+    {
+      "id": "e-crab-rock",
+      "chapterId": "ch1",
+      "monsters": [
+        {
+          "monsterId": "giant-crab",
+          "count": 2
+        }
+      ],
+      "difficulty": "normal",
+      "alternativeSolutions": ["Sneak past", "Distract with snacks"]
+    },
+    {
+      "id": "e-parrots",
+      "chapterId": "ch1",
+      "monsters": [
+        {
+          "monsterId": "pickles",
+          "count": 1
+        },
+        {
+          "monsterId": "squawker",
+          "count": 2
+        }
+      ],
+      "difficulty": "normal",
+      "alternativeSolutions": ["Offer crackers", "Win a riddle contest"]
+    },
+    {
+      "id": "e-marlow",
+      "chapterId": "ch1",
+      "monsters": [
+        {
+          "monsterId": "brinny-marlow",
+          "count": 1
+        },
+        {
+          "monsterId": "gus",
+          "count": 1
+        }
+      ],
+      "difficulty": "boss",
+      "alternativeSolutions": ["Give back the bell", "Trick her"]
+    }
+  ],
+  "items": [
+    {
+      "id": "potion",
+      "name": "Healing potion",
+      "kind": "potion",
+      "price": 5,
+      "effect": {
+        "type": "heal",
+        "amount": 6
+      },
+      "public": {
+        "description": "Heal 6 HP."
+      },
+      "dmOnly": {
+        "whereFound": "Shop; gear"
+      }
+    },
+    {
+      "id": "crackers",
+      "name": "Crackers",
+      "kind": "gear",
+      "price": 1,
+      "effect": {
+        "type": "flavor",
+        "text": "Parrots love them"
+      },
+      "public": {
+        "description": "Parrots love them."
+      },
+      "dmOnly": {
+        "whereFound": "Shop"
+      }
+    },
+    {
+      "id": "rope",
+      "name": "Rope",
+      "kind": "gear",
+      "price": 1,
+      "effect": {
+        "type": "flavor",
+        "text": "Climb and tie"
+      },
+      "public": {
+        "description": "A long rope."
+      },
+      "dmOnly": {
+        "whereFound": "Shop; gear"
+      }
+    },
+    {
+      "id": "cutlass",
+      "name": "Wooden cutlass",
+      "kind": "weapon",
+      "effect": {
+        "type": "flavor",
+        "text": "Strong attack"
+      },
+      "public": {
+        "description": "Swing it with Strong."
+      },
+      "dmOnly": {
+        "whereFound": "Gear"
+      }
+    },
+    {
+      "id": "slingshot",
+      "name": "Slingshot",
+      "kind": "weapon",
+      "effect": {
+        "type": "flavor",
+        "text": "Quick attack from far"
+      },
+      "public": {
+        "description": "Shoots peas from far off."
+      },
+      "dmOnly": {
+        "whereFound": "Gear"
+      }
+    },
+    {
+      "id": "belaying-pin",
+      "name": "Belaying pin",
+      "kind": "weapon",
+      "effect": {
+        "type": "flavor",
+        "text": "Wooden club"
+      },
+      "public": {
+        "description": "A short wooden club."
+      },
+      "dmOnly": {
+        "whereFound": "Gear"
+      }
+    },
+    {
+      "id": "shell-wand",
+      "name": "Shell wand",
+      "kind": "weapon",
+      "effect": {
+        "type": "flavor",
+        "text": "Sea magic"
+      },
+      "public": {
+        "description": "A swirly shell wand."
+      },
+      "dmOnly": {
+        "whereFound": "Gear"
+      }
+    },
+    {
+      "id": "marlow-bell",
+      "name": "Marlow's bell",
+      "kind": "gear",
+      "effect": {
+        "type": "flavor",
+        "text": "Ends the boss fight"
+      },
+      "public": {
+        "description": "An old brass ship's bell."
+      },
+      "dmOnly": {
+        "whereFound": "Pickles' nest"
+      }
+    },
+    {
+      "id": "fog-compass",
+      "name": "Fog Compass",
+      "kind": "magic",
+      "effect": {
+        "type": "reroll",
+        "per": "session"
+      },
+      "public": {
+        "description": "Roll one roll again, once each game."
+      },
+      "dmOnly": {
+        "whereFound": "Pickles' nest"
+      }
+    },
+    {
+      "id": "splash-hat",
+      "name": "Splash Hat",
+      "kind": "magic",
+      "effect": {
+        "type": "flavor",
+        "text": "Float and stay dry"
+      },
+      "public": {
+        "description": "You float and stay dry."
+      },
+      "dmOnly": {
+        "whereFound": "Marlow's deck"
+      }
+    }
+  ],
+  "shop": {
+    "itemIds": ["potion", "crackers", "rope"]
+  },
+  "clues": [
+    {
+      "id": "bell-in-nest",
+      "chapterId": "ch1",
+      "public": {
+        "text": "A shiny bell in a parrot nest, with a name: MARLOW."
+      },
+      "dmOnly": {
+        "meaning": "Pickles stole Marlow's bell. Giving it back ends the trouble."
+      }
+    }
+  ],
+  "ending": {
+    "dmOnly": {
+      "ending": "Marlow gets her bell, puts out the lantern and says sorry. She rings the bell to guide ships home. Pickles gets a cracker.",
+      "sequelHooks": [
+        "Who made the magic lantern?",
+        "Pickles steals Tamsin's spyglass",
+        "A sea serpent asks for help"
+      ]
+    }
+  }
+}

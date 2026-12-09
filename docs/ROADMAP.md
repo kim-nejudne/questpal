@@ -124,13 +124,7 @@ The milestones follow the spec's build plan (§14), demo first. M1 puts the skel
 
 - [x] F51 Sci-fi and pirates skins
 
-- [ ] F52 Sci-fi and pirates demo one-shots
-  - Spec: 9. Public demo (9.1 Experience)
-  - Depends: F49, F51
-  - Done when:
-    - The two JSON files Kim exported are committed under `packages/shared/content/oneshots/` and seed as demo one-shots; `/demo` offers three themes
-  - Tests: both validate and play to the end with the fake
-  - Gate: Kim approves the generated sci-fi and pirates one-shots and provides their exported JSON
+- [x] F52 Sci-fi and pirates demo one-shots
 
 ## M9 — Family accounts
 

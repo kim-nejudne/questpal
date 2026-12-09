@@ -1,0 +1,83 @@
+{
+  "description": "Pirates one-shot (F52), turn 5: On the Green Gull, showing Marlow her bell ends the fight; the light goes out and the one-shot ends.",
+  "calls": [
+    {
+      "text": [],
+      "toolCalls": [
+        {
+          "name": "move_party",
+          "input": {
+            "locationId": "marlow-ship"
+          }
+        },
+        {
+          "name": "start_combat",
+          "input": {
+            "encounterId": "e-marlow"
+          }
+        },
+        {
+          "name": "trigger_mechanic",
+          "input": {
+            "monsterId": "brinny-marlow-1"
+          }
+        },
+        {
+          "name": "end_combat",
+          "input": {
+            "outcome": "surrendered"
+          }
+        },
+        {
+          "name": "reveal",
+          "input": {
+            "kind": "npc",
+            "id": "brinny-marlow"
+          }
+        },
+        {
+          "name": "give_item",
+          "input": {
+            "heroId": "{{hero0}}",
+            "itemId": "splash-hat"
+          }
+        },
+        {
+          "name": "change_gold",
+          "input": {
+            "heroId": "{{hero0}}",
+            "delta": 10,
+            "reason": "gold on the deck"
+          }
+        },
+        {
+          "name": "complete_chapter",
+          "input": {
+            "chapterId": "ch1"
+          }
+        }
+      ],
+      "outputTokens": 60
+    },
+    {
+      "text": [
+        "Captain Marlow waves her wooden cutlass, but you hold up her bell. ",
+        "\"My bell!\" she gasps. She puts out the green lantern and says sorry. ",
+        "She rings the bell to guide ships home, and Pickles gets a cracker. The end!"
+      ],
+      "toolCalls": [
+        {
+          "name": "end_turn",
+          "input": {
+            "choices": [],
+            "next": {
+              "mode": "party",
+              "heroIds": []
+            }
+          }
+        }
+      ],
+      "outputTokens": 120
+    }
+  ]
+}

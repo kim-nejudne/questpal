@@ -1,0 +1,62 @@
+{
+  "description": "Sci-fi one-shot (F52), turn 3: Dancing with a garden robot earns the Hum Tuner, gold and a Hero Token; Big Sprout blocks the core door.",
+  "calls": [
+    {
+      "text": [],
+      "toolCalls": [
+        {
+          "name": "give_item",
+          "input": {
+            "heroId": "{{hero1}}",
+            "itemId": "hum-tuner"
+          }
+        },
+        {
+          "name": "change_gold",
+          "input": {
+            "heroId": "{{hero1}}",
+            "delta": 5,
+            "reason": "a dancing robot says thanks"
+          }
+        },
+        {
+          "name": "award_token",
+          "input": {
+            "heroId": "{{hero1}}",
+            "reason": "funny"
+          }
+        }
+      ],
+      "outputTokens": 60
+    },
+    {
+      "text": [
+        "You wiggle and spin with the garden robots. ",
+        "A happy robot gives you a Hum Tuner and some coins. ",
+        "Then a tall robot steps in front of the core door. \"Guard!\" says Big Sprout."
+      ],
+      "toolCalls": [
+        {
+          "name": "end_turn",
+          "input": {
+            "choices": [
+              {
+                "text": "Play the Hum Tuner",
+                "icon": "other"
+              },
+              {
+                "text": "Talk to Big Sprout",
+                "icon": "talk"
+              }
+            ],
+            "next": {
+              "mode": "party",
+              "heroIds": []
+            }
+          }
+        }
+      ],
+      "outputTokens": 120
+    }
+  ]
+}
