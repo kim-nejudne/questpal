@@ -69,21 +69,30 @@ describe('applyPatch', () => {
       { op: 'replace', path: '/a/b/0', value: '9' },
       { op: 'replace', path: '/a/missing', value: '1' },
     ]);
-    expect(r).toEqual({ ok: false, error: 'patch:1' });
+    expect(r).toEqual({
+      ok: false,
+      error: 'patch:1',
+      detail: 'operation 1 (replace /a/missing): its path does not exist in the draft',
+    });
     expect(doc.a.b[0]).toBe(1);
   });
 
+  const NOT_THERE = 'its path does not exist in the draft';
   it.each([
-    ['a prototype key', { op: 'add', path: '/__proto__/polluted', value: 'true' }],
-    ['a constructor key', { op: 'replace', path: '/a/constructor', value: '1' }],
-    ['no value', { op: 'add', path: '/a/z' }],
-    ['a value that is not JSON', { op: 'add', path: '/a/z', value: 'goblin' }],
-    ['an index past the end', { op: 'replace', path: '/a/b/3', value: '1' }],
-    ['an index that is not a number', { op: 'add', path: '/a/b/x', value: '1' }],
-    ['a path through a missing parent', { op: 'add', path: '/q/r', value: '1' }],
-    ['a path into a number', { op: 'add', path: '/a/b/0/x', value: '1' }],
-  ] as const)('rejects %s', (_, op) => {
-    expect(applyPatch(doc, [op])).toEqual({ ok: false, error: 'patch:0' });
+    ['a prototype key', { op: 'add', path: '/__proto__/polluted', value: 'true' }, 'its path uses a key that is not allowed'], // prettier-ignore
+    ['a constructor key', { op: 'replace', path: '/a/constructor', value: '1' }, 'its path uses a key that is not allowed'], // prettier-ignore
+    ['no value', { op: 'add', path: '/a/z' }, 'it has no value'],
+    ['a value that is not JSON', { op: 'add', path: '/a/z', value: 'goblin' }, 'its value is not JSON text: write a string quoted, with every " inside it escaped as \\"'], // prettier-ignore
+    ['an index past the end', { op: 'replace', path: '/a/b/3', value: '1' }, NOT_THERE],
+    ['an index that is not a number', { op: 'add', path: '/a/b/x', value: '1' }, NOT_THERE],
+    ['a path through a missing parent', { op: 'add', path: '/q/r', value: '1' }, NOT_THERE],
+    ['a path into a number', { op: 'add', path: '/a/b/0/x', value: '1' }, NOT_THERE],
+  ] as const)('rejects %s, saying why (B25)', (_, op, why) => {
+    expect(applyPatch(doc, [op])).toEqual({
+      ok: false,
+      error: 'patch:0',
+      detail: `operation 0 (${op.op} ${op.path}): ${why}`,
+    });
     expect(({} as Record<string, unknown>).polluted).toBeUndefined();
   });
 });
@@ -231,6 +240,34 @@ describe('GenerationService L4–L6 (fake LLM)', () => {
     expect(steps[4]!.costUsd).toBeGreaterThan(0);
     // The trace holds codes and paths, never the model's ids or text.
     expect(JSON.stringify(row.steps)).not.toContain('goblin');
+  });
+
+  it("tells the next repair round why the last patch failed, so it isn't repeated blind (B25)", async () => {
+    script({
+      'generation-expand': { text: dangling },
+      'generation-repair': { scenario: 'generation-repair-bad-value' },
+    });
+    const r = await service.run(INPUTS, { category: 'reserve' });
+    expect(r).toMatchObject({ status: 'failed', error: 'unrepaired' });
+    const [first, second] = requests
+      .filter((q) => q.purpose === 'repair')
+      .map((q) => q.messages[0]!.content as string);
+    const why =
+      'your last JSON Patch was not applied, so the draft above is unchanged: operation 1 (replace /monsters/0/name): its value is not JSON text';
+    expect(first).not.toContain('your last JSON Patch');
+    expect(second).toContain(why);
+    expect(second).toContain('/encounters/0/monsters/0/monsterId: dangling-id');
+
+    // The trace keeps the failing operation's index only, never the model's words.
+    const row = await runRow((r as { runId: string }).runId);
+    expect(row.steps.slice(3).map((s) => [s.step, s.status, s.error, s.issues])).toEqual([
+      ['validate', 'failed', undefined, ['dangling-id encounters.0.monsters.0.monsterId']],
+      ['repair', 'failed', 'patch:1', undefined],
+      ['validate', 'failed', undefined, ['dangling-id encounters.0.monsters.0.monsterId']],
+      ['repair', 'failed', 'patch:1', undefined],
+      ['validate', 'failed', 'unrepaired', ['dangling-id encounters.0.monsters.0.monsterId']],
+    ]);
+    expect(JSON.stringify(row.steps)).not.toContain('Pete');
   });
 
   it('ends the run with its reasons on the third failed check', async () => {

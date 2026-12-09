@@ -170,27 +170,34 @@ const isRecord = (v: unknown): v is Record<string, unknown> =>
 
 /**
  * Applies a JSON Patch (RFC 6902 add, remove, replace) to a copy of `doc`, all or nothing.
- * `error` names the failing operation by index only: the patch is model text.
+ * `error` names the failing operation by index only: the patch is model text. `detail` says why,
+ * for the next repair round only (B25): it quotes the operation's path.
  */
 export function applyPatch(
   doc: unknown,
   ops: GenerationPatch['ops'],
-): { ok: true; doc: unknown } | { ok: false; error: string } {
+): { ok: true; doc: unknown } | { ok: false; error: string; detail: string } {
   const out = structuredClone(doc);
   for (const [n, o] of ops.entries()) {
-    const fail = { ok: false as const, error: `patch:${n}` };
+    const failWith = (why: string) => ({
+      ok: false as const,
+      error: `patch:${n}`,
+      detail: `operation ${n} (${o.op} ${o.path}): ${why}`,
+    });
+    const fail = failWith('its path does not exist in the draft');
     const keys = o.path
       .split('/')
       .slice(1)
       .map((k) => k.replace(/~1/g, '/').replace(/~0/g, '~'));
-    if (keys.some((k) => FORBIDDEN.has(k))) return fail;
+    if (keys.some((k) => FORBIDDEN.has(k)))
+      return failWith('its path uses a key that is not allowed');
     let value: unknown;
     if (o.op !== 'remove') {
-      if (o.value === undefined) return fail;
+      if (o.value === undefined) return failWith('it has no value');
       try {
         value = JSON.parse(o.value);
       } catch {
-        return fail;
+        return failWith('its value is not JSON text: write a string quoted, with every " inside it escaped as \\"'); // prettier-ignore
       }
     }
     const last = keys.pop()!;

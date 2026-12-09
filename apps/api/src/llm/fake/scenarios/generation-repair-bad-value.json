@@ -1,0 +1,14 @@
+{
+  "description": "Generation L6 (B25): a JSON Patch whose good first operation is followed by a bare, unquoted string value, so the whole patch fails on operation 1.",
+  "calls": [
+    {
+      "json": {
+        "ops": [
+          { "op": "replace", "path": "/encounters/0/monsters/0/monsterId", "value": "\"goblin\"" },
+          { "op": "replace", "path": "/monsters/0/name", "value": "Goblin Pete" }
+        ]
+      },
+      "outputTokens": 120
+    }
+  ]
+}

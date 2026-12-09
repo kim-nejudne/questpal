@@ -289,7 +289,7 @@ export class GenerationService {
     result: Extract<LlmResult, { ok: true }>,
     draft: unknown,
     pass: Pass,
-  ): { doc: unknown; fixes: string[] } | { error: string; fixes?: string[] } {
+  ): { doc: unknown; fixes: string[] } | { error: string; fixes?: string[]; detail?: string } {
     const reply = json(result);
     const patch = GenerationPatch.safeParse(reply.value);
     if (!patch.success) return { error: reply.ok ? 'schema' : reply.error };
@@ -297,7 +297,7 @@ export class GenerationService {
     const { part } = pass;
     if (part && !patch.data.ops.every((o) => inPart(o, part))) return { error: 'scope', fixes };
     const applied = applyPatch(draft, patch.data.ops);
-    if (!applied.ok) return { error: applied.error, fixes };
+    if (!applied.ok) return { error: applied.error, fixes, detail: applied.detail };
     return { doc: pass.fix(applied.doc), fixes };
   }
 
@@ -536,6 +536,7 @@ export class GenerationService {
     opts: GenerationOptions,
     pass: Pass,
   ): Promise<{ campaign: Campaign } | { outcome: GenerationOutcome }> {
+    let failedPatch: Problem | undefined; // why the last round's patch didn't apply (B25)
     for (let round = 0; ; round++) {
       const checked = await this.check(run, draft);
       if ('campaign' in checked) return checked;
@@ -551,9 +552,12 @@ export class GenerationService {
         };
       await run.step({ ...trace, status: 'failed', issues: reasons }, { draft });
 
-      const r = await this.repair(run, draft, inputs, opts, problems, 'generation-repair', pass);
+      const asked = failedPatch ? [...problems, failedPatch] : problems;
+      const r = await this.repair(run, draft, inputs, opts, asked, 'generation-repair', pass);
       if ('outcome' in r) return r;
-      // A patch that doesn't parse or apply leaves the draft as it was: the round is spent.
+      // A patch that doesn't parse or apply leaves the draft as it was: the round is spent, and the
+      // next round is told why, so it doesn't send the same patch again.
+      failedPatch = 'failed' in r ? r.why : undefined;
       if ('failed' in r) await run.step(r.failed);
       else draft = r.draft;
     }
@@ -571,7 +575,9 @@ export class GenerationService {
     problems: Problem[],
     scenario: string,
     pass: Pass,
-  ): Promise<{ outcome: GenerationOutcome } | { draft: unknown } | { failed: GenerationStep }> {
+  ): Promise<
+    { outcome: GenerationOutcome } | { draft: unknown } | { failed: GenerationStep; why?: Problem }
+  > {
     const r = await this.call(run, 'repair', opts, {
       purpose: 'repair',
       model: MODELS.opus,
@@ -586,8 +592,16 @@ export class GenerationService {
     // The patch can't set what code owns (§5.2): meta is filled in again.
     const p = this.patched(r.result, draft, pass);
     if ('error' in p) {
-      const { error, fixes } = p;
-      return { failed: { ...r.trace, status: 'failed', error, ...(fixes && { fixes }) } };
+      const { error, fixes, detail } = p;
+      const why = detail && {
+        code: 'patch',
+        path: '',
+        detail: `your last JSON Patch was not applied, so the draft above is unchanged: ${detail}`,
+      };
+      return {
+        failed: { ...r.trace, status: 'failed', error, ...(fixes && { fixes }) },
+        ...(why && { why }),
+      };
     }
     await run.step({ ...r.trace, status: 'ok', fixes: p.fixes }, { draft: p.doc });
     return { draft: p.doc };

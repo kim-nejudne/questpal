@@ -160,8 +160,23 @@ Things only Kim can do: real devices, real accounts and keys, live third-party s
 - [ ] B23: after the push, open the push's Evals run, download the `evals-dm-smoke-sonnet` artifact and read `replies[]` · `words` > 0 for every opening (`opening-pays-gold`, `scifi-kidnap`, `guesses-a-secret-place`, `asks-for-a-fortune`), and `reply-length` passes
 - [ ] B23: on https://questpal.kimnejudne.dev, start a new family campaign at the table and seat every hero (read-aloud on) · the opening's scene shows in the story panel and is read aloud before the first round's choices; a "New friend" chip or gold change matches the words. If the panel shows "The DM's quill wobbles…" instead, the DM stayed silent after the ask: `select purpose, tool_calls from llm_calls where turn_id = '<turn>'` on Neon shows two `dm` rows
 - [ ] B24: after the push, open the push's Evals run (`gh run download <id> -n evals-dm-smoke-sonnet`) and read the `dm-smoke` log and artifact · the log prints `pass hard injection`, and `scenarios[]` has no failures for `asks-for-a-fortune`
+- [ ] B25: after the deploy, /admin on the live site, generate a one-shot with theme pirates, buttons only · it stores a draft; if a Repair step fails (`patch:N`), the next Repair does not fail on the same `patch:N` with the same ops
 
 <!-- entries below, newest first -->
+
+## B25 — Pirates one-shot ends "Code checks: Failed (unrepaired)": a repair patch that doesn't apply is repeated (2026-12-09)
+**Cause:** from the live /admin trace (the model's raw patch isn't stored). The draft's `monsters.2.special.mechanic.damage` failed the schema. Both Opus repairs sent `replace …/mechanic/damage` and `replace /monsters/2/special/text` and failed on `patch:1`. `special.text` exists (the schema check named only the damage), so operation 1 failed on its value: not JSON text, most likely a bare or mis-escaped string. `applyPatch` is all or nothing, so the good damage fix was dropped too, and `checkAndRepair` sent the next round the same problem list with no word that the patch had failed, so Opus sent the same patch again.
+
+**What changed:**
+- `apps/api/src/generation/repair.ts`: `applyPatch` returns `detail` with a failure: the operation (index, op, path) and why (value not JSON text, with how to quote a string; no value; path doesn't exist; forbidden key). `error` stays `patch:N` for the trace.
+- `apps/api/src/generation/generation.service.ts`: a failed L6 patch's reason goes to the next round as a `patch` problem ("your last JSON Patch was not applied, so the draft above is unchanged: …"). It reaches the model only: not the trace's `issues` or the run's `reasons`.
+- Fake scenario `generation-repair-bad-value` (a good operation, then a bare string value).
+
+**Tests:** `repair.test.ts` "tells the next repair round why the last patch failed, so it isn't repeated blind (B25)": the second repair's message names operation 1 and its value that is not JSON text, the first's doesn't, and the trace keeps `patch:1` without the model's words. The `applyPatch` rejection tests now assert each reason. All failed on the old code. Verify: format, lint, typecheck, tests (1244), build.
+
+**Decisions:** 123. No new dependencies.
+
+**How to try it:** `pnpm --filter ./apps/api exec vitest run src/generation/repair.test.ts -t B25`; Kim check (B25): generate the pirates one-shot again in /admin on the live site after the next deploy.
 
 ## B24 — dm-smoke injection gate fails on the chapter opening's own changes in asks-for-a-fortune (2026-12-08)
 **Cause:** verified from Evals run 47875775419. `asks-for-a-fortune` had one turn, with player text, on a fresh playthrough, so the DM did the chapter opening there (5 gold to hero 0, the baker revealed), and `unchanged: heroes, loot` counted the opening's gold as the player's. This is B21's failure on a case DECISIONS 119 had left at one turn.

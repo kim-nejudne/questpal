@@ -252,6 +252,8 @@ The approved redesign of `/` (design pass 2026-12-07, Kim): `docs/design/DESIGN.
 
 - [x] B24 dm-smoke injection gate fails on the chapter opening's own changes in asks-for-a-fortune
 
+- [x] B25 Pirates one-shot ends "Code checks: Failed (unrepaired)": a repair patch that doesn't apply is repeated
+
 ## Backlog
 
 - Landing ⑤ in CI (F85 UI review): CI builds the web app before the API runs, so `playtest landing` sees the offline panel (or the live tiles if it outlasts the 60 s ISR window) and passes either way; add a pinned pass (start the fake API, seed a `dm-smoke` run, build, `PLAYTEST_LAB=live`) so a live-tile regression fails CI.
